@@ -127,14 +127,16 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(self.m.post("/api/submissions/%d/review" % r["id"], {"decision": "approved"})[0], 200)
 
     def test_70_exam_fail_and_pass(self):
+        # an exam has no answers to send: the trainee asks to be tested, the mentor passes or sends back to the material
         st, r = self.t.post("/api/submissions", {"task_id": self.exam, "body": "תשובות לבוחן"})
+        self.assertEqual(st, 400, r)
+        cid = self.m.get("/api/task/" + self.exam)[1]["chapter_id"]
+        st, r = self.m.post("/api/manager/exam/%d/%s" % (self.uid, cid), {"decision": "again", "items": "device-alias"})
         self.assertEqual(st, 200, r)
-        self.m.post("/api/submissions/%d/review" % r["id"], {"decision": "needs_work", "comment": "חסר הסבר על device-alias"})
         n = self.t.get("/api/notifications")[1]
-        texts = [x["text"] for x in (n.get("items") or n.get("notifications") or [])]
-        self.assertTrue(any("לא עבר הפעם" in x for x in texts), texts)
-        st, r2 = self.t.post("/api/submissions", {"task_id": self.exam, "body": "תשובות מתוקנות"})
-        self.assertEqual(self.m.post("/api/submissions/%d/review" % r2["id"], {"decision": "approved", "score": 5})[0], 200)
+        texts = [x["text"] for x in n["items"]]
+        self.assertTrue(any("לחזור על החומר" in x for x in texts), texts)
+        self.assertEqual([e["chapter_id"] for e in self.t.get("/api/inbox")[1]["exams"]], [cid])
 
     def test_80_manager_sees_trainee_replies(self):
         self.t.post("/api/submissions/%d/comments" % self.sid, {"body": "שאלה אחרי התיקון"})

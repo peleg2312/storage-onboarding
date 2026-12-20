@@ -135,7 +135,8 @@ def me(req):
     out = {"user": public_user(u, is_manager(u)), "unread": unread, "title": config.APP_TITLE,
            "content": db.get_setting("content_info", {})}
     if not is_manager(u):
-        out["waiting"] = len(inbox(req)["fixes"]) + len(reply_rows(u))
+        box = inbox(req)
+        out["waiting"] = len(box["fixes"]) + len(box["exams"]) + len(reply_rows(u))
     if is_manager(u):
         out["pending"] = len(queue_rows())
         out["replies"] = len(reply_rows(u))
@@ -246,12 +247,12 @@ def chapter_locks(uid, exams=None):
 
 
 def lock_message(lock):
-    if lock.get("exam_parts", 1) > 1:
-        msg = "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את %d החלקים של \"%s\". " % (lock["exam_parts"], lock["exam_chapter_title"])
-        if lock["exam_status"] == "submitted":
-            return msg + "כל החלקים הוגשו ומחכים לחופף."
-        return msg + "החלק הבא להגשה: \"%s\"." % lock["exam_title"]
-    return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"%s\"." % lock["exam_title"]
+    msg = "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"%s\"." % (lock.get("exam_chapter_title") or lock["exam_title"])
+    if lock["exam_status"] == "submitted":
+        return msg + " הבקשה למבחן כבר אצל החופף."
+    if lock["exam_status"] == "needs_work":
+        return msg + " החופף ביקש לחזור על החומר, ואחר כך מבקשים מבחן שוב."
+    return msg + " חוזרים על החומר ומבקשים מהחופף לבחון אותך."
 
 
 def drill_opens(uid, chapter_id, task_id=None):
@@ -277,6 +278,191 @@ def need_open(user, chapter_id, task_id=None):
 def exam_summary(exams):
     return [{"id": e["id"], "title": e["title"], "chapter_id": e["chapter_id"], "chapter_title": e["chapter_title"],
              "status": e["status"], "passed": e["passed"]} for e in exams]
+
+
+# ---------- the exam of a topic: the trainee asks to be tested, the mentor passes them or sends them back ----------
+
+EXAM_BODY = "<p>במבחן אין שאלות לפתור כאן. חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.</p>"
+EXAM_STATUSES = ("pending", "passed", "again")
+
+
+def is_exam_task(t):
+    """A part of an exam (required, or optional and up to the examiner): its questions stay with the mentor."""
+    return t["kind"] == "exam" or (t["mode"] if "mode" in t.keys() else None) == "exam"
+
+
+def exam_chapter(cid):
+    """The exam chapter and its parts (required first-class `exam` tasks and optional mode-"exam" ones), or None."""
+    c = db.q1("SELECT id,title,part,week,ord FROM chapters WHERE id=?", (cid,))
+    if not c:
+        return None
+    parts = [t for t in db.q("SELECT * FROM tasks WHERE chapter_id=? ORDER BY ord", (cid,)) if is_exam_task(t)]
+    if not any(t["kind"] == "exam" for t in parts):
+        return None
+    c["parts"] = parts
+    return c
+
+
+def exam_request_row(r):
+    r = dict(r)
+    r["items"] = json.loads(r.get("items") or "[]")
+    if r.get("decided_by"):
+        d = db.q1("SELECT display_name FROM users WHERE id=?", (r["decided_by"],))
+        r["decided_by_name"] = d and d["display_name"]
+    return r
+
+
+def exam_state(uid, ex):
+    """Where one trainee stands on one exam: passed, waiting for the mentor, back to the material, or ready to ask."""
+    ids = [t["id"] for t in ex["parts"]]
+    st = {r["task_id"]: r["status"] for r in db.q(
+        "SELECT task_id,status FROM task_status WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(ids)), [uid] + ids)}
+    req = [t for t in ex["parts"] if t["kind"] == "exam"]
+    reqs = [exam_request_row(r) for r in db.q("SELECT * FROM exam_requests WHERE user_id=? AND chapter_id=? ORDER BY id DESC",
+                                              (uid, ex["id"]))]
+    last = reqs[0] if reqs else None
+    if all(st.get(t["id"]) == "approved" for t in req):
+        status = "passed"
+    elif last and last["status"] == "pending" or any(st.get(t["id"]) == "submitted" for t in req):
+        status = "waiting"
+    elif last and last["status"] == "again" or any(st.get(t["id"]) == "needs_work" for t in req):
+        status = "again"
+    else:
+        status = "ready"
+    reads = {r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))}
+    # the material to go over: the topic's other chapters of the plan, in plan order
+    review = [{"id": c["id"], "title": c["title"], "read": c["id"] in reads}
+              for c in db.q("""SELECT id,title FROM chapters WHERE part=? AND id<>? AND week IS NOT NULL
+                               ORDER BY week, ord""", (ex["part"], ex["id"]))]
+    return {"chapter_id": ex["id"], "title": ex["title"], "topic": ex["part"], "status": status,
+            "parts": [{"id": t["id"], "title": t["title"], "required": t["kind"] == "exam", "status": st.get(t["id"])}
+                      for t in ex["parts"]],
+            "requests": reqs, "pending": bool(last and last["status"] == "pending"),
+            "items": last["items"] if last and last["status"] == "again" and status == "again" else [],
+            "review": review}
+
+
+def exam_items(raw):
+    """The mentor's list of what to go over: one item per line (or a list). A chapter named in a line becomes its link."""
+    if isinstance(raw, str):
+        raw = raw.splitlines()
+    need(isinstance(raw, list), "רשימת הנושאים לחזרה לא תקינה")
+    lines = []
+    for x in raw:
+        need(isinstance(x, str), "כל נושא לחזרה הוא שורת טקסט")
+        x = x.strip().lstrip("-•*").strip()
+        if x:
+            need(len(x) <= 500, "שורה ארוכה מדי ברשימה (עד 500 תווים)")
+            lines.append(x)
+    need(len(lines) <= 40, "עד 40 נושאים לחזרה")
+    chs = sorted(db.q("SELECT id,title FROM chapters"), key=lambda c: -len(c["title"]))
+    out = []
+    for x in lines:
+        low = x.lower()
+        hit = next((c for c in chs if len(c["title"]) >= 3 and c["title"].lower() in low), None)
+        if not hit:
+            hit = next((c for c in chs if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(c["id"].lower()), low)), None)
+        out.append({"text": x, "chapter_id": hit["id"] if hit else None, "chapter_title": hit["title"] if hit else None})
+    return out
+
+
+def exam_need(cid):
+    ex = exam_chapter(cid)
+    need(ex, "אין מבחן בפרק הזה", 404)
+    return ex
+
+
+@route("POST", "/api/my/exam/:cid/request", roles=("trainee",))
+def exam_request(req, cid):
+    """One request covers the whole exam: every required part waits for the mentor."""
+    ex = exam_need(cid)
+    need_open(req.user, cid)
+    note = text_field(req.json().get("note"), "ההודעה")
+    need(len(note) <= 4000, "ההודעה ארוכה מדי")
+    u = req.user
+    state = exam_state(u["id"], ex)
+    need(state["status"] != "passed", "כבר עברת את המבחן הזה")
+    need(state["status"] != "waiting", "הבקשה כבר אצל החופף")
+    with db.tx() as c:
+        rid = c.execute("INSERT INTO exam_requests(user_id,chapter_id,note,status,created_at) VALUES(?,?,?,?,?)",
+                        (u["id"], cid, note, "pending", time.time())).lastrowid
+        for t in ex["parts"]:
+            if t["kind"] == "exam":
+                set_status(c, u["id"], t["id"], "submitted")
+        for mid in manager_ids():
+            db.notify(c, mid, "exam", "בקשה למבחן מ%s: %s" % (u["display_name"], ex["title"]), "#/exam/%d/%s" % (u["id"], cid))
+        db.audit(c, u, "exam.request", {"id": rid, "chapter": cid}, req.ip)
+    return {"id": rid, "exam": exam_state(u["id"], ex)}
+
+
+@route("GET", "/api/manager/exam/:uid/:cid", roles=MANAGER)
+def manager_exam(req, uid, cid):
+    """The exam screen: the trainee's request and history, and every part's questions and answers as the mentor's guide."""
+    t = get_trainee(int_id(uid))
+    ex = exam_need(cid)
+    out = exam_state(t["id"], ex)
+    out["trainee"] = public_user(t, True)
+    out["guide"] = [{"id": p["id"], "title": p["title"], "required": p["kind"] == "exam", "body_html": p["body_html"],
+                     "mentor_html": p["mentor_html"] or "", "hints": json.loads(p["hints"] or "[]")} for p in ex["parts"]]
+    out["chapter_html"] = db.q1("SELECT html FROM chapters WHERE id=?", (cid,))["html"]
+    return out
+
+
+@route("POST", "/api/manager/exam/:uid/:cid", roles=MANAGER)
+def manager_exam_decide(req, uid, cid):
+    """Passed: every required part is approved and the next topic opens. Again: back to the material, with a list."""
+    t = get_trainee(int_id(uid))
+    ex = exam_need(cid)
+    b = req.json()
+    decision = b.get("decision")
+    need(decision in ("passed", "again"), "החלטה לא תקינה")
+    items = exam_items(b.get("items") or []) if decision == "again" else []
+    need(decision == "passed" or items, "כשמחזירים לחומר כותבים מה לחזור עליו, שורה לכל נושא")
+    comment = text_field(b.get("comment"), "ההערה")
+    need(len(comment) <= 4000, "ההערה ארוכה מדי")
+    u, now = req.user, time.time()
+    with db.tx() as c:
+        pend = c.execute("SELECT id FROM exam_requests WHERE user_id=? AND chapter_id=? AND status='pending' ORDER BY id DESC LIMIT 1",
+                         (t["id"], cid)).fetchone()
+        if pend:
+            rid = pend[0]
+        else:  # tested without a request in the system: the decision is still kept as an attempt
+            rid = c.execute("INSERT INTO exam_requests(user_id,chapter_id,note,status,created_at) VALUES(?,?,?,?,?)",
+                            (t["id"], cid, "", "pending", now)).lastrowid
+        c.execute("UPDATE exam_requests SET status=?, items=?, comment=?, decided_at=?, decided_by=? WHERE id=?",
+                  (decision, json.dumps(items, ensure_ascii=False), comment, now, u["id"], rid))
+        for p in ex["parts"]:
+            if p["kind"] == "exam":
+                set_status(c, t["id"], p["id"], "approved" if decision == "passed" else "needs_work")
+        if decision == "passed":
+            text = "עברת את %s. הנושא הבא נפתח." % ex["title"]
+        else:
+            text = "%s: החופף ביקש לחזור על החומר (%s), ואחר כך לבקש מבחן שוב." % (
+                ex["title"], "נושא אחד" if len(items) == 1 else "%d נושאים" % len(items))
+        db.notify(c, t["id"], "exam", text, "#/ch/%s" % cid)
+        db.audit(c, u, "exam.decide", {"id": rid, "trainee": t["id"], "chapter": cid, "decision": decision, "items": len(items)}, req.ip)
+    return {"ok": True, "id": rid, "exam": exam_state(t["id"], ex)}
+
+
+def exam_queue():
+    """Exam requests waiting for the mentor, as items of the review queue (one per trainee and topic)."""
+    return [{"id": r["id"], "exam_request": r["id"], "user_id": r["user_id"], "chapter_id": r["chapter_id"], "task_id": None,
+             "created_at": r["created_at"], "trainee": r["trainee"], "title": r["title"], "level": None, "kind": "exam",
+             "files": 0, "note": r["note"], "href": "#/exam/%d/%s" % (r["user_id"], r["chapter_id"])}
+            for r in db.q("""SELECT e.*, u.display_name trainee, c.title FROM exam_requests e JOIN users u ON u.id=e.user_id
+                             JOIN chapters c ON c.id=e.chapter_id WHERE e.status='pending' AND u.active=1 ORDER BY e.created_at""")]
+
+
+def exam_topics(uid):
+    """Every exam of the course for one trainee, one row per topic, in plan order."""
+    out = []
+    for r in db.q("""SELECT DISTINCT c.id, c.week, c.ord FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE t.kind='exam'
+                     ORDER BY COALESCE(c.week, 9999), c.ord"""):
+        st = exam_state(uid, exam_chapter(r["id"]))
+        row = {k: st[k] for k in ("chapter_id", "title", "topic", "status", "pending", "items")}
+        row.update(attempts=len(st["requests"]), last=st["requests"][0] if st["requests"] else None)
+        out.append(row)
+    return out
 
 
 # ---------- content ----------
@@ -325,6 +511,9 @@ def task_view(t, user, for_uid=None):
         v["hints_opened"] = [r["hint_no"] for r in db.q("SELECT hint_no FROM hint_opens WHERE user_id=? AND task_id=?", (uid, t["id"]))]
         v["submissions"] = db.q("""SELECT id,status,created_at,reviewed_at FROM submissions
                                    WHERE user_id=? AND task_id=? ORDER BY id DESC""", (uid, t["id"]))
+    if not staff and is_exam_task(t):
+        # an exam's questions are the mentor's guide: the trainee reviews the material and asks to be tested
+        v["body_html"], v["hints"], v["hints_opened"] = EXAM_BODY, [], []
     if not staff:
         # a trainee gets a hint's text only once they open it, so "hints opened" stays honest
         opened = set(v.get("hints_opened") or [])
@@ -355,6 +544,9 @@ def chapter(req, cid):
             x["locked"] = x["id"] in locks
     read = bool(uid and db.q1("SELECT 1 FROM chapter_reads WHERE user_id=? AND chapter_id=?", (uid, cid)))
     out = {"chapter": c, "tasks": tasks, "prev": prev, "next": nxt, "read": read}
+    ex = exam_chapter(cid)
+    if ex and uid:
+        out["exam"] = exam_state(uid, ex)
     if for_uid and cid in locks:
         out["locked_for_trainee"] = locks[cid]  # the manager sees the chapter, and that the trainee can't yet
     return out
@@ -391,7 +583,9 @@ def search(req):
         snippet = plain[max(0, i - 60): i + 100] if i >= 0 else ""
         out.append({"id": c["id"], "title": c["title"], "part": c["part"], "snippet": snippet})
     tskip = (" AND chapter_id NOT IN (%s)" % ",".join("?" * len(hidden))) if hidden else ""
-    tasks = db.q("SELECT id,chapter_id,title FROM tasks WHERE (title LIKE ? OR body_html LIKE ?)" + tskip + " LIMIT 20",
+    # nor into an exam's questions: they are the mentor's
+    body = "body_html LIKE ?" if req.user["role"] != "trainee" else "(body_html LIKE ? AND kind<>'exam' AND COALESCE(mode,'')<>'exam')"
+    tasks = db.q("SELECT id,chapter_id,title FROM tasks WHERE (title LIKE ? OR " + body + ")" + tskip + " LIMIT 20",
                  [like, like] + hidden)
     return {"chapters": out, "tasks": tasks}
 
@@ -432,11 +626,11 @@ def start_task(req, tid):
 
 @route("POST", "/api/my/task/:tid/hint/:n", roles=("trainee",))
 def open_hint(req, tid, n):
-    t = db.q1("SELECT hints,chapter_id FROM tasks WHERE id=?", (tid,))
+    t = db.q1("SELECT hints,chapter_id,kind,mode FROM tasks WHERE id=?", (tid,))
     need(t, "אין משימה כזו", 404)
     need_open(req.user, t["chapter_id"], tid)
     n = int(n) if n.isdigit() else -1
-    hints = json.loads(t["hints"] or "[]")
+    hints = [] if is_exam_task(t) else json.loads(t["hints"] or "[]")
     need(0 <= n < len(hints), "אין רמז כזה")
     with db.tx() as c:
         c.execute("INSERT OR IGNORE INTO hint_opens(user_id,task_id,hint_no,opened_at) VALUES(?,?,?,?)", (req.user["id"], tid, n, time.time()))
@@ -489,9 +683,10 @@ def _save_files(c, sub_id, files, written, comment_id=None):
 def submit(req):
     b = req.json()
     tid = s(b.get("task_id"), 80)
-    t = db.q1("SELECT id,title,kind,chapter_id FROM tasks WHERE id=?", (tid,))
+    t = db.q1("SELECT id,title,kind,mode,chapter_id FROM tasks WHERE id=?", (tid,))
     need(t, "אין משימה כזו", 404)
     need_open(req.user, t["chapter_id"], tid)
+    need(not is_exam_task(t), "במבחן לא מגישים תשובות. חוזרים על החומר ומבקשים מהחופף לבחון אותך.")
     body = text_field(b.get("body"), "התשובה")
     files = _check_files(b.get("files") or [])
     need(body or files, "צריך לכתוב תשובה או לצרף קובץ")
@@ -795,7 +990,9 @@ def progress(uid, start_date=None):
     weeks, chapters = outline_data()
     reads = {r["chapter_id"]: r["read_at"] for r in db.q("SELECT chapter_id,read_at FROM chapter_reads WHERE user_id=?", (uid,))}
     st = {r["task_id"]: r for r in db.q("SELECT task_id,status,updated_at FROM task_status WHERE user_id=?", (uid,))}
-    tasks = db.q("SELECT t.id,t.chapter_id,c.week FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week IS NOT NULL")
+    # an optional exam part is up to the examiner, not something the trainee sends: it is left out of their plan
+    tasks = db.q("""SELECT t.id,t.chapter_id,c.week FROM tasks t JOIN chapters c ON c.id=t.chapter_id
+                    WHERE c.week IS NOT NULL AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam')""")
     per = {w["ord"]: {"week": w["ord"], "label": w["label"], "descr": w["descr"], "chapters": 0, "read": 0, "tasks": 0,
                       "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0} for w in weeks}
     for ch in chapters:
@@ -857,7 +1054,8 @@ def my_dashboard(req):
                        (SELECT chapter_id FROM chapter_reads WHERE user_id=?) ORDER BY c.ord""", (wk, u["id"]))
                     if c["id"] not in locks), None)
         if not nxt:
-            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=? AND t.id NOT IN
+            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=?
+                         AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam') AND t.id NOT IN
                          (SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')) ORDER BY c.ord,t.ord""",
                                       (wk, u["id"])) if t["chapter_id"] not in locks), None)
             if t:
@@ -889,12 +1087,17 @@ def my_dashboard(req):
 # ---------- the manager (the one חופף) ----------
 
 def queue_rows():
-    """Submissions waiting for the manager: the latest attempt of each trainee at each task, oldest first."""
-    return db.q("""SELECT s.id, s.user_id, s.task_id, s.created_at, u.display_name trainee, t.title, t.level, t.kind,
+    """What waits for the manager, oldest first: the latest attempt of each trainee at each task, and the exam requests
+    (one item per trainee and topic, `href` to the exam screen)."""
+    subs = db.q("""SELECT s.id, s.user_id, s.task_id, s.created_at, u.display_name trainee, t.title, t.level, t.kind,
                    (SELECT COUNT(*) FROM files f WHERE f.submission_id=s.id) files
                    FROM submissions s JOIN users u ON u.id=s.user_id LEFT JOIN tasks t ON t.id=s.task_id
                    WHERE s.status='pending' AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
                    ORDER BY s.created_at""")
+    for r in subs:
+        r["href"] = "#/review/%d" % r["id"]
+    # an exam part answered in the old way (before exam requests) still waits as a submission; its request does not repeat it
+    return sorted(subs + exam_queue(), key=lambda r: r["created_at"])
 
 
 def reply_rows(viewer):
@@ -948,7 +1151,10 @@ def inbox(req):
                     AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
                     ORDER BY s.reviewed_at DESC""", (u["id"],))
     fix_ids = {f["id"] for f in fixes}
-    return {"fixes": fixes, "replies": [r for r in reply_rows(u) if r["id"] not in fix_ids]}
+    # an exam the mentor sent back to the material: the trainee goes over the list, then asks again
+    again = [{"chapter_id": e["chapter_id"], "title": e["title"], "items": len(e["items"]),
+              "decided_at": e["last"] and e["last"]["decided_at"]} for e in exam_topics(u["id"]) if e["status"] == "again"]
+    return {"fixes": fixes, "replies": [r for r in reply_rows(u) if r["id"] not in fix_ids], "exams": again}
 
 
 @route("GET", "/api/manager/overview", roles=MANAGER)
@@ -967,7 +1173,7 @@ def manager_overview(req):
                     "current_week": p["current_week"], "current_part": p["current_part"], "expected_week": p["expected_week"], "last_activity": p["last_activity"],
                     "counts": p["counts"], "pending": pend.get(t["id"], 0), "live_drills": live,
                     "exams": {"passed": sum(1 for e in exams if e["passed"]), "total": len(exams),
-                              "waiting": sum(1 for e in exams if e["status"] == "submitted")},
+                              "waiting": len({e["chapter_id"] for e in exams if e["status"] == "submitted"})},
                     "weeks": [{"week": w["week"], "pct": w["pct"], "complete": w["complete"]} for w in p["weeks"]]})
     return {"trainees": out, "queue": len(queue), "faults": len(db.q("SELECT 1 FROM faults"))}
 
@@ -988,8 +1194,11 @@ def manager_trainee(req, uid):
     ex = exam_summary(exams)
     for e in ex:  # how many chapters each exam still holds closed for this trainee
         e["locks"] = sum(1 for lk in locks.values() if lk["exam_id"] == e["id"])
+    topics = exam_topics(t["id"])
+    for e in topics:  # how many chapters each exam still holds closed for this trainee
+        e["locks"] = sum(1 for lk in locks.values() if lk["exam_chapter"] == e["chapter_id"])
     return {"user": public_user(t, True), "progress": p, "submissions": subs, "hints": hints,
-            "drills": drills, "reads": reads, "exams": ex, "locked_chapters": len(locks)}
+            "drills": drills, "reads": reads, "exams": ex, "exam_topics": topics, "locked_chapters": len(locks)}
 
 
 @route("PATCH", "/api/manager/trainee/:uid", roles=MANAGER)
@@ -1024,6 +1233,14 @@ def activity(req):
         what = "תגובה על ההגשה" if r["who"] == r["trainee"] and r["kind"] not in ("review_approved", "review_needs_work") else what % r["trainee"]
         items.append({"at": r["at"], "kind": r["kind"], "who": r["who"], "text": what + (": " + r["title"] if r["title"] else ""),
                       "link": "#/review/%d" % r["submission_id"]})
+    for r in db.q("""SELECT e.created_at, e.decided_at, e.status, e.user_id, e.chapter_id, u.display_name who, c.title
+                     FROM exam_requests e JOIN users u ON u.id=e.user_id LEFT JOIN chapters c ON c.id=e.chapter_id
+                     ORDER BY e.id DESC LIMIT ?""", (lim,)):
+        link = "#/exam/%d/%s" % (r["user_id"], r["chapter_id"])
+        items.append({"at": r["created_at"], "kind": "exam_request", "who": r["who"], "text": "בקשה למבחן: %s" % (r["title"] or r["chapter_id"]), "link": link})
+        if r["decided_at"]:
+            what = "עבר את %s" if r["status"] == "passed" else "חוזר על החומר לפני %s"
+            items.append({"at": r["decided_at"], "kind": "exam_" + r["status"], "who": r["who"], "text": what % (r["title"] or r["chapter_id"]), "link": link})
     for r in db.q("""SELECT r.read_at at,u.display_name who,c.title,c.id FROM chapter_reads r JOIN users u ON u.id=r.user_id
                      JOIN chapters c ON c.id=r.chapter_id ORDER BY r.read_at DESC LIMIT ?""", (lim,)):
         items.append({"at": r["at"], "kind": "read", "who": r["who"], "text": "סיום קריאה: %s" % r["title"], "link": "#/ch/%s" % r["id"]})

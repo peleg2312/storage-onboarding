@@ -5,7 +5,7 @@ import sqlite3
 import threading
 import time
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -238,6 +238,23 @@ SEEN_TABLE = """CREATE TABLE IF NOT EXISTS sub_seen (
 );
 CREATE INDEX IF NOT EXISTS ix_comments_sub ON comments(submission_id);"""
 
+# One exam per trainee and topic: the trainee asks the mentor to test them (one request covers every part); the
+# mentor marks it passed (the required parts become approved, so the gating opens the next topic) or sends the trainee
+# back to the material with a list of what to go over (items, JSON: [{"text", "chapter_id"}]). Rows are kept: history.
+EXAM_TABLE = """CREATE TABLE IF NOT EXISTS exam_requests (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  chapter_id TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('pending','passed','again')),
+  items TEXT NOT NULL DEFAULT '[]',
+  comment TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  decided_at REAL,
+  decided_by INTEGER REFERENCES users(id)
+);
+CREATE INDEX IF NOT EXISTS ix_exam_req ON exam_requests(user_id, chapter_id);"""
+
 
 def _migrate(con):
     for table, col, decl in ADDED_COLUMNS:
@@ -245,6 +262,7 @@ def _migrate(con):
         if col not in have:
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
     con.executescript(SEEN_TABLE)
+    con.executescript(EXAM_TABLE)
 
 
 def _connect():

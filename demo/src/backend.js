@@ -15,7 +15,7 @@
 
   var STATE_KEY = "onb-demo-state-v1";
   var SESSION_KEY = "onb-demo-session";
-  var STATE_VERSION = 6;   // 6: submissions with marked notes, replies, handled, files both ways and sub_seen (an older state is reseeded)
+  var STATE_VERSION = 7;   // 7: exam requests (S.examreqs)   // 6: submissions with marked notes, replies, handled, files both ways and sub_seen (an older state is reseeded)
   var MANAGER_PASSWORD = "123", TRAINEE_PASSWORD = "1234";
   var DEMO_IP = "127.0.0.1";
   var MAX_UPLOAD_MB = 10, MAX_FILES = 5;
@@ -246,7 +246,7 @@
 
   function emptyState() {
     return {v: STATE_VERSION, seeded_at: now(), seq: {}, users: [], reads: [], status: [], hints: [], subs: [], files: [],
-            comments: [], seen: [], notifs: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
+            comments: [], seen: [], notifs: [], examreqs: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
   }
   function nextId(table) { S.seq[table] = (S.seq[table] || 0) + 1; return S.seq[table]; }
   function commit() {
@@ -360,7 +360,7 @@
     var u = req.user;
     var unread = S.notifs.filter(function (n) { return n.user_id === u.id && n.read_at === null; }).length;
     var out = {user: publicUser(u, isManager(u)), unread: unread, title: APP_TITLE, content: setting("content_info", {})};
-    if (!isManager(u)) out.waiting = traineeFixes(u).length + replyRows(u).length;
+    if (!isManager(u)) out.waiting = traineeFixes(u).length + examsAgain(u).length + replyRows(u).length;
     if (isManager(u)) { out.pending = queueRows().length; out.replies = replyRows(u).length; out.gameday_apply = true; }
     out.last = lastPlace(u);
     return out;
@@ -457,13 +457,10 @@
     }).length;
   }
   function lockMessage(lock) {
-    var n = has(lock, "exam_parts") ? lock.exam_parts : 1;
-    if (n > 1) {
-      var msg = "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את " + n + " החלקים של \"" + lock.exam_chapter_title + "\". ";
-      if (lock.exam_status === "submitted") return msg + "כל החלקים הוגשו ומחכים לחופף.";
-      return msg + "החלק הבא להגשה: \"" + lock.exam_title + "\".";
-    }
-    return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"" + lock.exam_title + "\".";
+    var msg = "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"" + (lock.exam_chapter_title || lock.exam_title) + "\".";
+    if (lock.exam_status === "submitted") return msg + " הבקשה למבחן כבר אצל החופף.";
+    if (lock.exam_status === "needs_work") return msg + " החופף ביקש לחזור על החומר, ואחר כך מבקשים מבחן שוב.";
+    return msg + " חוזרים על החומר ומבקשים מהחופף לבחון אותך.";
   }
   /* a GameDay drill the manager started for this trainee opens its task (and the chapter it sits in), whatever the exams say */
   function drillOpens(uid, chapterId, taskId) {
@@ -483,6 +480,90 @@
   }
   function examSummary(exams) {
     return exams.map(function (e) { return {id: e.id, title: e.title, chapter_id: e.chapter_id, chapter_title: e.chapter_title, status: e.status, passed: e.passed}; });
+  }
+
+  /* ---------- the exam of a topic (api.exam_*): the trainee asks to be tested, the mentor passes them or sends them back ---------- */
+  var EXAM_BODY = "<p>במבחן אין שאלות לפתור כאן. חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.</p>";
+  function isExamTask(t) { return (t.kind || "task") === "exam" || t.mode === "exam"; }
+  function optionalExamPart(t) { return (t.kind || "task") === "task" && t.mode === "exam"; }
+  function examChapter(cid) {
+    var cc = content(), c = isStr(cid) && has(cc.ch, cid) ? cc.ch[cid] : null;
+    if (!c) return null;
+    var parts = cc.byChapter[c.id].filter(isExamTask);
+    if (!parts.some(function (t) { return (t.kind || "task") === "exam"; })) return null;
+    return {id: c.id, title: c.title, part: c.part, week: c.week, ord: c.ord, parts: parts};
+  }
+  function examReqRow(r) {
+    var o = clone(r), d = r.decided_by ? userById(r.decided_by) : null;
+    if (r.decided_by) o.decided_by_name = d ? d.display_name : null;
+    return o;
+  }
+  function examState(uid, ex) {
+    var st = {};
+    ex.parts.forEach(function (t) { var r = statusRow(uid, t.id); st[t.id] = r ? r.status : null; });
+    var req = ex.parts.filter(function (t) { return (t.kind || "task") === "exam"; });
+    var reqs = S.examreqs.filter(function (r) { return r.user_id === uid && r.chapter_id === ex.id; }).sort(function (a, b) { return b.id - a.id; }).map(examReqRow);
+    var last = reqs[0] || null, status;
+    if (req.every(function (t) { return st[t.id] === "approved"; })) status = "passed";
+    else if ((last && last.status === "pending") || req.some(function (t) { return st[t.id] === "submitted"; })) status = "waiting";
+    else if ((last && last.status === "again") || req.some(function (t) { return st[t.id] === "needs_work"; })) status = "again";
+    else status = "ready";
+    var reads = {};
+    readsOf(uid).forEach(function (r) { reads[r.chapter_id] = 1; });
+    var review = content().chapters.filter(function (c) { return c.part === ex.part && c.id !== ex.id && c.week !== null && c.week !== undefined; })
+      .sort(function (a, b) { return (a.week - b.week) || (a.ord - b.ord); })
+      .map(function (c) { return {id: c.id, title: c.title, read: !!reads[c.id]}; });
+    return {chapter_id: ex.id, title: ex.title, topic: ex.part, status: status,
+            parts: ex.parts.map(function (t) { return {id: t.id, title: t.title, required: (t.kind || "task") === "exam", status: st[t.id]}; }),
+            requests: reqs, pending: !!(last && last.status === "pending"),
+            items: last && last.status === "again" && status === "again" ? clone(last.items) : [], review: review};
+  }
+  function examItems(raw) {
+    if (isStr(raw)) raw = raw.split(/\r\n|\r|\n/);
+    need(Array.isArray(raw), "רשימת הנושאים לחזרה לא תקינה");
+    var lines = [];
+    raw.forEach(function (x) {
+      need(isStr(x), "כל נושא לחזרה הוא שורת טקסט");
+      x = x.trim().replace(/^[-•*]+/, "").trim();
+      if (x) { need(x.length <= 500, "שורה ארוכה מדי ברשימה (עד 500 תווים)"); lines.push(x); }
+    });
+    need(lines.length <= 40, "עד 40 נושאים לחזרה");
+    var chs = content().chapters.slice().sort(function (a, b) { return b.title.length - a.title.length; });
+    return lines.map(function (x) {
+      var low = x.toLowerCase(), hit = null;
+      chs.some(function (c) { if (c.title.length >= 3 && low.indexOf(c.title.toLowerCase()) >= 0) { hit = c; return true; } return false; });
+      if (!hit) chs.some(function (c) {
+        var rx = new RegExp("(^|[^\\w-])" + c.id.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w-])");
+        if (rx.test(low)) { hit = c; return true; } return false;
+      });
+      return {text: x, chapter_id: hit ? hit.id : null, chapter_title: hit ? hit.title : null};
+    });
+  }
+  function examNeed(cid) { var ex = examChapter(cid); need(ex, "אין מבחן בפרק הזה", 404); return ex; }
+  /* every exam of the course for one trainee, one row per topic, in plan order */
+  function examTopics(uid) {
+    var seen = {}, chs = [];
+    examsFor(uid).forEach(function (e) { if (!seen[e.chapter_id]) { seen[e.chapter_id] = 1; chs.push(e.chapter_id); } });
+    return chs.map(function (cid) {
+      var st = examState(uid, examChapter(cid));
+      return {chapter_id: st.chapter_id, title: st.title, topic: st.topic, status: st.status, pending: st.pending, items: st.items,
+              attempts: st.requests.length, last: st.requests[0] || null};
+    });
+  }
+  function examsAgain(u) {
+    return examTopics(u.id).filter(function (e) { return e.status === "again"; }).map(function (e) {
+      return {chapter_id: e.chapter_id, title: e.title, items: e.items.length, decided_at: e.last ? e.last.decided_at : null};
+    });
+  }
+  function examQueue() {
+    var cc = content();
+    return S.examreqs.filter(function (r) { var u = userById(r.user_id); return r.status === "pending" && u && u.active && cc.ch[r.chapter_id]; })
+      .sort(function (a, b) { return a.created_at - b.created_at; })
+      .map(function (r) {
+        return {id: r.id, exam_request: r.id, user_id: r.user_id, chapter_id: r.chapter_id, task_id: null, created_at: r.created_at,
+                trainee: userById(r.user_id).display_name, title: cc.ch[r.chapter_id].title, level: null, kind: "exam", files: 0, note: r.note,
+                href: "#/exam/" + r.user_id + "/" + r.chapter_id};
+      });
   }
 
   /* ---------- content ---------- */
@@ -532,6 +613,7 @@
       v.submissions = S.subs.filter(function (x) { return x.user_id === uid && x.task_id === t.id; })
         .sort(function (a, b) { return b.id - a.id; }).map(function (x) { return pick(x, ["id", "status", "created_at", "reviewed_at"]); });
     }
+    if (!staff && isExamTask(t)) { v.body_html = EXAM_BODY; v.hints = []; v.hints_opened = []; }
     if (!staff) {
       /* a trainee gets a hint's text only once they open it */
       var opened = v.hints_opened || [];
@@ -556,6 +638,8 @@
     var read = !!(uid && S.reads.some(function (r) { return r.user_id === uid && r.chapter_id === c.id; }));
     var out = {chapter: chapterRow(c), tasks: tasks, prev: nb(prev), next: nb(nxt), read: read};
     if (forUid && has(locks, c.id)) out.locked_for_trainee = locks[c.id];   // the manager sees the chapter, and that the trainee can't yet
+    var ex = examChapter(c.id);
+    if (ex && uid) out.exam = examState(uid, ex);
     return out;
   });
 
@@ -585,7 +669,9 @@
     });
     cc.tasks.forEach(function (t) {
       if (tasks.length >= 20 || has(hidden, t.chapter_id)) return;
-      if (asciiLower(t.title).indexOf(needle) >= 0 || asciiLower(t.body_html).indexOf(needle) >= 0)
+      /* nor into an exam's questions: they are the mentor's */
+      var body = req.user.role !== "trainee" || !isExamTask(t) ? asciiLower(t.body_html) : "";
+      if (asciiLower(t.title).indexOf(needle) >= 0 || body.indexOf(needle) >= 0)
         tasks.push({id: t.id, chapter_id: t.chapter_id, title: t.title});
     });
     return {chapters: out, tasks: tasks};
@@ -622,7 +708,7 @@
     var t = content().task[p.tid];
     need(t, "אין משימה כזו", 404);
     needOpen(req.user, t.chapter_id, p.tid);
-    var n = isdigit(p.n) ? parseInt(p.n, 10) : -1, hints = t.hints || [];
+    var n = isdigit(p.n) ? parseInt(p.n, 10) : -1, hints = isExamTask(t) ? [] : (t.hints || []);
     need(n >= 0 && n < hints.length, "אין רמז כזה");
     var uid = req.user.id;
     if (!S.hints.some(function (h) { return h.user_id === uid && h.task_id === t.id && h.hint_no === n; }))
@@ -667,6 +753,7 @@
     var tid = s(get(b, "task_id"), 80), t = content().task[tid];
     need(t, "אין משימה כזו", 404);
     needOpen(req.user, t.chapter_id, tid);
+    need(!isExamTask(t), "במבחן לא מגישים תשובות. חוזרים על החומר ומבקשים מהחופף לבחון אותך.");
     var body = textField(get(b, "body"), "התשובה");
     var files = checkFiles(get(b, "files") || []);
     need(body || files.length, "צריך לכתוב תשובה או לצרף קובץ");
@@ -871,7 +958,7 @@
       }
       var p = parts[idx[name]];
       p.chapters += 1; p.read += has(reads, ch.id) ? 1 : 0;
-      cc.byChapter[ch.id].forEach(function (t) { p.tasks += 1; if (has(st, t.id)) p[st[t.id].status] += 1; });
+      cc.byChapter[ch.id].forEach(function (t) { if (optionalExamPart(t)) return; p.tasks += 1; if (has(st, t.id)) p[st[t.id].status] += 1; });
     });
     parts.forEach(function (p) {
       var units = p.chapters + p.tasks;
@@ -880,7 +967,7 @@
     });
     var current = null;
     chs.slice().sort(function (a, b) { return (a.week - b.week) || (a.ord - b.ord); }).some(function (ch) {
-      var sent = cc.byChapter[ch.id].every(function (t) { return has(st, t.id) && (st[t.id].status === "submitted" || st[t.id].status === "approved"); });
+      var sent = cc.byChapter[ch.id].every(function (t) { return optionalExamPart(t) || has(st, t.id) && (st[t.id].status === "submitted" || st[t.id].status === "approved"); });
       if (!has(reads, ch.id) || !sent) { current = ch.part || ""; return true; }
       return false;
     });
@@ -903,7 +990,7 @@
     });
     cc.tasks.forEach(function (t) {
       var w = taskWeek(t);
-      if (w === null || w === undefined || !has(per, w)) return;
+      if (w === null || w === undefined || !has(per, w) || optionalExamPart(t)) return;   // an optional exam part is up to the examiner
       per[w].tasks += 1;
       if (has(st, t.id)) per[w][st[t.id].status] += 1;
     });
@@ -954,6 +1041,7 @@
         cc.chapters.some(function (c) {
           if (c.week !== wk || has(locks, c.id)) return false;
           return cc.byChapter[c.id].some(function (t) {
+            if (optionalExamPart(t)) return false;
             var st = statusRow(u.id, t.id);
             if (st && (st.status === "submitted" || st.status === "approved")) return false;
             nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task", part: c.part}}; return true;
@@ -995,13 +1083,17 @@
   /* submissions waiting for the manager: the latest attempt of each trainee at each task, oldest first */
   function queueRows() {
     var latest = latestIds();
+    /* and the exam requests: one item per trainee and topic, `href` to the exam screen (api.queue_rows) */
+    return subRows(latest).concat(examQueue()).sort(function (a, b) { return a.created_at - b.created_at; });
+  }
+  function subRows(latest) {
     return S.subs.filter(function (x) { return x.status === "pending" && latest[x.user_id + "|" + x.task_id] === x.id && userById(x.user_id); })
       .sort(function (a, b) { return a.created_at - b.created_at; })
       .map(function (x) {
         var u = userById(x.user_id), t = content().task[x.task_id];
         return {id: x.id, user_id: x.user_id, task_id: x.task_id, created_at: x.created_at, trainee: u.display_name, title: t ? t.title : null,
                 level: t ? t.level : null, kind: t ? (t.kind || "task") : null,
-                files: S.files.filter(function (f) { return f.submission_id === x.id; }).length};
+                files: S.files.filter(function (f) { return f.submission_id === x.id; }).length, href: "#/review/" + x.id};
       });
   }
   /* api.reply_rows: submissions where the other side wrote since the viewer last opened them. For a trainee only the
@@ -1036,6 +1128,55 @@
       });
   }
 
+  /* ---------- the exam of a topic: one request covers the whole exam; the mentor passes or sends back to the material ---------- */
+  route("POST", "/api/my/exam/:cid/request", function (req, p) {
+    var ex = examNeed(p.cid);
+    needOpen(req.user, p.cid);
+    var note = textField(get(req.json(), "note"), "ההודעה");
+    need(note.length <= 4000, "ההודעה ארוכה מדי");
+    var u = req.user, state = examState(u.id, ex);
+    need(state.status !== "passed", "כבר עברת את המבחן הזה");
+    need(state.status !== "waiting", "הבקשה כבר אצל החופף");
+    var rid = nextId("examreqs");
+    S.examreqs.push({id: rid, user_id: u.id, chapter_id: ex.id, note: note, status: "pending", items: [], comment: "", created_at: now(), decided_at: null, decided_by: null});
+    ex.parts.forEach(function (t) { if ((t.kind || "task") === "exam") setStatus(u.id, t.id, "submitted"); });
+    managerIds().forEach(function (mid) { notify(mid, "exam", "בקשה למבחן מ" + u.display_name + ": " + ex.title, "#/exam/" + u.id + "/" + ex.id); });
+    audit(u, "exam.request", {id: rid, chapter: ex.id});
+    return {id: rid, exam: examState(u.id, ex)};
+  }, {roles: ["trainee"]});
+
+  route("GET", "/api/manager/exam/:uid/:cid", function (req, p) {
+    var t = getTrainee(intId(p.uid)), ex = examNeed(p.cid), out = examState(t.id, ex);
+    out.trainee = publicUser(t, true);
+    out.guide = ex.parts.map(function (g) {
+      return {id: g.id, title: g.title, required: (g.kind || "task") === "exam", body_html: g.body_html, mentor_html: g.mentor_html || "", hints: clone(g.hints || [])};
+    });
+    out.chapter_html = content().ch[ex.id].html;
+    return out;
+  }, {roles: MANAGER});
+
+  route("POST", "/api/manager/exam/:uid/:cid", function (req, p) {
+    var t = getTrainee(intId(p.uid)), ex = examNeed(p.cid), b = req.json(), decision = get(b, "decision");
+    need(decision === "passed" || decision === "again", "החלטה לא תקינה");
+    var items = decision === "again" ? examItems(get(b, "items") || []) : [];
+    need(decision === "passed" || items.length, "כשמחזירים לחומר כותבים מה לחזור עליו, שורה לכל נושא");
+    var comment = textField(get(b, "comment"), "ההערה");
+    need(comment.length <= 4000, "ההערה ארוכה מדי");
+    var u = req.user, at = now();
+    var pend = S.examreqs.filter(function (r) { return r.user_id === t.id && r.chapter_id === ex.id && r.status === "pending"; }).sort(function (a, c) { return c.id - a.id; })[0];
+    if (!pend) {   // tested without a request in the system: the decision is still kept as an attempt
+      pend = {id: nextId("examreqs"), user_id: t.id, chapter_id: ex.id, note: "", status: "pending", items: [], comment: "", created_at: at, decided_at: null, decided_by: null};
+      S.examreqs.push(pend);
+    }
+    pend.status = decision; pend.items = items; pend.comment = comment; pend.decided_at = at; pend.decided_by = u.id;
+    ex.parts.forEach(function (x) { if ((x.kind || "task") === "exam") setStatus(t.id, x.id, decision === "passed" ? "approved" : "needs_work"); });
+    var text = decision === "passed" ? "עברת את " + ex.title + ". הנושא הבא נפתח." :
+      ex.title + ": החופף ביקש לחזור על החומר (" + (items.length === 1 ? "נושא אחד" : items.length + " נושאים") + "), ואחר כך לבקש מבחן שוב.";
+    notify(t.id, "exam", text, "#/ch/" + ex.id);
+    audit(u, "exam.decide", {id: pend.id, trainee: t.id, chapter: ex.id, decision: decision, items: items.length});
+    return {ok: true, id: pend.id, exam: examState(t.id, ex)};
+  }, {roles: MANAGER});
+
   route("GET", "/api/manager/queue", function (req) { return {items: queueRows(), replies: replyRows(req.user)}; }, {roles: MANAGER});
 
   /* what waits for this person: for a trainee, answers to fix and new notes; for the manager, answers to check and replies */
@@ -1057,7 +1198,7 @@
     if (isManager(u)) return {to_check: queueRows(), replies: replyRows(u)};
     var fixes = traineeFixes(u), ids = {};
     fixes.forEach(function (f) { ids[f.id] = 1; });
-    return {fixes: fixes, replies: replyRows(u).filter(function (r) { return !ids[r.id]; })};
+    return {fixes: fixes, replies: replyRows(u).filter(function (r) { return !ids[r.id]; }), exams: examsAgain(u)};
   });
 
   route("GET", "/api/manager/overview", function () {
@@ -1070,7 +1211,7 @@
               current_week: p.current_week, current_part: p.current_part, expected_week: p.expected_week, last_activity: p.last_activity, counts: p.counts,
               pending: pend[t.id] || 0, live_drills: S.drills.filter(function (d) { return d.trainee_id === t.id && d.state === "live"; }).length,
               exams: {passed: exams.filter(function (e) { return e.passed; }).length, total: exams.length,
-                      waiting: exams.filter(function (e) { return e.status === "submitted"; }).length},
+                      waiting: Object.keys(exams.reduce(function (m, e) { if (e.status === "submitted") m[e.chapter_id] = 1; return m; }, {})).length},
               weeks: p.weeks.map(function (w) { return {week: w.week, pct: w.pct, complete: w.complete}; })};
     });
     return {trainees: out, queue: q.length, faults: S.faults.length};
@@ -1100,8 +1241,10 @@
     ex.forEach(function (e) {   // how many chapters each exam still holds closed for this trainee
       e.locks = Object.keys(locks).filter(function (k) { return locks[k].exam_id === e.id; }).length;
     });
+    var topics = examTopics(t.id);
+    topics.forEach(function (e) { e.locks = Object.keys(locks).filter(function (k) { return locks[k].exam_chapter === e.chapter_id; }).length; });
     return {user: publicUser(t, true), progress: pr, submissions: subs, hints: hints,
-            drills: drills, reads: reads, exams: ex, locked_chapters: Object.keys(locks).length};
+            drills: drills, reads: reads, exams: ex, exam_topics: topics, locked_chapters: Object.keys(locks).length};
   }, {roles: MANAGER});
 
   route("PATCH", "/api/manager/trainee/:uid", function (req, p) {
@@ -1128,6 +1271,11 @@
         what = who === trainee && !map[c.kind] ? "תגובה על ההגשה" : what.replace("%s", trainee);
         items.push({at: c.created_at, kind: c.kind, who: who, text: what + (t ? ": " + t.title : ""), link: "#/review/" + c.submission_id});
       });
+    S.examreqs.slice().sort(function (a, b) { return b.id - a.id; }).filter(function (r) { return userById(r.user_id); }).slice(0, lim).forEach(function (r) {
+      var who = userById(r.user_id).display_name, title = cc.ch[r.chapter_id] ? cc.ch[r.chapter_id].title : r.chapter_id, link = "#/exam/" + r.user_id + "/" + r.chapter_id;
+      items.push({at: r.created_at, kind: "exam_request", who: who, text: "בקשה למבחן: " + title, link: link});
+      if (r.decided_at) items.push({at: r.decided_at, kind: "exam_" + r.status, who: who, text: (r.status === "passed" ? "עבר את " : "חוזר על החומר לפני ") + title, link: link});
+    });
     S.reads.filter(function (r) { return userById(r.user_id) && cc.ch[r.chapter_id]; }).sort(function (a, b) { return b.read_at - a.read_at; }).slice(0, lim).forEach(function (r) {
       items.push({at: r.read_at, kind: "read", who: userById(r.user_id).display_name, text: "סיום קריאה: " + cc.ch[r.chapter_id].title, link: "#/ch/" + r.chapter_id});
     });
@@ -1964,19 +2112,7 @@
     "ucs-1": "esx04: vHBA-A ב-fabric A, VSAN 10, port-channel 11, שני zones. vHBA-B ב-fabric B, VSAN 20, port-channel 21, שני zones. הטבלה מצורפת.",
     "ucs-3": "1. VSAN של vHBA-B מול allowed VSANs על ה-uplink של FI-B. 2. WWPN כפול ב-pool. 3. show npv flogi-table ב-FI-B. 4. מצוות המחשוב: שה-OS עלה וה-driver טעון."
   };
-  /* what each trainee sends after each part of the MDS exam */
-  var EXAM_ANS = {
-    "noam": {
-      "mds-exam-1": "המבחן המעשי עם דנה, בבוקר. host: esx-lab04, מערך PowerMax של ה-lab.\nWWPNs מ-vCenter, ולפי FLOGI: vmhba2 ב-A (fc1/9, VSAN 20), vmhba3 ב-B. אמרתי מראש: 4 נתיבים, 2 בכל fabric.\nהתקלה: ב-A ה-member של pmax_2d4 נשאר בלי * אחרי ה-activate, למרות שהפורט up. השוויתי show device-alias name pmax_2d4 ל-show flogi database interface fc1/2: ה-pWWN ב-alias שגוי בספרה אחת. תיקנתי את ה-alias ו-commit, ה-* חזר.\nאחרי אימות ב-A עברתי ל-B. rescan: 4 נתיבים. הסרתי את ה-zone הישן ואת ה-alias שלו. בסוף session none בשני ה-fabrics, בלי נעילה. 62 דקות.",
-      "mds-exam-2": "המבחן בעל פה, אחרי הצהריים, כשעה. עברנו על כל השאלות ברשימה. ציירתי את ה-activate מה-full ל-active עם ה-RSCN, ואת ההבדל בין FLOGI ל-FCNS. בשאלה על smart zoning התבלבלתי בהתחלה בספירת הזוגות ותיקנתי.",
-      "mds-exam-3": "החקירה בייצור, למחרת בבוקר, בקריאה בלבד. דנה נתנה את esx-p1-09.\nסיכום: 1. ה-host עם 4 נתיבים ב-zoning, אבל ב-vCenter רק 3. 2. החריג: fc1/22 ב-A עם 11 אירועי invalid-crc ב-30 יום ו-Rx של −9.8dBm, קרוב לסף. 3. הראיה: counters detailed ו-transceiver details, ו-Lost path redundancy ב-12/12 03:14. 4. B סימטרי ותקין. 5. המלצה לצוות התפעול: להחליף SFP או כבל ב-fc1/22, בחלון."
-    },
-    "yael": {
-      "mds-exam-1": "המבחן המעשי עם דנה, בבוקר. host: esx-lab03.\nאמרתי מראש 4 נתיבים. ב-A לא היה FLOGI ל-vmhba2 ב-VSAN 20. ב-show interface fc1/11 ראיתי Port vsan is 1: הפורט היה ב-VSAN הלא נכון. שאלתי את דנה לפני ששיניתי, והעברתי ל-VSAN 20. ה-FLOGI הופיע, והמשכתי לפי התהליך.\nאחרי אימות * ב-A עברתי ל-B. rescan: 4 נתיבים. הסרתי את ה-zone של \"בדיקה\" ואת ה-alias שלו. session none בשני ה-fabrics. 70 דקות.",
-      "mds-exam-2": "בעל פה, באותו יום אחרי הצהריים. עניתי על כל השאלות. ציירתי את שלבי ה-login ואת התהליך שלנו לחשיפת host. בשאלה על TxWait בשני ה-fabrics לעומת אחד היה לי צריך רמז קטן על הכיוון.",
-      "mds-exam-3": "חקירה בייצור, למחרת, קריאה בלבד. פורט: fc3/14 ב-A.\nסיכום: 1. bkp-srv02, slow drain. 2. TxWait של 38% עם ניצולת 7%, כל לילה 01:50 עד 03:10. 3. אותו דפוס ב-B, אז זה ה-host. 4. אין discards ואין credit loss. 5. המלצה לצוות המחשוב: לבדוק queue depth ו-driver של ה-HBA, עם הגרפים מצורפים."
-    }
-  };
+
   var REVIEW_OK = ["מצוין, מדויק.", "יפה. נכון וקצר.", "טוב מאוד.", "נכון. בפעם הבאה תוסיף גם איך היית מאמת את זה במערכת.", "עבודה מסודרת.",
                    "בדיוק. זה גם מה שרואים אצלנו בפועל.", "נכון, ונימוק טוב.", "", "", "מעולה. שווה לשמור את זה בצד לתחקירים."];
 
@@ -2051,7 +2187,6 @@
     if (!EX.length) throw new Error("the demo content has no exams");
     /* the required parts of the first exam in plan order (MDS) that the story goes through, and where the next exam starts */
     var mdsKey = planKey(EX[0].chapter_week, EX[0].chapter_ord);
-    var examTasks = EX.filter(function (e) { return e.chapter_id === EX[0].chapter_id; }).map(function (e) { return cc.task[e.id]; });
     var nextEx = EX.filter(function (e) { return e.chapter_id !== EX[0].chapter_id; })[0];
     var nextKey = nextEx ? planKey(nextEx.chapter_week, nextEx.chapter_ord) : [Infinity, Infinity];
     function chKey(c) { return planKey(c.week, c.ord); }
@@ -2191,17 +2326,16 @@
         if (l === t) { var m = t.split(". "); if (m.length > 2) l = m.slice(0, 2).join(". ") + "."; }
         return l;
       }
-      /* one part of the MDS exam, sent after the session with the manager */
-      function examPart(who, t, time) {
-        var text = (EXAM_ANS[who] || {})[t.id] || "הגשתי את החלק, הפרטים אצל החופף.";
-        ev(time - 600, function () { as(who, "POST", "/api/my/task/" + t.id + "/start"); });
-        ev(time, function () { subIds[who + ":" + t.id] = as(who, "POST", "/api/submissions", {task_id: t.id, body: text}).id; });
+      /* the MDS exam: the trainee asks the manager to test them (one request for the whole exam); the manager passes
+         them or sends them back to the material with a list */
+      function examAsk(who, time, note) {
+        ev(time, function () { as(who, "POST", "/api/my/exam/" + EX[0].chapter_id + "/request", {note: note}); });
       }
-      function examReview(t, time, score, comment) {
-        ev(time, function () { as("admin", "POST", "/api/submissions/" + subIds["noam:" + t.id] + "/review", {decision: "approved", score: score, comment: comment}); });
+      function examDecide(who, time, decision, items, comment) {
+        ev(time, function () { as("admin", "POST", "/api/manager/exam/" + userByName(who).id + "/" + EX[0].chapter_id, {decision: decision, items: items || [], comment: comment || ""}); });
       }
 
-      /* noam: fast. Weeks 1-3 and the MDS lab, passed all parts of the MDS exam, now in the VMware chapters it opened */
+      /* noam: fast. Weeks 1-3 and the MDS lab, passed the MDS exam on the second try, now in the VMware chapters it opened */
       plan("noam", weeks([1]), 19, 15, ANS_A, {redo: {
         "capacity-1": {first: "subscription = 1,100 / 300 = 367%.\nDRR = 160 / 420 = 0.38.\nה-pool מלא 160 / 300 = 53%.\n7:1 כנראה כולל thin.",
                        notes: [["DRR = 160 / 420 = 0.38.", "הפוך: DRR הוא מה שנכתב חלקי מה שנצרך פיזית. יחס מתחת ל-1 אומר שהמערך מנפח את הדאטה."],
@@ -2211,36 +2345,22 @@
                        reply: "תיקנתי, ובשורה האחרונה הוספתי את ה-snapshots."}}});
       plan("noam", weeks([2]), 14, 10, ANS_A);
       plan("noam", toFirstExam(), 9, wd(5) + 1, ANS_A);
-      var NOAM_EXAM = [[wd(4), 10, 40, wd(4), 13, 10, 5, "עבר. חשף host בשני ה-fabrics בסדר הנכון, ואימת ב-active לפני שעבר ל-B. את ה-alias השגוי מצא לבד תוך כמה דקות, בלי לנחש."],
-                       [wd(4), 14, 20, wd(4), 15, 35, 4, "עבר. הסביר בלי לגמגם את הרצף מ-FLOGI עד LUN ואת ה-lock של enhanced. בספירת הזוגות של smart zoning תיקן את עצמו."],
-                       [wd(3), 11, 50, wd(3), 15, 5, 5, "עבר. סיכום מסודר בחמש שורות, כל טענה עם ראיה. לחזק: congestion, כשנגיע לתיקי החקירה."]];
-      /* the exam chapter itself is read before the session with the manager */
-      ev(at(NOAM_EXAM[0][0], 8, 45), function () { as("noam", "POST", "/api/my/read/" + EX[0].chapter_id, {read: true}); });
-      /* his first try at the practical part did not pass: a marked note, a return, and the retake the next day */
-      var NOAM_FAIL = "המבחן המעשי עם דנה. host: esx-lab04.\nב-A יצרתי device-alias ו-zone, הוספתי ל-zoneset ועשיתי activate.\nמיד אחרי זה עברתי ל-B ועשיתי אותו דבר.\nבסוף ב-vCenter היו 2 נתיבים במקום 4, ולא הספקתי למצוא למה.";
-      ev(at(wd(5), 13, 50), function () { as("noam", "POST", "/api/my/task/" + examTasks[0].id + "/start"); });
-      ev(at(wd(5), 14, 0), function () { subIds["noam:fail"] = as("noam", "POST", "/api/submissions", {task_id: examTasks[0].id, body: NOAM_FAIL}).id; });
-      ev(at(wd(5), 15, 55), function () {
-        var q = "מיד אחרי זה עברתי ל-B ועשיתי אותו דבר.", st = NOAM_FAIL.indexOf(q);
-        as("admin", "POST", "/api/submissions/" + subIds["noam:fail"] + "/comments",
-           {body: "כאן זה נשבר: לא אימתת ב-A (show zoneset active, show flogi) לפני שעברת ל-B. ה-alias ב-A הצביע על ה-WWPN של vmhba3.", quote: q, start: st, end: st + q.length});
-      });
-      ev(at(wd(5), 16, 10), function () {
-        as("admin", "POST", "/api/submissions/" + subIds["noam:fail"] + "/review", {decision: "needs_work", score: 2,
-           comment: "לא עבר הפעם. הסדר נכון, אבל בלי אימות בין ה-fabrics. מחר בבוקר חוזרים על החלק המעשי עם host אחר."});
-      });
-      examTasks.forEach(function (t, i) {
-        var x = NOAM_EXAM[Math.min(i, NOAM_EXAM.length - 1)];
-        examPart("noam", t, at(x[0], x[1], x[2]));
-        examReview(t, at(x[3], x[4], x[5]), x[6], x[7]);
-      });
+      /* the exam chapter itself is read before he asks */
+      ev(at(wd(5), 8, 45), function () { as("noam", "POST", "/api/my/read/" + EX[0].chapter_id, {read: true}); });
+      /* his first exam did not pass: back to the material with a list, and the retake the next day */
+      examAsk("noam", at(wd(5), 9, 30), "סיימתי את כל הפרקים וה-lab של MDS. נוח לי היום אחרי הצהריים.");
+      examDecide("noam", at(wd(5), 16, 10), "again", ["MDS 3: העבודה בפועל. לאמת ב-A (show zoneset active, show flogi) לפני שעוברים ל-B",
+        "device-alias מול ה-WWPN: לבדוק מול show flogi database לפני commit", "smart zoning: לספור זוגות initiator-target"],
+        "הסדר נכון, אבל בלי אימות בין ה-fabrics. מחר בבוקר חוזרים על החלק המעשי עם host אחר.");
+      examAsk("noam", at(wd(4), 8, 30), "עברתי על הרשימה ותרגלתי אימות בכל fabric.");
+      examDecide("noam", at(wd(4), 15, 35), "passed", [], "עבר. חשף host בשני ה-fabrics בסדר הנכון ואימת ב-active לפני שעבר ל-B. בעל פה הסביר את הרצף מ-FLOGI עד LUN.");
       plan("noam", only(afterMds.slice(0, 1)), wd(1), 0, ANS_A, {pending: (function () {
         var last = {}, ts = afterMds.length ? cc.byChapter[afterMds[0]].filter(function (t) { return has(ANS_A, t.id); }) : [];
         if (ts.length) last[ts[ts.length - 1].id] = true;   // the last VMware task waits for the manager
         return last;
       })()});
 
-      /* yael: weeks 1-3 and the MDS lab; all parts of her MDS exam wait for the manager */
+      /* yael: weeks 1-3 and the MDS lab; she asked to be tested on MDS and waits for the manager */
       var ANS_Y = {};
       [ANS_A, ANS_B, ANS_C].forEach(function (o) { Object.keys(o).forEach(function (k) { ANS_Y[k] = o[k]; }); });
       plan("yael", weeks([1]), 19, 14, ANS_Y, {files: {"multipath-2": [{name: "multipath-ll.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_LL)}]},
@@ -2258,7 +2378,7 @@
       /* she reads the glossary today, while she waits for the manager */
       ev(at(0, 9, 10), function () { as("yael", "POST", "/api/my/read/glossary", {read: true}); });
       ev(at(YAEL_EXAM[0][0], 8, 40), function () { as("yael", "POST", "/api/my/read/" + EX[0].chapter_id, {read: true}); });
-      examTasks.forEach(function (t, i) { var x = YAEL_EXAM[Math.min(i, YAEL_EXAM.length - 1)]; examPart("yael", t, at(x[0], x[1], x[2] + 5 * i)); });
+      examAsk("yael", at(YAEL_EXAM[2][0], YAEL_EXAM[2][1], YAEL_EXAM[2][2]), "סיימתי לחזור על כל הפרקים של MDS. מוכנה למבחן.");
 
       /* uri: slow and brief. Weeks 1-2, then stopped half-way into the MDS lab, before the exam; one answer still waits for a fix */
       var ANS_U = {}, labRest = {};

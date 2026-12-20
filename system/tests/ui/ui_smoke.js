@@ -271,18 +271,36 @@ async function click(ctx, sel, root) {
     const ck = await login("noam", TPW);
     const ol = await api(ck, "/api/outline");
     check(ctx, "chapter after the exam is locked", !!ol.locked[E.locked_chapter], JSON.stringify(ol.locked[E.locked_chapter]));
-    const cv = await visit(ctx, "#/course", "נפתח אחרי שהחופף מאשר את");
+    const cv = await visit(ctx, "#/course", "נפתח אחרי שעוברים עם החופף את");
     const lk = cv.querySelector(".li.locked");
     check(ctx, "locked chapter is not a link for the trainee", lk && lk.tagName !== "A" && !!lk.querySelector(".lockic"), lk ? lk.outerHTML.slice(0, 120) : "none");
     ctx.w.location.hash = "#/ch/" + E.locked_chapter; await sleep(80); await settle(ctx.w); await sleep(120);
     const lv = ctx.w.document.querySelector("#view");
-    check(ctx, "opening a locked chapter says it is locked and links the exam", /הפרק עדיין נעול/.test(lv.textContent) && !!lv.querySelector('a[href="#/task/' + E.exam + '"]'), lv.textContent.slice(0, 160));
+    check(ctx, "opening a locked chapter says it is locked and links the exam", /הפרק עדיין נעול/.test(lv.textContent) && !!lv.querySelector('a[href="#/ch/' + E.exam_chapter + '"]'), lv.textContent.slice(0, 160));
     const hv = await visit(ctx, "#/", "נעול עד");
     check(ctx, "home: the locked topic names the exam that opens it", /נעול עד מבחן/.test(hv.textContent) && hv.querySelectorAll(".trow.lock").length > 0);
-    const ev = await visit(ctx, "#/ch/" + E.exam_chapter + "?task=" + E.exam, "זה בוחן");
-    check(ctx, "exam task is marked as an exam", !!ev.querySelector("#task-" + E.exam + " .gdk.exam"));
+    const ev = await visit(ctx, "#/ch/" + E.exam_chapter + "?task=" + E.exam, "הבקשה אצל החופף");
+    const card = ev.querySelector("#exam");
+    check(ctx, "exam chapter: one exam card, no question cards", !!card && card.classList.contains("st-waiting") && !ev.querySelector("#task-" + E.exam) && !ev.querySelector(".task .tb form.sub"));
+    check(ctx, "exam card: review the material, then ask the mentor", /לחזור על החומר של הנושא/.test(card.textContent) && card.querySelectorAll(".exch a[href^='#/ch/']").length > 0);
+    check(ctx, "exam card: no request form while waiting", !card.querySelector("form.exask"));
     const toc = ev.querySelector("#toc .locked");
     check(ctx, "table of contents shows the lock", !!toc && toc.tagName !== "A");
+  }
+  // omer has not asked yet: the card offers one request for the whole exam, with an optional note
+  ctx = await open(await login("omer", TPW), "trainee-exam-ask");
+  {
+    const ev = await visit(ctx, "#/ch/" + E.exam_chapter, "אני מוכן, לבקש מבחן");
+    const f = ev.querySelector("#exam form.exask");
+    check(ctx, "exam card: ready, one request button", !!ev.querySelector("#exam.st-ready") && !!f && ev.querySelectorAll("#exam button[type=submit]").length === 1);
+    if (f) {
+      f.elements.note.value = "מוכן מיום שלישי";
+      f.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+      await sleep(900); await settle(ctx.w);
+    }
+    check(ctx, "exam card: after asking, it waits for the mentor", !!ctx.w.document.querySelector("#exam.st-waiting") && /מוכן מיום שלישי/.test(ctx.w.document.querySelector("#exam").textContent));
+    const q = await api(await login(E.admin[0], E.admin[1]), "/api/manager/queue");
+    check(ctx, "the request reaches the mentor's queue", q.items.some((x) => x.exam_request && x.user_id === ids.omer && x.chapter_id === E.exam_chapter));
   }
   ctx = await open(await login("yael", TPW), "trainee-passed");
   await visit(ctx, "#/ch/" + E.locked_chapter);
@@ -290,12 +308,15 @@ async function click(ctx, sel, root) {
   // --- the manager (the one חופף)
   ctx = await open(await login(E.admin[0], E.admin[1]), "manager");
   {
-    const qv = await visit(ctx, "#/reviews", "בוחן");
-    check(ctx, "queue marks the exam", !!qv.querySelector('a[href="#/review/' + E.exam_sub + '"] .gdk.exam'));
-    const rv0 = await visit(ctx, "#/review/" + E.exam_sub, "זה בוחן");
+    const qv = await visit(ctx, "#/reviews", "מבחן");
+    check(ctx, "queue: the exam request is one item, marked as an exam", qv.querySelectorAll('a[href="' + E.exam_href + '"] .gdk.exam').length === 1);
+    const rv0 = await visit(ctx, E.exam_href, "המדריך לבחינה");
     check(ctx, "no mine/all filter in the queue", !qv.querySelector('[data-f="mine"]') && !!rv0);
-    const tp0 = await visit(ctx, "#/trainee/" + ids.noam, "בחנים");
-    check(ctx, "trainee card: exam waiting", /מחכה לבדיקה/.test(tp0.textContent) && /נעולים לנחפף/.test(tp0.textContent));
+    check(ctx, "exam screen: every part's guide, the optional part marked", rv0.querySelectorAll(".exguide").length >= 2 && /רשות/.test(rv0.textContent));
+    check(ctx, "exam screen: the trainee's note", /נוח לי ביום ראשון/.test(rv0.querySelector(".exreq").textContent));
+    check(ctx, "exam screen: pass or back to the material", !!rv0.querySelector('#exd [data-d="passed"]') && !!rv0.querySelector('#exd [data-d="again"]'));
+    const tp0 = await visit(ctx, "#/trainee/" + ids.noam, "מבחנים");
+    check(ctx, "trainee card: exam waiting", /ביקש מבחן/.test(tp0.textContent) && /נעולים לנחפף/.test(tp0.textContent) && !!tp0.querySelector('a[href="' + E.exam_href + '"]'));
     check(ctx, "trainee card: no mentor picker", !tp0.querySelector('[name="mentor_id"]'));
     await visit(ctx, "#/ch/" + E.locked_chapter + "?user=" + ids.noam, "הפרק עדיין נעול לנחפף");
     await visit(ctx, "#/ch/" + E.locked_chapter, "", 40);
@@ -345,14 +366,15 @@ async function click(ctx, sel, root) {
   await visit(ctx, "#/course?user=" + ids.noam);
   // review: approve a pending submission through the decision form
   {
-    // the mentor marks a part of an exam answer and writes a note on it; the exam's decision reads pass or fail
+    // the mentor marks a part of an answer and writes a note on it
     const mck = await login(E.admin[0], E.admin[1]);
-    const sid = E.exam_subs[E.exam_subs.length - 1];
-    const ev = await visit(ctx, "#/review/" + sid, "לא עבר");
+    const sid = E.subs[0];
+    const ev = await visit(ctx, "#/review/" + sid, "ההחלטה");
     const body = ev.querySelector("[data-body]");
-    check(ctx, "exam decision buttons say pass and fail", /עבר/.test(ev.querySelector("#rv").textContent) && /לא עבר/.test(ev.querySelector("#rv").textContent));
+    let want = "";
     if (body) {
       const tn = body.firstChild, r = ctx.w.document.createRange();
+      want = tn.textContent.slice(0, 7);
       r.setStart(tn, 0); r.setEnd(tn, 7);
       const sel = ctx.w.getSelection(); sel.removeAllRanges(); sel.addRange(r);
       body.dispatchEvent(new ctx.w.MouseEvent("mouseup", {bubbles: true}));
@@ -362,15 +384,15 @@ async function click(ctx, sel, root) {
       if (pop) {
         pop.querySelector("[data-hl]").click(); await sleep(60);
         const nf = ctx.w.document.querySelector("#nf");
-        check(ctx, "note dialog shows the marked text", nf && /התשובות/.test(nf.querySelector(".qq").textContent));
+        check(ctx, "note dialog shows the marked text", nf && nf.querySelector(".qq").textContent.indexOf(want) >= 0);
         if (nf) {
           nf.elements.body.value = "חסר כאן פירוט";
           nf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
           await sleep(800); await settle(ctx.w);
           const s2 = await api(mck, "/api/submissions/" + sid);
           const n = s2.comments.filter((c) => c.quote)[0];
-          check(ctx, "note on the marked part saved", n && n.quote === "התשובות" && n.body === "חסר כאן פירוט", JSON.stringify(n));
-          check(ctx, "the page shows the new mark", ctx.w.document.querySelectorAll("#view mark.nm").length === 1);
+          check(ctx, "note on the marked part saved", n && n.quote === want && n.body === "חסר כאן פירוט", JSON.stringify(n));
+          check(ctx, "the page shows the new mark", ctx.w.document.querySelectorAll("#view mark.nm").length >= 1);
         }
       }
     }
@@ -409,14 +431,39 @@ async function click(ctx, sel, root) {
     }
   }
   {
-    // approving the exam opens the chapters after it
+    // the exam: back to the material with a list (through the form), the trainee sees it and asks again, then passed
     const mck = await login(E.admin[0], E.admin[1]);
-    for (const sid of (E.exam_subs || [E.exam_sub]))
-      await api(mck, "/api/submissions/" + sid + "/review", {method: "POST", body: JSON.stringify({decision: "approved", comment: "עברת את הבוחן"})});
-    const ol = await api(await login("noam", TPW), "/api/outline");
-    check(ctx, "approved exam unlocks the next chapter", !ol.locked[E.locked_chapter]);
-    const nt = await api(await login("noam", TPW), "/api/notifications");
-    check(ctx, "trainee told the chapters opened", nt.items.some((n) => /עברת את הבוחן/.test(n.title || n.body || n.text || JSON.stringify(n))));
+    const xv = await visit(ctx, E.exam_href, "המדריך לבחינה");
+    const xf = xv.querySelector("#exd"), xsb = xf.querySelector("[type=submit]");
+    xf.querySelector('[data-d="again"]').click();
+    check(ctx, "exam: back to the material shows the list", !xv.querySelector("#exitems").hidden && /לחזור על החומר/.test(xsb.textContent));
+    xf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+    await sleep(400);
+    const ex0 = await api(mck, "/api/manager/exam/" + ids.noam + "/" + E.exam_chapter);
+    check(ctx, "exam: back to the material needs a list", ex0.status === "waiting", ex0.status);
+    const chip = xf.querySelector("[data-add]");
+    if (chip) chip.click();
+    xf.elements.items.value += "\nזונינג: לתרגל שוב מאפס";
+    xf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+    await sleep(900); await settle(ctx.w);
+    const ex1 = await api(mck, "/api/manager/exam/" + ids.noam + "/" + E.exam_chapter);
+    check(ctx, "exam: back to the material is saved with the list", ex1.status === "again" && ex1.items.length === 2 && !!ex1.items[0].chapter_id, JSON.stringify(ex1.items));
+    const nck = await login("noam", TPW);
+    const tctx = await open(nck, "trainee-exam-again");
+    const tv = await visit(tctx, "#/ch/" + E.exam_chapter, "החופף ביקש לחזור על החומר");
+    check(tctx, "trainee sees the list, a chapter as a link", tv.querySelectorAll("#exam .exback li").length === 2 && !!tv.querySelector("#exam .exback a[href^='#/ch/']"));
+    const af = tv.querySelector("#exam form.exask");
+    check(tctx, "trainee can ask again", !!af && /לבקש מבחן שוב/.test(af.textContent));
+    if (af) { af.dispatchEvent(new tctx.w.Event("submit", {cancelable: true, bubbles: true})); await sleep(900); await settle(tctx.w); }
+    check(tctx, "asked again: waiting", !!tctx.w.document.querySelector("#exam.st-waiting"));
+    await api(mck, "/api/manager/exam/" + ids.noam + "/" + E.exam_chapter, {method: "POST", body: JSON.stringify({decision: "passed"})});
+    const ol = await api(nck, "/api/outline");
+    check(ctx, "passed exam unlocks the next chapter", !ol.locked[E.locked_chapter]);
+    const nt = await api(nck, "/api/notifications");
+    check(ctx, "trainee told the next topic opened", nt.items.some((n) => /הנושא הבא נפתח/.test(n.text)));
+    await visit(tctx, "#/my");
+    const pv = await visit(tctx, "#/ch/" + E.exam_chapter, "עברת את המבחן");
+    check(tctx, "exam card: passed, with the history", !!pv.querySelector("#exam.st-passed") && !!pv.querySelector("#exam .exhist"));
   }
   {
     const uv = await visit(ctx, "#/users", "נחפפים");

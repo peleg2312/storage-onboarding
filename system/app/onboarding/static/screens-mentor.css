@@ -348,3 +348,38 @@ details.ans:not([open]) .abody{display:none}
   .apart{break-before:page}.apart:first-child{break-before:auto}
   .ans .pill,.ttype{background:none!important;box-shadow:none!important}
 }
+
+/* ======================================================================
+   The exam screen: the guide (every part's questions and answers) is the main column and takes most of the screen;
+   the decision (passed / back to the material with a list) stays beside it.
+   ====================================================================== */
+.mexam .rvgrid{grid-template-columns:minmax(0,1fr) 400px}
+@media(max-width:1000px){.mexam .rvgrid{grid-template-columns:minmax(0,1fr)}}
+.mexam .exhint{margin:0}
+.mexam .exreq{border-inline-start:4px solid var(--warn)}
+.mexam .exreq h2{margin:0 0 6px;font-size:17px}
+.mexam .exreq p{margin:0;white-space:pre-wrap;font-size:16px;line-height:1.7}
+.mexam .exguide{padding:20px 24px}
+.mexam .exgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mexam .exgh h2{margin:0;font-size:20px;flex:1;min-width:200px}
+.mexam .exn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accbg,var(--bg2));color:var(--accink,var(--ink));font-weight:700;flex:none}
+.mexam .exgq,.mexam .exga{font-size:16px;line-height:1.75}
+.mexam .exguide h3{margin:14px 0 6px;font-size:14px;letter-spacing:.02em;color:var(--soft);text-transform:none}
+.mexam .exga .mentorbox{border:1px solid var(--line);border-radius:10px;padding:4px 16px;background:var(--bg)}
+.mexam .exgh2{margin-top:10px}
+.mexam .exgh2 summary{cursor:pointer;color:var(--soft)}
+.mexam .exchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.mexam .exchips .chip{cursor:pointer;font-size:13px;padding:4px 10px}
+.mexam .exchips .chip:hover{border-color:var(--acc);color:var(--ink)}
+.mexam .exhistm h2,.mexam .rvside section.card>h2{margin:0 0 8px;font-size:17px}
+.mexam .exhistm .list{margin:0;padding:0;list-style:none}
+.mexam .exhistm .li{display:block}
+.mexam .exitems{margin:6px 0 0;padding-inline-start:20px;font-size:14.5px;line-height:1.55}
+.mexam .exreadl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.mexam .exreadl li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#exd h2{margin:0;font-size:19px}
+#exd .rvp{margin:0;line-height:1.5}
+#exd .seg.dec{flex-direction:column}
+#exd .seg button.fail[aria-pressed=true]{background:var(--badbg);color:var(--bad);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bad) 55%,transparent)}
+#exd .seg button[data-d=passed][aria-pressed=true]{background:var(--okbg);color:var(--ok);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ok) 55%,transparent)}
+#exd [type=submit]{min-height:46px;font-size:16px}

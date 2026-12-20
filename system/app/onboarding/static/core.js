@@ -188,7 +188,7 @@ function errorView(e) {
     /* a chapter after an exam the trainee has not passed yet: name the exam and send them to it */
     var ex = e.data.exam || {};
     return '<div class="wrap narrow">' + emptyState("הפרק עדיין נעול", e.message || "") +
-      '<p style="text-align:center">' + (ex.id ? '<a class="btn pri" href="#/task/' + esc(ex.id) + '">לבוחן: ' + esc(ex.title) + "</a> " : "") + '<a class="btn" href="#/course">לתוכנית החפיפה</a></p></div>';
+      '<p style="text-align:center">' + (ex.chapter_id ? '<a class="btn pri" href="#/ch/' + esc(ex.chapter_id) + '">למבחן</a> ' : "") + '<a class="btn" href="#/course">לתוכנית החפיפה</a></p></div>';
   }
   if (e && (e.status === 404 || e.status === 403))
     return '<div class="wrap narrow">' + emptyState(e.status === 404 ? "לא מצאנו את מה שחיפשת" : "אין לך גישה לעמוד הזה", (e.message ? e.message + ". " : "") + (e.status === 404 ? "ייתכן שהקישור ישן או שהפריט נמחק." : "אם זו טעות, פונים לחופף.")) +

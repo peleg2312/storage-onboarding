@@ -5,8 +5,7 @@
   var KIND = {gameday_hands: '<span class="gdk hands">GameDay · מעשי</span>', gameday_theory: '<span class="gdk theory">GameDay · עיוני</span>', exam: '<span class="gdk exam">בוחן</span>'};
   /* a chapter the trainee can't open yet: which exam opens it */
   function lockLine(lk) {
-    return lk.exam_parts > 1 ? "נפתח אחרי שהחופף מאשר את " + lk.exam_parts + " החלקים של " + lk.exam_chapter_title
-      : "נפתח אחרי שהחופף מאשר את הבוחן: " + (lk.exam_chapter_title && lk.exam_chapter_title !== lk.exam_title ? lk.exam_chapter_title + ", " : "") + lk.exam_title;
+    return "נפתח אחרי שעוברים עם החופף את " + (lk.exam_chapter_title || lk.exam_title);
   }
   /* sized inline so it reads right before the stylesheet styles .lockic */
   function lockIcon() { return '<span class="lockic" aria-hidden="true">' + H.icon("lock").replace("<svg", '<svg width="16" height="16" style="vertical-align:-2px;flex:none"') + "</span>"; }
@@ -170,6 +169,9 @@
     var staff = H.isStaff(), user = staff ? q.user : null;
     return Promise.all([outline(user), App.get("/api/chapter/" + encodeURIComponent(p.id) + (user ? "?user=" + user : ""))]).then(function (r) {
       var d = r[0], c = r[1], ch = c.chapter;
+      /* an exam chapter, for the trainee: no questions, one card (review the material, then ask the mentor to test you) */
+      var exam = !staff && c.exam ? c.exam : null;
+      if (exam) c.tasks = c.tasks.filter(function (t) { return !isExamTask(t); });
       var wk = d.weeks.filter(function (w) { return w.ord === ch.week; })[0];
       var tp = groups(d).filter(function (g) { return g.chapters.some(function (x) { return x.id === ch.id; }); })[0];
       var viewing = user ? '<div class="alert info" style="margin:14px 0 0"><div class="grow">צופים בפרק כפי שהוא אצל <b>' + esc(nameOf(user)) + "</b>: ליד כל משימה מופיעים הסטטוס, ההגשות והרמזים שנפתחו.</div>" +
@@ -208,6 +210,13 @@
         used[t.id] = 1;
         bindTask(card, t, staff, user);
       });
+      if (exam) {
+        $$("[data-task]", body).forEach(function (x) { x.remove(); });
+        var ew = document.createElement("div");
+        ew.innerHTML = examCard(exam, c);
+        body.insertBefore(ew.firstChild, body.firstChild);
+        bindExam($("#exam"), exam);
+      }
       chapterSide(body, c, staff, user);
       bindToc(v);
       var tb = $("#tocbtn"), toc = $("#toc");
@@ -275,7 +284,7 @@
       H.busy(b, true);
       App.post("/api/my/read/" + encodeURIComponent(c.chapter.id), {read: !c.read}).then(function () {
         App.dropOutline();
-        if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שהחופף מאשר את הבוחן."); App.refresh("#markread"); }
+        if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שעוברים את המבחן עם החופף."); App.refresh("#markread"); }
         else if (!c.read && c.next) { H.toast("הפרק סומן כנקרא. הפרק הבא: " + c.next.title); location.hash = "#/ch/" + c.next.id; }
         else App.refresh("#markread");
       }, function (e) { H.busy(b, false); H.fail(e); });
@@ -284,7 +293,7 @@
   function pager(c, user) {
     var u = user ? "?user=" + user : "";
     return '<nav class="pn" aria-label="מעבר בין פרקים">' + (c.prev ? '<a href="#/ch/' + esc(c.prev.id) + u + '"><small>הפרק הקודם</small><b>' + esc(c.prev.title) + "</b></a>" : "<span></span>") +
-      (c.next ? (c.next.locked && !user ? '<span class="nx locked"><small>הפרק הבא נעול</small><b>' + lockIcon() + esc(c.next.title) + "</b><small>נפתח אחרי שהחופף מאשר את הבוחן</small></span>" :
+      (c.next ? (c.next.locked && !user ? '<span class="nx locked"><small>הפרק הבא נעול</small><b>' + lockIcon() + esc(c.next.title) + "</b><small>נפתח אחרי שעוברים את המבחן</small></span>" :
         '<a class="nx" href="#/ch/' + esc(c.next.id) + u + '"><small>הפרק הבא</small><b>' + esc(c.next.title) + '</b><span class="nxgo" aria-hidden="true">←</span></a>') : "") + "</nav>" +
       (c.prev || c.next ? '<p class="kbdhint">במקלדת: ' + KEY_HINT.replace(/Alt\+([←→])/g, "<kbd>Alt</kbd>+<kbd>$1</kbd>") + "</p>" : "");
   }
@@ -402,6 +411,58 @@
     window.addEventListener("scroll", placeUpd, {passive: true});
     /* the first save waits for a jump to a task or a saved section */
     setTimeout(save, start ? 400 : 150);
+  }
+
+  /* ---------- the exam of a topic, for the trainee ----------
+     No questions here: they are the mentor's. The trainee goes over the topic's chapters and asks the mentor to test
+     them (one request for the whole exam). The mentor passes them (the next topic opens) or writes what to go back to. */
+  function isExamTask(t) { return t.kind === "exam" || t.mode === "exam"; }
+  var EX_ST = {ready: ["", "עוד לא ביקשת"], waiting: ["warn", "מחכה לחופף"], again: ["bad", "לחזור על החומר"], passed: ["ok", "עבר"]};
+  function examItems(items) {
+    return '<ol class="exitems">' + items.map(function (it) {
+      return "<li>" + (it.chapter_id ? '<a href="#/ch/' + esc(it.chapter_id) + '" dir="auto">' + esc(it.text) + "</a>" : '<span dir="auto">' + esc(it.text) + "</span>") + "</li>";
+    }).join("") + "</ol>";
+  }
+  App.examItems = examItems;
+  function examCard(ex, c) {
+    var st = EX_ST[ex.status] || EX_ST.ready, last = ex.requests[0];
+    var html = '<section class="excard st-' + ex.status + '" id="exam" aria-labelledby="exam-h"><div class="exhd"><span class="gdk exam">מבחן</span>' + H.pill(st[0], st[1]) + "</div>" +
+      '<h2 id="exam-h">מבחן ' + esc(ex.topic || ex.title) + "</h2>" +
+      '<p class="exlead">לחזור על החומר של הנושא, וכשמרגישים מוכנים לבקש מהחופף לבחון אותך. במבחן עצמו אין מה להגיש כאן: החופף בוחן אותך, ומסמן עבר או מה לחזור עליו.</p>';
+    if (ex.status === "passed") {
+      html += '<div class="exstate ok">' + H.icon("check").replace("<svg", '<svg width="22" height="22"') + "<div><b>עברת את המבחן</b><span>הנושא הבא נפתח." + (last && last.decided_at ? " " + H.fmtDate(last.decided_at) : "") + "</span></div>" +
+        (c.next ? '<a class="btn pri" href="#/ch/' + esc(c.next.id) + '">לנושא הבא: ' + esc(c.next.title) + "</a>" : "") + "</div>";
+    } else if (ex.status === "waiting") {
+      html += '<div class="exstate warn"><div><b>הבקשה אצל החופף</b><span>הוא יקבע איתך מועד ויבחן אותך. בינתיים אפשר להמשיך לחזור על החומר.' + (last ? " ביקשת " + H.fmtDate(last.created_at) + "." : "") + "</span>" +
+        (last && last.note ? '<q class="exnote" dir="auto">' + esc(last.note) + "</q>" : "") + "</div></div>";
+    } else if (ex.status === "again") {
+      html += '<div class="exstate bad"><div><b>החופף ביקש לחזור על החומר</b><span>עוברים על הרשימה, וכשמרגישים מוכנים מבקשים מבחן שוב.' + (last && last.decided_at ? " " + H.fmtDate(last.decided_at) : "") + "</span></div></div>" +
+        '<div class="exback"><h3>לחזור על</h3>' + examItems(ex.items) + (last && last.comment ? '<p class="excomment" dir="auto">' + esc(last.comment) + "</p>" : "") + "</div>";
+    }
+    if (ex.review.length) html += '<div class="exrev"><h3>החומר של הנושא</h3><ol class="exch">' + ex.review.map(function (x) {
+      return '<li><a href="#/ch/' + esc(x.id) + '">' + esc(x.title) + "</a>" + (x.read ? H.pill("ok", "נקרא") : "") + "</li>"; }).join("") + "</ol></div>";
+    if (ex.status === "ready" || ex.status === "again") {
+      html += '<form class="form exask"><label class="f">הודעה לחופף (לא חובה)<span class="h">למשל מתי נוח לך, או על מה חזרת</span><textarea class="in" name="note" rows="2" dir="auto"></textarea></label>' +
+        '<div><button class="btn pri" type="submit">' + (ex.status === "again" ? "לבקש מבחן שוב" : "אני מוכן, לבקש מבחן") + "</button></div></form>";
+    }
+    var past = ex.requests.filter(function (r) { return r.status !== "pending"; });
+    if (past.length && !(past.length === 1 && ex.status !== "ready" && past[0] === last)) {
+      html += '<details class="exhist"><summary>ניסיונות קודמים (' + past.length + ")</summary><ol>" + past.map(function (r) {
+        return "<li>" + H.pill(r.status === "passed" ? "ok" : "bad", r.status === "passed" ? "עבר" : "לחזור על החומר") + ' <span class="small muted">' + H.fmtDate(r.decided_at) + "</span>" +
+          (r.items.length ? examItems(r.items) : "") + "</li>"; }).join("") + "</ol></details>";
+    }
+    return html + "</section>";
+  }
+  function bindExam(card, ex) {
+    var f = card && card.querySelector("form.exask"); if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var b = f.querySelector("[type=submit]"); H.busy(b, true);
+      App.post("/api/my/exam/" + encodeURIComponent(ex.chapter_id) + "/request", {note: f.elements.note.value}).then(function () {
+        H.toast("הבקשה נשלחה לחופף"); App.dropOutline(); App.refreshMe && App.refreshMe().catch(function () {});
+        App.refresh("#exam");
+      }, function (x) { H.busy(b, false); H.fail(x); });
+    });
   }
 
   /* ---------- task card ---------- */
@@ -536,9 +597,11 @@
       var ts = topicStates(ol, p.parts, cur, nextCh), here = ts.filter(function (x) { return x.cls === "cur"; })[0];
       var now;
       var g = d.gate;
-      if (!next && g && g.status !== "approved") now = {k: "מחכים לחופף", t: g.parts > 1 ? g.chapter_title : g.title, s: "הבוחן הוגש ומחכה לבדיקה. אחרי שהחופף מאשר, נפתחים הנושאים הבאים.", href: "#/task/" + esc(g.task_id), b: "לבוחן"};
+      if (!next && g && g.status !== "approved") now = {k: "מחכים לחופף", t: g.chapter_title || g.title, s: "ביקשת מבחן. החופף יקבע איתך מועד ויבחן אותך, ואחרי שעוברים נפתח הנושא הבא.", href: "#/ch/" + esc(g.chapter_id), b: "למבחן"};
       else if (!next) now = {k: "סיימת את כל התוכנית", t: "כל הכבוד", s: "כל הפרקים פתוחים לקריאה חוזרת.", href: "#/course", b: "לתוכנית החפיפה"};
-      else if (next.task && next.task.kind === "exam") now = {k: "הצעד הבא: בוחן", t: next.task.title, s: "אחרי שהחופף מאשר את הבוחן, נפתחים הנושאים הבאים.", href: "#/task/" + esc(next.task.id), b: "למשימה הבאה"};
+      else if (next.task && next.task.kind === "exam") now = g && g.status === "needs_work" ?
+        {k: "הצעד הבא: לחזור על החומר", t: g.chapter_title || next.task.title, s: "החופף כתב מה לחזור עליו. עוברים על הרשימה, ואז מבקשים מבחן שוב.", href: "#/ch/" + esc(next.task.chapter_id), b: "לרשימה"} :
+        {k: "הצעד הבא: מבחן", t: (g && g.chapter_title) || next.task.title, s: "חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.", href: "#/ch/" + esc(next.task.chapter_id), b: "למבחן"};
       else if (next.task) now = {k: "הצעד הבא: משימה", t: next.task.title, s: "כותבים תשובה ושולחים לחופף. הוא בודק ומחזיר משוב.", href: "#/task/" + esc(next.task.id), b: "למשימה הבאה"};
       else now = {k: fresh ? "הצעד הראשון: לקרוא" : "הצעד הבא: לקרוא", t: next.title, s: fresh ? "מתחילים מהפרק הראשון. בסוף הפרק מסמנים שסיימת, ועוברים לפרק הבא." : "בסוף הפרק מסמנים שסיימת, ועוברים לפרק הבא.", href: "#/ch/" + esc(next.id), b: fresh ? "להתחיל לקרוא" : "להמשיך לקרוא"};
       /* an answer sent back for a fix comes before new reading: it is the one next step */
@@ -564,7 +627,8 @@
         '<div class="now"><div class="nowt"><span class="k">' + esc(now.k) + "</span><b>" + esc(now.t) + '</b><span class="s">' + esc(now.s) + "</span></div>" +
         '<a class="btn pri"' + (now.resume ? ' id="resume"' : "") + ' href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
       /* what waits, without the answer already shown as the next step */
-      html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; })} : box);
+      var exw = (box.exams || []).filter(function (e) { return "#/ch/" + esc(e.chapter_id) !== now.href; });
+      html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; }), exams: exw} : {fixes: box.fixes, replies: box.replies, exams: exw});
       /* the topics as cards, like the course site: number, name, how much is done, one status word */
       html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages tcards">' +
         ts.map(function (x) { return "<li>" + topicCard(x) + "</li>"; }).join("") + "</ol></section>";
@@ -573,12 +637,16 @@
   }, {nav: "home"});
   /* what waits for the trainee: answers to fix and new replies from the mentor, each with what to do */
   function waitingCard(box) {
-    if (!box.fixes.length && !box.replies.length) return "";
-    var n = box.fixes.length + box.replies.length;
+    var exams = box.exams || [];
+    if (!box.fixes.length && !box.replies.length && !exams.length) return "";
+    var n = box.fixes.length + box.replies.length + exams.length;
     function row(href, t, s, act) {
       return '<a class="li" href="' + href + '"><span class="grow"><span class="t">' + esc(t) + '</span><span class="s">' + esc(s) + '</span></span><span class="act">' + esc(act) + "</span></a>";
     }
     return '<section class="card waiting"><div class="hd"><h2>מחכה לך</h2><span class="sigcount">' + n + '<span class="sr"> פריטים</span></span></div><div class="list">' +
+      exams.map(function (e) {
+        return row("#/ch/" + e.chapter_id, e.title, "החופף ביקש לחזור על החומר" + (e.items ? " (" + H.plural(e.items, "נושא אחד", "נושאים") + ")" : "") + ", ואז לבקש מבחן שוב.", "לרשימה");
+      }).join("") +
       box.fixes.map(function (f) {
         return row("#/sub/" + f.id, f.title || f.task_id, (f.kind === "exam" ? "הבוחן לא עבר. " : "החופף ביקש תיקון. ") + (f.open_notes ? H.plural(f.open_notes, "הערה אחת על התשובה.", "הערות על התשובה.") : ""), "לתיקון");
       }).join("") +

@@ -206,13 +206,52 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
 
   await step("locked chapter", async () => {
     await page.goto(BASE + "/#/ch/" + SEED.locked_chapter);
-    await page.getByRole("link", { name: /לבוחן/ }).first().waitFor({ timeout: 8000 });
+    await page.getByRole("link", { name: /למבחן/ }).first().waitFor({ timeout: 8000 });
     const txt = await page.locator("#view").innerText();
     check("locked chapter: says it is locked", /הפרק עדיין נעול/.test(txt));
+    check("locked chapter: says how it opens (the exam with the mentor)", /עוברים עם החופף/.test(txt), txt.slice(0, 200));
     await pageOk(page, w, "locked chapter", ["/api/chapter/" + SEED.locked_chapter]);
-    await page.getByRole("link", { name: /לבוחן/ }).first().click();
+    await page.getByRole("link", { name: /למבחן/ }).first().click();
     await page.waitForTimeout(800);
-    check("locked chapter: the exam button opens the exam", /#\/ch\/.*task=/.test(await page.evaluate(() => location.hash)));
+    check("locked chapter: the exam button opens the exam chapter", (await page.evaluate(() => location.hash)) === "#/ch/" + SEED.exam_chapter);
+  });
+
+  await step("exam: no questions, one card; noam's request waits", async () => {
+    await go(page, "#/ch/" + SEED.exam_chapter);
+    const card = page.locator("#exam");
+    await card.waitFor({ timeout: 8000 });
+    const txt = await card.innerText();
+    check("exam: one card at the top of the chapter", await page.locator("#chbody > #exam").count() === 1 && await page.evaluate(() => document.querySelector("#chbody").firstElementChild.id === "exam"));
+    check("exam: no question cards and no answer form", await page.locator("#chbody .task").count() === 0 && await page.locator("form.sub").count() === 0);
+    check("exam: the card says review the material and ask the mentor", /לחזור על החומר של הנושא/.test(txt) && /לבקש מהחופף לבחון אותך/.test(txt), txt.slice(0, 160));
+    check("exam: waiting for the mentor, no second request", /הבקשה אצל החופף/.test(txt) && await card.locator("form.exask").count() === 0);
+    const links = card.locator(".exch a");
+    check("exam: the topic's chapters are links to review", await links.count() >= 2);
+    const href = await links.first().getAttribute("href");
+    await links.first().click(); await page.waitForTimeout(500);
+    check("exam: a chapter link opens that chapter", (await page.evaluate(() => location.hash)) === href);
+    await go(page, "#/ch/" + SEED.exam_chapter);
+    await pageOk(page, w, "exam card waiting");
+  });
+
+  await step("exam: omer asks to be tested", async () => {
+    const octx = await browser.newContext({ locale: "he-IL", viewport: DESKTOP, colorScheme: "light" });
+    const op = await octx.newPage(), ow = watch(op);
+    await login(op, SEED.trainees[2][0], SEED.trainees[2][1]);
+    await go(op, "#/ch/" + SEED.exam_chapter);
+    const card = op.locator("#exam");
+    check("exam (omer): not asked yet", await op.locator("#exam.st-ready").count() === 1);
+    await pageOk(op, ow, "exam card ready");
+    const btn = card.getByRole("button", { name: "אני מוכן, לבקש מבחן" });
+    check("exam (omer): one request button", await btn.count() === 1);
+    await card.locator("textarea[name=note]").fill("חזרתי על הכל, נוח לי בשלישי");
+    await btn.click();
+    check("exam (omer): a toast confirms", await toast(op, "הבקשה נשלחה לחופף"));
+    await op.locator("#exam.st-waiting").waitFor({ timeout: 5000 }).catch(() => {});
+    check("exam (omer): now waits for the mentor, with the note", await op.locator("#exam.st-waiting").count() === 1 && /נוח לי בשלישי/.test(await op.locator("#exam").innerText()));
+    const q = (await admin("GET", "/api/manager/queue")).items.filter((x) => x.exam_request && x.chapter_id === SEED.exam_chapter);
+    check("exam (omer): the mentor's queue has one item per trainee", q.length === 2 && q.every((x) => x.href.indexOf("#/exam/") === 0), JSON.stringify(q.map((x) => x.trainee)));
+    await octx.close();
   });
 
   await step("task page", async () => {

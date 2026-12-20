@@ -98,6 +98,9 @@ async function layoutProblems(page) {
 }
 async function layoutOk(page, name) { const p = await layoutProblems(page); check(name + ": layout (nothing blocked, small or cut off)", p.length === 0, p.join(" | ")); }
 
+async function toast(page, text) {
+  return page.locator("#toasts").getByText(text).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+}
 async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: true }); }
 
 /* select the text `quote` inside the answer with the mouse, like a person would (RTL: from the first
@@ -248,8 +251,8 @@ async function desktop(browser) {
     check("a trainee can submit (setup)", os2.status === 200, JSON.stringify(os2));
     await om.ctx.close();
     await go(page, "#/reviews", "ממתינות לבדיקה");
-    const queued = await page.$$eval('#ql a[href^="#/review/"]', (a) => a.map((x) => x.getAttribute("href")));
-    check("reviews: pending items listed", queued.length >= 3, queued.join(","));
+    const queued = await page.$$eval('#ql a.li', (a) => a.map((x) => x.getAttribute("href")));
+    check("reviews: pending items listed (answers and exam requests)", queued.length >= 3 && queued.some((h) => h.indexOf("#/exam/") === 0), queued.join(","));
     check("reviews: trainee replies listed", await page.locator('a[href="#/review/' + SEED.subs[1] + '"]').count() > 0);
     await page.locator('#ql a[href^="#/review/"]').first().click();
     await page.waitForSelector("#rv");
@@ -329,7 +332,7 @@ async function desktop(browser) {
     const ret = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
     check("review: returned for work with feedback, file and score", ret.status === "needs_work" && ret.score === 3 &&
       ret.comments.some((c) => c.kind === "review_needs_work" && c.body === "לתקן את החלק הראשון" && c.files.length === 1), JSON.stringify([ret.status, ret.score]));
-    check("review: after the decision the next submission opens", /#\/review/.test(page.url()), page.url());
+    check("review: after the decision the next item opens", /#\/(review|exam)\//.test(page.url()), page.url());
     await noErrors(w, "return for work");
   });
 
@@ -372,7 +375,7 @@ async function desktop(browser) {
     const href = await next.getAttribute("href");
     await next.click();
     await page.waitForFunction((h) => location.hash === h, href);
-    await page.waitForSelector("#rv");
+    await page.waitForSelector(href.indexOf("#/exam/") === 0 ? "#exd" : "#rv");
     check("review: 'להגשה הבאה' opens the next one", true);
     await go(page, "#/review/" + q2[0].id, "ההחלטה");
     await page.locator("#rv").getByRole("button", { name: "לאשר" }).click();
@@ -383,39 +386,78 @@ async function desktop(browser) {
   });
 
   await step("exam", async () => {
+    /* noam asked to be tested; the mentor sends him back to the material with a list, he sees it and asks again,
+       the mentor passes him, and the next topic opens */
     const noam = await newPage(browser, {});
     await login(noam.page, SEED.trainees[0][0], SEED.trainees[0][1]);
     const locked = async () => Object.keys((await api(noam.page, "GET", "/api/outline")).data.locked || {});
+    const exApi = "/api/manager/exam/" + T.noam + "/" + SEED.exam_chapter;
     const lockedBefore = await locked();
-    for (const sid of SEED.exam_subs) {
-      await go(page, "#/review/" + sid, "זה בוחן");
-      const er = page.locator("#rv");
-      check("exam " + sid + ": the decision reads עבר / לא עבר", await er.getByRole("button", { name: "עבר", exact: true }).count() === 1 && await er.getByRole("button", { name: "לא עבר", exact: true }).count() === 1);
-      if (sid === SEED.exam_subs[0]) {
-        await er.getByRole("button", { name: "לא עבר", exact: true }).click();
-        await er.locator('[name="comment"]').fill("חסר פירוט");
-        await er.locator('[type="submit"]').click();
-        await page.waitForFunction((h) => location.hash !== h, "#/review/" + sid);
-        check("exam: לא עבר is saved", (await api(page, "GET", "/api/submissions/" + sid)).data.status === "needs_work");
-        const still = await locked();
-        check("exam: לא עבר keeps the chapters locked", still.length === lockedBefore.length, still.length + " vs " + lockedBefore.length);
-        await go(page, "#/review/" + sid, "זה בוחן");
-      }
-      await er.getByRole("button", { name: "עבר", exact: true }).click();
-      check("exam: the submit button reads pass", /עבר את הבוחן/.test(await er.locator('[type="submit"]').textContent()));
-      await er.locator('[type="submit"]').click();
-      await page.waitForFunction((h) => location.hash !== h, "#/review/" + sid);
-    }
+    await go(page, "#/reviews", "ממתינות לבדיקה");
+    const item = page.locator('#ql a[href="' + SEED.exam_href + '"]');
+    check("exam: the request is one item in the queue, marked as an exam", await item.count() === 1 && await item.locator(".gdk.exam").count() === 1);
+    await item.click();
+    await page.waitForSelector("#exd");
+    check("exam: the queue item opens the exam screen", (await page.evaluate(() => location.hash)) === SEED.exam_href);
+    const guide = page.locator(".exguide");
+    check("exam: the guide shows every part, questions and answers", await guide.count() >= 2 && await page.locator(".exguide .exgq").count() === await guide.count());
+    check("exam: the optional part is marked", /רשות/.test(await page.locator(".rvmain").innerText()));
+    check("exam: the trainee's note is shown", /נוח לי ביום ראשון/.test(await page.locator(".exreq").innerText()));
+    const gw = await page.evaluate(() => [document.querySelector(".rvmain").getBoundingClientRect().width, document.querySelector(".rvside").getBoundingClientRect().width]);
+    check("exam: the guide takes most of the screen", gw[0] > gw[1] * 1.6, JSON.stringify(gw));
+    await layoutOk(page, "exam screen");
+    await shot(page, "exam-mentor-guide");
+    const ed = page.locator("#exd");
+    check("exam: one decision, pass or back to the material", await ed.getByRole("button", { name: /עבר, לפתוח את הנושא הבא/ }).count() === 1 && await ed.getByRole("button", { name: "לחזור על החומר", exact: true }).count() === 1);
+    await ed.getByRole("button", { name: "לחזור על החומר", exact: true }).click();
+    check("exam: back to the material opens the list", await page.locator("#exitems").isVisible());
+    await ed.locator('[type="submit"]').click();
+    check("exam: the list is required", await toast(page, "כותבים לנחפף מה לחזור עליו") && (await api(page, "GET", exApi)).data.status === "waiting");
+    await ed.locator("[data-add]").first().click();
+    await ed.locator('[name="items"]').press("End");
+    await ed.locator('[name="items"]').type("\nלתרגל zoning מאפס");
+    await ed.locator('[name="comment"]').fill("כמעט. עוד סיבוב על ה-zoning.");
+    await shot(page, "exam-mentor-again");
+    await ed.locator('[type="submit"]').click();
+    await page.waitForFunction((h) => location.hash !== h, SEED.exam_href);
+    const ex1 = (await api(page, "GET", exApi)).data;
+    check("exam: back to the material is saved with its list", ex1.status === "again" && ex1.items.length === 2 && !!ex1.items[0].chapter_id, JSON.stringify(ex1.items));
+    check("exam: back to the material keeps the chapters locked", (await locked()).length === lockedBefore.length);
+    await go(noam.page, "#/ch/" + SEED.exam_chapter);
+    const card = noam.page.locator("#exam");
+    await card.waitFor();
+    check("exam (trainee): the list from the mentor, a chapter as a link", await card.locator(".exback li").count() === 2 && await card.locator(".exback a[href^='#/ch/']").count() >= 1);
+    check("exam (trainee): the mentor's comment", /עוד סיבוב על ה-zoning/.test(await card.innerText()));
+    await shot(noam.page, "exam-trainee-again");
+    const back = card.locator(".exback a[href^='#/ch/']").first(), bh = await back.getAttribute("href");
+    await back.click(); await noam.page.waitForTimeout(500);
+    check("exam (trainee): an item opens its chapter", (await noam.page.evaluate(() => location.hash)) === bh);
+    await go(noam.page, "#/", null);
+    check("exam (trainee): home says to go over the list", /לחזור על החומר/.test(await noam.page.locator("#view").innerText()));
+    await go(noam.page, "#/ch/" + SEED.exam_chapter);
+    await noam.page.locator("#exam").getByRole("button", { name: "לבקש מבחן שוב" }).click();
+    await noam.page.locator("#exam.st-waiting").waitFor({ timeout: 5000 });
+    check("exam (trainee): asked again, waits for the mentor", true);
+    await go(page, SEED.exam_href, "המדריך לבחינה");
+    check("exam: the history shows the earlier attempt", /חזר לחומר/.test(await page.locator(".exhistm").innerText()));
+    await ed.getByRole("button", { name: /עבר, לפתוח את הנושא הבא/ }).click();
+    check("exam: the submit button reads pass", /עבר/.test(await ed.locator('[type="submit"]').textContent()));
+    await ed.locator('[type="submit"]').click();
+    await page.waitForFunction((h) => location.hash !== h, SEED.exam_href);
     const lockedAfter = await locked();
     const opened = lockedBefore.filter((c) => lockedAfter.indexOf(c) < 0);
     check("exam: the chapters after the exam were locked", lockedBefore.length > 0, lockedBefore.length);
-    check("exam: passing the required parts unlocks the next chapters", opened.length > 0, lockedBefore.length + " -> " + lockedAfter.length);
+    check("exam: passing unlocks the next topic", opened.length > 0, lockedBefore.length + " -> " + lockedAfter.length);
+    await go(noam.page, "#/", null);
+    await go(noam.page, "#/ch/" + SEED.exam_chapter);
+    check("exam (trainee): passed, the next topic is open", await noam.page.locator("#exam.st-passed").count() === 1);
+    await shot(noam.page, "exam-trainee-passed");
     if (opened.length) {
       await go(noam.page, "#/ch/" + opened[0]);
       check("exam: the trainee can open the unlocked chapter", !/הפרק עדיין נעול/.test(await noam.page.textContent("#view")));
     }
-    await go(page, "#/trainee/" + T.noam, "בחנים");
-    check("exam: the trainee card shows the exam passed", /עבר/.test(await page.textContent("#view")));
+    await go(page, "#/trainee/" + T.noam, "מבחנים");
+    check("exam: the trainee card shows the exam passed", /עבר/.test(await page.locator(".mexams").innerText()));
     await noam.ctx.close();
     await noErrors(w, "exam");
   });
@@ -600,7 +642,7 @@ async function sweep(browser, opts) {
   lastPage = page;
   await login(page, SEED.admin[0], SEED.admin[1]);
   w.take();
-  const routes = ["#/", "#/reviews", "#/review/" + SEED.subs[1], "#/review/" + SEED.exam_sub, "#/trainee/" + SEED.ids.noam, "#/admin/accounts",
+  const routes = ["#/", "#/reviews", "#/review/" + SEED.subs[1], SEED.exam_href, "#/trainee/" + SEED.ids.noam, "#/admin/accounts",
     "#/gameday", "#/drill/" + SEED.drill, "#/admin/targets", "#/admin/content", "#/admin/audit", "#/notifications", "#/password", "#/course", "#/answers"];
   for (const r of routes) {
     await go(page, r);
