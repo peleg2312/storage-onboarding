@@ -1,0 +1,5 @@
+[
+  {"id": "kupa-2", "action": "remove", "into": "", "why": "המשימה 'WWPN אחד, ארבע מערכות' (connect-2) עושה את אותו חיפוש של WWPN, ובעוד מערכות."},
+  {"id": "processes-1", "action": "merge", "into": "kupa-3", "why": "שתיהן מפרקות חשיפת host של קופה ראשית לצעדים. ב-kupa-3 עושים את זה באמת ב-lab, והוספתי לה שאלה על job שנכשל באמצע."},
+  {"id": "vmware-lab-6", "action": "merge", "into": "pmax-lab-1", "why": "ה-zoning מול ה-PowerMax נבנה כבר ב-MDS 5 ונבנה שוב ב-pmax-lab-1. מה שחדש כאן (Targets בלי Devices לפני ההרשאה, ובדיקת vMotion) נכנס בשני צעדים ל-pmax-lab-1."}
+]

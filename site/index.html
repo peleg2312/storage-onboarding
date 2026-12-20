@@ -5078,21 +5078,22 @@ show accounting log | last 50               ! אילו פקודות הגדרה �
 <div class="ex" data-h="1.5" data-lv="2" id="ex-mds-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-1" id="cb-mds-lab-1"> בוצע</label></div>
 <p class="ext">צד ה-host מול ה-NetApp: zones לשני ה-hosts של קלאסטר הבדיקות</p>
-<p>חושפים ב-MDS של ה-lab את שני ה-hosts של קלאסטר הבדיקות ל-NetApp. זו העבודה שעושים לכל host חדש.</p>
-<p><strong>מצב בהתחלה:</strong> לשני ה-hosts אין zones, fcalias או device-alias. VSAN 10 הוא fabric A ו-VSAN 20 הוא fabric B, ולכל host vmhba אחד בכל VSAN.</p>
-<p><strong>מה בונים:</strong> בכל VSAN, כל vmhba מקבל zone מול פורט של ה-NetApp בכל אחד משני ה-nodes (הבקרים): 4 zones בכל VSAN. כל zone הוא שני fcaliases, ה-vmhba כ-init ופורט ה-NetApp כ-target.</p>
-<p><strong>למה שני פורטים ולא אחד:</strong> אם node נופל או בשדרוג, ה-host ממשיך דרך השני באותו fabric. ב-ALUA הנתיב דרך ה-node שמחזיק את ה-LUN מהיר, והשני מחכה למקרה כזה.</p>
+<p>חושפים את שני ה-hosts של קלאסטר הבדיקות ל-NetApp, ב-MDS של ה-lab. כך חושפים כל host חדש.</p>
+<p><strong>מצב בהתחלה:</strong> לשני ה-hosts אין zones, fcalias או device-alias. לכל host יש vmhba אחד ב-VSAN 10 (fabric A) ואחד ב-VSAN 20 (fabric B).</p>
+<p><strong>מה בונים בכל VSAN:</strong> לכל vmhba שני zones, אחד מול פורט NetApp בכל node (בקר). סך הכל 4 zones בכל VSAN. כל zone הוא שני fcaliases: ה-vmhba כ-init, ופורט ה-NetApp כ-target.</p>
+<p><strong>למה פורט אחד בכל node:</strong> אם node נופל או בשדרוג, ה-host ממשיך דרך ה-node השני. עוד פורטים מאותו node רק מוסיפים נתיבים בלי להוסיף הגנה, ומקרבים את ה-host לתקרת הנתיבים שלו.</p>
 <ol>
 <li>ב-vCenter של ה-lab, בכל host: Configure &gt; Storage Adapters. רשום את ה-WWPN של ארבעת ה-vmhbas.</li>
-<li><code>show flogi database</code>: מצא אילו WWPNs מחוברים ל-MDS הזה ובאיזה VSAN. השאר מחוברים לזוג ה-MDS של ה-PowerMax (משימה 3).</li>
-<li><code>show zone status vsan 10</code>: רשום את מספר ה-zones וה-aliases (לזה משווים בסוף ההסרה). ודא smart-zoning enabled ושאין session פתוח. הפרש בין full ל-active שאתה לא יודע להסביר: עצור ושאל, כי ה-activate שלך יפעיל גם אותו.</li>
-<li><code>show fcalias vsan 10</code>: מצא את ה-fcaliases של פורטי ה-NetApp, אחד בכל node, ואת סגנון השמות.</li>
-<li>צור device-alias לכל vmhba ו-<code>device-alias commit</code>. הוא רק שם לפלטים.</li>
+<li>ב-MDS של ה-lab, <code>show flogi database</code>: מצא אילו שניים מהם מחוברים לכאן, ובאיזה VSAN. השניים האחרים מחוברים לזוג ה-MDS של ה-PowerMax (משימה 3).</li>
+<li><code>show zone status vsan 10</code>: רשום כמה zones ו-aliases יש, כדי להשוות בסוף ההסרה. ודא ש-smart-zoning הוא enabled ושאין session פתוח.</li>
+<li>אם יש הפרש בין full ל-active שאתה לא יודע להסביר, עצור ושאל את החופף. ה-activate שלך יפעיל גם אותו.</li>
+<li><code>show fcalias vsan 10</code>: מצא את ה-fcaliases של פורטי ה-NetApp (אחד בכל node), וראה איך בנויים השמות.</li>
+<li>צור device-alias לכל vmhba, ו-<code>device-alias commit</code>. הוא רק שם שיופיע בפלטים.</li>
 <li>צור fcalias לכל vmhba, עם <code>member pwwn</code>.</li>
-<li>צור את 4 ה-zones והוסף ל-zoneset של ה-lab (השם מהחופף).</li>
-<li><code>zoneset activate</code> ואז <code>zone commit</code>.</li>
-<li>אמת: <code>*</code> ליד כל member ב-<code>show zoneset active vsan 10</code>, ו-<code>session: none</code>.</li>
-<li>רק אחרי האימות: צעדים 3 עד 9 ב-VSAN 20.</li>
+<li>צור את 4 ה-zones, והוסף אותם ל-zoneset של ה-lab (את השם מקבלים מהחופף).</li>
+<li><code>zoneset activate</code>, ואז <code>zone commit</code>.</li>
+<li>אמת: ב-<code>show zoneset active vsan 10</code> יש <code>*</code> ליד כל member, וב-<code>show zone status</code> מופיע <code>session: none</code>.</li>
+<li>רק אחרי האימות: חזור על צעדים 3 עד 10 ב-VSAN 20.</li>
 </ol>
 <p>דוגמה ל-zone אחד (שמות ו-WWPN לדוגמה):</p>
 <pre dir="ltr"><code>conf t
@@ -5113,52 +5114,52 @@ end
 <li>כמה נתיבים יראה כל host ל-LUN של ה-NetApp, וכמה מהם optimized?</li>
 <li>למה כל zone הוא זוג אחד, ולא zone אחד עם ה-vmhba ושני הפורטים?</li>
 </ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-WWPNs מ-vCenter. ה-FLOGI הוא שאומר באיזה סוויץ' ובאיזה VSAN כל vmhba, לא השם שלו. ה-hosts הם blades מאחורי FI, ולכן ה-FLOGI שלהם על ה-port-channel של ה-FI.</li><li><code>show zone status</code>: mode (enhanced בסוויצ'ים החדשים) ו-smart-zoning enabled. הפרש לא מוסבר בין full ל-active = עוצרים, כי activate מפעיל את כל ה-zoneset.</li><li>device-alias מופץ ב-CFS עם <code>device-alias commit</code> משלו, לא ב-session של ה-zoning. אחרי ה-commit השם מופיע ליד ה-WWPN ב-<code>show flogi database</code>. הוא לא נכנס ל-zone.</li><li>יצירת fcalias פותחת session של zoning (<code>show zone status</code> מראה את המשתמש של הנחפף), וכל ה-VSAN נעול לאחרים עד <code>zone commit</code>.</li><li>בכל VSAN 4 zones. ב-<code>show zone name</code> התפקידים מופיעים בסוגריים, <code>[init]</code> ו-<code>[target]</code>. ב-<code>show zoneset active</code> כל fcalias נפתח ל-<code>* fcid … [pwwn …]</code>. (פורמט הפלט: לבדוק על הסוויץ'.)</li><li>שאלה 1: בכל VSAN לכל host 2 נתיבים (vmhba אחד × 2 nodes), 4 בסך הכל. 2 optimized דרך ה-node שמחזיק את ה-LUN, ו-2 non-optimized דרך השני. בתנאי שה-LUN נחשף דרך שני ה-nodes.</li><li>שאלה 2: zone אחד עם 3 members בלי smart zoning מאפשר 3 זוגות, כולל פורט מערך מול פורט מערך. עם smart zoning: 2 זוגות. zone לכל זוג: מהשם רואים מי מול מי, ומסירים זוג בלי לגעת באחר.</li><li>fabric A אומת לפני הפקודה הראשונה ב-B. בלי checkpoint, בלי pending-diff ובלי copy run start.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-WWPNs מ-vCenter. ה-FLOGI הוא שאומר באיזה סוויץ' ובאיזה VSAN כל vmhba, לא השם שלו. ה-hosts הם blades מאחורי FI, ולכן ה-FLOGI שלהם על ה-port-channel של ה-FI.</li><li>פורט אחד בכל node מספיק: שני nodes נותנים את ההגנה. עוד פורטים מאותו node מכפילים נתיבים בלי הגנה נוספת.</li><li><code>show zone status</code>: mode (enhanced בסוויצ'ים החדשים) ו-smart-zoning enabled. הפרש לא מוסבר בין full ל-active = עוצרים, כי activate מפעיל את כל ה-zoneset.</li><li>device-alias מופץ ב-CFS עם <code>device-alias commit</code> משלו, לא ב-session של ה-zoning. אחרי ה-commit השם מופיע ליד ה-WWPN ב-<code>show flogi database</code>. הוא לא נכנס ל-zone.</li><li>יצירת fcalias פותחת session של zoning (<code>show zone status</code> מראה את המשתמש של הנחפף), וכל ה-VSAN נעול לאחרים עד <code>zone commit</code>.</li><li>בכל VSAN 4 zones. ב-<code>show zone name</code> התפקידים מופיעים בסוגריים, <code>[init]</code> ו-<code>[target]</code>. ב-<code>show zoneset active</code> כל fcalias נפתח ל-<code>* fcid … [pwwn …]</code>. (פורמט הפלט: לבדוק על הסוויץ'.)</li><li>שאלה 1: בכל VSAN לכל host 2 נתיבים (vmhba אחד × 2 nodes), 4 בסך הכל. 2 optimized דרך ה-node שמחזיק את ה-LUN, ו-2 non-optimized דרך השני. בתנאי שה-LUN נחשף דרך שני ה-nodes.</li><li>שאלה 2: zone אחד עם 3 members בלי smart zoning מאפשר 3 זוגות, כולל פורט מערך מול פורט מערך. עם smart zoning: 2 זוגות. zone לכל זוג: מהשם רואים מי מול מי, ומסירים זוג בלי לגעת באחר.</li><li>fabric A אומת לפני הפקודה הראשונה ב-B. בלי checkpoint, בלי pending-diff ובלי copy run start.</li></ul></details>
 </div>
 <div class="ex" data-h="1.75" data-lv="2" id="ex-mds-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-3" id="cb-mds-lab-3"> בוצע</label></div>
 <p class="ext">כרטיס שהתחלף: מה קורה ל-zoning</p>
-<p>מתרגלים מה עושים ב-MDS כשמוחלף כרטיס FC בשרת פיזי: ה-WWPN משתנה, וצריך לעדכן את ה-fcalias.</p>
-<p><strong>מצב בהתחלה:</strong> ממשיכים מהמשימה הקודמת. ה-zones מול ה-NetApp פעילים. עובדים ב-VSAN 10, על vmhba אחד.</p>
+<p>כשמחליפים כרטיס FC בשרת, ה-WWPN משתנה, וה-fcalias שלו ב-MDS כבר לא מתאים. כאן מדמים את זה על vmhba אחד, ורואים מה קורה ל-zones.</p>
+<p><strong>מצב בהתחלה:</strong> ממשיכים מהמשימה הקודמת: ה-zones מול ה-NetApp פעילים בשני ה-VSANs. עובדים רק ב-VSAN 10, על ה-fcalias של vmhba אחד. בסוף מחזירים את המצב, ומשימה 3 ממשיכה ממנו.</p>
 <ol>
-<li><code>show fcns database vsan 10</code>: ודא שה-vmhbas רשומים כ-<code>scsi-fcp:init</code> ופורטי ה-NetApp כ-target.</li>
-<li><code>show zone member pwwn</code> עם ה-WWPN של ה-vmhba: ודא שהוא בשני zones.</li>
-<li>ב-fcalias שלו, החלף את ה-WWPN ב-WWPN מומצא (<code>20:00:00:00:aa:bb:cc:01</code>), כאילו הוחלף כרטיס. אל תיגע ב-zones וב-device-alias.</li>
-<li><code>show zoneset active vsan 10</code>: רשום מה רואים לפני activate.</li>
-<li>activate ו-<code>zone commit</code>, ושוב <code>show zoneset active vsan 10</code>. מה השתנה?</li>
-<li>החזר את ה-WWPN המקורי, activate ו-<code>zone commit</code>. ודא <code>*</code> בשני ה-zones ו-<code>session: none</code>.</li>
+<li><code>show zone member pwwn</code> עם ה-WWPN של ה-vmhba: ודא שהוא בשני zones, אחד לכל node.</li>
+<li>ב-fcalias של ה-vmhba, החלף את ה-WWPN ב-WWPN מומצא, למשל <code>20:00:00:00:aa:bb:cc:01</code>. זה "הכרטיס החדש". אל תיגע ב-zones.</li>
+<li>לפני activate, הרץ <code>show zoneset active vsan 10</code> ורשום מה מופיע ליד ה-vmhba.</li>
+<li><code>zoneset activate</code> ו-<code>zone commit</code>. הרץ שוב <code>show zoneset active vsan 10</code> ורשום מה השתנה.</li>
+<li>החזר ל-fcalias את ה-WWPN המקורי, ושוב activate ו-<code>zone commit</code>.</li>
+<li>ודא <code>*</code> בשני ה-zones ו-<code>session: none</code>.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
 <li>למה ה-active zoneset לא השתנה עד ה-activate?</li>
-<li>בשרת פיזי: מה עוד צריך לעדכן חוץ מה-MDS, ולמה השרת ממשיך לעבוד בינתיים?</li>
-<li>למה ב-UCS החלפת כרטיס לא משנה את ה-zoning?</li>
+<li>בהחלפת כרטיס אמיתית: מה עוד צריך לעדכן חוץ מה-MDS, ולמה השרת ממשיך לעבוד בינתיים?</li>
+<li>למה ב-blade של UCS החלפת כרטיס לא משנה את ה-WWPN?</li>
 </ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>fcns: ה-vmhbas עם <code>scsi-fcp:init</code>, פורטי ה-NetApp עם <code>scsi-fcp:target</code>. אם מופעל גם FC-NVMe, מופיע גם סוג NVMe. זה מה שמתאים לתפקידים init ו-target ב-zone.</li><li>לפני activate: ה-active לא השתנה, ה-member הישן עדיין עם <code>*</code>. ה-active שומר את ה-WWPNs עצמם, ושינוי ב-fcalias נכנס רק בהפעלה.</li><li>אחרי activate ו-commit: ה-member מצביע על ה-WWPN המומצא, בלי <code>*</code>. ה-vmhba האמיתי כבר לא בשום zone, ולכן אין לו נתיב ב-VSAN 10.</li><li>בשרת פיזי: מעדכנים את ה-fcalias (ואת ה-device-alias, בשביל הנראות), activate ו-commit, וה-<code>*</code> מופיע כשהכרטיס החדש עושה FLOGI. במערך מעדכנים את ה-WWPN בהגדרת השרת (ב-NetApp ה-igroup), ואחר כך rescan.</li><li>השרת ממשיך לעבוד דרך ה-fabric השני, בזכות multipath.</li><li>ב-UCS ה-WWPN לא צרוב בכרטיס אלא מוגדר בפרופיל של השרת, ולכן החלפת חומרה לא משנה אותו.</li><li>בסוף: WWPN מקורי, <code>*</code> בשני ה-zones, <code>session: none</code>.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>לפני activate: ה-active לא השתנה, ה-member הישן עדיין עם <code>*</code>. ה-active שומר את ה-WWPNs עצמם, ושינוי ב-fcalias נכנס רק בהפעלה.</li><li>אחרי activate ו-commit: ה-member מצביע על ה-WWPN המומצא, בלי <code>*</code>. ה-vmhba האמיתי כבר לא בשום zone, ולכן אין לו נתיב ב-VSAN 10.</li><li>בשרת פיזי: מעדכנים את ה-fcalias (ואת ה-device-alias, בשביל הנראות), activate ו-commit, וה-<code>*</code> מופיע כשהכרטיס החדש עושה FLOGI. במערך מעדכנים את ה-WWPN בהגדרת השרת (ב-NetApp ה-igroup), ואחר כך rescan.</li><li>השרת ממשיך לעבוד דרך ה-fabric השני, בזכות multipath.</li><li>ב-UCS ה-WWPN לא צרוב בכרטיס אלא מוגדר בפרופיל של השרת, ולכן החלפת חומרה לא משנה אותו.</li><li>בסוף: WWPN מקורי, <code>*</code> בשני ה-zones, <code>session: none</code>.</li></ul></details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-mds-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-4" id="cb-mds-lab-4"> בוצע</label></div>
 <p class="ext">צד ה-host מול ה-PowerMax: אותה עבודה בזוג ה-MDS</p>
-<p>חושפים את שני ה-hosts גם ל-PowerMax: אותה עבודה כמו במשימה הראשונה, על זוג MDS כמו בייצור (סוויץ' לכל fabric).</p>
-<p><strong>מצב בהתחלה:</strong> ממשיכים מהמשימות הקודמות. מול ה-NetApp יש zones, ושני ה-vmhbas האחרים של כל host עוד בלי zones. ה-PowerMax משותף לייצור: משנים רק ב-MDS, לא במערך ולא ב-vCenter.</p>
+<p>חושפים את שני ה-hosts גם ל-PowerMax. זו אותה עבודה כמו במשימה 1, אבל בזוג MDS כמו בייצור: סוויץ' נפרד לכל fabric.</p>
+<p><strong>מצב בהתחלה:</strong> ממשיכים מהמשימות הקודמות: מול ה-NetApp יש zones. לכל host נשארו שני vmhbas בלי zones, והם מחוברים לזוג ה-MDS של ה-PowerMax. ה-PowerMax משרת גם ייצור: כאן משנים רק ב-MDS, לא במערך ולא ב-vCenter.</p>
 <ol>
-<li>קח מהרשימה של המשימה הראשונה את ה-WWPNs שלא הופיעו ב-MDS של ה-lab: שניים לכל host.</li>
-<li>בכל אחד מזוג ה-MDS: <code>show flogi database</code>. רשום לכל vmhba סוויץ' (fabric A או B), VSAN ו-port-channel של FI.</li>
-<li>כתוב תחזית: כמה נתיבים יהיו לכל host אחרי fabric A, וכמה אחרי B. בודקים בפרקי VMware.</li>
-<li>בסוויץ' של fabric A: <code>show fcalias</code>. מצא את שני פורטי ה-PowerMax של ה-lab ב-fabric הזה (החופף אומר אילו).</li>
-<li><code>show zone status</code>: רשום מספרים, ובדוק smart zoning, session ו-full מול active, כמו במשימה הראשונה.</li>
+<li>ברשימה ממשימה 1 יש 4 WWPNs לכל host. שניים מהם כבר מצאת ב-MDS של ה-lab. עכשיו עובדים עם השניים האחרים.</li>
+<li>בכל אחד מזוג ה-MDS, <code>show flogi database</code>: רשום לכל vmhba באיזה סוויץ' (fabric A או B) ובאיזה VSAN הוא.</li>
+<li>בסוויץ' של fabric A, <code>show fcalias</code>: מצא את ה-fcaliases של שני פורטי ה-PowerMax של ה-lab, על שני directors שונים. אם לא ברור אילו, שאל את החופף.</li>
+<li><code>show zone status</code>: בדוק כמו במשימה 1 (smart zoning, אין session, full מול active), ורשום את המספרים.</li>
 <li>צור device-alias ו-fcalias לכל vmhba.</li>
-<li>צור zone לכל vmhba מול כל פורט PowerMax (4 zones), הוסף ל-zoneset, activate ו-<code>zone commit</code>.</li>
+<li>צור zone לכל vmhba מול כל פורט PowerMax: 4 zones. הוסף אותם ל-zoneset, ואז activate ו-<code>zone commit</code>.</li>
 <li>אמת <code>*</code> ליד כל member ו-<code>session: none</code>.</li>
-<li>רק אחרי האימות: צעדים 4 עד 8 בסוויץ' של fabric B.</li>
+<li>רק אחרי האימות: חזור על צעדים 3 עד 7 בסוויץ' של fabric B.</li>
 </ol>
-<p><strong>התוצר:</strong> טבלה, שורה לכל vmhba (WWPN, סוויץ', VSAN, port-channel, zones, <code>*</code>), והתחזית.</p>
+<p>בסוף כתוב טבלה קצרה, שורה לכל vmhba: WWPN, סוויץ', VSAN, ה-zones שלו, והאם יש <code>*</code>.</p>
 <p><strong>שאלות</strong></p>
 <ol>
+<li>כמה נתיבים לכל LUN של PowerMax יראה כל host אחרי fabric A, וכמה אחרי B? (בודקים את זה בפרקי VMware.)</li>
 <li>למה לא מחליטים לפי שם ה-vmhba לאיזה fabric הוא מחובר?</li>
-<li>למה ה-WWPNs של ה-hosts מופיעים ב-FLOGI על port-channel של FI ולא על פורט משלהם?</li>
+<li>למה ה-WWPNs של ה-hosts מופיעים ב-FLOGI על port-channel של FI, ולא על פורט משלהם?</li>
 </ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>צעד 1: ארבעת ה-WWPNs של כל host ממשימה 1, פחות השניים שנמצאו ב-MDS של ה-lab.</li><li>השם או המספר של ה-vmhba לא אומרים כלום על ה-fabric. רק ה-FLOGI אומר באיזה סוויץ' ובאיזה VSAN הכרטיס.</li><li>ה-hosts הם blades מאחורי FI ב-NPV. ה-FI עושה FLOGI אחד, וה-logins של ה-vmhbas עוברים מעליו (FDISC), ולכן כולם על ה-port-channel של ה-FI.</li><li>תחזית: לכל host vmhba אחד בכל fabric, ו-2 פורטי PowerMax בכל fabric. 2 נתיבים לכל host אחרי A, ו-4 אחרי B, בתנאי שהמערך חושף את ה-LUN דרך כל הפורטים שב-zones.</li><li>בכל fabric 4 zones, כל אחד שני fcaliases. fcns: ה-vmhba עם <code>scsi-fcp:init</code>, פורטי המערך עם <code>scsi-fcp:target</code>.</li><li>member בלי <code>*</code>: WWPN שהועתק עם שגיאה, או כרטיס שלא מחובר. בודקים מול <code>show flogi database</code>.</li><li>השמות לפי המוסכמה הקיימת על הסוויץ', אותה מוסכמה בשני ה-fabrics.</li><li>אסור במשימה הזו: שינוי במערך או ב-vCenter. את צד המערך הנחפף עושה בפרקי PowerMax.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>צעד 1: ארבעת ה-WWPNs של כל host ממשימה 1, פחות השניים שנמצאו ב-MDS של ה-lab.</li><li>שני פורטי PowerMax על שני directors: נפילה של director לא משאירה את ה-host עם נתיב יחיד ב-fabric.</li><li>השם או המספר של ה-vmhba לא אומרים כלום על ה-fabric. רק ה-FLOGI אומר באיזה סוויץ' ובאיזה VSAN הכרטיס.</li><li>ה-hosts הם blades מאחורי FI ב-NPV. ה-FI עושה FLOGI אחד, וה-logins של ה-vmhbas עוברים מעליו (FDISC), ולכן כולם על ה-port-channel של ה-FI.</li><li>שאלה 1: לכל host vmhba אחד בכל fabric, ו-2 פורטי PowerMax בכל fabric. 2 נתיבים לכל host אחרי A, ו-4 אחרי B, בתנאי שהמערך חושף את ה-LUN דרך כל הפורטים שב-zones.</li><li>בכל fabric 4 zones, כל אחד שני fcaliases. fcns: ה-vmhba עם <code>scsi-fcp:init</code>, פורטי המערך עם <code>scsi-fcp:target</code>.</li><li>member בלי <code>*</code>: WWPN שהועתק עם שגיאה, או כרטיס שלא מחובר. בודקים מול <code>show flogi database</code>.</li><li>השמות לפי המוסכמה הקיימת על הסוויץ', אותה מוסכמה בשני ה-fabrics.</li><li>אסור במשימה הזו: שינוי במערך או ב-vCenter. את צד המערך הנחפף עושה בפרקי PowerMax.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="2" id="ex-mds-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-5" id="cb-mds-lab-5"> בוצע</label></div>
@@ -5844,7 +5845,7 @@ port-monitor activate lab-pm-test
 <li>מה היה קורה עם rescan על host אחד בלבד?</li>
 </ol>
 <details><summary>רמז: איך מזהים את ה-device הנכון באשף</summary><p>באשף New Datastore ה-NAA מופיע בתוך שם ה-device, בסוגריים. השווה את הספרות האחרונות שלו ל-NAA שקיבלת.</p></details>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>rescan על cluster רץ על כל host בנפרד: ב-Tasks רואים לכל host Rescan all HBAs ו-Rescan VMFS (או שמות דומים בגרסה שלנו).</li><li>מספר ה-devices עלה ב-2 בכל host. ה-LUN ID נקבע במערך, ולכן הוא זהה בשני ה-hosts.</li><li>נתיבים: ה-Targets הם הפורטים של ה-NetApp שב-zone של אותו vmhba. פורט שב-zone ולא מופיע בנתיבים = המערך לא חושף את ה-LUN דרכו, לבדיקה של החופף.</li><li>גודל 30GB במכוון: על המקום שנשאר מגדילים במשימה הבאה, בלי עבודה במערך.</li><li>שאלה 1: ה-datastore נוצר פעם אחת על ה-LUN. vCenter מריץ סריקת VMFS על שאר ה-hosts, והם עושים לו mount.</li><li>שאלה 2: ה-host השני לא רואה את ה-device, ה-datastore mounted רק אצל חלק (partial presentation), ו-vMotion ו-HA נכשלים אליו.</li><li>שאלה 3: ב-Device Backing (NAA לא נכון), או במשימת ה-RDM, כשה-LUN "השני" לא יופיע ברשימה.</li><li>events צפויים: יצירת VMFS ו-rescan. אין Warning או Error.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>rescan על cluster רץ על כל host בנפרד: ב-Tasks רואים לכל host Rescan all HBAs ו-Rescan VMFS (או שמות דומים בגרסה שלנו).</li><li>מספר ה-devices עלה ב-2 בכל host. ה-LUN ID נקבע במערך, ולכן הוא זהה בשני ה-hosts.</li><li>נתיבים: ה-Targets הם הפורטים של ה-NetApp שב-zone של אותו vmhba. פורט שב-zone ולא מופיע בנתיבים = המערך לא חושף את ה-LUN דרכו, לבדיקה של החופף.</li><li>גודל 30GB במכוון: על המקום שנשאר מגדילים במשימה הבאה, בלי עבודה במערך.</li><li>שאלה 1: ה-datastore נוצר פעם אחת על ה-LUN. vCenter מריץ סריקת VMFS על שאר ה-hosts, והם עושים לו mount.</li><li>שאלה 2: ה-host השני לא רואה את ה-device, ה-datastore mounted רק אצל חלק (partial presentation), ו-vMotion ו-HA נכשלים אליו.</li><li>טעות נפוצה: לבחור device לפי גודל. רואים אותה ב-Device Backing (NAA לא נכון), או במשימת ה-RDM, כשה-LUN "השני" לא מופיע ברשימה.</li><li>events צפויים: יצירת VMFS ו-rescan. אין Warning או Error.</li></ul></details>
 </div>
 <div class="ex" data-h="0.75" data-lv="2" id="ex-vmware-lab-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-2" id="cb-vmware-lab-2"> בוצע</label></div>
@@ -5932,25 +5933,21 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-6" id="cb-vmware-lab-6"> בוצע</label></div>
 <p class="ext">מקצה לקצה: קלאסטר הבדיקות מ-vCenter, דרך MDS, עד datastore</p>
 <p>חושפים LUN של PowerMax לשני ה-hosts של קלאסטר הבדיקות, מה-zoning ועד datastore, ואז מפרקים. זו כל הדרך של LUN חדש, מצד ה-host וה-fabric.</p>
-<p><strong>מאיפה מתחילים:</strong> עכשיו עובדים עם הזוג השני של פורטי ה-HBA בכל host, שעובר דרך ה-FI לזוג ה-MDS של ה-PowerMax (אחד ב-fabric A, אחד ב-B). אין להם zones ל-PowerMax. את צד המערך עושה החופף, ואתה לא נוגע ב-PowerMax.</p>
+<p><strong>מאיפה מתחילים:</strong> אחרי ההסרה הנקייה ב-<a href="#mds-lab">MDS 5</a>, לשני ה-vmhbas של כל host שמחוברים לזוג ה-MDS של ה-PowerMax אין zones. את צד המערך (LUN והרשאה) עושה החופף. אתה לא נוגע ב-PowerMax.</p>
 <ol>
-<li>רשום ב-vCenter (Storage Adapters) את ה-WWPN של כל vmhba בשני ה-hosts.</li>
-<li>בכל MDS של ה-PowerMax, ב-<code>show flogi database</code>: אילו WWPNs שלך מחוברים, ובאיזה fabric.</li>
-<li>מצא ב-MDS את ה-fcaliases של פורטי ה-PowerMax: שניים בכל fabric, על שני directors, כדי שנפילה של אחד לא תשאיר נתיב יחיד. חשב כמה נתיבים יהיו.</li>
-<li>ב-fabric A, לפי <a href="#mds">MDS 3</a>: fcalias לכל פורט HBA, ו-zone לכל זוג HBA ופורט PowerMax, עם ה-HBA כ-init והפורט כ-target. activate ו-commit.</li>
-<li>בדוק <code>*</code> ב-<code>show zoneset active</code> ושאין session פתוח. רק אז fabric B.</li>
-<li>Rescan Storage על הקלאסטר, ורשום Targets ו-Devices לכל vmhba.</li>
-<li>החופף יוצר LUN ונותן הרשאה לשני ה-hosts. Rescan שוב: אותו LUN ID בשני ה-hosts, ומספר הנתיבים שחישבת?</li>
-<li>צור datastore VMFS 6, העבר אליו דיסק של VM ב-Storage vMotion, ואז vMotion של ה-VM ל-host השני.</li>
-<li>ניקוי, בסדר הזה: Storage vMotion חזרה, Unmount ו-Detach בשני ה-hosts. החופף מסיר הרשאה, ואתה עושה rescan. בסוף מחק את ה-zones וה-fcaliases שיצרת, A ואז B.</li>
+<li>בנה מחדש את ה-zones מול ה-PowerMax בשני ה-fabrics, כמו במשימה 3 ב-MDS 5: fabric A, אימות, ורק אז B.</li>
+<li>Rescan Storage על הקלאסטר. רשום לכל vmhba כמה Targets וכמה Devices הוא רואה.</li>
+<li>החופף יוצר LUN ונותן הרשאה לשני ה-hosts. עשה Rescan שוב.</li>
+<li>בדוק שה-LUN מופיע בשני ה-hosts עם אותו LUN ID, ועם מספר הנתיבים שחישבת ב-MDS 5.</li>
+<li>צור עליו datastore VMFS 6. העבר אליו דיסק של VM ב-Storage vMotion, ואז העבר את ה-VM ב-vMotion ל-host השני.</li>
+<li>ניקוי, בסדר הזה: Storage vMotion חזרה, Unmount ו-Detach בשני ה-hosts. החופף מסיר את ההרשאה, ואתה עושה Rescan. בסוף מחק את ה-zones, ה-fcaliases וה-device-aliases שיצרת, A ואז B.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
 <li>אחרי ה-zoning ולפני ההרשאה, מה ראית ב-Targets וב-Devices, ומה זה מוכיח?</li>
 <li>למה vMotion בין שני ה-hosts הוא הבדיקה הסופית?</li>
 </ol>
-<details><summary>רמז: איזה vmhba מחובר לאיזה MDS</summary><p>מתוך ארבעת ה-WWPNs של host, רק שניים יופיעו ב-<code>show flogi database</code> של זוג ה-MDS של ה-PowerMax, אחד בכל סוויץ'. השניים האחרים מחוברים ל-MDS של ה-lab, מול ה-NetApp.</p></details>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-WWPN נלקח מ-vCenter (Storage Adapters) ומופיע ב-FLOGI של fabric אחד בלבד. ה-hosts הם blades מאחורי FI במצב NPV, ולכן ה-FLOGI שלהם מופיע על ה-port-channel של ה-FI.</li><li>חישוב: בכל fabric, פורט HBA אחד כפול 2 פורטי PowerMax = 2, ובשני ה-fabrics 4 נתיבים לכל LUN בכל host.</li><li>zoning: בכל fabric 2 zones לכל host, כל zone שני fcaliases (init ו-target). activate ואז commit, * ב-active zoneset, ואין session פתוח. fabric A מאומת לפני B. בלי checkpoint ובלי copy run start.</li><li>שאלה 1: Targets עולה מ-0 למספר הפורטים, ו-Devices נשאר 0. ה-fabric תקין, והחסר הוא ההרשאה במערך.</li><li>אחרי ההרשאה: אותו LUN ID בשני ה-hosts. LUN ID שונה = נקבע אחרת במערך, להעביר לחופף.</li><li>שאלה 2: vMotion מצליח רק כששני ה-hosts רואים את כל ה-datastores של ה-VM.</li><li>ניקוי: Unmount ו-Detach לפני הסרת ההרשאה, ו-zoning אחרון. מי שהסיר zoning לפני ה-Detach יראה Lost connectivity. בסוף אין zones ואין הרשאה, כמו בהתחלה.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>zoning כמו במשימה 3 ב-MDS 5: בכל fabric 2 zones לכל host, כל zone שני fcaliases (init ו-target), <code>*</code> ב-active zoneset, ואין session פתוח. A מאומת לפני B. בלי checkpoint ובלי copy run start.</li><li>חישוב: בכל fabric, פורט HBA אחד כפול 2 פורטי PowerMax = 2, ובשני ה-fabrics 4 נתיבים לכל LUN בכל host.</li><li>שאלה 1: Targets עולה מ-0 למספר הפורטים, ו-Devices נשאר 0. ה-fabric תקין, והחסר הוא ההרשאה במערך.</li><li>אחרי ההרשאה: אותו LUN ID בשני ה-hosts. LUN ID שונה = נקבע אחרת במערך, להעביר לחופף.</li><li>שאלה 2: vMotion מצליח רק כששני ה-hosts רואים את כל ה-datastores של ה-VM.</li><li>ניקוי: Unmount ו-Detach לפני הסרת ההרשאה, ו-zoning אחרון. מי שהסיר zoning לפני ה-Detach יראה Lost connectivity. בסוף אין zones ואין הרשאה, כמו בהתחלה.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-vmware-lab-9" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-lab-9" id="cb-vmware-lab-9"> בוצע</label></div>
@@ -5959,16 +5956,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <ol>
 <li>ב-vROps דרג את ה-datastores של הצוות על 7 ימים, לפי ממוצע ולפי שיא.</li>
 <li>לאחד מהם: מתי השיא, כמה גבוה, והאם הוא חוזר כל יום. אותו שיא נראה גם ב-vCenter?</li>
-<li>ב-host עם הרבה VMs עליו (Performance &gt; Advanced &gt; Disk): Physical device, Kernel ו-Queue command latency. אם אין נתונים לעבר, כתוב למה.</li>
 <li>אילו VMs יצרו את העומס (vROps), ומה רץ אז (Tasks ו-Events)?</li>
-<li>אם הזמן מעבר ל-host, בדוק ב-MDS את פורטי ה-hosts באותה שעה: TxWait ושגיאות.</li>
+<li>בדוק ב-MDS את פורטי ה-hosts של ה-datastore באותה שעה: TxWait ושגיאות.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
 <li>למה הגרוע לפי ממוצע יכול להיות שונה מהגרוע לפי שיא?</li>
-<li>למה אותו שיא נמוך יותר בגרף של שבוע?</li>
+<li>השיא חוזר כל לילה באותה שעה. מה הדבר הראשון שתבדוק, ולמה?</li>
 </ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שאלה 1: datastore עם latency בינוני כל הזמן מול datastore שקט עם שיא לילי חד. נחפף טוב אומר במפורש לפי מה דירג.</li><li>שאלה 2: כל נקודה היא ממוצע של החלון שלה. Real-time ב-vCenter 20 שניות, Last day 5 דקות, Last week 30 דקות, vROps 5 דקות. ככל שהחלון ארוך, השיא נמוך יותר.</li><li>מדדים של device מסוים לעבר קיימים ב-vCenter רק מ-Statistics level 3. אחרת עובדים עם vROps לעבר ועם Real-time להווה.</li><li>Physical device command latency גבוה = מעבר ל-host (fabric או מערך). Kernel ו-Queue גבוהים = תור בתוך ה-host.</li><li>שיא שחוזר באותה שעה = גיבוי או עבודה מתוזמנת. tasks של snapshots באותה שעה מחזקים את זה.</li><li>fabric נקי באותה שעה ו-Physical device גבוה = החשד עובר למערך, וממשיכים עם החופף.</li><li>ה-VMs הרועשות מזוהות לפי virtual disk ב-vROps. מי שנשאר בממוצע של ה-datastore לא מצא מי יוצר את העומס.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שאלה 1: datastore עם latency בינוני כל הזמן מול datastore שקט עם שיא לילי חד. נחפף טוב אומר במפורש לפי מה דירג.</li><li>אותו שיא ב-vCenter נראה נמוך יותר בגרף של שבוע (ממוצע של 30 דקות). מדדים של device לעבר קיימים ב-vCenter רק מ-Statistics level 3. אחרת עובדים עם vROps לעבר.</li><li>שאלה 2: שיא שחוזר באותה שעה = עבודה מתוזמנת, בדרך כלל גיבוי. בודקים ב-Tasks ו-Events מה רץ באותה שעה (snapshots של גיבוי), ואילו VMs רועשות אז. זו לא תקלה במערך עד שמוכח אחרת.</li><li>fabric נקי באותה שעה = החשד עובר למערך או ל-host. את הפירוק בתוך ה-host עושים במשימה הבאה.</li><li>ה-VMs הרועשות מזוהות לפי virtual disk ב-vROps. מי שנשאר בממוצע של ה-datastore לא מצא מי יוצר את העומס.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-vmware-lab-10" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-lab-10" id="cb-vmware-lab-10"> בוצע</label></div>
@@ -12593,8 +12589,9 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p><strong>שאלות</strong></p>
 <ol>
 <li>מה היה שונה ממה שציפית, ולמה?</li>
+<li>ה-job נכשל אחרי fabric A. באיזה מצב ה-host, ואיך מחזירים או משלימים?</li>
 </ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בחירת ה-host עם ראיות: ה-WWPNs ב-<code>show flogi database</code> בשני ה-fabrics, ו-<code>show zoneset active | include</code> ריק בשניהם. אם הנחפף הוציא host, הוא עשה את זה בעצמו בשני ה-fabrics ובמערך, וה-host בלי VMs רצים.</li><li>לפני ההרצה: הטופס מכוון ל-lab. קופה ראשית מבצעת שינויים אמיתיים.</li><li>הצפי ב-MDS, בכל fabric: device-alias ל-WWPN (לקריאות בלבד), fcalias עם <code>member pwwn</code>, ו-zone לכל פורט מערך שה-hosts בקלאסטר zoned אליו. כל zone שני fcaliases בלבד, ה-host כ-init והפורט כ-target. הוספה ל-zoneset, activate ו-commit. בלי checkpoint ובלי copy run start.</li><li>הצפי במערך: ב-NetApp, ה-WWPNs נוספים ל-igroup של הקלאסטר, והמיפויים לא משתנים. ב-PowerMax, host (IG) חדש עם ה-WWPNs, שנכנס ל-host group של הקלאסטר. ה-masking view, ה-SG וה-PG לא משתנים.</li><li>אימות: <code>*</code> ליד שני ה-members בכל zone חדש ו-<code>session: none</code>, בשני ה-fabrics. במערך: ה-initiators ב-igroup או ב-host ומחוברים (logged in). ב-vCenter: אחרי Rescan, ה-host רואה את אותם devices עם אותו מספר נתיבים כמו שאר הקלאסטר.</li><li>דוגמאות למה שמקובל לגלות: שמות לפי המוסכמה של קופה ראשית ולא לפי מה שהנחפף כתב; קופה ראשית לא עשתה rescan; job שנכשל באמצע והשאיר fabric אחד בלי zone.</li><li>מה בדיוק Add ESX Host עושה כתוב בקוד שלו. אם הנחפף ראה התנהגות אחרת מהכתוב כאן, הפלט שלו גובר, והחופף מעדכן את הצפי.</li><li>טעויות נפוצות: לא לכתוב צפי לפני; לאמת רק במסך של קופה ראשית; לבדוק fabric אחד בלבד; להריץ שוב job ארוך כי "לא קרה כלום".</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בחירת ה-host עם ראיות: ה-WWPNs ב-<code>show flogi database</code> בשני ה-fabrics, ו-<code>show zoneset active | include</code> ריק בשניהם. אם הנחפף הוציא host, הוא עשה את זה בעצמו בשני ה-fabrics ובמערך, וה-host בלי VMs רצים.</li><li>לפני ההרצה: הטופס מכוון ל-lab. קופה ראשית מבצעת שינויים אמיתיים.</li><li>הצפי ב-MDS, בכל fabric: device-alias ל-WWPN (לקריאות בלבד), fcalias עם <code>member pwwn</code>, ו-zone לכל פורט מערך שה-hosts בקלאסטר zoned אליו. כל zone שני fcaliases בלבד, ה-host כ-init והפורט כ-target. הוספה ל-zoneset, activate ו-commit. בלי checkpoint ובלי copy run start.</li><li>הצפי במערך: ב-NetApp, ה-WWPNs נוספים ל-igroup של הקלאסטר, והמיפויים לא משתנים. ב-PowerMax, host (IG) חדש עם ה-WWPNs, שנכנס ל-host group של הקלאסטר. ה-masking view, ה-SG וה-PG לא משתנים.</li><li>אימות: <code>*</code> ליד שני ה-members בכל zone חדש ו-<code>session: none</code>, בשני ה-fabrics. במערך: ה-initiators ב-igroup או ב-host ומחוברים (logged in). ב-vCenter: אחרי Rescan, ה-host רואה את אותם devices עם אותו מספר נתיבים כמו שאר הקלאסטר.</li><li>דוגמאות למה שמקובל לגלות: שמות לפי המוסכמה של קופה ראשית ולא לפי מה שהנחפף כתב; קופה ראשית לא עשתה rescan; job שנכשל באמצע והשאיר fabric אחד בלי zone.</li><li>שאלה 2: ה-host עובד ב-fabric אחד בלבד (אין יתירות). בודקים בדיוק מה נוצר (<code>show zone member pwwn</code>, <code>show zone status</code>, המערך), ואז עם החופף: משלימים את B באותה תבנית, או מחזירים את A בסדר הפוך (zone מה-zoneset, מחיקת zone ו-fcalias, activate ו-commit, device-alias, ובמערך הוצאת ה-WWPNs). לא מריצים את ה-job שוב לפני שיודעים מה הוא השאיר.</li><li>מה בדיוק Add ESX Host עושה כתוב בקוד שלו. אם הנחפף ראה התנהגות אחרת מהכתוב כאן, הפלט שלו גובר, והחופף מעדכן את הצפי.</li><li>טעויות נפוצות: לא לכתוב צפי לפני; לאמת רק במסך של קופה ראשית; לבדוק fabric אחד בלבד; להריץ שוב job ארוך כי "לא קרה כלום".</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
