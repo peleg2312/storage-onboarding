@@ -55,9 +55,94 @@ details>div{padding:4px 14px;border-inline-start:3px solid var(--line);margin-to
 details.ans{display:none}body.answers details.ans{display:block}
 details.ans>summary{color:var(--ink)}details.ans>div{border-color:var(--red)}
 a{color:var(--redink)}
+.mk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.mk .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mk .seg button{background:var(--sheet);color:var(--ink);border:0;border-inline-start:1px solid var(--line);border-radius:0;padding:8px 14px;font-size:14.5px}
+.mk .seg button:first-child{border-inline-start:0}
+.mk .seg button:hover{background:var(--code)}
+.mk .seg button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.mk .seg button.no[aria-pressed=true]{background:var(--red);color:#fff}
+.mk .nb{background:none;color:var(--soft);border:1px dashed var(--line);padding:7px 12px}
+.mk textarea{flex:1 1 100%;min-height:56px;font:15px/1.5 inherit;font-family:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
+section.m-ok h4 .n::after{content:" ✓"}
+.bar2{max-width:1100px;margin:auto;padding:0 20px 10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:#d5d5d8;font-size:14px}
+.bar2 b{color:#fff}
+#out{display:none;margin:0 0 20px}#out.show{display:block}#out textarea{width:100%;min-height:180px;font:14px/1.5 ui-monospace,monospace;direction:rtl;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}
 .hide{display:none!important}
+body.only-unmarked section.marked{display:none}
 @media print{header{position:static}nav,.tools{display:none}.topic{border:0;padding:0}body{background:#fff}}
 @media(max-width:640px){.topic{padding:6px 16px 14px}.tools{margin:0}input[type=search]{width:100%}}
+"""
+
+MJS = r"""
+(function(){
+  var LABEL={ok:"רלוונטי",half:"ככה ככה",no:"לא רלוונטי"},KEY="qmarks-v1",LS=null;
+  try{LS=window.localStorage;LS.getItem(KEY);}catch(e){LS=null;}
+  var rec={};try{rec=JSON.parse((LS&&LS.getItem(KEY))||"{}")||{};}catch(e){rec={};}
+  var boxes={},st=document.getElementById("st");
+  document.querySelectorAll(".mk").forEach(function(m){boxes[m.getAttribute("data-id")]=m;});
+  function clean(r){var o={};if(r&&LABEL[r.mark])o.mark=r.mark;if(r&&r.note&&String(r.note).trim())o.note=String(r.note);return o;}
+  function empty(r){return !r.mark&&!r.note;}
+  function same(a,b){a=clean(a);b=clean(b);return a.mark===b.mark&&(a.note||"")===(b.note||"");}
+  function paint(id,keepNote){var m=boxes[id];if(!m)return;var r=rec[id]||{};
+    m.querySelectorAll(".seg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===r.mark));});
+    var ta=m.querySelector("textarea"),nb=m.querySelector(".nb");
+    if(!keepNote&&document.activeElement!==ta)ta.value=r.note||"";
+    if(r.note){ta.hidden=false;nb.setAttribute("aria-expanded","true");}
+    var sec=m.parentNode;sec.classList.toggle("m-ok",r.mark==="ok");sec.classList.toggle("m-no",r.mark==="no");sec.classList.toggle("marked",!!r.mark);}
+  function counts(){var c={ok:0,half:0,no:0};Object.keys(rec).forEach(function(k){if(boxes[k]&&c[rec[k].mark]!=null)c[rec[k].mark]++;});
+    document.getElementById("c-ok").textContent=c.ok;document.getElementById("c-half").textContent=c.half;document.getElementById("c-no").textContent=c.no;
+    document.getElementById("c-all").textContent=c.ok+c.half+c.no;}
+  function keepLocal(){try{LS&&LS.setItem(KEY,JSON.stringify(rec));}catch(e){}}
+  var db=null,inflight={},want={};
+  function push(id){if(!db)return;if(inflight[id]){want[id]=true;return;}inflight[id]=true;
+    var r=clean(rec[id]),ref=db.doc("marks/"+id),sec=boxes[id].parentNode;
+    var o={n:+sec.getAttribute("data-n"),title:sec.querySelector("h4").childNodes[1].textContent.trim(),at:new Date().toISOString()};
+    if(r.mark){o.mark=r.mark;o.label=LABEL[r.mark];}if(r.note)o.note=r.note;
+    Promise.resolve(empty(r)?ref.delete():ref.set(o)).then(function(){st.textContent="נשמר";})
+      .catch(function(){st.textContent="השמירה נכשלה. הסימונים נשמרים במכשיר הזה, והסיכום עובד.";})
+      .then(function(){inflight[id]=false;if(want[id]){want[id]=false;push(id);}});}
+  function update(id,patch,fromNote){var r=Object.assign({},rec[id]||{});Object.keys(patch).forEach(function(k){if(patch[k]==null||patch[k]==="")delete r[k];else r[k]=patch[k];});
+    r=clean(r);if(empty(r))delete rec[id];else rec[id]=r;paint(id,fromNote);counts();keepLocal();push(id);filter();}
+  Object.keys(boxes).forEach(function(id){var m=boxes[id],ta=m.querySelector("textarea"),nb=m.querySelector(".nb"),tm=null;
+    m.querySelectorAll(".seg button").forEach(function(b){b.addEventListener("click",function(){var v=b.getAttribute("data-v");update(id,{mark:(rec[id]||{}).mark===v?null:v});});});
+    nb.addEventListener("click",function(){ta.hidden=!ta.hidden;nb.setAttribute("aria-expanded",String(!ta.hidden));if(!ta.hidden)ta.focus();});
+    ta.addEventListener("input",function(){clearTimeout(tm);tm=setTimeout(function(){update(id,{note:ta.value},true);},600);});
+    ta.addEventListener("blur",function(){clearTimeout(tm);if((rec[id]||{}).note!==ta.value&&!((rec[id]||{}).note==null&&ta.value===""))update(id,{note:ta.value},true);});
+    paint(id);});
+  counts();
+  var unm=document.getElementById("unm");
+  function filter(){var on=unm.getAttribute("aria-pressed")==="true";document.body.classList.toggle("only-unmarked",on);}
+  unm.addEventListener("click",function(){unm.setAttribute("aria-pressed",String(unm.getAttribute("aria-pressed")!=="true"));filter();});
+  var timer=setTimeout(function(){if(!db)st.textContent="השמירה לא זמינה כרגע. הסימונים נשמרים במכשיר הזה.";},10000);
+  var pending=Object.keys(rec);
+  window.claude&&claude.use&&claude.use("db").then(function(d){
+    if(!d){clearTimeout(timer);st.textContent="השמירה לא זמינה כאן. הסימונים נשמרים במכשיר הזה.";return;}
+    var first=true;
+    d.collection("marks").onSnapshot(function(snap){
+      if(first&&snap.metadata&&snap.metadata.fromCache)return;clearTimeout(timer);
+      var seen={};snap.docs.forEach(function(x){var r=clean(x.data());if(!empty(r))seen[x.id]=r;});
+      if(first){first=false;db=d;
+        Object.keys(seen).forEach(function(id){if(!boxes[id])return;rec[id]=pending.indexOf(id)>=0?clean(Object.assign({},seen[id],rec[id])):seen[id];});
+        pending.forEach(function(id){if(boxes[id]&&!same(rec[id],seen[id]))push(id);});
+        Object.keys(boxes).forEach(function(id){paint(id);});counts();keepLocal();filter();st.textContent="הסימונים נשמרים";return;}
+      var ch=false;Object.keys(seen).forEach(function(id){if(boxes[id]&&!inflight[id]&&!same(rec[id],seen[id])&&document.activeElement!==boxes[id].querySelector("textarea")){rec[id]=seen[id];paint(id);ch=true;}});
+      if(ch){counts();keepLocal();filter();}
+    },function(){clearTimeout(timer);st.textContent="השמירה לא זמינה כרגע. הסימונים נשמרים במכשיר הזה.";});
+  }).catch(function(){clearTimeout(timer);st.textContent="השמירה לא זמינה כאן. הסימונים נשמרים במכשיר הזה.";});
+  document.getElementById("copy").addEventListener("click",function(){
+    var g={ok:[],half:[],no:[]},notes=[],none=0;
+    Object.keys(boxes).forEach(function(id){var r=rec[id]||{};if(r.mark)g[r.mark].push(id);else none++;if(r.note)notes.push(id+": "+r.note.replace(/\s+/g," "));});
+    var L=["סימוני שאלות: רלוונטי "+g.ok.length+", ככה ככה "+g.half.length+", לא רלוונטי "+g.no.length+", לא סומן "+none];
+    if(g.no.length)L.push("לא רלוונטי: "+g.no.join(", "));if(g.half.length)L.push("ככה ככה: "+g.half.join(", "));
+    if(notes.length){L.push("הערות:");notes.forEach(function(x){L.push("- "+x);});}
+    var t=L.join("\n"),out=document.getElementById("out"),ta=document.getElementById("outText"),note=document.getElementById("outNote");
+    ta.value=t;out.classList.add("show");out.scrollIntoView({block:"nearest"});
+    function done(ok){note.textContent=ok?"הסיכום הועתק. אפשר להדביק אותו בצ'אט.":"סמן את הטקסט, העתק והדבק בצ'אט.";}
+    function fb(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}done(ok);}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){done(true);},fb);else fb();
+  });
+})();
 """
 
 JS = """
@@ -113,8 +198,14 @@ def main():
                 hints = "".join('<details><summary>%s</summary><div>%s</div></details>' % (html.escape(h.get("label") or "רמז"), strip_links(h["html"]))
                                 for h in (t.get("hints") or []))
                 ans = ('<details class="ans"><summary>תשובה ונקודות לחופף</summary><div>%s</div></details>' % strip_links(t["mentor_html"])) if t.get("mentor_html") else ""
-                out.append('<section id="%s"><h4><span class="n">%d.</span> %s %s</h4>%s%s%s</section>'
-                           % (html.escape(t["id"]), n, html.escape(t["title"]), tags, body, hints, ans))
+                mk = ('<div class="mk" data-id="%s"><span class="seg" role="group" aria-label="רלוונטיות">'
+                      '<button type="button" data-v="ok" aria-pressed="false">רלוונטי</button>'
+                      '<button type="button" data-v="half" aria-pressed="false">ככה ככה</button>'
+                      '<button type="button" class="no" data-v="no" aria-pressed="false">לא רלוונטי</button></span>'
+                      '<button type="button" class="nb" aria-expanded="false">הערה</button>'
+                      '<textarea hidden aria-label="הערה על המשימה" placeholder="מה לשנות, להוסיף או להוריד"></textarea></div>') % html.escape(t["id"])
+                out.append('<section id="%s" data-n="%d"><h4><span class="n">%d.</span> %s %s</h4>%s%s%s%s</section>'
+                           % (html.escape(t["id"]), n, n, html.escape(t["title"]), tags, body, hints, ans, mk))
         out.append("</div>")
 
     page = ('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
@@ -122,9 +213,10 @@ def main():
             '<style>%s</style></head><body><header><div class="hin"><div class="brand">Block<small>השאלות בחפיפה</small></div>'
             '<div class="tools"><input type="search" id="q" placeholder="חיפוש במשימות" aria-label="חיפוש במשימות">'
             '<button id="ans" aria-pressed="false">הצגת תשובות</button><button id="th" aria-pressed="false" aria-label="מצב כהה">מצב כהה</button></div></div>'
+            '<div class="bar2"><span>סומנו <b id="c-all">0</b> מתוך %d · רלוונטי <b id="c-ok">0</b> · ככה ככה <b id="c-half">0</b> · לא רלוונטי <b id="c-no">0</b></span><button id="unm" aria-pressed="false">רק מה שלא סומן</button><button id="copy">העתקת סיכום</button><span id="st" role="status"></span></div>'
             '<nav aria-label="נושאים">%s</nav></header><main><h1>השאלות בחפיפה</h1>'
-            '<p class="lead">כל %d המשימות בנוסח שהנחפף מקבל, לפי הנושאים ובסדר שבו לומדים. הרמזים מקופלים. התשובות של החופף מוסתרות, והכפתור "הצגת תשובות" פותח אותן.</p>'
-            '%s</main><script>%s</script></body></html>\n') % (CSS, "".join(nav), n, "".join(out), JS)
+            '<p class="lead">כל %d המשימות בנוסח שהנחפף מקבל, לפי הנושאים ובסדר שבו לומדים. ליד כל משימה מסמנים רלוונטי, ככה ככה או לא רלוונטי, ואפשר להוסיף הערה. הסימונים נשמרים, ו-Claude קורא אותם. התשובות של החופף מוסתרות מאחורי "הצגת תשובות".</p>'
+            '<div id="out"><textarea id="outText" readonly aria-label="סיכום הסימונים"></textarea><p id="outNote"></p></div>%s</main><script>%s</script></body></html>\n') % (CSS, n, "".join(nav), n, "".join(out), JS + MJS)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(page)
     print("wrote %s: %d tasks, %d topics, %d bytes" % (OUT, n, len(topics), len(page)))
