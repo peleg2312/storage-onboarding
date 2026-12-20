@@ -5264,7 +5264,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <p>המשימות שמכינות למבחן ב-<a href="#mds-lab">MDS 5</a>. אחרי שעוברים: <a href="#vmware">VMware 1</a>.</p>
 </div></section>
 <section class="ch" id="c-vmware" data-id="vmware" hidden><h1 class="ct">VMware 1: איך ESXi רואה אחסון</h1>
-<p>אנחנו לא מנהלים את ה-hosts של ESXi, אבל כל LUN שלנו מגיע ל-VMs דרכם, וכל תלונה של "ה-VM איטי" מתחילה פה. <strong>אין לנו גישה ל-ESXi עצמו:</strong> לא SSH, לא shell, לא פקודות על ה-host ולא הלוגים שלו. כל מה שבפרק הזה רואים ועושים ב-vCenter (ה-UI שנקרא vSphere Client) וב-vROps. את ההגדרות של ה-host עצמו (drivers, בחירת נתיבים, queue depth) מנהל צוות VMware. המושגים הבסיסיים (host, datastore, VMDK, RDM) הוסברו ב<a href="#virt">וירטואליזציה מאפס</a>. <a href="#vmware-ops">הפרק הבא</a> עוסק במה שאנחנו עושים בפועל: datastores, RDMs ו-vROps, ו-<a href="#vmware-lab">VMware 3</a> מתרגל את הכל ב-lab ובכלי הניטור.</p>
+<p>את ה-hosts של ESXi מנהל צוות VMware, אבל כל LUN שלנו מגיע ל-VMs דרכם, וכל תלונה של "ה-VM איטי" מתחילה פה. <strong>אין לנו גישה ל-ESXi עצמו:</strong> לא SSH, לא shell, לא פקודות על ה-host ולא הלוגים שלו. כל מה שבפרק הזה רואים ועושים ב-vCenter (ה-UI שנקרא vSphere Client) וב-vROps. את צד האחסון ב-vCenter עושים אנחנו: rescan, יצירת datastore, mount ו-unmount, detach של device. את ההגדרות של ה-host עצמו (drivers, בחירת נתיבים, queue depth) מנהל צוות VMware. המושגים הבסיסיים (host, datastore, VMDK, RDM) הוסברו ב<a href="#virt">וירטואליזציה מאפס</a>. <a href="#vmware-ops">הפרק הבא</a> עוסק במה שאנחנו עושים בפועל: datastores, RDMs ו-vROps, ו-<a href="#vmware-lab">VMware 3</a> מתרגל את הכל ב-lab ובכלי הניטור.</p>
 <h2>השכבות בדרך מה-VM ל-LUN</h2>
 <figure class="dg"><figcaption>הדרך של I/O מה-VM אל ה-fabric, מלמעלה למטה</figcaption><ol class="fl v"><li class="nd"><b>VM (guest OS)</b><span>מערכת הקבצים של מערכת ההפעלה בתוך ה-VM</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>בקר SCSI וירטואלי</b><span>PVSCSI או LSI: הבקר שה-VM חושבת שיש לה</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>VMFS / RDM</b><span>קובץ VMDK על datastore, או מיפוי ישיר ל-LUN</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>device ונתיבים</b><span>ESXi מאחד את כל הנתיבים ל-LUN ל-device אחד ושולח כל פקודה באחד מהם</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>HBA (vmhba)</b><span>כרטיס ה-FC של ה-host, למשל vHBA של UCS</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>FC</b><span>אל ה-fabric</span></li></ol></figure>
 
@@ -5412,7 +5412,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 </tbody>
 </table></div>
 <p><strong>ב-vCenter:</strong> עמודת Hardware Acceleration ב-Storage Devices מראה Supported (המערך תומך ב-VAAI), Not supported, או Unknown (ה-host עוד לא בדק).</p>
-<p><strong>שימו לב ל-Storage vMotion</strong> (העברת הדיסקים של VM רצה בין datastores): בין שני datastores על <strong>אותו מערך</strong> הוא משתמש ב-XCOPY. המערך מעתיק בעצמו, ה-fabric כמעט לא מרגיש, <strong>אבל ה-back end של המערך כן.</strong> בין מערכים שונים, הכל עובר דרך ה-host וה-fabric. ב-<a href="#pmax-vmware">PowerMax 5</a> תראה תקלה אמיתית שנבעה בדיוק מזה.</p>
+<p><strong>שימו לב ל-Storage vMotion</strong> (העברת הדיסקים של VM רצה בין datastores): בין שני datastores על <strong>אותו מערך</strong> הוא משתמש ב-XCOPY. המערך מעתיק בעצמו, ה-fabric כמעט לא מרגיש, <strong>אבל ה-back end של המערך כן.</strong> בין מערכים שונים, הכל עובר דרך ה-host וה-fabric. ב-<a href="#pmax-vmware">PowerMax 5</a> תראה תקלה שנבעה בדיוק מזה.</p>
 <h2>APD ו-PDL: כשה-host מאבד device</h2>
 <div class="scroll"><table>
 <thead>
@@ -5467,7 +5467,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <td><strong>DAVG</strong></td>
 <td>Physical device command latency</td>
 <td>הזמן מרגע שה-I/O יצא מה-HBA ועד שחזר: fabric ומערך</td>
-<td>AFA: מתחת ל-1–2ms</td>
+<td>אצלנו (הכל flash): בדרך כלל מתחת ל-8ms בערך, תלוי בלקוח ובמיקום</td>
 </tr>
 <tr>
 <td><strong>KAVG</strong></td>
@@ -5536,32 +5536,20 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 </div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-vmware-4" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-4" id="cb-vmware-4"> בוצע</label></div>
-<p class="ext">נתיבים בכל הקלאסטר: PowerCLI מול vCenter</p>
-<p>קריאה בלבד, עם משתמש קריאה של vCenter. <strong>PowerCLI</strong> הוא מודול PowerShell שמדבר רק עם ה-API של vCenter, לא עם ה-host. קח NAA של datastore של הצוות (Device Backing) והרץ (שנה את השמות בסוגריים):</p>
-<pre dir="ltr"><code>Connect-VIServer -Server &lt;vcenter&gt;
-$naa = 'naa.&lt;...&gt;'
-Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
-  $h = $_
-  $lun = Get-ScsiLun -VmHost $h -CanonicalName $naa -ErrorAction SilentlyContinue
-  if (-not $lun) { [pscustomobject]@{Host=$h.Name; Paths=0; Active=0; Dead=0; Targets=''}; return }
-  $p = @(Get-ScsiLunPath -ScsiLun $lun)
-  [pscustomobject]@{
-    Host    = $h.Name
-    Paths   = $p.Count
-    Active  = @($p | Where-Object State -eq 'Active').Count
-    Dead    = @($p | Where-Object State -eq 'Dead').Count
-    Targets = ($p.SanId | Sort-Object -Unique) -join ','
-  }
-} | Format-Table -AutoSize
-</code></pre>
+<p class="ext">נתיבים בכל הקלאסטר: השוואה ב-vCenter</p>
+<p>קריאה בלבד, ב-vSphere Client. קח NAA של datastore של הצוות (Datastore &gt; Configure &gt; Device Backing). בכל host בקלאסטר: Host &gt; Configure &gt; Storage Devices, סנן לפי ה-NAA, ובלשונית Paths רשום בטבלה:</p>
+<ul>
+<li>host, מספר הנתיבים, כמה Active (I/O) או Active, כמה Dead.</li>
+<li>ה-Targets: ה-WWPN של פורט המערך בכל נתיב.</li>
+<li>host שה-device לא מופיע אצלו בכלל: רשום 0.</li>
+</ul>
 <ol>
-<li>השווה host אחד ללשונית Paths ב-UI (ב-PowerCLI, Active כולל גם Active (I/O)).</li>
 <li>חשב כמה נתיבים <strong>צריכים</strong> להיות: לכל fabric, vmhbas כפול פורטי המערך שיש להם zone עם ה-vmhba (ב-smart zoning: zone לכל זוג).</li>
-<li>לכל host חריג (פחות נתיבים, Dead, Targets שונים, בלי ה-LUN): איזה vmhba רואה פחות Targets? אילו אירועי path redundancy יש ב-Events, ומתי?</li>
+<li>לכל host חריג (פחות נתיבים, Dead, Targets שונים, בלי ה-LUN): איזה vmhba רואה פחות Targets (Storage Adapters, עמודת Targets)? אילו אירועי path redundancy יש ב-Events, ומתי?</li>
 <li>לחריגה אחת, ב-MDS: <code>show flogi database | include &lt;WWPN של ה-vmhba&gt;</code> ו-<code>show zone member pwwn &lt;WWPN&gt; vsan &lt;X&gt;</code>.</li>
 </ol>
 <p><strong>התוצר:</strong> הטבלה, החישוב, והסבר לכל חריגה (או הוכחה שהכל סימטרי). בלי שינויים ובלי rescan.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>מספר צפוי: למשל 2 vmhbas (אחד בכל fabric) כפול 2 פורטי מערך בכל fabric (zone לכל זוג vmhba ופורט) = 4 נתיבים, או כפול 4 = 8. כל ה-hosts בקלאסטר אמורים להראות אותו מספר ואותה רשימת Targets.</li><li>host בלי ה-LUN = partial presentation (הרשאה במערך). פחות נתיבים או Targets שונים = zoning או פורט באחד ה-fabrics. נתיב Dead = נתיב שהיה ונפל, ועד rescan הוא נשאר ברשימה. נתיב חסר = לא התגלה מעולם.</li><li>SanId הוא ה-WWPN של פורט המערך בנתיב. Target שקיים רק אצל חלק מה-hosts מצביע על zone שונה.</li><li>חישוב גבולות: מספר devices כפול נתיבים ל-device מול הגבול של כ-4096 נתיבים ל-host.</li><li>נחפף שמציע לתקן ב-host (שינוי הגדרות נתיבים) לא הבין את החלוקה: אצלנו מתקנים ב-fabric או במערך, וה-host רק מראה את התוצאה.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>מספר צפוי: למשל 2 vmhbas (אחד בכל fabric) כפול 2 פורטי מערך בכל fabric (zone לכל זוג vmhba ופורט) = 4 נתיבים, או כפול 4 = 8. כל ה-hosts בקלאסטר אמורים להראות אותו מספר ואותה רשימת Targets.</li><li>host בלי ה-LUN = partial presentation (הרשאה במערך). פחות נתיבים או Targets שונים = zoning או פורט באחד ה-fabrics. נתיב Dead = נתיב שהיה ונפל, ועד rescan הוא נשאר ברשימה. נתיב חסר = לא התגלה מעולם.</li><li>ה-Target בלשונית Paths הוא ה-WWPN של פורט המערך בנתיב. Target שקיים רק אצל חלק מה-hosts מצביע על zone שונה.</li><li>חישוב גבולות: מספר devices כפול נתיבים ל-device מול הגבול של כ-4096 נתיבים ל-host.</li><li>נחפף שמציע לתקן ב-host (שינוי הגדרות נתיבים) לא הבין את החלוקה: אצלנו מתקנים ב-fabric או במערך, וה-host רק מראה את התוצאה.</li></ul></details>
 </div>
 
 <div class="box link">
@@ -5618,7 +5606,7 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 <li><strong>ב-vCenter:</strong> קליק ימני על הקלאסטר &gt; Storage &gt; Rescan Storage.</li>
 <li>קליק ימני על הקלאסטר &gt; Storage &gt; <strong>New Datastore</strong> &gt; VMFS &gt; VMFS 6. בוחרים את ה-device לפי ה-NAA, <strong>לא לפי גודל</strong>: שני LUNs באותו גודל הם מלכודת.</li>
 <li><strong>אימות:</strong> ב-Datastore &gt; Hosts מופיעים כל ה-hosts של הקלאסטר. גם ב<a href="#kupa">קופה ראשית</a> (הפורטל של הצוות): אין partial presentation.</li>
-<li><strong>שם</strong> לפי מוסכמת השמות, ותיוג (tag או custom attribute) עם המערך וה-NAA.</li>
+<li><strong>שם:</strong> בדרך כלל <code>&lt;cluster&gt;_&lt;מספר&gt;_&lt;סוג אחסון&gt;</code>, אבל זה משתנה. בודקים מה השמות של ה-datastores האחרים באותו קלאסטר.</li>
 </ol>
 <h3>הגדלה</h3>
 <ol>
@@ -5634,7 +5622,7 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 <li><strong>Detach:</strong> בכל host, Host &gt; Configure &gt; Storage Devices &gt; בוחרים את ה-NAA &gt; Detach. אחרי זה ה-Operational State הוא Detached.</li>
 <li><strong>רק עכשיו</strong> במערך: הסרת ההרשאה של ה-LUN מה-hosts.</li>
 <li>Rescan Storage על הקלאסטר. ה-device נעלם נקי, בלי אירועי Lost connectivity ב-Events.</li>
-<li>אחרי תקופת המתנה (לפי הנוהל): מחיקת ה-LUN.</li>
+<li>מחיקת ה-LUN במערך.</li>
 </ol>
 <p>דילוג על שלבים 3–4 = APD או PDL על hosts (<a href="#vmware">VMware 1</a>).</p>
 <h2>RDM</h2>
@@ -5683,13 +5671,14 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 <li><strong>Datastore cluster</strong> = קבוצת datastores שמתנהגים כמאגר אחד. <strong>SDRS</strong> (Storage DRS) מזיז VMDKs ביניהם לפי מקום פנוי, ולפי latency אם הופעל.</li>
 <li>כל הזזה של SDRS היא Storage vMotion. בתוך אותו מערך, עם XCOPY (<a href="#vmware">VMware 1</a>), זה זול ל-fabric ויקר ל-back end של המערך.</li>
 <li><strong>Storage policies (SPBM, Storage Policy Based Management):</strong> תיוג datastores לפי יכולת (tier, מערך, רפליקציה), כדי שהקצאת דיסק ל-VM תהיה לפי מדיניות ולא לפי בחירה ידנית.</li>
+<li><strong>אצלנו datastore clusters, SDRS ו-SIOC (<a href="#vmware">VMware 1</a>) בשימוש</strong>, ולכן בודקים אותם לפני כל הסרה של datastore.</li>
 </ul>
 <h2>QoS ברמת VM על SAN</h2>
 <p>נושא שעלה אצלנו: רצינו QoS (הגבלת ביצועים) <strong>לכל VM</strong>, על datastores של VMFS מעל FC.</p>
 <ul>
 <li>המערך רואה LUN, לא VM. QoS במערך חל על LUN (או על קבוצת LUNs), כלומר על כל ה-VMs שעליו יחד.</li>
 <li><strong>IOPS limit ב-vSphere הוא לכל VMDK</strong>, לא לכל VM. VM עם 3 דיסקים ו-limit של 1000 על כל אחד = עד 3000. רואים ומשנים אותו ב-VM &gt; Edit Settings &gt; Hard disk &gt; Limit - IOPs.</li>
-<li>הפתרון שנבחר: סקריפט PowerCLI שרץ מול vCenter, קורא תקציב IOPS מ-custom attribute של ה-VM ומחלק אותו בין הדיסקים שלה. הסקריפט רץ בתזמון כדי לתפוס דיסקים חדשים. אפשרות אחרת: workflow ב-vRO (כלי האוטומציה של VMware) שמופעל כשמשנים הגדרות של VM.</li>
+<li>פתרון אפשרי: אוטומציה מול vCenter שקוראת תקציב IOPS מ-custom attribute של ה-VM ומחלקת אותו בין הדיסקים שלה, ורצה בתזמון כדי לתפוס דיסקים חדשים. למשל workflow ב-vRO (כלי האוטומציה של VMware) שמופעל כשמשנים הגדרות של VM.</li>
 <li><strong>vVols</strong> היו פותרים את זה (כל VMDK הוא אובייקט במערך), אבל Broadcom מוציאים את vVols מהשימוש ב-VCF 9, ולכן הוחלט להישאר על VMFS.</li>
 <li>הגבלה כזו שנשכחה על דיסק נראית כמו "VM איטית". תרגול: תרחיש 09 בפרק <a href="#gameday">GameDay</a>.</li>
 </ul>
@@ -5715,19 +5704,19 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#vmware">VMware 1</a> הוא הבסיס. פרקי PowerMax ו-NetApp מסבירים, כל אחד בנפרד, את צד המערך. <a href="#processes">תהליכים</a> מכיל את ה-MOP להקצאה ולהסרה. <a href="#monitoring">ניטור</a>: vROps לצד הכלים של המערכים. <a href="#gameday">GameDay</a>: תרחישים 09 ו-10 לתרגול ב-vCenter. <a href="#vmware-lab">VMware 3</a>: כל ההליכים של הפרק בידיים ב-lab, וחקירה ב-vCenter וב-vROps.</p>
+<p><a href="#vmware">VMware 1</a> הוא הבסיס. פרקי PowerMax ו-NetApp מסבירים, כל אחד בנפרד, את צד המערך. <a href="#processes">תהליכים</a> מכיל את ההליכים להקצאה ולהסרה. <a href="#monitoring">ניטור</a>: vROps לצד הכלים של המערכים. <a href="#gameday">GameDay</a>: תרחישים 09 ו-10 לתרגול ב-vCenter. <a href="#vmware-lab">VMware 3</a>: כל ההליכים של הפרק בידיים ב-lab, וחקירה ב-vCenter וב-vROps.</p>
 </div></section>
 <section class="ch" id="c-vmware-lab" data-id="vmware-lab" hidden><h1 class="ct">VMware 3: עבודה מעשית וניטור</h1>
-<p>ב-<a href="#vmware">VMware 1</a> ראית איך ESXi רואה LUN, וב-<a href="#vmware-ops">VMware 2</a> מה עושים איתו: datastore, RDM, והליך ההסרה. בפרק הזה עושים את כל זה בידיים ב-lab, ולומדים לחקור עם הכלים שיש לנו: החיפוש של vCenter, Tasks ו-Events, Alarms, גרפי הביצועים, ו-vROps. גם כאן הכל דרך vCenter (vSphere Client), vROps ו-PowerCLI מול vCenter. לא נכנסים ל-host עצמו.</p>
+<p>ב-<a href="#vmware">VMware 1</a> ראית איך ESXi רואה LUN, וב-<a href="#vmware-ops">VMware 2</a> מה עושים איתו: datastore, RDM, והליך ההסרה. בפרק הזה עושים את כל זה בידיים ב-lab, ולומדים לחקור עם הכלים שיש לנו: החיפוש של vCenter, Tasks ו-Events, Alarms, גרפי הביצועים, ו-vROps. גם כאן הכל דרך ה-UI של vCenter (vSphere Client) ו-vROps. לא נכנסים ל-host עצמו.</p>
 <p><strong>חלוקת העבודה במשימות:</strong> את צד המערך (יצירת LUN והרשאה ל-hosts) עוד לא למדת, ולכן במשימות כאן החופף עושה אותו ונותן לך את ה-NAA. את ה-zoning ב-MDS כבר למדת (<a href="#mds">MDS 3</a>), ואותו תעשה בעצמך במשימה מקצה לקצה. אחרי פרקי המערכים תעשה גם את צד המערך: ב-<a href="#powermax-ops">PowerMax 2</a> וב-<a href="#ontap-ops">NetApp 2</a>, כל אחד בנפרד.</p>
 <h2>חיפוש ב-vCenter</h2>
-<ul><li><strong>תיבת החיפוש בראש המסך</strong> מחפשת לפי <strong>שם</strong> של אובייקט: VM, host, datastore, cluster, ומספיק חלק מהשם. התוצאות מחולקות לפי סוג. היא לא מוצאת NAA, כי device הוא לא אובייקט בעץ של vCenter.</li><li><strong>מ-NAA ל-datastore:</strong> Host &gt; Configure &gt; Storage Devices, מסננים בשדה ה-Filter לפי חלק מה-NAA, ועמודת Datastore אומרת אם יש עליו datastore. אם העמודה ריקה, ייתכן שזה RDM (<a href="#vmware-ops">VMware 2</a>). לכל ה-cluster בבת אחת: PowerCLI או קופה ראשית.</li><li><strong>רשימות:</strong> Cluster &gt; Datastores (או VMs, Hosts) היא טבלה. ממיינים בלחיצה על כותרת עמודה, מסננים בשדה Filter, ומוסיפים או מסתירים עמודות בתפריט העמודות של הטבלה. ככה רואים בשנייה את ה-datastores הכי מלאים בקלאסטר (מיון לפי Free).</li><li><strong>קשרים בין אובייקטים:</strong> VM &gt; Datastores, Datastore &gt; VMs, Datastore &gt; Hosts. VM מופיעה ב-Datastore &gt; VMs גם אם רק קובץ ISO שמחובר לכונן ה-CD שלה יושב שם, לא רק הדיסקים שלה.</li></ul>
+<ul><li><strong>תיבת החיפוש בראש המסך</strong> מחפשת לפי <strong>שם</strong> של אובייקט: VM, host, datastore, cluster, ומספיק חלק מהשם. התוצאות מחולקות לפי סוג. היא לא מוצאת NAA, כי device הוא לא אובייקט בעץ של vCenter.</li><li><strong>מ-NAA ל-datastore:</strong> Host &gt; Configure &gt; Storage Devices, מסננים בשדה ה-Filter לפי חלק מה-NAA, ועמודת Datastore אומרת אם יש עליו datastore. אם העמודה ריקה, ייתכן שזה RDM (<a href="#vmware-ops">VMware 2</a>). לכל ה-cluster בבת אחת: קופה ראשית.</li><li><strong>רשימות:</strong> Cluster &gt; Datastores (או VMs, Hosts) היא טבלה. ממיינים בלחיצה על כותרת עמודה, מסננים בשדה Filter, ומוסיפים או מסתירים עמודות בתפריט העמודות של הטבלה. ככה רואים בשנייה את ה-datastores הכי מלאים בקלאסטר (מיון לפי Free).</li><li><strong>קשרים בין אובייקטים:</strong> VM &gt; Datastores, Datastore &gt; VMs, Datastore &gt; Hosts. VM מופיעה ב-Datastore &gt; VMs גם אם רק קובץ ISO שמחובר לכונן ה-CD שלה יושב שם, לא רק הדיסקים שלה.</li></ul>
 <h2>Tasks ו-Events: מי עשה מה ומתי</h2>
 <p>כל פעולה ב-vCenter נרשמת כ-<strong>task</strong> (משימה שמישהו או משהו הפעיל), וכל דבר שקרה נרשם כ-<strong>event</strong> (גם דברים שאף אחד לא הפעיל, כמו נתיב שנפל). זה המקור היחיד שעונה על "מי" ו"מתי".</p>
 <div class="scroll"><table><thead><tr><th>איפה</th><th>מה רואים</th><th>שימו לב</th></tr></thead><tbody><tr><td>Recent Tasks (החלונית בתחתית המסך)</td><td>ה-tasks האחרונים, שלך ושל אחרים</td><td>רק האחרונים. לחקירה לא מספיק</td></tr><tr><td>אובייקט &gt; Monitor &gt; Tasks</td><td>Task Name, Target, Status, Initiator (מי הפעיל), Queued For, Start Time, Completion Time</td><td>על אובייקט vCenter עצמו רואים את כל ה-tasks. על datastore או host רק את אלה שנוגעים בו</td></tr><tr><td>אובייקט &gt; Monitor &gt; Events</td><td>Description, Type (Information, Warning, Error), Date Time, Task, Target, User</td><td>לחיצה על שורה פותחת פרטים. מסננים לפי טקסט (שם VM, שם datastore, NAA)</td></tr></tbody></table></div>
-<ul><li><strong>כמה זמן אחורה:</strong> vCenter מוחק tasks ו-events ישנים. התקופה מוגדרת ב-vCenter &gt; Configure &gt; Settings &gt; General, בחלק Database (Task retention ו-Event retention, בברירת מחדל 30 יום). מה שישן יותר, נעלם. לכן בחקירה רושמים מיד את הזמן המדויק ואת השורה.</li><li><strong>חשבונות שירות:</strong> בעמודת User או Initiator מופיע חשבון. אם זה חשבון של מערכת (גיבוי, סקריפט, אוטומציה), הפעולה באה מאותה מערכת ולא מאדם, וממשיכים לחקור שם.</li><li><strong>PowerCLI</strong> טוב לחיפוש רחב: <code>Get-VIEvent</code> מחזיר events מ-vCenter. ברירת המחדל שלו היא 100 events בלבד, ולכן תמיד מגבילים זמן עם <code>-Start</code> ומעלים את <code>-MaxSamples</code>. שאילתה רחבה מעמיסה על vCenter: מגבילים לימים שצריך.</li></ul>
+<ul><li><strong>כמה זמן אחורה:</strong> vCenter מוחק tasks ו-events ישנים. התקופה מוגדרת ב-vCenter &gt; Configure &gt; Settings &gt; General, בחלק Database (Task retention ו-Event retention, בברירת מחדל 30 יום). מה שישן יותר, נעלם. לכן בחקירה רושמים מיד את הזמן המדויק ואת השורה.</li><li><strong>חשבונות שירות:</strong> בעמודת User או Initiator מופיע חשבון. אם זה חשבון של מערכת (גיבוי, סקריפט, אוטומציה), הפעולה באה מאותה מערכת ולא מאדם, וממשיכים לחקור שם.</li><li><strong>חיפוש רחב:</strong> ב-Monitor &gt; Events של ה-vCenter, ה-datacenter או ה-cluster רואים את ה-events של כל מה שמתחתיו. מסננים לפי טקסט וממיינים לפי Date Time. שומרים את השורות שמצאת (Export, או צילום מסך) לפני שהן נמחקות.</li></ul>
 <h2>Alarms</h2>
-<ul><li><strong>Alarm</strong> היא הגדרה ב-vCenter: תנאי (ערך של מדד, או event מסוים) שהופך אובייקט לצהוב (Warning) או אדום (Critical). רואים את מה שפתוח עכשיו ב-Monitor &gt; Issues and Alarms &gt; Triggered Alarms, ואת ההגדרות עצמן ב-Configure &gt; Alarm Definitions (על אובייקט vCenter רואים את כולן).</li><li><strong>שתי ה-alarms המובנות שהכי חשובות לנו:</strong> <em>Datastore usage on disk</em> (לפי אחוז המקום התפוס, בברירת מחדל צהוב מ-75% ואדום מ-85%, ואצלנו ייתכן שהשתנה: בודקים ב-Alarm Definitions), ו-<em>Cannot connect to storage</em> (מופעלת מ-events: אובדן חיבור ל-device, ואובדן או פגיעה ביתירות הנתיבים).</li><li><strong>alarm שחזרה לירוק לא אומרת שלא קרה כלום.</strong> השינוי במצב שלה נרשם ב-Events (למשל מירוק לצהוב), וה-events נשארים.</li><li>Acknowledge ו-Reset to Green הם שינויים. ב-production אנחנו לא נוגעים בהם.</li></ul>
+<ul><li><strong>Alarm</strong> היא הגדרה ב-vCenter: תנאי (ערך של מדד, או event מסוים) שהופך אובייקט לצהוב (Warning) או אדום (Critical). רואים את מה שפתוח עכשיו ב-Monitor &gt; Issues and Alarms &gt; Triggered Alarms, ואת ההגדרות עצמן ב-Configure &gt; Alarm Definitions (על אובייקט vCenter רואים את כולן).</li><li><strong>שתי ה-alarms המובנות שהכי חשובות לנו:</strong> <em>Datastore usage on disk</em> (לפי אחוז המקום התפוס, בברירת מחדל צהוב מ-75% ואדום מ-85%. אצלנו הסף הוא 90%), ו-<em>Cannot connect to storage</em> (מופעלת מ-events: אובדן חיבור ל-device, ואובדן או פגיעה ביתירות הנתיבים).</li><li><strong>alarm שחזרה לירוק לא אומרת שלא קרה כלום.</strong> השינוי במצב שלה נרשם ב-Events (למשל מירוק לצהוב), וה-events נשארים.</li><li>Acknowledge ו-Reset to Green הם שינויים. ב-production אנחנו לא נוגעים בהם.</li></ul>
 <h2>גרפי ביצועים ב-vCenter</h2>
 <p>בכל אובייקט: Monitor &gt; Performance. <strong>Overview</strong> מראה גרפים מוכנים. <strong>Advanced</strong> הוא המקום לחקירה: ב-Chart Options בוחרים קבוצת מדדים, טווח זמן (Timespan), את המופעים (instances, למשל NAA מסוים מתוך כל ה-devices של ה-host), ואת המדדים (counters).</p>
 <h3>טווחי זמן: מה כל נקודה בגרף אומרת</h3>
@@ -5737,25 +5726,26 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 <h3>איזה מדד, באיזה אובייקט</h3>
 <div class="scroll"><table><thead><tr><th>איפה</th><th>קבוצה ב-Chart Options</th><th>המדדים</th><th>מה זה עונה</th></tr></thead><tbody><tr><td>Host</td><td>Disk (בוחרים את ה-NAA)</td><td>Physical device command latency, Kernel command latency, Queue command latency, Command latency, Commands aborted</td><td>איפה הזמן הולך: בתוך ה-host או מעבר לו. השמות המקוצרים (DAVG, KAVG, QAVG, GAVG) והערכים הנורמליים ב-<a href="#vmware">VMware 1</a></td></tr><tr><td>Host</td><td>Datastore</td><td>Read latency, Write latency, Highest latency</td><td>latency לכל datastore מה-host הזה, קריאה וכתיבה בנפרד</td></tr><tr><td>Host</td><td>Storage adapter, Storage path</td><td>Read latency ו-Write latency לכל vmhba או לכל נתיב</td><td>האם HBA אחד או נתיב אחד איטי מהאחרים: כיוון ל-fabric</td></tr><tr><td>Datastore</td><td>Monitor &gt; Performance</td><td>מקום, ו-latency ו-IOPS של ה-datastore</td><td>תמונה כללית. חלק מהגרפים כאן תלויים ב-SIOC או ברמת הסטטיסטיקה. אם הגרף ריק, קוראים את אותו datastore מה-host</td></tr><tr><td>VM</td><td>Virtual disk</td><td>Read latency, Write latency, Average read/write requests per second, outstanding requests</td><td>מה כל דיסק של ה-VM (scsi0:1 וכו') מרגיש</td></tr><tr><td>VM</td><td>Datastore</td><td>Read latency, Write latency, Highest latency</td><td>latency של ה-VM לכל datastore שהיא משתמשת בו</td></tr></tbody></table></div>
 <h3>איך קוראים גרף</h3>
-<ul><li>עומדים עם העכבר על נקודה כדי לראות ערך מדויק וזמן. רושמים את שניהם.</li><li>קריאה וכתיבה בנפרד. ממוצע של שתיהן מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות.</li><li>משווים גרפים <strong>באותו חלון זמן ובאותו טווח</strong>. נקודה של Real-time מול נקודה של Last week הן לא אותו מספר.</li><li>רושמים באיזה אזור זמן vSphere Client מציג את השעות (זו העדפה של המשתמש). בלי זה אי אפשר להשוות ל-MDS או למערך (<a href="#monitoring">ניטור</a>).</li><li><strong>מה נורמלי אצלנו</strong> במערך flash: Physical device command latency מתחת ל-1–2ms, Kernel ו-Queue command latency קרובים ל-0, Commands aborted 0. שיא שחוזר כל לילה באותה שעה הוא בדרך כלל גיבוי.</li></ul>
+<ul><li>עומדים עם העכבר על נקודה כדי לראות ערך מדויק וזמן. רושמים את שניהם.</li><li>קריאה וכתיבה בנפרד. ממוצע של שתיהן מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות.</li><li>משווים גרפים <strong>באותו חלון זמן ובאותו טווח</strong>. נקודה של Real-time מול נקודה של Last week הן לא אותו מספר.</li><li>רושמים באיזה אזור זמן vSphere Client מציג את השעות (זו העדפה של המשתמש). בלי זה אי אפשר להשוות ל-MDS או למערך (<a href="#monitoring">ניטור</a>).</li><li><strong>מה נורמלי אצלנו</strong> (הכל flash): Physical device command latency בדרך כלל מתחת ל-8ms בערך, תלוי בלקוח ובמיקום. Kernel ו-Queue command latency קרובים ל-0, Commands aborted 0. שיא שחוזר כל לילה באותה שעה הוא בדרך כלל גיבוי.</li></ul>
 <h2>vROps (VCF Operations, Aria Operations)</h2>
 <p>vROps הוא כלי הניטור של VMware (<a href="#vmware-ops">VMware 2</a>). השם השתנה: vRealize Operations, אחר כך Aria Operations, וב-VCF 9 נקרא VCF Operations. זה אותו מוצר. הוא אוסף מדדים מ-vCenter, בדרך כלל ממוצע של 5 דקות, ושומר אותם חודשים. לכן הוא הכלי לשאלות על "השבוע" ו"החודש", ו-vCenter הוא הכלי ל"עכשיו" ול"מי עשה".</p>
 <ul><li><strong>מוצאים אובייקט</strong> בתיבת החיפוש בראש המסך (שם VM, datastore, host). בדף האובייקט יש לשוניות כמו Summary, Alerts ו-Metrics.</li><li><strong>Metrics:</strong> עץ של כל המדדים של האובייקט. בוחרים מדד והוא נכנס לגרף, בוחרים טווח זמן, ומוסיפים עוד מדדים או עוד אובייקטים לאותו גרף כדי להשוות. לחיפוש מדד בעץ מקלידים מילה, למשל latency. שמות המדדים משתנים קצת בין גרסאות, לכן במשימות רושמים את השם המדויק שמופיע אצלנו.</li><li><strong>Dashboards:</strong> יש דשבורדים מובנים (השמות משתנים בין גרסאות), ובהם widgets כמו Top-N: ה-datastores או ה-VMs עם הערך הגבוה ביותר של מדד בתקופה.</li><li><strong>Alerts:</strong> vROps בונה alert מ-<strong>symptoms</strong> (תנאי על מדד, למשל latency מעל סף לאורך זמן). לכל alert יש חומרה (criticality), זמן התחלה, ולרוב גם המלצה (recommendation). רשימת ה-alerts מסוננת לפי סוג אובייקט, למשל Datastore.</li><li><strong>מה הוא לא עושה:</strong> ממוצע של 5 דקות לא יראה ספייק קצר, ואת ה"מי עשה" מוצאים ב-Tasks וב-Events של vCenter.</li></ul>
 <h2>vRO: מה זה, ולמה אין עליו משימות</h2>
 <p><strong>vRealize Orchestrator (vRO)</strong>, היום VMware Aria Automation Orchestrator (ושמו משתנה שוב ב-VCF 9), הוא מנוע <strong>workflows</strong> של VMware: רצף צעדים מוגדר מראש, שנבנה מאבני בניין מוכנות ומקוד JavaScript, ומבצע פעולות ב-vCenter ובמערכות אחרות דרך plugins ו-REST. מפעילים workflow ידנית, מתוך vCenter (אם הותקן ה-plugin שלו), מקטלוג שירות של Aria Automation, או בתזמון. בסביבה כמו שלנו משתמשים בו כדי לאוטומט פעולות שחוזרות על עצמן: הקמת VM לפי תבנית, הוספת דיסק, תיוג, או החלה של הגדרות כמו מגבלת IOPS על דיסקים (<a href="#vmware-ops">VMware 2</a>). <strong>הצוות שלנו לא עובד עם vRO:</strong> לא מריצים בו workflows ולא משנים אותם, ולכן אין עליו משימות בקורס. מה שכן חשוב לדעת: פעולה שבוצעה על ידי workflow מופיעה ב-Tasks וב-Events של vCenter עם חשבון השירות של vRO בעמודת User, ולא עם שם של אדם. כשרואים חשבון כזה בחקירה, הפעולה באה מאוטומציה, והשאלה עוברת לצוות שמפעיל אותה.</p>
 <h2>לפני המשימות</h2>
+<p><strong>ה-lab:</strong> שני hosts של ESXi, ולכל אחד 4 vmhbas. זוג vmhbas אחד מחובר ל-MDS של ה-lab: סוויץ' אחד שמחולק לשני fabrics בעזרת VSAN 10 ("fabric A") ו-VSAN 20 ("fabric B"), ודרכו ל-NetApp של ה-lab. הזוג השני מחובר לזוג MDS שבנוי כמו production, עם fabric A ו-fabric B אמיתיים, ודרכם ל-PowerMax. לכן לכל מערך יש ל-host vmhba אחד בכל fabric.</p>
 <ul><li>משימות 1 עד 5 הן רצף על אותם LUNs ב-lab: יוצרים datastore, מגדילים, מוסיפים RDM, מעמיסים, ומסירים. עושים אותן לפי הסדר.</li><li>בכל משימת lab: לפני כל פעולה כותבים מה צפוי לקרות. אחריה רושמים את השורה ב-Tasks ואת מה שרואים. הפער בין התחזית לתוצאה הוא מה שלומדים (<a href="#lab">Lab</a>).</li><li>vCenter של ה-lab בלבד. אם יש ספק אם host, datastore או LUN שייכים ל-production, עוצרים ושואלים את החופף.</li><li>משימות 7 עד 13 הן על production, בקריאה בלבד.</li></ul>
 <h2>משימות</h2>
 <div class="ex" data-h="1" data-lv="2" id="ex-vmware-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-1" id="cb-vmware-lab-1"> בוצע</label></div>
 <p class="ext">Rescan ו-datastore חדש לפי NAA</p>
-<p><strong>הכנה:</strong> בחר מערך lab למשימות 1 עד 5 ואמור לחופף. הוא יוצר בו <strong>שני</strong> LUNs באותו גודל (למשל 50GB) לכל ה-hosts בקלאסטר, ונותן לך NAA של אחד. השני למשימה 3. את ה-VSAN מצאת ב-<a href="#mds-lab">MDS 5</a>.</p>
+<p><strong>הכנה:</strong> בחר מערך lab למשימות 1 עד 5 ואמור לחופף. הוא יוצר בו <strong>שני</strong> LUNs באותו גודל (למשל 50GB) לכל ה-hosts בקלאסטר, ונותן לך NAA של אחד. השני למשימה 3. ה-MDS וה-VSANs לפי המערך שבחרת (ראה "ה-lab" למעלה, ו-<a href="#mds-lab">MDS 5</a>).</p>
 <p><strong>המטרה:</strong> datastore מסוג VMFS6 על ה-LUN הנכון, בכל ה-hosts.</p>
 <ol>
 <li>בשני hosts, ב-Storage Devices: כמה devices, וה-NAA מופיע? כתוב תחזית ל-rescan.</li>
 <li>Rescan Storage על הקלאסטר, עם שתי האפשרויות. אילו tasks רצו ועל כמה hosts?</li>
 <li>שוב בשני ה-hosts: כמה devices? לשני החדשים: NAA, LUN ID, גודל, Hardware Acceleration, מספר נתיבים. ל-NAA שלך: vmhba ו-WWPN של ה-Target לכל נתיב.</li>
-<li>ב-MDS, קריאה בלבד, בכל fabric: <code>show zone member pwwn &lt;WWPN של ה-vmhba&gt; vsan &lt;X&gt;</code> ו-<code>show zoneset active vsan &lt;X&gt;</code>. ה-Targets הם פורטי המערך שב-zone? חשב את מספר הנתיבים הצפוי והשווה.</li>
+<li>ב-MDS של המערך שבחרת, קריאה בלבד, בכל fabric: <code>show zone member pwwn &lt;WWPN של ה-vmhba&gt; vsan &lt;X&gt;</code> ו-<code>show zoneset active vsan &lt;X&gt;</code>. ה-Targets הם פורטי המערך שב-zone? חשב את מספר הנתיבים הצפוי והשווה.</li>
 <li>New Datastore &gt; VMFS על הקלאסטר. בין שני ה-devices בחר לפי ה-NAA. VMFS 6, Use all available partitions, Datastore Size כ-30GB (השאר למשימה 2), שם עם <code>-lab</code>.</li>
 <li><strong>אימות:</strong> Datastore &gt; Hosts, Device Backing (ה-NAA, extent אחד), Connectivity and Multipathing (mounted בכל host), וה-events שנוצרו.</li>
 </ol>
@@ -5777,7 +5767,7 @@ Get-Cluster '&lt;cluster&gt;' | Get-VMHost | Sort-Object Name | ForEach-Object {
 <div class="ex" data-h="1.5" data-lv="3" id="ex-vmware-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-3" id="cb-vmware-lab-3"> בוצע</label></div>
 <p class="ext">RDM ב-lab: physical ו-virtual</p>
-<p>על VM של Linux ב-lab (למשל מפרק <a href="#linux">Linux</a>) ועל ה-LUN השני ממשימה 1.</p>
+<p>על ה-VM של Linux שכבר קיימת ב-lab, ועל ה-LUN השני ממשימה 1.</p>
 <p><strong>חלק א, pRDM:</strong></p>
 <ol>
 <li>כבה את ה-VM. Add New Device &gt; RDM Disk ומצא את ה-NAA. ה-LUN של ה-datastore ממשימה 1 ברשימה? למה?</li>
@@ -5809,14 +5799,14 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ol>
 <p><strong>חלק ב, alarm:</strong></p>
 <ol>
-<li>פתח את Datastore usage on disk ב-Alarm Definitions. מה הספים? תחזית: כמה GB לסף הצהוב, ומה יופיע ואיפה.</li>
-<li>הוסף דיסק Thick Provision Lazy Zeroed שעובר את הצהוב ולא את האדום (אם צריך: Refresh Capacity Information).</li>
+<li>פתח את Datastore usage on disk ב-Alarm Definitions. מה הסף? תחזית: כמה GB עד הסף, ומה יופיע ואיפה.</li>
+<li>הוסף דיסק Thick Provision Lazy Zeroed שמעביר את ה-datastore את הסף (אם צריך: Refresh Capacity Information).</li>
 <li>רשום מתי ה-alarm הופיעה ב-Triggered Alarms ואיזה event נרשם.</li>
 <li>מחק את הדיסק ה-thick. מתי ה-alarm נסגרה, ואיזה event נרשם?</li>
 </ol>
 <p><strong>ניקוי:</strong> <code>sudo umount /mnt/labds</code> והסר את דיסק ה-20GB (Delete files from datastore). ה-datastore נשאר ריק למשימה 5.</p>
 <p><strong>התוצר:</strong> טבלת הנקודות עם הסבר לכל פער, וציר ה-alarm. ענה: למה Thick Lazy Zeroed מילא את ה-datastore מיד, בלי לכתוב דאטה?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בעומס של VM אחת, IOPS של Virtual disk, של Host &gt; Datastore ושל Host &gt; Disk אמורים להיות קרובים. פער קטן נובע מזמן הדגימה ומעוד I/O של ה-host על אותו device (למשל heartbeat של VMFS).</li><li>latency של Virtual disk קרוב ל-Command latency של ה-device. Physical device command latency אמור להיות רוב ה-latency, ו-Kernel ו-Queue קרובים ל-0. אם Queue command latency עולה, iodepth של fio (32) גדול מהתור שה-host נותן ל-device.</li><li>fio מדפיס ממוצע של כל הריצה, ו-vCenter נקודה כל 20 שניות. הממוצעים צריכים להיות באותו סדר גודל. קריאה וכתיבה שונות: fio מריץ 70% קריאות.</li><li>ספים של Datastore usage on disk בברירת מחדל: 75% צהוב, 85% אדום. אם אצלנו שונה, התחזית מחושבת לפי מה שמוגדר.</li><li>Thick Lazy Zeroed מקצה את כל הבלוקים ב-VMFS מיד (המקום נספר כתפוס), אבל לא כותב אפסים מראש. לכן המקום נתפס בשניות. Eager Zeroed היה כותב אפסים (WRITE SAME, VMware 1) ולוקח זמן.</li><li>ה-alarm נפתחת ונסגרת לבד, כי התנאי הוא על מדד. השינוי במצבה נרשם ב-Events (מירוק לצהוב ובחזרה). זה מה שנשאר אחרי שה-alarm נסגרה.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בעומס של VM אחת, IOPS של Virtual disk, של Host &gt; Datastore ושל Host &gt; Disk אמורים להיות קרובים. פער קטן נובע מזמן הדגימה ומעוד I/O של ה-host על אותו device (למשל heartbeat של VMFS).</li><li>latency של Virtual disk קרוב ל-Command latency של ה-device. Physical device command latency אמור להיות רוב ה-latency, ו-Kernel ו-Queue קרובים ל-0. אם Queue command latency עולה, iodepth של fio (32) גדול מהתור שה-host נותן ל-device.</li><li>fio מדפיס ממוצע של כל הריצה, ו-vCenter נקודה כל 20 שניות. הממוצעים צריכים להיות באותו סדר גודל. קריאה וכתיבה שונות: fio מריץ 70% קריאות.</li><li>הסף של Datastore usage on disk אצלנו הוא 90% (ברירת המחדל של VMware היא 75% צהוב ו-85% אדום). אם ב-vCenter של ה-lab מוגדר אחרת, התחזית מחושבת לפי מה שמוגדר שם.</li><li>Thick Lazy Zeroed מקצה את כל הבלוקים ב-VMFS מיד (המקום נספר כתפוס), אבל לא כותב אפסים מראש. לכן המקום נתפס בשניות. Eager Zeroed היה כותב אפסים (WRITE SAME, VMware 1) ולוקח זמן.</li><li>ה-alarm נפתחת ונסגרת לבד, כי התנאי הוא על מדד. השינוי במצבה נרשם ב-Events (מירוק לצהוב ובחזרה). זה מה שנשאר אחרי שה-alarm נסגרה.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-vmware-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-5" id="cb-vmware-lab-5"> בוצע</label></div>
@@ -5832,24 +5822,24 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li><strong>אימות:</strong> ה-NAAs נעלמו. ב-Events אין עליהם Lost connectivity או path redundancy, וב-Triggered Alarms אין Cannot connect to storage.</li>
 </ol>
 <p><strong>התוצר:</strong> התלויות ואיפה ראית כל אחת, צילום אשף ה-unmount, וה-events. ענה: (א) מה היה קורה עם Detach לפני Unmount? (ב) ועם הסרת ההרשאה לפני Detach? (ג) מה לבדוק לפני הסרת ה-LUN של ה-RDM? (ד) למה לא מסירים את ה-zones ב-MDS?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>VM עם ISO על ה-datastore מופיעה ב-Datastore &gt; VMs גם כשכל הדיסקים שלה במקום אחר. מי שבודק רק דיסקים מפספס. template לא מופיע ברשימת ה-VMs הרגילה, אלא תחת VM Templates.</li><li>heartbeat: ההגדרה ב-Cluster &gt; Configure &gt; vSphere Availability, ומה שבשימוש בפועל ב-Cluster &gt; Monitor &gt; vSphere HA &gt; Heartbeat. SIOC ב-Datastore &gt; Configure &gt; General.</li><li>אשף ה-unmount בודק חלק מהתנאים (VMs, datastore cluster, SIOC, heartbeat של HA) ומציג אזהרה. הוא לא מחליף את הבדיקה: תלויות כמו scratch של host לא תמיד נתפסות בו.</li><li>Detach על device שיש עליו datastore mounted נכשל (ה-device בשימוש). לכן Unmount קודם, ואז Detach בכל host. אחרי Detach ה-Operational State הוא Detached.</li><li>הסרת הרשאה לפני Detach = ה-host עדיין מחזיק את ה-device: APD או PDL, events של Lost connectivity, ו-alarm של Cannot connect to storage (VMware 1).</li><li>LUN של RDM: לבדוק שאף VM לא מחזיקה RDM אליו (Edit Settings של ה-VMs, או PowerCLI עם Get-HardDisk -DiskType RawPhysical,RawVirtual כמו ב-VMware 2), ו-Detach בכל host לפני הסרת ההרשאה.</li><li>ה-host זוכר את ה-devices שעשו להם Detach גם אחרי שה-LUN נעלם. ניקוי הרשימה הזו נעשה ב-host עצמו, וזו עבודה של צוות VMware, לא שלנו.</li><li>ה-zones נשארים: אותם hosts ממשיכים לראות דרכם LUNs אחרים של אותו מערך. הסרה של LUN נעשית בהרשאה במערך. zoning מסירים רק כשה-host כולו מתנתק מהמערך, לפי הסדר ב-"הסרה נקייה" ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>VM עם ISO על ה-datastore מופיעה ב-Datastore &gt; VMs גם כשכל הדיסקים שלה במקום אחר. מי שבודק רק דיסקים מפספס. template לא מופיע ברשימת ה-VMs הרגילה, אלא תחת VM Templates.</li><li>heartbeat: ההגדרה ב-Cluster &gt; Configure &gt; vSphere Availability, ומה שבשימוש בפועל ב-Cluster &gt; Monitor &gt; vSphere HA &gt; Heartbeat. SIOC ב-Datastore &gt; Configure &gt; General.</li><li>אשף ה-unmount בודק חלק מהתנאים (VMs, datastore cluster, SIOC, heartbeat של HA) ומציג אזהרה. הוא לא מחליף את הבדיקה: תלויות כמו scratch של host לא תמיד נתפסות בו.</li><li>Detach על device שיש עליו datastore mounted נכשל (ה-device בשימוש). לכן Unmount קודם, ואז Detach בכל host. אחרי Detach ה-Operational State הוא Detached.</li><li>הסרת הרשאה לפני Detach = ה-host עדיין מחזיק את ה-device: APD או PDL, events של Lost connectivity, ו-alarm של Cannot connect to storage (VMware 1).</li><li>LUN של RDM: לבדוק שאף VM לא מחזיקה RDM אליו (Edit Settings של ה-VMs, או רשימת ה-RDMs בקופה ראשית), ו-Detach בכל host לפני הסרת ההרשאה.</li><li>ה-host זוכר את ה-devices שעשו להם Detach גם אחרי שה-LUN נעלם. ניקוי הרשימה הזו נעשה ב-host עצמו, וזו עבודה של צוות VMware, לא שלנו.</li><li>ה-zones נשארים: אותם hosts ממשיכים לראות דרכם LUNs אחרים של אותו מערך. הסרה של LUN נעשית בהרשאה במערך. zoning מסירים רק כשה-host כולו מתנתק מהמערך, לפי הסדר ב-"הסרה נקייה" ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
 </div>
 <div class="ex" data-h="2" data-lv="4" id="ex-vmware-lab-6" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="vmware-lab-6" id="cb-vmware-lab-6"> בוצע</label></div>
 <p class="ext">מקצה לקצה: host חדש מ-vCenter, דרך MDS, עד datastore</p>
-<p>מצרפים host לקלאסטר דרך כל השרשרת של ה-lab, כך שיראה מה ששאר ה-hosts רואים. מתחילים מ-host החפיפה (<a href="#mds-lab">MDS 5</a>): מחוץ לקלאסטר, ב-maintenance mode, בלי zones ובלי הרשאה. את ה-fcaliases של פורטי המערך, ה-zoneset וה-VSAN מצא ב-MDS. החופף רק מוסיף ומסיר את ההרשאה במערך.</p>
+<p>מצרפים host לקלאסטר דרך כל השרשרת של ה-lab, כך שיראה מה ששאר ה-hosts רואים. מתחילים מ-host החפיפה (<a href="#mds-lab">MDS 5</a>): מחוץ לקלאסטר, ב-maintenance mode, בלי zones ובלי הרשאה. בחר מערך אחד (NetApp או PowerMax), ועבוד עם זוג ה-vmhbas וה-MDS שמובילים אליו (ראה "ה-lab" בתחילת המשימות). את ה-fcaliases של פורטי המערך, ה-zoneset וה-VSAN מצא ב-MDS. החופף רק מוסיף ומסיר את ההרשאה במערך.</p>
 <ol>
-<li><strong>vCenter:</strong> לכל vmhba של FC (Host &gt; Configure &gt; Storage Adapters): WWPN, Targets, Devices, Paths (צפוי 0).</li>
-<li><strong>MDS, כל fabric:</strong> <code>show flogi database</code> ו-<code>show fcns database vsan &lt;X&gt;</code>: איזה vmhba מחובר לאיזה fabric? דרך איזה port-channel?</li>
+<li><strong>vCenter:</strong> לכל אחד מ-4 ה-vmhbas (Host &gt; Configure &gt; Storage Adapters): WWPN, Targets, Devices, Paths (צפוי 0).</li>
+<li><strong>MDS, כל fabric:</strong> <code>show flogi database</code> ו-<code>show fcns database vsan &lt;X&gt;</code>: אילו vmhbas מחוברים ל-MDS של המערך שבחרת, ואיזה לאיזה fabric? דרך איזה port-channel?</li>
 <li>חשב כמה נתיבים יהיו לכל device.</li>
 <li><strong>zoning</strong> לפי <a href="#mds">MDS 3</a> (smart zoning: fcalias ל-vmhba, zone לכל זוג עם שני fcaliases, ה-vmhba כ-init ופורט המערך כ-target, zoneset, activate, commit) ואימות (<code>*</code> ב-<code>show zoneset active</code>, אין נעילה ב-<code>show zone status</code>). fabric A ואימות, רק אז B. Rescan Storage, ורשום Targets, Devices ו-Paths.</li>
 <li>אמור לחופף: הוא מוסיף את ה-host להרשאה של הקלאסטר.</li>
-<li><strong>vCenter:</strong> Rescan Storage ושוב המספרים. כל ה-NAAs של הקלאסטר מופיעים באותו LUN ID (אפשר עם הסקריפט מ"נתיבים בכל הקלאסטר" ב-<a href="#vmware">VMware 1</a>)? נתיבים מול החישוב?</li>
+<li><strong>vCenter:</strong> Rescan Storage ושוב המספרים. כל ה-NAAs של הקלאסטר מופיעים באותו LUN ID (השוואה כמו ב"נתיבים בכל הקלאסטר" ב-<a href="#vmware">VMware 1</a>)? נתיבים מול החישוב?</li>
 <li><strong>datastores:</strong> ה-host mounted בכולם (Connectivity and Multipathing)? Move To לקלאסטר, יציאה מ-maintenance mode, ו-vMotion של VM של lab אליו.</li>
 </ol>
 <p><strong>ניקוי</strong> (<a href="#vmware-ops">VMware 2</a> ו"הסרה נקייה" ב-<a href="#mds-lab">MDS 5</a>): vMotion חזרה, maintenance mode, הוצאה מהקלאסטר, Unmount ו-Detach ב-host הזה בלבד. החופף מסיר את ההרשאה. Rescan, ואז הסרת ה-zones וה-fcaliases של ה-host בשני ה-fabrics. אימות: אין Lost connectivity, ומספרי ה-zones וה-aliases כמו בהתחלה.</p>
 <p><strong>התוצר:</strong> טבלה לכל vmhba (WWPN, fabric, port-channel, fcalias, zones, Targets, Paths), החישוב מול התוצאה, ה-events, ה-vMotion וצעדי הניקוי עם האימות.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-WWPN של ה-vmhba נלקח מ-vCenter (Storage Adapters) ומופיע ב-<code>show flogi database</code> של fabric אחד בלבד. vmhba שלא מופיע ב-FLOGI של fabric מסוים שייך ל-fabric השני.</li><li>ב-NPV, ה-FLOGI של ה-host מופיע ב-core על ה-port-channel שמגיע מה-FI, לא על פורט פיזי של השרת.</li><li>חישוב: לכל fabric, מספר ה-vmhbas באותו fabric כפול מספר פורטי המערך שהוא ב-zone איתם, ומחברים את שני ה-fabrics. למשל 2 vmhbas ו-2 פורטים בכל fabric = 4 נתיבים לכל device. אותו חישוב כמו התחזית ב-MDS 5.</li><li>zoning לפי התהליך של הצוות: fcalias ל-vmhba, zone לכל זוג vmhba ופורט מערך עם בדיוק שני fcaliases (init ו-target), הוספה ל-zoneset, zoneset activate, zone commit (ב-enhanced), אימות עם * ב-active zoneset, ואין session פתוח ב-show zone status. fabric אחד ואימות, ורק אז השני.</li><li>אחרי ה-zoning ולפני ההרשאה במערך: Targets עולה מ-0 למספר הפורטים, אבל Devices נשאר 0 (או רק devices שהמערך מציג לכולם). זה מראה שה-fabric תקין ושהחסר הוא בהרשאה.</li><li>אחרי rescan: ה-datastores מופיעים ב-host בלי לעשות כלום נוסף, כי Scan for new VMFS volumes מוצא את ה-VMFS הקיים ועושה mount. LUN ID שונה מה-hosts האחרים = נקבע אחרת במערך, להעביר לחופף.</li><li>vMotion מצליח רק אם ה-host רואה את כל ה-datastores של ה-VM. זה המבחן הסופי ש-presentation שלם.</li><li>ניקוי: Unmount ו-Detach ב-host הזה בלבד, לפני שההרשאה במערך מוסרת, ו-zoning אחרון. נחפף שהסיר zoning לפני ה-Detach יראה Lost connectivity ב-Events של ה-host. בסוף host החפיפה שוב מחוץ לקלאסטר, ב-maintenance mode, בלי zones ובלי הרשאה.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-WWPN של ה-vmhba נלקח מ-vCenter (Storage Adapters) ומופיע ב-<code>show flogi database</code> של fabric אחד בלבד. מתוך 4 ה-vmhbas, רק הזוג של המערך שנבחר מופיע ב-MDS שלו: אחד ב-fabric A ואחד ב-fabric B (ב-MDS של ה-lab: אחד ב-VSAN 10 ואחד ב-VSAN 20). השניים האחרים מחוברים ל-MDS של המערך השני.</li><li>ב-NPV, ה-FLOGI של ה-host מופיע ב-core על ה-port-channel שמגיע מה-FI, לא על פורט פיזי של השרת.</li><li>חישוב: לכל fabric, מספר ה-vmhbas באותו fabric כפול מספר פורטי המערך שהוא ב-zone איתם, ומחברים את שני ה-fabrics. למשל vmhba אחד בכל fabric ו-2 פורטי מערך בכל fabric = 4 נתיבים לכל device. אותו חישוב כמו התחזית ב-MDS 5.</li><li>zoning לפי התהליך של הצוות: fcalias ל-vmhba, zone לכל זוג vmhba ופורט מערך עם בדיוק שני fcaliases (init ו-target), הוספה ל-zoneset, zoneset activate, zone commit (ב-enhanced), אימות עם * ב-active zoneset, ואין session פתוח ב-show zone status. fabric אחד ואימות, ורק אז השני.</li><li>אחרי ה-zoning ולפני ההרשאה במערך: Targets עולה מ-0 למספר הפורטים, אבל Devices נשאר 0 (או רק devices שהמערך מציג לכולם). זה מראה שה-fabric תקין ושהחסר הוא בהרשאה.</li><li>אחרי rescan: ה-datastores מופיעים ב-host בלי לעשות כלום נוסף, כי Scan for new VMFS volumes מוצא את ה-VMFS הקיים ועושה mount. LUN ID שונה מה-hosts האחרים = נקבע אחרת במערך, להעביר לחופף.</li><li>vMotion מצליח רק אם ה-host רואה את כל ה-datastores של ה-VM. זה המבחן הסופי ש-presentation שלם.</li><li>ניקוי: Unmount ו-Detach ב-host הזה בלבד, לפני שההרשאה במערך מוסרת, ו-zoning אחרון. נחפף שהסיר zoning לפני ה-Detach יראה Lost connectivity ב-Events של ה-host. בסוף host החפיפה שוב מחוץ לקלאסטר, ב-maintenance mode, בלי zones ובלי הרשאה.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-vmware-lab-9" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-lab-9" id="cb-vmware-lab-9"> בוצע</label></div>
@@ -5863,8 +5853,8 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>אילו VMs יצרו הכי הרבה IOPS ו-latency בשיא?</li>
 <li>מה קרה אז ב-Tasks וב-Events (גיבוי, Storage vMotion)?</li>
 </ol>
-<p><strong>התוצר:</strong> עמוד אחד: הדירוגים, זמן השיא, צילומים מ-vROps ומ-vCenter, איפה הזמן הולך (בתוך ה-host או מעבר), ה-VMs, ולמה השיא שונה בין הכלים. אם הזמן מעבר ל-host, בדוק את פורטי ה-vmhbas ב-MDS באותה שעה (<code>txwait-history</code>, שגיאות, PMON ב-Splunk), וכתוב אם ה-fabric מסביר את ה-latency או שהחשד עובר למערך.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ממוצע שבועי ושיא מדרגים אחרת: datastore עם latency בינוני כל הזמן מול datastore שקט עם שיא לילי חד. "הגרוע" צריך להיות מוגדר (ממוצע בשעות עבודה, או שיא), ונחפף טוב אומר במפורש לפי מה דירג.</li><li>גרנולריות: Real-time ב-vCenter 20 שניות, Last day 5 דקות, Last week 30 דקות. vROps ממוצע של 5 דקות. ככל שהחלון ארוך, השיא נמוך יותר. לכן אותו אירוע נראה בגבהים שונים.</li><li>מדדים של device מסוים בטווחי עבר קיימים ב-vCenter רק מ-Statistics level 3. אחרת נשענים על vROps לעבר ועל Real-time להווה.</li><li>Physical device command latency גבוה = הזמן מעבר ל-host (fabric או מערך). Kernel ו-Queue גבוהים = תור בתוך ה-host: הרבה VMs על device אחד, queue depth, או הגבלת IOPS.</li><li>שיא שחוזר באותה שעה = חלון גיבוי או עבודה מתוזמנת. tasks של יצירה ומחיקה של snapshots באותה שעה מחזקים את זה.</li><li>fabric נקי באותה שעה (בלי TxWait, שגיאות או PMON) עם Physical device command latency גבוה = החשד עובר למערך, וממשיכים עם החופף.</li><li>ה-VMs הרועשות מזוהות לפי virtual disk ב-vROps, לא לפי ה-datastore. נחפף שמסתפק בממוצע של ה-datastore לא מצא מי יוצר את העומס.</li></ul></details>
+<p><strong>התוצר:</strong> עמוד אחד: הדירוגים, זמן השיא, צילומים מ-vROps ומ-vCenter, איפה הזמן הולך (בתוך ה-host או מעבר), ה-VMs, ולמה השיא שונה בין הכלים. אם הזמן מעבר ל-host, בדוק את פורטי ה-vmhbas ב-MDS באותה שעה (<code>txwait-history</code>, שגיאות, port-monitor אם מופעל), וכתוב אם ה-fabric מסביר את ה-latency או שהחשד עובר למערך.</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ממוצע שבועי ושיא מדרגים אחרת: datastore עם latency בינוני כל הזמן מול datastore שקט עם שיא לילי חד. "הגרוע" צריך להיות מוגדר (ממוצע בשעות עבודה, או שיא), ונחפף טוב אומר במפורש לפי מה דירג.</li><li>גרנולריות: Real-time ב-vCenter 20 שניות, Last day 5 דקות, Last week 30 דקות. vROps ממוצע של 5 דקות. ככל שהחלון ארוך, השיא נמוך יותר. לכן אותו אירוע נראה בגבהים שונים.</li><li>מדדים של device מסוים בטווחי עבר קיימים ב-vCenter רק מ-Statistics level 3. אחרת נשענים על vROps לעבר ועל Real-time להווה.</li><li>Physical device command latency גבוה = הזמן מעבר ל-host (fabric או מערך). Kernel ו-Queue גבוהים = תור בתוך ה-host: הרבה VMs על device אחד, queue depth, או הגבלת IOPS.</li><li>שיא שחוזר באותה שעה = חלון גיבוי או עבודה מתוזמנת. tasks של יצירה ומחיקה של snapshots באותה שעה מחזקים את זה.</li><li>fabric נקי באותה שעה (בלי TxWait ובלי שגיאות) עם Physical device command latency גבוה = החשד עובר למערך, וממשיכים עם החופף.</li><li>ה-VMs הרועשות מזוהות לפי virtual disk ב-vROps, לא לפי ה-datastore. נחפף שמסתפק בממוצע של ה-datastore לא מצא מי יוצר את העומס.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-vmware-lab-10" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-lab-10" id="cb-vmware-lab-10"> בוצע</label></div>
@@ -5930,54 +5920,49 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </tr>
 <tr>
 <td>2018</td>
-<td><strong>PowerMax 2000 / 8000</strong></td>
+<td><strong>PowerMax 8000</strong> (ודגם קטן, 2000)</td>
 <td><strong>PowerMaxOS 5978</strong></td>
 <td>NVMe מקצה לקצה, דחיסה ו-dedup</td>
 </tr>
 <tr>
 <td>2022</td>
-<td><strong>PowerMax 2500 / 8500</strong></td>
+<td><strong>PowerMax 8500</strong> (ודגם קטן, 2500)</td>
 <td><strong>PowerMaxOS 10</strong> (קוד 6079)</td>
 <td>ארכיטקטורה מפורקת (disaggregated), Dynamic Fabric</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>למה ההיסטוריה חשובה:</strong> הרבה מהשמות שתראה (symcli, "Symmetrix ID", SYMAPI, "sym") הם מהשם הישן. ה-OUI בתוך ה-WWPN של הפורטים וה-NAA של ה-devices עדיין של EMC. ומסמכים ישנים בספריית המסמכים מדברים על VMAX, ולפעמים לא מתאימים לגרסה שלנו.</p>
-<h2>דור 1: PowerMax 2000 / 8000 (PowerMaxOS 5978)</h2>
-<figure class="dg"><figcaption>Brick של PowerMax 2000/8000</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">Engine</p><div class="bn"><div class="nd"><b>Director 1</b><span>CPU, cache, I/O modules</span></div><div class="nd"><b>Director 2</b><span>CPU, cache, I/O modules</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">DAE</p><div class="bn"><div class="nd hi"><b>מגירת דיסקים NVMe</b></div></div></div></div></figure>
+<p><strong>מה יש אצלנו:</strong> PowerMax 8000, PowerMax 8500, ועוד מערכי VMAX ישנים. את הדגמים הקטנים (2000 ו-2500) אין לנו, ולכן הפרק מתאר רק את 8000 ו-8500.</p>
+<p><strong>למה ההיסטוריה חשובה:</strong> הרבה מהשמות שתראה ("Symmetrix ID", "sym") הם מהשם הישן. ה-OUI בתוך ה-WWPN של הפורטים וה-NAA של ה-devices עדיין של EMC. ומסמכים ישנים בספריית המסמכים מדברים על VMAX, ולפעמים לא מתאימים לגרסה שלנו.</p>
+<h2>דור 1: PowerMax 8000 (PowerMaxOS 5978)</h2>
+<figure class="dg"><figcaption>Brick של PowerMax 8000</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">Engine</p><div class="bn"><div class="nd"><b>Director 1</b><span>CPU, cache, I/O modules</span></div><div class="nd"><b>Director 2</b><span>CPU, cache, I/O modules</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">DAE</p><div class="bn"><div class="nd hi"><b>מגירת דיסקים NVMe</b></div></div></div></div></figure>
 
 <div class="scroll"><table>
 <thead>
 <tr>
 <th></th>
-<th>PowerMax 2000</th>
 <th>PowerMax 8000</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Bricks (engines)</td>
-<td>1–2</td>
 <td>1–8</td>
 </tr>
 <tr>
 <td>Cache לכל brick</td>
-<td>512GB / 1TB / 2TB</td>
 <td>1TB / 2TB</td>
 </tr>
 <tr>
 <td>Cache מקסימלי</td>
-<td>4TB</td>
 <td>16TB</td>
 </tr>
 <tr>
 <td>פורטי front end</td>
-<td>עד 64</td>
 <td>עד 256</td>
 </tr>
 <tr>
 <td>חיבור בין engines</td>
-<td>ישיר</td>
 <td>מתגי InfiniBand פנימיים (MIBE)</td>
 </tr>
 </tbody>
@@ -5986,53 +5971,48 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li><strong>Brick</strong> = engine יחד עם מגירות הדיסקים שלו. <strong>Engine</strong> = שני <strong>directors</strong>. כל director הוא מחשב: מעבדים, זיכרון (שהוא חלק מה-cache הגלובלי), ומודולי I/O.</li>
 <li><strong>I/O modules (SLICs):</strong> כרטיסים בכל director: front end (החיבור ל-hosts: FC 16/32G, FC-NVMe, iSCSI), back end (החיבור לדיסקים), ומודולי flash ל-<strong>vault</strong> (שמירת ה-cache בנפילת חשמל).</li>
 <li><strong>DAE</strong> (Disk Array Enclosure): מגירת דיסקים NVMe. דיסקים שייכים ל-brick שלהם.</li>
-<li><strong>Cache ב-mirror:</strong> כל כתיבה נשמרת ב-cache של שני directors. במערכת עם engine אחד, בשני ה-directors שלו. ב-8000 עם כמה engines, בין directors של engines <strong>שונים</strong>, ליתירות גבוהה יותר.</li>
+<li><strong>Cache ב-mirror:</strong> כל כתיבה נשמרת ב-cache של שני directors. במערכת עם engine אחד, בשני ה-directors שלו. במערכת עם כמה engines, בין directors של engines <strong>שונים</strong>, ליתירות גבוהה יותר.</li>
 </ul>
-<h2>דור 2: PowerMax 2500 / 8500 (PowerMaxOS 10)</h2>
-<figure class="dg"><figcaption>PowerMax 2500/8500: מחשוב ואחסון נפרדים</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">מחשוב <span>nodes</span></p><div class="bn"><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair …</b></div></div></div><div class="cn both" aria-hidden="true"></div><div class="dband hi" data-layer="fabric"><p class="bh">Dynamic Fabric <span>NVMe over RDMA, 100Gb: כל node מגיע לכל דיסק</span></p><div class="bn"></div></div><div class="cn both" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">אחסון</p><div class="bn"><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME …</b></div></div></div></div></figure>
+<h2>דור 2: PowerMax 8500 (PowerMaxOS 10)</h2>
+<figure class="dg"><figcaption>PowerMax 8500: מחשוב ואחסון נפרדים</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">מחשוב <span>nodes</span></p><div class="bn"><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair …</b></div></div></div><div class="cn both" aria-hidden="true"></div><div class="dband hi" data-layer="fabric"><p class="bh">Dynamic Fabric <span>NVMe over RDMA, 100Gb: כל node מגיע לכל דיסק</span></p><div class="bn"></div></div><div class="cn both" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">אחסון</p><div class="bn"><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME …</b></div></div></div></div></figure>
 
 <div class="scroll"><table>
 <thead>
 <tr>
 <th></th>
-<th>PowerMax 2500</th>
 <th>PowerMax 8500</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Node pairs</td>
-<td>1–2 (2 או 4 nodes)</td>
 <td>1–8 (2 עד 16 nodes)</td>
 </tr>
 <tr>
 <td>מגירות דיסקים</td>
-<td>עד 2 DME (כל DME הוא מגירה של 48 דיסקי NVMe), עד 96 דיסקים</td>
-<td>עד 8 DME, עד 384 דיסקים</td>
+<td>עד 8 DME (כל DME הוא מגירה של 48 דיסקי NVMe), עד 384 דיסקים</td>
 </tr>
 <tr>
 <td>קיבולת אפקטיבית מקסימלית</td>
-<td>כ-8PBe (פטה-בייט אפקטיבי: אחרי דחיסה ו-dedup)</td>
-<td>כ-18PBe</td>
+<td>כ-18PBe (פטה-בייט אפקטיבי: אחרי דחיסה ו-dedup)</td>
 </tr>
 <tr>
-<td>devices / snapshots</td>
-<td>עד 64K devices, 65M snapshots</td>
-<td>אותו דבר</td>
+<td>devices</td>
+<td>עד 64K</td>
 </tr>
 </tbody>
 </table></div>
 <h3>מה השתנה מהותית</h3>
 <ul>
-<li><strong>הפרדה בין מחשוב לאחסון (disaggregated):</strong> ב-2000/8000 דיסק שייך ל-brick. ב-2500/8500 <strong>כל node רואה כל דיסק</strong> דרך ה-<strong>Dynamic Fabric</strong> (רשת NVMe פנימית על RDMA, גישה ישירה לזיכרון של צד אחר דרך הרשת). אפשר להוסיף nodes בלי להוסיף דיסקים, ולהפך.</li>
+<li><strong>הפרדה בין מחשוב לאחסון (disaggregated):</strong> ב-8000 דיסק שייך ל-brick. ב-8500 <strong>כל node רואה כל דיסק</strong> דרך ה-<strong>Dynamic Fabric</strong> (רשת NVMe פנימית על RDMA, גישה ישירה לזיכרון של צד אחר דרך הרשת). אפשר להוסיף nodes בלי להוסיף דיסקים, ולהפך.</li>
 <li><strong>Flexible RAID:</strong> הגדלת קיבולת בצעדים של דיסק בודד, במקום קבוצות שלמות.</li>
 <li><strong>שמות חדשים לאותם דברים:</strong></li>
 </ul>
 <div class="scroll"><table>
 <thead>
 <tr>
-<th>PowerMax 2500/8500</th>
-<th>PowerMax 2000/8000</th>
+<th>PowerMax 8500</th>
+<th>PowerMax 8000</th>
 </tr>
 </thead>
 <tbody>
@@ -6064,7 +6044,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ul>
 <div class="box note">
 <p class="boxh">הערה</p>
-<p>החופף משלים: אילו מערכים יש לנו מכל דור, כמה engines או node pairs בכל אחד, כמה cache, ואיזה Unisphere מנהל כל אחד.</p>
+<p>החופף משלים: אילו מערכים יש לנו (8000, 8500 ו-VMAX ישנים), כמה engines או node pairs בכל אחד, כמה cache, ואיזה Unisphere מנהל כל אחד.</p>
 </div>
 <h2>PowerMaxOS וכלי הניהול</h2>
 <div class="scroll"><table>
@@ -6088,7 +6068,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </tr>
 <tr>
 <td><strong>Solutions Enabler (SE)</strong></td>
-<td>ה-CLI (symcli) והספרייה שמתחתיו</td>
+<td>ה-CLI של PowerMax (symcli). <strong>אצלנו לא עובדים איתו:</strong> הכל ב-Unisphere</td>
 <td>גם כאן, גרסה תואמת</td>
 </tr>
 <tr>
@@ -6100,12 +6080,12 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </table></div>
 <ul>
 <li><strong>מופע Unisphere אחד יכול לנהל כמה מערכים.</strong> אצלנו יש כ-10 מופעים, כל אחד מנהל כמה מערכים, בגרסאות 10.x שונות. כשמחפשים מערך, צריך לדעת איזה Unisphere מנהל אותו.</li>
-<li><strong>SID (Symmetrix ID):</strong> המספר הסידורי של המערך, 12 ספרות (למשל <code>000197600786</code>). בשיחה משתמשים ב-4 האחרונות ("0786"). כל פקודה ב-symcli מקבלת <code>-sid</code>.</li>
+<li><strong>SID (Symmetrix ID):</strong> המספר הסידורי של המערך, 12 ספרות (למשל <code>000197600786</code>). בשיחה משתמשים ב-4 האחרונות ("0786"). ב-Unisphere בוחרים מערך לפי ה-SID שלו.</li>
 </ul>
 <h2>מה זה אומר לעבודה שלנו</h2>
 <ol>
-<li><strong>אותם עקרונות, הבדלי חומרה.</strong> כל מה שתלמד בפרקים הבאים (SRP, storage groups, masking views, SnapVX, SRDF) קיים בשני הדורות. מה שמשתנה: גבולות, שמות חומרה, ויכולות חדשות בגרסה 10.</li>
-<li><strong>ביצועים:</strong> בדור 2 ה-nodes מהירים יותר ופחות תלויים בדיסקים "שלהם". מגבלות שהיו ב-2000/8000 (למשל עומס על DAE של brick אחד) מתנהגות אחרת.</li>
+<li><strong>אותם עקרונות, הבדלי חומרה.</strong> כל מה שתלמד בפרקים הבאים (SRP, storage groups, masking views) קיים בשני הדורות. מה שמשתנה: גבולות, שמות חומרה, ויכולות חדשות בגרסה 10.</li>
+<li><strong>ביצועים:</strong> בדור 2 ה-nodes מהירים יותר ופחות תלויים בדיסקים "שלהם". מגבלות שהיו ב-8000 (למשל עומס על DAE של brick אחד) מתנהגות אחרת.</li>
 <li><strong>תמיכה ומסמכים:</strong> תמיד לבדוק שהמסמך שאתה קורא מתאים לגרסת ה-PowerMaxOS של המערך.</li>
 </ol>
 <div class="box link">
@@ -6154,12 +6134,12 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </tr>
 <tr>
 <td><strong>RF / RE</strong></td>
-<td>SRDF על FC / על IP</td>
-<td>רק אם יש רפליקציה</td>
+<td>SRDF (רפליקציה למערך אחר) על FC / על IP</td>
+<td>אצלנו אין SRDF, ולכן לא תראה אותם</td>
 </tr>
 <tr>
 <td><strong>EM</strong></td>
-<td>eManagement: Unisphere וה-Solutions Enabler המוטמעים, מחוץ לנתיב הדאטה</td>
+<td>eManagement: Unisphere שרץ בתוך המערך, מחוץ לנתיב הדאטה</td>
 <td>% busy גבוה בדרך כלל לא סיבה ל-latency</td>
 </tr>
 <tr>
@@ -6169,38 +6149,39 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </tr>
 </tbody>
 </table></div>
-<p><strong>בדור 2 (PowerMaxOS 10) הטבלה קצרה יותר:</strong> emulation אחת בשם <strong>OR</strong> מחליפה את FA, FN, SE, RF ו-RE. היא מטפלת גם ב-hosts (FC, FC-NVMe, iSCSI, NVMe/TCP) וגם ב-SRDF, והתפקיד נקבע לכל פורט. ה-back end נשאר DN. לכן במערך מדור 2 לא תמצא director מסוג FA ב-Unisphere או ב-symcli, אלא OR.</p>
+<p><strong>בדור 2 (PowerMaxOS 10) הטבלה קצרה יותר:</strong> emulation אחת בשם <strong>OR</strong> מחליפה את FA, FN, SE, RF ו-RE. היא מטפלת ב-hosts (FC, FC-NVMe, iSCSI, NVMe/TCP) ובחיבורים אחרים, והתפקיד נקבע לכל פורט. ה-back end נשאר DN. לכן במערך מדור 2 לא תמצא ב-Unisphere director מסוג FA, אלא OR.</p>
 <div class="box note">
 <p class="boxh">הערה</p>
-<p><strong>מתוך תקלה אמיתית:</strong> ראינו EM ב-87% busy בזמן תקלת latency. EM לא בנתיב הדאטה, והוא כנראה היה עמוס <strong>בגלל</strong> החקירה עצמה (שאילתות Unisphere). מצד שני הוא חולק cores עם ה-FA באותו director, אז לא מתעלמים לגמרי. הלקח: לפני שמאשימים רכיב, לשאול אם הוא בכלל בנתיב.</p>
+<p><strong>מתוך תקלה:</strong> ראינו EM ב-87% busy בזמן תקלת latency. EM לא בנתיב הדאטה, והוא כנראה היה עמוס <strong>בגלל</strong> החקירה עצמה (שאילתות Unisphere). מצד שני הוא חולק cores עם ה-FA באותו director, אז לא מתעלמים לגמרי. הלקח: לפני שמאשימים רכיב, לשאול אם הוא בכלל בנתיב.</p>
 </div>
 <h2>SRP ו-TDEVs: איך המקום מנוהל</h2>
 <ul>
 <li><strong>SRP</strong> (Storage Resource Pool) = מאגר אחד של כל הדיסקים, עם RAID. בדרך כלל SRP אחד למערך. כל ה-devices נמשכים ממנו.</li>
 <li><strong>TDEV</strong> (thin device) = ה-volume שמוצג ל-host. thin תמיד. המקום מוקצה ב-<strong>tracks</strong> (128KB) רק כשנכתבים.</li>
-<li><strong>Data reduction</strong> (compression + dedup) ברמת ה-SRP וה-SG (storage group, מוסבר בהמשך הפרק), בחומרה ייעודית. היחס נקרא DRR (Data Reduction Ratio: פי כמה הדאטה הצטמצם), ומוצג ברמת מערך ו-SG.</li>
+<li><strong>Data reduction</strong> (compression + dedup) ברמת ה-SRP וה-SG (storage group, מוסבר בהמשך הפרק), בחומרה ייעודית. היחס נקרא DRR (Data Reduction Ratio: פי כמה הדאטה הצטמצם), ומוצג ברמת מערך ו-SG. אצלנו הוא כבוי ברוב ה-SGs.</li>
 <li><strong>Subscription:</strong> סכום הגדלים של כל ה-TDEVs (מה שהבטחנו ל-hosts) מול הקיבולת שיש באמת. Unisphere מתריע לפי ספים.</li>
 <li><strong>מזהה device:</strong> מספר hex של 5 ספרות (<code>001FD</code>). יחד עם ה-SID (12 ספרות) הוא מזהה ייחודי. ה-NAA מכיל את שניהם (פענוח מלא ב-<a href="#powermax-ops">PowerMax 2</a>).</li>
 </ul>
 <h3>Tracks, cylinders וגדלים</h3>
 <ul>
 <li>PowerMax מנהל מקום ב-<strong>tracks</strong> של <strong>128KB</strong>. זו יחידת ההקצאה ב-SRP וגם יחידת הניהול ב-cache.</li>
-<li>גודל device מוצג לפעמים ב-<strong>cylinders</strong> (שריד מימי הדיסקים המכניים): cylinder = 15 tracks = 1,920KB. ב-Unisphere וב-symcli אפשר לבקש גודל ב-GB/TB, אבל כשרואים מספר מוזר של "cyl" זה המקור.</li>
+<li>גודל device מוצג לפעמים ב-<strong>cylinders</strong> (שריד מימי הדיסקים המכניים): cylinder = 15 tracks = 1,920KB. ב-Unisphere מבקשים גודל ב-GB/TB, אבל כשרואים מספר מוזר של "cyl" זה המקור.</li>
 <li>כש-host כותב בלוק של 4KB לאזור שעוד לא נכתב, המערך מקצה track שלם של 128KB מה-SRP (thin).</li>
 </ul>
 <h3>RAID בתוך ה-SRP</h3>
-<p>הדיסקים מאורגנים בקבוצות RAID, וה-SRP בנוי מהן. בדור 1 (2000/8000): RAID 5 של 3+1 או 7+1, RAID 6 של 6+2, ו-RAID 1 (מראה, 1+1). בדור 2 (2500/8500) הקבוצות רחבות יותר, למשל RAID 5 של 8+1 או 12+1 ו-RAID 6 של 12+2 או 24+2. את ההגנה שמוגדרת בפועל במערך שלכם רואים בפרטי ה-SRP ב-Unisphere. <strong>ה-devices לא יושבים על קבוצת RAID מסוימת</strong>: ה-tracks של כל device מתפזרים על כל ה-SRP. בדור 2 נוסף <strong>Flexible RAID</strong>, שמאפשר להגדיל בצעדים של דיסק אחד.</p>
+<p>הדיסקים מאורגנים בקבוצות RAID, וה-SRP בנוי מהן. בדור 1 (8000): RAID 5 של 3+1 או 7+1, RAID 6 של 6+2, ו-RAID 1 (מראה, 1+1). בדור 2 (8500) הקבוצות רחבות יותר, למשל RAID 5 של 8+1 או 12+1 ו-RAID 6 של 12+2 או 24+2. את ההגנה שמוגדרת בפועל במערך שלכם רואים בפרטי ה-SRP ב-Unisphere. <strong>ה-devices לא יושבים על קבוצת RAID מסוימת</strong>: ה-tracks של כל device מתפזרים על כל ה-SRP. בדור 2 נוסף <strong>Flexible RAID</strong>, שמאפשר להגדיל בצעדים של דיסק אחד.</p>
 <h3>Data reduction</h3>
 <ul>
 <li><strong>דחיסה</strong> נעשית ב<strong>חומרה ייעודית</strong> במערך, כדי לא לגזול CPU.</li>
 <li><strong>Dedup</strong> ברמת המערך.</li>
 <li><strong>Activity-based compression:</strong> החלק הכי "חם" של הדאטה (בערך ה-20% עם הכי הרבה פעילות) נשמר בלי דחיסה, כדי לחסוך את זמן פתיחת הדחיסה (decompression) בכל קריאה. השאר נדחס.</li>
 <li>מפעילים ומכבים ברמת <strong>storage group</strong>. יחס הצמצום (DRR) מוצג למערך, ל-SRP ול-SG.</li>
+<li><strong>אצלנו:</strong> ברוב ה-SGs data reduction כבוי. מספיק להכיר את המושג ולדעת איפה רואים אם הוא מופעל.</li>
 </ul>
 <h3>Devices מיוחדים</h3>
 <ul>
-<li><strong>Gatekeepers:</strong> devices קטנים מאוד (כמה MB) שממופים לשרת שמריץ Solutions Enabler. דרכם הוא שולח פקודות ניהול למערך. נראים "לא בשימוש", אבל <strong>אסור למחוק אותם</strong>.</li>
-<li><strong>Targets של snapshots ושל רפליקציה:</strong> devices שמקבלים עותק. נראים כמו devices רגילים, אבל יש להם תפקיד (פרק <a href="#pmax-data">PowerMax 3</a>).</li>
+<li><strong>Gatekeepers:</strong> devices קטנים מאוד (כמה MB) שממופים לשרת ניהול. דרכם הוא שולח פקודות ניהול למערך. נראים "לא בשימוש", אבל <strong>אסור למחוק אותם</strong>.</li>
+<li><strong>Targets של snapshots:</strong> devices שמקבלים עותק. נראים כמו devices רגילים, אבל יש להם תפקיד (פרק <a href="#pmax-data">PowerMax 3</a>).</li>
 </ul>
 <h3>NAA: לזהות device בלי לחפש</h3>
 <div class="code"><pre dir="ltr"><code>naa.60000970000197600786533030314644
@@ -6214,7 +6195,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <ul>
 <li><strong>Storage Group (SG)</strong> = קבוצת devices. היחידה של: masking, host I/O limits, service level, snapshots, ניטור ביצועים.</li>
 <li><strong>Cascaded SG:</strong> parent עם children. ה-parent ב-masking view, ה-children מאפשרים service level / limits שונים לסוגי דיסקים (DB, logs).</li>
-<li><strong>Host I/O limits</strong> על SG (IOPS ו/או MB/s). זה ה-QoS של PowerMax.</li>
+<li><strong>Host I/O limits</strong> על SG (IOPS ו/או MB/s). זה ה-QoS של PowerMax, ואצלנו הוא בשימוש בייצור.</li>
 <li><strong>Service level</strong> (רמת שירות, למשל Diamond): בגרסאות החדשות משפיע על <strong>עדיפות</strong> I/O בתוך המערך, לא על מיקום הדאטה (הכל NVMe).</li>
 </ul>
 <h2>Masking view: הלב של ההקצאה</h2>
@@ -6242,20 +6223,19 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ul>
 <div class="box warn">
 <p class="boxh">שימו לב</p>
-<p><strong>התקלה שלנו:</strong> שני volumes עלו ל-latency, ה-WP שלהם "השתטח" על תקרה של כ-24GB לכל device, בזמן שה-system WP היה רק כ-30%. הטריגר: Storage vMotion של VMs כבדים ל-SG אחר <strong>באותו מערך</strong>. הלקח: "ה-cache של המערך בסדר" לא אומר שה-device בסדר. תמיד לבדוק WP <strong>per device</strong>, ולזכור שממוצע 5 דקות של Unisphere יכול להסתיר burst.</p>
+<p><strong>תקלה לדוגמה:</strong> שני volumes עלו ל-latency, ה-WP שלהם "השתטח" על תקרה של כ-24GB לכל device, בזמן שה-system WP היה רק כ-30%. הטריגר: Storage vMotion של VMs כבדים ל-SG אחר <strong>באותו מערך</strong>. הלקח: "ה-cache של המערך בסדר" לא אומר שה-device בסדר. תמיד לבדוק WP <strong>per device</strong>, ולזכור שממוצע 5 דקות של Unisphere יכול להסתיר burst.</p>
 </div>
-<h2>רפליקציה ו-snapshots: בקצרה</h2>
+<h2>snapshots ורפליקציה: בקצרה</h2>
 <ul>
-<li><strong>SnapVX:</strong> snapshots ברמת storage group, בלי לצרוך devices נוספים.</li>
-<li><strong>SRDF:</strong> רפליקציה למערך אחר, סינכרונית, אסינכרונית או active/active.</li>
-<li><strong>אם אין SRDF מוגדר במערך, ההגדרות שלו (למשל אחוז ה-cache ש-SRDF/A, הרפליקציה האסינכרונית, רשאי לתפוס) לא רלוונטיות.</strong> ראינו את זה מושך חקירה לכיוון לא נכון.</li>
+<li><strong>SnapVX:</strong> snapshots ברמת storage group, בלי לצרוך devices נוספים. אצלנו לא בשימוש ברוב ה-SGs.</li>
+<li><strong>SRDF:</strong> רפליקציה למערך אחר. <strong>אצלנו אין SRDF.</strong> לכן הגדרות של SRDF שמופיעות במסכים (למשל אחוז cache ששמור לרפליקציה) לא רלוונטיות לחקירה.</li>
 </ul>
-<p>שניהם לעומק ב-<a href="#pmax-data">PowerMax 3</a>.</p>
+<p>SnapVX בקצרה ב-<a href="#pmax-data">PowerMax 3</a>.</p>
 <h2>ממשקי ניהול</h2>
 <ul>
 <li><strong>Unisphere for PowerMax</strong> (UI + REST API, <code>/univmax/restapi/&lt;version&gt;/...</code>). אצלנו כ-10 מופעים, כל אחד מנהל כמה SIDs, בגרסאות 10.x שונות.</li>
 <li><strong>Embedded management:</strong> Unisphere יכול לרוץ על המערך עצמו (EM emulation).</li>
-<li><strong>Solutions Enabler (symcli):</strong> ה-CLI. <code>symcfg</code>, <code>symdev</code>, <code>symsg</code>, <code>symaccess</code>, <code>symsnapvx</code>, <code>symrdf</code>.</li>
+<li><strong>Solutions Enabler (symcli):</strong> ה-CLI של PowerMax. אצלנו לא עובדים איתו: הכל ב-Unisphere.</li>
 <li><strong>ה-MCP שלנו</strong> עובד מול ה-REST, קריאה בלבד, עם משתמש Monitor, ויודע לנתב NAA ל-Unisphere הנכון לפי ה-SID.</li>
 </ul>
 <h2>משימות</h2>
@@ -6268,69 +6248,69 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="ex" data-h="1" data-lv="2" id="ex-powermax-8" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powermax-8" id="cb-powermax-8"> בוצע</label></div>
 <p class="ext">directors, emulations ופורטים במערך שלנו</p>
-<p>בחר מערך אחד (אם יש שני דורות, אחד מכל דור). ב-Unisphere או ב-symcli:</p>
-<div class="code"><pre dir="ltr"><code>symcfg -sid &lt;SID&gt; list -dir all            # directors ו-emulations
-symcfg -sid &lt;SID&gt; list -dir all -v         # פירוט, כולל פורטים ומצבם
-symaccess -sid &lt;SID&gt; list -type port        # כל ה-port groups
-symaccess -sid &lt;SID&gt; show &lt;PG&gt; -type port   # אילו פורטים ב-PG</code></pre></div>
+<p>בחר מערך אחד (אם יש שני דורות, אחד מכל דור). ב-Unisphere, קריאה בלבד: System &gt; Hardware (directors, emulations ופורטים, עם מצב ומהירות), ו-Hosts &gt; Port Groups (אילו פורטים בכל PG).</p>
 <p><strong>רשום:</strong> לכל director: emulations, כמה פורטי front end, מהירותם ומצבם. ל-PG אחד של קלאסטר ייצור, לכל פורט: director ו-fabric (לפי ה-WWPN שלו ב-<code>show flogi database</code> ב-MDS). ובסוף 3 משפטים: ה-PG עומד בכלל "שני directors לפחות, שני fabrics"? יש director שהפורטים שלו בהרבה PGs? מה ההבדל בין הדורות?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>דור 1: FA (ו-FN אם יש FC-NVMe), SE ל-iSCSI, RF/RE רק אם יש SRDF, DN ל-back end, ועוד emulations פנימיות (ED, IM, EM). דור 2: OR במקום FA/FN/SE/RF/RE, ו-DN.</li><li>פורט בודד מזוהה ב-director:port (למשל 1D:4). ה-WWPN של פורט front end מתחיל ב-5000097, OUI של EMC.</li><li>PG תקין: פורטים משני directors לפחות ובשני ה-fabrics. PG שכל הפורטים שלו ב-fabric אחד או על director אחד הוא ממצא שצריך לדווח.</li><li>director שהפורטים שלו בהרבה PGs הוא מועמד לעומס; מקשרים לבדיקת איזון הפורטים ב-PowerMax 4.</li><li>מצב פורט (Online/Offline) ומהירות שנקבעה מול המהירות של מודול ה-I/O.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>דור 1: FA (ו-FN אם יש FC-NVMe), SE ל-iSCSI, DN ל-back end, ועוד emulations פנימיות (ED, IM, EM). אין RF/RE, כי אין אצלנו SRDF. דור 2: OR במקום FA/FN/SE, ו-DN.</li><li>פורט בודד מזוהה ב-director:port (למשל 1D:4). ה-WWPN של פורט front end מתחיל ב-5000097, OUI של EMC.</li><li>PG תקין: פורטים משני directors לפחות ובשני ה-fabrics. PG שכל הפורטים שלו ב-fabric אחד או על director אחד הוא ממצא שצריך לדווח.</li><li>director שהפורטים שלו בהרבה PGs הוא מועמד לעומס; מקשרים לבדיקת איזון הפורטים ב-PowerMax 4.</li><li>מצב פורט (Online/Offline) ומהירות שנקבעה מול המהירות של מודול ה-I/O.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-powermax-7" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powermax-7" id="cb-powermax-7"> בוצע</label></div>
-<p class="ext">SRP ו-DRR: למה SG אחד מצטמצם ואחר לא</p>
-<p>קריאה בלבד, במערך ייצור עם כמה SGs עם data reduction (Unisphere, או <code>symcfg -sid &lt;SID&gt; list -srp -detail</code> ו-<code>symsg -sid &lt;SID&gt; show &lt;SG&gt;</code>):</p>
+<p class="ext">SRP וקיבולת: subscription, ואילו SGs עם data reduction</p>
+<p>קריאה בלבד, במערך ייצור, ב-Unisphere (Storage &gt; Storage Resource Pools, ו-Storage &gt; Storage Groups):</p>
 <ol><li>SRP: קיבולת שמישה, בשימוש, subscription, DRR.</li>
-<li>ה-SGs עם ה-DRR הכי גבוה והכי נמוך, ו-SG אחד עם data reduction כבוי.</li>
-<li>לכל אחד, לפי NAA ב-vCenter: אילו datastores ו-VMs עליו.</li></ol>
-<p><strong>רשום:</strong> טבלה (SG, DRR, מוקצה, בשימוש, מה עליו), ופסקה: למה ה-DRR שונה, איפה data reduction לא מועיל, והאם ה-subscription מדאיג. המלצה על הנייר בלבד; שינוי בייצור רק ב-MOP.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>המספרים מהמערך עצמו, וחישוב נכון של subscription (סכום TDEVs / שמיש) ושל אחוז הניצול.</li><li>DRR גבוה: VDI ושכפולים מאותה תבנית (dedupe), מערכות הפעלה ואפליקציות רגילות (בערך 2:1 עד 4:1).</li><li>DRR קרוב ל-1:1: דאטה שכבר דחוס או מוצפן ב-host (גיבויים, ארכיונים, דיסקים מוצפנים בתוך ה-VM). ב-Unisphere הוא נספר כ-unreducible.</li><li>SG מאוד פעיל מראה יחס נמוך יותר בגלל activity-based compression (החלק החם לא נדחס).</li><li>subscription גבוה הוא לא בעיה כשלעצמו; מה שקובע הוא אחוז הניצול הפיזי והקצב שבו הוא עולה.</li><li>ההמלצה מנומקת בנתון ולא בתחושה, ולא מבוצעת.</li></ul></details>
+<li>אילו SGs עם data reduction מופעל, ואילו כבוי? (צפוי: רובם כבוי.) אם יש SG עם data reduction, מה ה-DRR שלו?</li>
+<li>שלושת ה-SGs שתופסים הכי הרבה מקום: לפי NAA ב-vCenter, אילו datastores ו-VMs עליהם.</li></ol>
+<p><strong>רשום:</strong> טבלה (SG, data reduction, DRR אם יש, מוקצה, בשימוש, מה עליו), ופסקה: על מה ה-DRR של ה-SRP מבוסס כשרוב ה-SGs בלי data reduction, והאם ה-subscription מדאיג. המלצה על הנייר בלבד.</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>המספרים מהמערך עצמו, וחישוב נכון של subscription (סכום TDEVs / שמיש) ושל אחוז הניצול.</li><li>רוב ה-SGs עם data reduction כבוי. ה-DRR של ה-SRP מחושב רק על הדאטה שעבר צמצום, ולכן הוא לא אומר כמה המערך "חוסך" בסך הכל.</li><li>אם יש SG עם data reduction: DRR קרוב ל-1:1 בדאטה שכבר דחוס או מוצפן ב-host (גיבויים, ארכיונים, דיסקים מוצפנים בתוך ה-VM). SG מאוד פעיל מראה יחס נמוך יותר בגלל activity-based compression.</li><li>subscription גבוה הוא לא בעיה כשלעצמו; מה שקובע הוא אחוז הניצול הפיזי והקצב שבו הוא עולה.</li><li>ההמלצה מנומקת בנתון ולא בתחושה, ולא מבוצעת.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powermax-ops">PowerMax 2</a>: הקצאה, ביצועים ותקלות בפועל. <a href="#array">מערך</a> ו-<a href="#capacity">קיבולת</a>: cache ו-thin. <a href="#vmware">VMware 1</a>: XCOPY. <a href="#cases">תיקי חקירה</a>: "תיק 2: 24GB", תיק ה-WP המלא.</p>
 </div></section>
 <section class="ch" id="c-powermax-ops" data-id="powermax-ops" hidden><h1 class="ct">PowerMax 2: עבודה יומיומית, הקצאה ותקלות</h1>
-<h2>Solutions Enabler: פקודות הקריאה שמשתמשים בהן כל יום</h2>
-<div class="code"><pre dir="ltr"><code>symcfg list                                   # אילו מערכים ה-SE רואה
-symcfg -sid 0786 list -dir all -v             # directors, emulations, ports
-symcfg -sid 0786 list -srp -detail            # קיבולת, DRR, subscription
-symdev -sid 0786 show 001FD                   # הכל על device: גודל, WWN, SG, MV, מצב
-symdev -sid 0786 list -wwn | grep -i 533030314644
-symdev -sid 0786 list -noport                 # devices שלא ממופים לאף פורט
-symsg -sid 0786 show SG_ESX_PROD01            # devices, limits, SL
-symaccess -sid 0786 list view                 # כל ה-masking views
-symaccess -sid 0786 show view MV_ESX_PROD01   # IG, PG, SG, devices, HLU
-symaccess -sid 0786 list logins -wwn 20000025b50a001f   # האם ה-initiator מחובר ולאיזה פורט
-symaccess -sid 0786 list -type initiator -wwn 20000025b50a001f   # באיזה IG
-symsnapvx -sid 0786 list -sg SG_X             # snapshots
-symaudit -sid 0786 list -text                 # audit log: מי שינה מה (אפשר לסנן לפי תאריכים)
-</code></pre></div>
-<p><strong>ב-REST וב-MCP:</strong> חיפוש לפי NAA (המערך נגזר מה-NAA), רשימת devices לא ממופים (<code>mapped=false</code>, <code>num_of_storage_groups=0</code> כפילטר בצד השרת), find_wwpn, metrics עם avg/max לכל SG/device/port.</p>
-<h2>הקצאה מקצה לקצה (Unisphere או symcli)</h2>
+<h2>Unisphere: המסכים שמשתמשים בהם כל יום</h2>
+<p>אצלנו כל העבודה מול PowerMax היא ב-Unisphere, לא ב-CLI. קודם בוחרים את המערך לפי ה-SID, ואז עובדים בתפריט שבצד. ב-Unisphere device נקרא <strong>volume</strong>, ו-IG נקרא <strong>host</strong> (IG של קלאסטר, ה-cascaded IG, נקרא <strong>host group</strong>). שמות התפריטים משתנים מעט בין גרסאות.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>מה מחפשים</th>
+<th>איפה ב-Unisphere</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>directors, emulations ופורטים</td><td>System &gt; Hardware (directors ופורטי front end, עם מצב ומהירות)</td></tr>
+<tr><td>קיבולת, subscription, DRR</td><td>Storage &gt; Storage Resource Pools, ודשבורד הקיבולת של המערך</td></tr>
+<tr><td>הכל על device: גודל, WWN, SG, MV</td><td>Storage &gt; Volumes, חיפוש לפי מספר ה-volume או ה-WWN, ופתיחת הפרטים</td></tr>
+<tr><td>devices שלא ממופים לאף host</td><td>Storage &gt; Volumes, סינון לפי volumes שלא ב-SG או לא ממופים</td></tr>
+<tr><td>SG: devices, Host I/O Limits, service level</td><td>Storage &gt; Storage Groups &gt; בוחרים SG &gt; פרטים</td></tr>
+<tr><td>masking views: IG, PG, SG ו-HLU</td><td>Hosts &gt; Masking Views &gt; בוחרים MV &gt; פרטים</td></tr>
+<tr><td>באיזה IG WWPN, והאם הוא מחובר ולאיזה פורט</td><td>Hosts &gt; Initiators: חיפוש לפי ה-WWPN. רואים את ה-host (IG), ואם הוא Logged In ולאילו פורטים</td></tr>
+<tr><td>port groups</td><td>Hosts &gt; Port Groups</td></tr>
+<tr><td>מי שינה מה ומתי</td><td>System &gt; Audit Log, עם סינון לפי זמן ומשתמש</td></tr>
+</tbody>
+</table></div>
+<p><strong>ב-REST וב-MCP:</strong> חיפוש לפי NAA (המערך נגזר מה-NAA), רשימת devices לא ממופים, find_wwpn, metrics עם avg/max לכל SG/device/port.</p>
+<h2>הקצאה מקצה לקצה ב-Unisphere</h2>
 <p><strong>נניח קלאסטר VMware קיים שמקבל datastore חדש.</strong></p>
 <ol>
 <li><strong>לוודא מקום:</strong> SRP: נצרך, subscription, צפי.</li>
-<li><strong>ליצור TDEV</strong> בגודל הנדרש (בגדלים קבועים לפי סטנדרט הצוות), עם שם/label.</li>
-<li><strong>להוסיף ל-SG של הקלאסטר</strong> (SG שכבר ב-masking view). ברגע ההוספה ה-device מוצג לכל ה-hosts ב-IG, עם HLU אוטומטי.</li>
+<li><strong>ליצור volume ב-SG של הקלאסטר</strong> (SG שכבר ב-masking view): Storage &gt; Storage Groups &gt; בוחרים את ה-SG &gt; Modify, ומוסיפים volume בגודל הנדרש (בגדלים קבועים לפי סטנדרט הצוות). ברגע ההוספה ה-device מוצג לכל ה-hosts ב-IG, עם HLU אוטומטי.</li>
 <li><strong>vCenter:</strong> Rescan Storage על הקלאסטר (קליק ימני על הקלאסטר &gt; Storage &gt; Rescan Storage), ואז New Datastore ובחירת ה-device לפי ה-NAA.</li>
 <li><strong>לתעד:</strong> NAA, device ID, SG, datastore, בקשה.</li>
 </ol>
 <p><strong>host חדש לקלאסטר:</strong></p>
 <ol>
 <li>zoning בשני fabrics (<a href="#mds">MDS</a>).</li>
-<li><code>symaccess list logins</code> → ה-WWPNs מחוברים לפורטים ב-PG?</li>
-<li>ליצור IG ל-host (WWPNs) עם ה-flags הנכונים → להוסיף ל-cascaded IG של הקלאסטר.</li>
+<li>Hosts &gt; Initiators: ה-WWPNs מחוברים (Logged In) לפורטים ב-PG?</li>
+<li>Hosts &gt; Hosts &gt; Create: IG ל-host עם ה-WWPNs וה-flags הנכונים, ואז להוסיף אותו ל-host group (ה-cascaded IG) של הקלאסטר.</li>
 <li>Rescan Storage ב-vCenter, ובלשונית Paths של כל device לבדוק את מספר הנתיבים.</li>
 </ol>
 <p><strong>קלאסטר חדש לגמרי:</strong> IG (cascaded), PG (פורטים משני directors ומשני fabrics, לפי מאזן עומסים על הפורטים), SG, MV.</p>
 <figure class="lesson" id="lesson-powermax-masking"><figcaption><span><b>שיעור אינטראקטיבי:</b> איך PowerMax חושף device ל-ESXi</span></figcaption><p class="lesson-d">מה-ESXi עד ה-device: IG, PG, SG, device ו-masking view, ואז rescan ו-datastore. בסוף רואים מה קורה כש-WWPN חסר ב-IG וכש-PG על director אחד.</p><iframe src="lessons/powermax-masking.html" title="איך PowerMax חושף device ל-ESXi" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>הסרה (decommission)</h2>
 <ol>
-<li>לאמת שאין שימוש: ב-VMware (datastore ריק, unmounted, detached), אין I/O ב-Unisphere ב-30 הימים האחרונים, ה-device לא ב-SG של host אחר.</li>
+<li>לאמת שאין שימוש: ב-VMware (datastore ריק, unmounted, detached), וה-device לא ב-SG של host אחר.</li>
 <li>להוציא את ה-device מה-SG (הוא מפסיק להיות מוצג).</li>
-<li>תקופת המתנה לפי נוהל.</li>
-<li>לפרק snapshots, ואז למחוק את ה-TDEV (deallocate ואז delete). המקום חוזר ל-SRP.</li>
+<li>למחוק את ה-volume ב-Storage &gt; Volumes. המקום חוזר ל-SRP. (אם יש לו snapshots, נדיר אצלנו, מפרקים אותם קודם.)</li>
 </ol>
 <h2>ביצועים: מה מסתכלים ובאיזה סדר</h2>
 <div class="scroll"><table>
@@ -6405,7 +6385,7 @@ symaudit -sid 0786 list -text                 # audit log: מי שינה מה (�
 <tr>
 <td>host לא רואה device חדש</td>
 <td>device לא ב-SG של ה-MV, או ה-WWPN לא ב-IG, או לא logged in</td>
-<td><code>symaccess show view</code>, <code>list logins</code></td>
+<td>פרטי ה-MV ב-Hosts &gt; Masking Views, ו-Logged In ב-Hosts &gt; Initiators</td>
 </tr>
 <tr>
 <td>נתיבים חסרים</td>
@@ -6425,7 +6405,7 @@ symaudit -sid 0786 list -text                 # audit log: מי שינה מה (�
 <tr>
 <td>host I/O limit</td>
 <td>ה-SG מוגבל ונוגע בתקרה</td>
-<td>ההגדרה ב-<code>symsg show</code>, והמדד Host IO Limit % Time Exceeded של ה-SG</td>
+<td>ההגדרה בפרטי ה-SG, והמדד Host IO Limit % Time Exceeded של ה-SG</td>
 </tr>
 <tr>
 <td>subscription מתקרב לסף</td>
@@ -6437,36 +6417,28 @@ symaudit -sid 0786 list -text                 # audit log: מי שינה מה (�
 <h2>לוגים ואירועים</h2>
 <ul>
 <li><strong>Alerts</strong> ב-Unisphere: severity, state, זמן. ב-MCP: חיפוש לפי טקסט וחלון זמן.</li>
-<li><strong>Audit log:</strong> כל שינוי, מכל ממשק (UI, symcli, REST), עם user וזמן. <strong>הכלי הראשון בשאלת "מה השתנה".</strong></li>
+<li><strong>Audit log:</strong> כל שינוי, מכל ממשק (UI, REST או CLI), עם user וזמן. <strong>הכלי הראשון בשאלת "מה השתנה".</strong></li>
 <li><strong>Performance:</strong> dashboards, ו-performance database לתקופה ארוכה.</li>
 </ul>
-<h2>העמקה: Solutions Enabler ויצירה ב-CLI</h2>
-<h3>הגדרת symcli</h3>
+<h2>יצירה ב-Unisphere (ב-lab)</h2>
 <ul>
-<li><strong>Gatekeepers:</strong> devices קטנים מאוד (כמה MB) שממופים לשרת שמריץ Solutions Enabler. דרכם הוא שולח פקודות למערך. <strong>לא מוחקים אותם</strong> גם כשהם נראים "לא בשימוש".</li>
-<li><strong>Client/server:</strong> אפשר להריץ symcli על שרת אחד שמדבר עם שרת SE מרוחק: <code>SYMCLI_CONNECT=&lt;service&gt;</code> ו-<code>SYMCLI_CONNECT_TYPE=REMOTE</code>, עם הגדרה ב-<code>netcnfg</code>.</li>
-<li><strong>Embedded:</strong> SE ו-Unisphere רצים על המערך עצמו (EM emulation).</li>
-<li><code>symcfg discover</code> מרענן את מסד הנתונים המקומי של SE אחרי שינויים.</li>
+<li><strong>SG עם volumes:</strong> Storage &gt; Storage Groups &gt; Create (או אשף Provision Storage): שם, SRP, service level, מספר volumes וגודל.</li>
+<li><strong>IG:</strong> Hosts &gt; Hosts &gt; Create Host: שם, ה-WWPNs (מהרשימה של initiators שמחוברים, או בהקלדה), ו-flags.</li>
+<li><strong>cascaded IG:</strong> Hosts &gt; Host Groups &gt; Create, ובוחרים את ה-hosts שבתוכו.</li>
+<li><strong>PG:</strong> Hosts &gt; Port Groups &gt; Create, ובוחרים פורטים.</li>
+<li><strong>MV:</strong> Hosts &gt; Masking Views &gt; Create: host או host group, PG ו-SG.</li>
 </ul>
-<h3>יצירה עם symcli (ב-lab)</h3>
-<div class="code"><pre dir="ltr"><code>symdev -sid 0786 create -tdev -cap 2048 -captype gb -N 1 -v           # TDEV חדש של 2TB
-symsg -sid 0786 -sg SG_ESX_CL01 add dev 00A31                          # הוספה ל-SG שכבר ב-MV
-symaccess -sid 0786 create -name IG_esx-r07-15 -type initiator -wwn 20000025b50a001f
-symaccess -sid 0786 -name IG_esx-r07-15 -type initiator add -wwn 20000025b50b001f
-symaccess -sid 0786 -name IG_CL01 -type initiator add -ig IG_esx-r07-15   # cascaded
-symaccess -sid 0786 create view -name MV_CL01 -sg SG_ESX_CL01 -pg PG_CL01 -ig IG_CL01
-</code></pre></div>
-<p>כל פקודת שינוי ב-symcli מריצים קודם <strong>בלי</strong> <code>-noprompt</code>, ובודקים מה היא מציגה לפני האישור. <code>-noprompt</code> רק אחרי שבדקת. ובייצור: רק לפי MOP (נוהל שינוי כתוב, פרק <a href="#processes">תהליכים</a>).</p>
-<p>את SnapVX ו-SRDF לומדים לעומק ב-<a href="#pmax-data">PowerMax 3</a>.</p>
+<p>כל אשף מסתיים במסך סיכום, ואז Run Now (או Add to Job List). <strong>קוראים את הסיכום לפני האישור:</strong> מערך, שמות, גדלים, פורטים.</p>
+<p>על SnapVX, בקצרה, ב-<a href="#pmax-data">PowerMax 3</a>.</p>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-powermax-ops-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powermax-ops-1" id="cb-powermax-ops-1"> בוצע</label></div>
 <p class="ext">מ-WWPN ל-devices</p>
-<p>קח ב-vCenter (Host &gt; Configure &gt; Storage Adapters) WWPN של vmhba אחד של host (ייצור או lab) עם datastores של PowerMax. מצא ב-symcli או ב-Unisphere (קריאה בלבד): IG, cascaded IG, MV, PG, devices ו-HLUs, ולאילו FA ports הוא logged in עכשיו. <strong>רשום טבלה</strong> עם כל השדות.</p>
+<p>קח ב-vCenter (Host &gt; Configure &gt; Storage Adapters) WWPN של vmhba אחד של host (ייצור או lab) עם datastores של PowerMax. מצא ב-Unisphere (קריאה בלבד): IG, cascaded IG, MV, PG, devices ו-HLUs, ולאילו FA ports הוא logged in עכשיו. <strong>רשום טבלה</strong> עם כל השדות.</p>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
-<li><code>symaccess list -type initiator -wwn</code>, <code>show view</code>, <code>list logins</code>.</li>
+<li>Hosts &gt; Initiators לפי ה-WWPN (ה-IG, Logged In והפורטים), ואז הפרטים של ה-host group וה-MV ב-Hosts &gt; Masking Views (PG, SG, devices ו-HLU).</li>
 <li>לשאול: האם הוא logged in לכל הפורטים ב-PG? אם לא, למה? (zoning)</li>
 </ul>
 </details>
@@ -6474,182 +6446,22 @@ symaccess -sid 0786 create view -name MV_CL01 -sg SG_ESX_CL01 -pg PG_CL01 -ig IG
 
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#powermax">PowerMax 1</a> הוא המנגנון. <a href="#mds">MDS</a> וה-<a href="#vmware-ops">VMware</a> הם שני הצדדים של כל הקצאה. <a href="#monitoring">ניטור</a>: Unisphere לצד Grafana. <a href="#processes">תהליכים</a>: MOP להקצאה ולהסרה.</p>
+<p><a href="#powermax">PowerMax 1</a> הוא המנגנון. <a href="#mds">MDS</a> וה-<a href="#vmware-ops">VMware</a> הם שני הצדדים של כל הקצאה. <a href="#monitoring">ניטור</a>: Unisphere לצד Grafana. <a href="#processes">תהליכים</a>: ההליכים להקצאה ולהסרה.</p>
 </div></section>
-<section class="ch" id="c-pmax-data" data-id="pmax-data" hidden><h1 class="ct">PowerMax 3: שירותי דאטה: SnapVX, SRDF והגירה</h1>
-<p>הפרק עוסק במה שהמערך עושה <strong>מעבר</strong> להגשת devices: עותקים בנקודת זמן (SnapVX), רפליקציה למערך אחר (SRDF), והעברת דאטה בין מערכים. הוא מניח שאתה מכיר את <a href="#protection">snapshots ורפליקציה</a> מהיסודות, ואת ה-storage groups מ-<a href="#powermax">PowerMax 1</a>.</p>
+<section class="ch" id="c-pmax-data" data-id="pmax-data" hidden><h1 class="ct">PowerMax 3: שירותי דאטה: SnapVX, הגירה והצפנה</h1>
+<p>הפרק עוסק במה שהמערך עושה <strong>מעבר</strong> להגשת devices: עותקים בנקודת זמן (SnapVX), העברת דאטה בין מערכים, והצפנה. הוא מניח שאתה מכיר את <a href="#protection">snapshots ורפליקציה</a> מהיסודות, ואת ה-storage groups מ-<a href="#powermax">PowerMax 1</a>. אצלנו רוב ה-SGs בלי snapshots, ולכן כאן מספיק להכיר את המושגים ולזהות אותם במסכים.</p>
 <h2>SnapVX</h2>
-<h3>הרעיון</h3>
 <p><strong>SnapVX</strong> לוקח snapshot של <strong>storage group</strong> (כל ה-devices בו, באותו רגע בדיוק). ה-snapshot:</p>
 <ul>
 <li><strong>targetless:</strong> לא צריך devices מוכנים מראש כדי לשמור אותו. הוא נשמר ב-SRP כ"שינויים".</li>
-<li>צורך מקום <strong>רק על מה שמשתנה</strong> אחרי שנלקח (redirect-on-write בתוך המערך).</li>
-<li>מאות snapshots לכל device מקור (המספר המדויק לפי גרסת PowerMaxOS), ועשרות מיליוני snapshots בכל המערך.</li>
-<li>יכול להיות <strong>secure</strong>: אי אפשר למחוק אותו לפני שפג תוקפו, גם לא admin. הגנה מפני כופרה וטעויות.</li>
+<li>צורך מקום <strong>רק על מה שמשתנה</strong> אחרי שנלקח, ולכן snapshot ישן על device עם הרבה כתיבות הולך וגדל.</li>
+<li>יכול להיות <strong>secure</strong>: אי אפשר למחוק אותו לפני שפג תוקפו, גם לא admin.</li>
 </ul>
-<h3>Link: להציג snapshot לשרת</h3>
-<p>snapshot לבד לא נגיש לשום שרת. כדי לקרוא ממנו (לשחזר קובץ, להריץ בדיקות, לגבות):</p>
-<ol>
-<li>יוצרים storage group של <strong>targets</strong> (devices באותו גודל).</li>
-<li><strong>link</strong> של ה-snapshot ל-targets: ה-targets "מציגים" את מצב ה-snapshot.</li>
-<li>ממפים את ה-targets לשרת (masking view רגיל).</li>
-</ol>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>מצב link</th>
-<th>מה קורה</th>
-<th>מתי</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>nocopy</strong> (ברירת מחדל)</td>
-<td>ה-target מצביע לדאטה של ה-snapshot ושל המקור, בלי להעתיק</td>
-<td>בדיקה קצרה, שחזור קובץ</td>
-</tr>
-<tr>
-<td><strong>copy</strong></td>
-<td>הדאטה מועתק במלואו ל-target ברקע</td>
-<td>עותק עצמאי שיחיה הרבה זמן</td>
-</tr>
-</tbody>
-</table></div>
-<ul>
-<li><strong>Relink:</strong> להחליף לאיזה snapshot ה-target מקושר (למשל לרענן סביבת בדיקות לגרסה של היום).</li>
-<li><strong>Restore:</strong> להחזיר את <strong>המקור</strong> למצב של snapshot. פעולה הרסנית למצב הנוכחי.</li>
-</ul>
-<h3>Snapshot policies</h3>
-<p>מדיניות שיוצרת snapshots אוטומטית בתזמון (למשל כל 4 שעות, שמירה של 7 ימים), ומשייכים לה storage groups.</p>
-<h3>פקודות</h3>
-<div class="code"><pre dir="ltr"><code>symsnapvx -sid 0786 list                                   # כל ה-snapshots
-symsnapvx -sid 0786 -sg SG_DB01 list -detail               # של SG אחד, עם צריכת מקום
-symsnapvx -sid 0786 -sg SG_DB01 establish -name daily -ttl -delta 7   # snapshot שנמחק אחרי 7 ימים
-symsnapvx -sid 0786 -sg SG_DB01 -lnsg SG_DB01_TGT -snapshot_name daily link
-symsnapvx -sid 0786 -sg SG_DB01 -lnsg SG_DB01_TGT -snapshot_name daily unlink
-symsnapvx -sid 0786 -sg SG_DB01 -snapshot_name daily terminate
-</code></pre></div>
-<p><strong>מה צריך לזכור תפעולית:</strong></p>
-<ul>
-<li>snapshots ישנים צורכים מקום ב-SRP, שהולך וגדל עם קצב השינוי של המקור.</li>
-<li>target ב-copy יוצר עומס קריאה וכתיבה ברקע.</li>
-<li><strong>devices שהם targets נראים "לא ממופים" או "לא בשימוש".</strong> לפני מחיקה של device, בודקים שהוא לא target של SnapVX.</li>
-</ul>
-<h2>SRDF: Symmetrix Remote Data Facility</h2>
-<h3>המושגים</h3>
-<ul>
-<li><strong>RDF group:</strong> הקשר בין שני מערכים: מספר קבוצה, פורטים ייעודיים לרפליקציה (בדור 1 emulation <strong>RF</strong> ל-FC או <strong>RE</strong> ל-IP), והגדרות.</li>
-<li><strong>R1:</strong> ה-device המקורי. <strong>R2:</strong> העותק במערך השני. בדרך כלל R2 <strong>לא נגיש לכתיבה</strong> ל-host עד failover.</li>
-<li><strong>R21:</strong> device באמצע שרשרת (מקבל מ-R1 ושולח ל-R2 שלישי).</li>
-<li><strong>Device group / storage group:</strong> את SRDF מנהלים בקבוצות, לא device-device.</li>
-</ul>
-<h3>המצבים (modes)</h3>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>mode</th>
-<th>איך</th>
-<th>RPO</th>
-<th>latency ל-host</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>SRDF/S</strong> (synchronous)</td>
-<td>ACK ל-host רק אחרי שה-R2 קיבל</td>
-<td>0</td>
-<td>מוסיף הלוך-חזור למערך המרוחק (מרחק!)</td>
-</tr>
-<tr>
-<td><strong>SRDF/A</strong> (asynchronous)</td>
-<td>כתיבות נאספות ב-<strong>cycles</strong> ונשלחות כל כמה שניות</td>
-<td>שניות</td>
-<td>כמעט ללא תוספת</td>
-</tr>
-<tr>
-<td><strong>SRDF/Metro</strong></td>
-<td>active/active: אותו device נגיש ומקבל כתיבות <strong>משני המערכים</strong>, עם <strong>witness</strong> (רכיב שלישי שמכריע מי ממשיך לעבוד כששני המערכים מאבדים קשר)</td>
-<td>0</td>
-<td>כמו סינכרוני</td>
-</tr>
-<tr>
-<td><strong>SRDF/Star</strong></td>
-<td>שילוב: סינכרוני לאתר קרוב + אסינכרוני לרחוק</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td><strong>Adaptive copy</strong></td>
-<td>העתקה בלי שמירה על סדר, להעברה ראשונית או הגירה</td>
-<td>לא עקבי</td>
-<td>ללא</td>
-</tr>
-</tbody>
-</table></div>
-<h3>SRDF/A לעומק: cycles ו-cache</h3>
-<ul>
-<li>הכתיבות של תקופה (cycle) נאספות ב-cache, ואז נשלחות כיחידה אחת עקבית. בצד השני הן מוחלות כיחידה.</li>
-<li><strong>צורך cache:</strong> אם הקו איטי מהקצב שבו הכתיבות נוצרות, ה-cycles גדלים, וה-cache שתופסת SRDF/A גדל. יש הגדרה של <strong>אחוז מקסימלי מה-cache</strong> ל-SRDF/A. כשמגיעים אליו, ה-SRDF/A יכול לרדת (<strong>drop</strong>) כדי להגן על המערך.</li>
-<li><strong>DSE (Delta Set Extension):</strong> "גלישה" של cycles מה-cache לדיסקים, כדי לשרוד פרצים.</li>
-</ul>
-<h3>מצבי זוג (pair states)</h3>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>מצב</th>
-<th>משמעות</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Synchronized</strong></td>
-<td>SRDF/S מסונכרן</td>
-</tr>
-<tr>
-<td><strong>Consistent</strong></td>
-<td>SRDF/A תקין ועקבי</td>
-</tr>
-<tr>
-<td><strong>SyncInProg</strong></td>
-<td>בהעתקה (התחלתית או אחרי הפסקה)</td>
-</tr>
-<tr>
-<td><strong>Split</strong></td>
-<td>הופרד בכוונה, שני הצדדים עצמאיים</td>
-</tr>
-<tr>
-<td><strong>Suspended</strong></td>
-<td>הרפליקציה עצורה, השינויים נרשמים</td>
-</tr>
-<tr>
-<td><strong>Partitioned</strong></td>
-<td>אין תקשורת בין המערכים</td>
-</tr>
-<tr>
-<td><strong>Failed Over</strong></td>
-<td>R2 הופעל לכתיבה</td>
-</tr>
-<tr>
-<td><strong>ActiveActive</strong></td>
-<td>SRDF/Metro תקין, עם witness</td>
-</tr>
-<tr>
-<td><strong>ActiveBias</strong></td>
-<td>SRDF/Metro תקין בלי witness: אם הקשר נופל, רק הצד שמוגדר כ-bias ממשיך לעבוד</td>
-</tr>
-</tbody>
-</table></div>
-<div class="code"><pre dir="ltr"><code>symcfg -sid 0786 list -rdfg all                 # RDF groups
-symrdf -sid 0786 -rdfg 10 list                  # devices בקבוצה
-symrdf -sid 0786 -sg SG_DB01 -rdfg 10 query     # מצב, mode, invalid tracks (כמה tracks עוד לא הועתקו לצד השני)
-symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (לפי גרסה)
-</code></pre></div>
-<h3>מה SRDF עושה ל-latency</h3>
-<ul>
-<li><strong>SRDF/S:</strong> כל כתיבה מחכה להלוך-חזור למערך המרוחק. במרחק של עשרות ק"מ זה מוסיף בערך חצי מילי-שנייה ומעלה (<a href="#protection">הגנה</a>). host שמתלונן על latency כתיבה ב-device עם SRDF/S: בודקים קודם את ה-latency של הקו.</li>
-<li><strong>SRDF/A:</strong> כמעט ללא השפעה ישירה, אבל בעומס כבד הוא צורך cache.</li>
-<li><strong>Metro:</strong> כמו סינכרוני, ובנוסף כל כתיבה בכל צד צריכה להגיע לצד השני.</li>
-</ul>
+<p><strong>Link:</strong> snapshot לבד לא נגיש לשום שרת. כדי לקרוא ממנו מקשרים (link) אותו ל-SG של devices אחרים באותו גודל, שנקראים <strong>targets</strong>, וממפים את ה-targets לשרת ב-masking view רגיל. <strong>Restore</strong> מחזיר את המקור עצמו למצב של ה-snapshot, ודורס את המצב הנוכחי.</p>
+<p>ב-Unisphere: Data Protection &gt; SnapVX (או בפרטי ה-SG): אילו snapshots יש, מתי נוצרו, כמה מקום הם תופסים, ואילו targets מקושרים.</p>
+<p><strong>מה חשוב לנו:</strong> <strong>devices שהם targets נראים "לא ממופים" או "לא בשימוש".</strong> לפני מחיקה של device בודקים שהוא לא target של SnapVX.</p>
+<h2>SRDF</h2>
+<p><strong>SRDF</strong> הוא הרפליקציה של PowerMax למערך אחר. <strong>אצלנו אין SRDF.</strong> אם תראה הגדרות שלו במסכים, הן לא רלוונטיות.</p>
 <h2>הגירה והעברת דאטה</h2>
 <ul>
 <li><strong>Non-Disruptive Migration (NDM):</strong> העברת storage groups ממערך ישן לחדש <strong>בלי לעצור</strong> את ה-host: המערך החדש מציג את ה-devices <strong>עם אותה זהות</strong> (NAA וכו'), וה-host רואה נתיבים חדשים. אצלנו לא בשימוש כרגע, ולכן ה-NAA של כל device מצביע בוודאות למערך שיצר אותו.</li>
@@ -6662,28 +6474,28 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <div class="ex" data-h="0.5" data-lv="2" id="ex-pmax-data-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-data-2" id="cb-pmax-data-2"> בוצע</label></div>
 <p class="ext">snapshot ושחזור ב-lab</p>
-<p>בונים ב-PowerMax של ה-lab סביבה (symcli כמו ב-<a href="#powermax-ops">PowerMax 2</a>, בלי <code>-noprompt</code>), לוקחים snapshot ומציגים אותו ל-host. כל שם מתחיל ב-<code>LAB_XX</code> (ראשי התיבות שלך). הסביבה נשארת למשימה הבאה.</p>
+<p>בונים ב-PowerMax של ה-lab סביבה ב-Unisphere (כמו ב"יצירה ב-Unisphere" ב-<a href="#powermax-ops">PowerMax 2</a>), לוקחים snapshot ומציגים אותו ל-host. כל שם מתחיל ב-<code>LAB_XX</code> (ראשי התיבות שלך).</p>
 <ol>
-<li><strong>ה-host:</strong> esx01 (zoning קבוע). קח את שני ה-WWPNs מ-vCenter. ודא שאינם באף IG (<code>symaccess -sid &lt;LAB_SID&gt; list -type initiator -wwn &lt;WWPN&gt;</code>; אם כן, עצור וספר לחופף), ורשום לאילו פורטים (director:port) כל אחד מחובר (<code>symaccess -sid &lt;LAB_SID&gt; list logins -wwn &lt;WWPN&gt;</code>).</li>
-<li><strong>הצגה:</strong> IG <code>IG_LAB_XX_esx01</code>, PG <code>PG_LAB_XX_S</code> עם הפורטים מסעיף 1 (<code>symaccess -sid &lt;LAB_SID&gt; create -name PG_LAB_XX_S -type port -dirport &lt;dir:port&gt;,&lt;dir:port&gt;</code>), SG <code>SG_LAB_XX_SRC</code> (Diamond) עם TDEV של 60GB, ו-MV <code>MV_LAB_XX_SRC</code>.</li>
-<li><strong>vCenter:</strong> Rescan Storage על esx01, datastore <code>DS_LAB_XX_SRC</code> לפי ה-NAA, ועליו VM מה-template של Linux עם דיסק שני של 20GB (למשימה הבאה).</li>
-<li><strong>snapshot ו-link:</strong> <code>symsnapvx -sid &lt;LAB_SID&gt; -sg SG_LAB_XX_SRC establish -name before</code>. SG <code>SG_LAB_XX_TGT</code> עם TDEV של 60GB, link: <code>symsnapvx -sid &lt;LAB_SID&gt; -sg SG_LAB_XX_SRC -lnsg SG_LAB_XX_TGT -snapshot_name before link</code>, ו-MV <code>MV_LAB_XX_TGT</code> עם אותם IG ו-PG.</li>
+<li><strong>ה-host:</strong> host של ה-lab, עם זוג ה-vmhbas שמחובר ל-PowerMax. קח את שני ה-WWPNs מ-vCenter. ב-Hosts &gt; Initiators ודא שאינם באף host (IG) (אם כן, עצור וספר לחופף), ורשום לאילו פורטים (director:port) כל אחד Logged In. אם הם לא מחוברים לאף פורט, חסר zoning: בדוק ב-MDS.</li>
+<li><strong>הצגה:</strong> host (IG) <code>IG_LAB_XX_S</code>, PG <code>PG_LAB_XX_S</code> עם הפורטים מסעיף 1, SG <code>SG_LAB_XX_SRC</code> עם volume של 60GB, ו-MV <code>MV_LAB_XX_SRC</code>.</li>
+<li><strong>vCenter:</strong> Rescan Storage על ה-host, datastore <code>DS_LAB_XX_SRC</code> לפי ה-NAA, ו-vMotion של הדיסקים של ה-VM הקיימת של ה-lab אליו (Change storage only).</li>
+<li><strong>snapshot ו-link:</strong> בפרטי <code>SG_LAB_XX_SRC</code>: Protect / Create Snapshot בשם <code>before</code>. SG <code>SG_LAB_XX_TGT</code> עם volume של 60GB, link של <code>before</code> אליו, ו-MV <code>MV_LAB_XX_TGT</code> עם אותם IG ו-PG.</li>
 <li><strong>העותק:</strong> Rescan Storage, ו-New Datastore על ה-device של ה-target עם Assign a new signature (חתימת ה-VMFS זהה למקור). מצא בו את קבצי ה-VM.</li>
-<li><strong>ניקוי העותק בלבד:</strong> Unmount ו-Detach, מחיקת <code>MV_LAB_XX_TGT</code>, unlink ו-terminate ל-<code>before</code>, ומחיקת <code>SG_LAB_XX_TGT</code> וה-device שלו.</li>
+<li><strong>ניקוי:</strong> Unmount ו-Detach לעותק, מחיקת <code>MV_LAB_XX_TGT</code>, unlink ומחיקה (terminate) של <code>before</code>, ומחיקת <code>SG_LAB_XX_TGT</code> וה-volume שלו. אחר כך vMotion של ה-VM חזרה, ופירוק המקור באותו סדר.</li>
 </ol>
-<p><strong>רשום</strong> לכל סעיף: הפקודה, מה ראית ב-Unisphere, וה-NAA של כל device.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>logins נבדקו לפני יצירת ה-IG, ו-PG בנוי רק מפורטים שה-host באמת מחובר אליהם.</li><li>אותו IG ואותו PG משמשים שני masking views. זה תקין.</li><li>ה-target מקבל את הדאטה של רגע ה-snapshot, ו-ESXi מזהה אותו כעותק של VMFS קיים. לכן Assign a new signature ולא Keep the existing signature, כשהמקור mounted על אותו host.</li><li>סדר הניקוי: קודם vCenter (Unmount ו-Detach), אחר כך ההצגה (MV), ורק אז unlink, terminate ומחיקת ה-device.</li></ul></details>
+<p><strong>רשום</strong> לכל סעיף: מה עשית ב-Unisphere, מה ראית במסך הסיכום, וה-NAA של כל device.</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>logins נבדקו לפני יצירת ה-IG, ו-PG בנוי רק מפורטים שה-host באמת מחובר אליהם.</li><li>אותו IG ואותו PG משמשים שני masking views. זה תקין.</li><li>ה-target מקבל את הדאטה של רגע ה-snapshot, ו-ESXi מזהה אותו כעותק של VMFS קיים. לכן Assign a new signature ולא Keep the existing signature, כשהמקור mounted על אותו host.</li><li>סדר הניקוי: קודם vCenter (Unmount ו-Detach), אחר כך ההצגה (MV), ורק אז unlink, terminate ומחיקת ה-device. בסוף אין <code>LAB_XX</code> במערך.</li></ul></details>
 </div>
 <div class="ex" data-h="0.5" data-lv="3" id="ex-powermax-ops-3" data-mode="paper">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="powermax-ops-3" id="cb-powermax-ops-3"> בוצע</label></div>
 <p class="ext">device יתום</p>
-<p>שאילתה עם <code>mapped=false</code> (ב-REST או בשרת ה-MCP) מחזירה 140 devices במערך (מספר לדוגמה). מה הסיבות האפשריות לכל אחד, כולל SnapVX ו-SRDF? אילו מותר למחוק? בנה עץ החלטה.</p>
+<p>ב-Unisphere (Storage &gt; Volumes, סינון ל-volumes שלא ממופים) או בשרת ה-MCP מופיעים 140 devices לא ממופים במערך (מספר לדוגמה). מה הסיבות האפשריות לכל אחד? אילו מותר למחוק? בנה עץ החלטה.</p>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
-<li>snapshot targets (linked) שעוד לא מופו לשרת, devices של רפליקציה (R2, לא מוצגים ל-hosts עד failover), devices שהוכנו להקצאה עתידית, devices קטנים מאוד (כמה cylinders) שהם אולי gatekeepers ששוחררו משרת SE, devices שבאמת נשכחו.</li>
-<li>לכל device: <code>symdev show</code> מראה אם הוא בזוג SRDF, linked target של SnapVX, או ב-SG כלשהו; ב-audit log רואים מתי ומי הוציא אותו מה-SG האחרון.</li>
-<li>gatekeepers ו-R2 לא מוחקים.</li>
+<li>devices שהוכנו להקצאה עתידית, devices קטנים מאוד (כמה cylinders) שהם אולי gatekeepers, snapshot targets (linked) שעוד לא מופו לשרת (נדיר אצלנו), devices שבאמת נשכחו.</li>
+<li>לכל device: הפרטים שלו ב-Storage &gt; Volumes מראים אם הוא ב-SG כלשהו ואם הוא linked target של SnapVX; ב-Audit Log רואים מתי ומי הוציא אותו מה-SG האחרון.</li>
+<li>gatekeepers לא מוחקים. device שלא ברור של מי, לא מוחקים לפני שמוצאים את הבעלים.</li>
 </ul>
 </details>
 </div>
@@ -6700,7 +6512,7 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <h3>קריאה</h3>
 <figure class="dg"><figcaption>מסלול הקריאה: הכל תלוי אם ה-track ב-cache</figcaption><ul class="tr"><li><div class="nd"><b>host → front end: האם ה-track ב-cache?</b></div><ul><li><div class="nd hi"><b>כן (hit)</b><span>תשובה מיד, במיקרו-שניות</span></div></li><li><div class="nd"><b>לא (miss)</b><span>back end קורא מה-drives ל-cache, ואז תשובה. תלוי ב-drives וב-back end</span></div></li></ul></li></ul></figure>
 
-<p><strong>Core pooling:</strong> ב-director, ה-CPU cores מתחלקים בין ה-emulations (front end, back end, רפליקציה, ניהול, שירותי דאטה), וה-cores של כל emulation משרתים יחד את כל הפורטים שלה באותו director. לכן director "עמוס" יכול להיות עמוס בגלל רפליקציה או דחיסה, לא בגלל hosts, ובודקים % busy לפי סוג ה-director (FE, BE, RDF) ולא רק את הממוצע.</p>
+<p><strong>Core pooling:</strong> ב-director, ה-CPU cores מתחלקים בין ה-emulations (front end, back end, רפליקציה, ניהול, שירותי דאטה), וה-cores של כל emulation משרתים יחד את כל הפורטים שלה באותו director. לכן director "עמוס" יכול להיות עמוס בגלל עבודה פנימית (דחיסה, ניהול), לא בגלל hosts, ובודקים % busy לפי סוג ה-director (FE, BE) ולא רק את הממוצע.</p>
 <h2>המדדים ומה כל אחד אומר</h2>
 <div class="scroll"><table>
 <thead>
@@ -6772,12 +6584,6 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <td>כל המאגר</td>
 <td></td>
 </tr>
-<tr>
-<td><strong>SRDF</strong></td>
-<td>SRDF response time, cycle size</td>
-<td>השפעת הרפליקציה</td>
-<td>ב-SGs עם SRDF/S</td>
-</tr>
 </tbody>
 </table></div>
 <h2>Write Pending: לעומק</h2>
@@ -6829,7 +6635,6 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <ul>
 <li>WP per device של ה-devices ב-SG: מישהו בתקרה?</li>
 <li>System WP: המערך כולו בלחץ?</li>
-<li>SRDF/S על ה-SG? response time של SRDF?</li>
 <li>Host IO limit?</li>
 </ul></li>
 <li><strong>Read עלה:</strong>
@@ -6849,7 +6654,7 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <li><strong>Port group:</strong> פורטים משני directors ומשני fabrics. PG שכל הפורטים בו מאותו director = director אחד עובד קשה, ונפילה שלו לוקחת את כל הנתיבים.</li>
 <li><strong>פיזור hosts על פורטים:</strong> אם 200 hosts ב-PG של 4 פורטים, ו-20 hosts אחרים ב-PG של 8, העומס לא מאוזן.</li>
 <li><strong>Host IO limits:</strong> כלי טוב להגן על שכנים מאפליקציה רועשת. אבל limit שנשכח הוא סיבה קלאסית ל-"איטי בלי שום שגיאה".</li>
-<li><strong>Data reduction:</strong> צורך משאבים. בעומסי כתיבה קיצוניים, SG בלי דחיסה יכול להתנהג אחרת.</li>
+<li><strong>Data reduction:</strong> צורך משאבים. בעומסי כתיבה קיצוניים, SG בלי דחיסה יכול להתנהג אחרת. אצלנו הוא כבוי ברוב ה-SGs, ולכן בודקים בפרטי ה-SG אם הוא בכלל מופעל.</li>
 </ul>
 <h2>תיק מלא: ה-24GB</h2>
 <p><strong>סימפטום:</strong> שני volumes עם latency כתיבה גבוה. system WP כ-30%. directors כ-40% busy. EM ב-87%. SRDF/A מוגדר עם 75% cache.</p>
@@ -6858,7 +6663,7 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <li><strong>"system WP רק 30%"</strong>: נכון, אבל לא רלוונטי. התקרה שנגעו בה היא <strong>per device</strong>.</li>
 <li><strong>"directors ב-40%"</strong>: CPU busy הוא לא response time. וממוצע של כל ה-directors מסתיר director בודד.</li>
 <li><strong>EM ב-87%</strong>: EM מריץ ניהול, לא בנתיב הדאטה, וכנראה היה עמוס <strong>מהחקירה עצמה</strong> (שאילתות ל-Unisphere).</li>
-<li><strong>SRDF/A 75%</strong>: הגדרה שלא רלוונטית אם אין SRDF פעיל על ה-SG.</li>
+<li><strong>SRDF/A 75%</strong>: הגדרה של רפליקציה שלא פעילה על ה-SG (ואצלנו אין SRDF בכלל), ולכן לא רלוונטית.</li>
 </ul>
 <p><strong>מה היה נכון:</strong> ה-WP של שני ה-devices "השתטח" על כ-24GB, כלומר נגע בתקרה של device. באותו זמן רצו העברות של VMs כבדים ל-SG אחר <strong>באותו מערך</strong>. ההעברה בתוך אותו מערך נעשית על ידי המערך עצמו, ככתיבות רציפות ומאסיביות.</p>
 <p><strong>לקחים:</strong> WP per device. back end response time ולא busy. חלונות זמן ורזולוציה. ולשאול "מה רץ באותו זמן" ב-vCenter.</p>
@@ -6875,10 +6680,10 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <p>קריאה בלבד. בחר עם החופף מערך וה-PG עם הכי הרבה hosts. ב-Unisphere, Performance &gt; Analyze, Diagnostic של 7 ימים:</p>
 <ol><li>לכל פורט: MB/s ו-IOPS (ממוצע ו-max), ו-% busy של ה-director.</li>
 <li>ניצול: MB/s מול מהירות הפורט (32Gb ≈ 3,200MB/s לכל כיוון).</li>
-<li>לפורט העמוס ביותר: כמה initiators (<code>symaccess -sid &lt;SID&gt; list logins -dirport &lt;dir:port&gt;</code>), ובכמה PGs ו-masking views הוא מופיע.</li>
+<li>לפורט העמוס ביותר: כמה initiators מחוברים אליו (בפרטי הפורט ב-System &gt; Hardware, או ב-Hosts &gt; Initiators לפי הפורט), ובכמה PGs ו-masking views הוא מופיע.</li>
 <li>מה רץ ב-vCenter ברגע ה-max שלו?</li></ol>
 <p><strong>רשום:</strong> טבלה לפי פורט, ופסקה: העומס מאוזן? אם לא, למה (כמות hosts, host כבד, PG משותף), והמלצה על הנייר לקלאסטר הבא. בלי שינויים.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ניצול מחושב נכון מול המהירות, בנפרד ל-avg ול-max. ממוצע נמוך עם max גבוה = bursts, שאותם רואים רק ב-Real Time.</li><li>פורט מעל 70% באופן מתמשך, או פורט אחד גבוה בהרבה משאר הפורטים באותו PG, הוא ממצא.</li><li>הסיבות הנפוצות: PG שמשמש כמה קלאסטרים, הרבה initiators על פורט אחד, host כבד אחד (גיבוי), או zoning שמחבר hosts רק לחלק מהפורטים.</li><li>פורטים על אותו director חולקים את ה-cores שלו: פורט עמוס מעלה את % busy של ה-director לכל הפורטים עליו.</li><li>ההמלצה נוגעת לעיצוב הבא (PG חדש לקלאסטר חדש, פיזור hosts), לא להזזה של קלאסטר קיים בלי MOP.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ניצול מחושב נכון מול המהירות, בנפרד ל-avg ול-max. ממוצע נמוך עם max גבוה = bursts, שאותם רואים רק ב-Real Time.</li><li>פורט מעל 70% באופן מתמשך, או פורט אחד גבוה בהרבה משאר הפורטים באותו PG, הוא ממצא.</li><li>הסיבות הנפוצות: PG שמשמש כמה קלאסטרים, הרבה initiators על פורט אחד, host כבד אחד (גיבוי), או zoning שמחבר hosts רק לחלק מהפורטים.</li><li>פורטים על אותו director חולקים את ה-cores שלו: פורט עמוס מעלה את % busy של ה-director לכל הפורטים עליו.</li><li>ההמלצה נוגעת לעיצוב הבא (PG חדש לקלאסטר חדש, פיזור hosts), לא להזזה של קלאסטר קיים.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
@@ -6948,14 +6753,10 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <li><strong>HLU עקבי</strong> בין כל ה-hosts חשוב במיוחד ל-RDMs משותפים. מוודאים בהגדרות ה-IG/MV.</li>
 </ul>
 <h2>Snapshots של datastore</h2>
+<p>אצלנו רוב ה-SGs בלי SnapVX, אבל כדאי לדעת מה קורה כשמציגים snapshot ל-ESXi:</p>
 <ul>
 <li>SnapVX של ה-SG של קלאסטר = snapshot של כל ה-datastores בו ברגע אחד (crash-consistent).</li>
 <li><strong>להציג snapshot של VMFS ל-ESXi:</strong> link ל-targets, mapping, ואז Rescan Storage ב-vCenter. ב-New Datastore, כשבוחרים את ה-device, vCenter מזהה VMFS "עם חתימה של datastore אחר" ומציע <strong>Assign a new signature</strong> (resignature, חתימה חדשה) או <strong>Keep existing signature</strong>. <strong>ב-mount עם החתימה הקיימת, כשהמקור עדיין מחובר, יש התנגשות.</strong> תמיד resignature.</li>
-</ul>
-<h2>SRDF ו-VMware</h2>
-<ul>
-<li><strong>SRDF/Metro</strong> עם vSphere Metro Storage Cluster (vMSC, קלאסטר אחד שה-hosts שלו בשני אתרים): אותו datastore זמין בשני האתרים. דורש הגדרות ב-hosts (של צוות VMware) ו-witness (רכיב שלישי שמכריע מי ממשיך כשהקשר בין האתרים נופל).</li>
-<li><strong>SRDF/S או A</strong> ל-DR: ה-R2 לא מוצג ל-hosts עד failover.</li>
 </ul>
 <h2>משימות</h2>
 <div class="ex" data-h="1" data-lv="4" id="ex-pmax-vmware-4" data-mode="readonly">
@@ -6963,9 +6764,9 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <p class="ext">מקום ב-datastore מול מקום ב-device</p>
 <p>קריאה בלבד. בחר שלושה datastores של PowerMax, אחד מהם ישן שהרבה VMs הוזזו ממנו או נמחקו בו:</p>
 <ol><li>vCenter: קיבולת, מקום פנוי, גרסת VMFS ו-Space Reclamation (החזרת מקום אוטומטית למערך עם UNMAP, והקצב).</li>
-<li>Unisphere או <code>symcfg -sid &lt;SID&gt; list -tdev -devs &lt;dev&gt; -gb</code>: גודל ה-device, כמה מוקצה (allocated), וה-DRR של ה-SG.</li></ol>
+<li>Unisphere (Storage &gt; Volumes, הפרטים של ה-volume): גודל ה-device, כמה מוקצה (allocated), והאם ה-SG שלו עם data reduction.</li></ol>
 <p><strong>רשום</strong> לכל datastore: גודל, בשימוש לפי VMFS, מוקצה במערך, הפרש באחוזים, והסבר שאפשר לבדוק לכל הפרש.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>מוקצה במערך יותר מהשימוש ב-VMFS: מקום של VMs שנמחקו או הוזזו ועוד לא הוחזר. ב-VMFS6 ה-UNMAP אוטומטי אבל אסינכרוני ובקצב מוגבל; ב-VMFS5 אין החזרה אוטומטית; ואם Space Reclamation כבוי, שום דבר לא חוזר.</li><li>מחיקת קבצים בתוך ה-guest לא מחזירה מקום למערך, אלא אם ה-guest שולח UNMAP/TRIM על דיסק thin.</li><li>שימוש ב-VMFS גבוה מהמוקצה: דיסקים thick lazy zeroed נספרים מלאים ב-VMFS, אבל במערך נכתב רק מה שבאמת נכתב (thin).</li><li>data reduction: המקום הפיזי קטן עוד יותר מה-allocated, לפי ה-DRR של ה-SG.</li><li>מקום מוקצה ב-track שלם של 128KB גם לכתיבה של 4KB, ולכן כתיבות מפוזרות מגדילות את ה-allocated.</li><li>אם <code>list -tdev</code> לא מחזיר את העמודות בגרסה שלכם, הנתון נלקח מפרטי ה-volume ב-Unisphere.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>מוקצה במערך יותר מהשימוש ב-VMFS: מקום של VMs שנמחקו או הוזזו ועוד לא הוחזר. ב-VMFS6 ה-UNMAP אוטומטי אבל אסינכרוני ובקצב מוגבל; ב-VMFS5 אין החזרה אוטומטית; ואם Space Reclamation כבוי, שום דבר לא חוזר.</li><li>מחיקת קבצים בתוך ה-guest לא מחזירה מקום למערך, אלא אם ה-guest שולח UNMAP/TRIM על דיסק thin.</li><li>שימוש ב-VMFS גבוה מהמוקצה: דיסקים thick lazy zeroed נספרים מלאים ב-VMFS, אבל במערך נכתב רק מה שבאמת נכתב (thin).</li><li>אם ה-SG עם data reduction (נדיר אצלנו): המקום הפיזי קטן עוד יותר מה-allocated, לפי ה-DRR של ה-SG.</li><li>מקום מוקצה ב-track שלם של 128KB גם לכתיבה של 4KB, ולכן כתיבות מפוזרות מגדילות את ה-allocated.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
@@ -6975,10 +6776,10 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <p>עד עכשיו למדת איך PowerMax בנוי, איך מקצים ממנו, איך מודדים בו ביצועים ואיך הוא נראה מ-VMware. בפרק הזה עושים את זה בידיים: בונים ב-lab הקצאה שלמה מאפס, משנים אותה, מגבילים אותה ומפרקים אותה, ולומדים לקרוא את מסכי הניטור של Unisphere על מערכי הייצור, בקריאה בלבד. הפרק נשען על <a href="#powermax">PowerMax 1</a>, <a href="#powermax-ops">PowerMax 2</a>, <a href="#pmax-perf">PowerMax 4</a> ו-<a href="#pmax-vmware">PowerMax 5</a>, ועל חשיפת host ב-<a href="#mds">MDS 3</a>. אחריו בא <a href="#pmax-exam">מבחן PowerMax</a>.</p>
 <h2>כללי עבודה ב-PowerMax של ה-lab</h2>
 <ul>
-<li><strong>רק ה-SID של ה-lab.</strong> לפני כל פקודת שינוי בודקים שה-<code>-sid</code> הוא המערך שהחופף הגדיר כ-lab. ב-Unisphere בודקים את ה-SID שבראש המסך לפני כל wizard. אם יש ספק, עוצרים ושואלים.</li>
+<li><strong>רק ה-SID של ה-lab.</strong> ב-Unisphere בודקים את ה-SID שבראש המסך לפני כל wizard: זה המערך שהחופף הגדיר כ-lab? אם יש ספק, עוצרים ושואלים.</li>
 <li><strong>שמות עם קידומת.</strong> כל אובייקט שאתה יוצר מתחיל ב-<code>LAB_</code> ובראשי התיבות שלך (בדוגמאות: <code>XX</code>). כך רואים מה שלך, ומה מותר לך למחוק.</li>
-<li><strong>symcli בלי <code>-noprompt</code>.</strong> כל פקודת שינוי מציגה מה היא עומדת לעשות ומבקשת אישור. קוראים את מה שהיא מציגה לפני שמאשרים.</li>
-<li><strong>ראיות.</strong> בכל משימה שומרים את הפלט לפני השינוי, את הפקודה או המסך, ואת הפלט אחרי. בסוף אפשר להשוות ל-Audit Log (<a href="#powermax-ops">PowerMax 2</a>).</li>
+<li><strong>קוראים את הסיכום.</strong> כל wizard ב-Unisphere מסתיים במסך סיכום לפני Run Now. קוראים אותו (מערך, שמות, גדלים, פורטים) לפני שמאשרים.</li>
+<li><strong>ראיות.</strong> בכל משימה שומרים צילום של המסך לפני השינוי, של מסך הסיכום, ושל המסך אחרי. בסוף אפשר להשוות ל-Audit Log (<a href="#powermax-ops">PowerMax 2</a>).</li>
 <li><strong>ניקוי.</strong> משימות 1 עד 4 בונות על אותם אובייקטים, ומשימה 5 מפרקת את כולם. אם עוצרים באמצע לכמה ימים, רושמים מה נשאר פתוח ב-lab.</li>
 </ul>
 <p>שמות האובייקטים במשימות:</p>
@@ -6993,8 +6794,8 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <tbody>
 <tr>
 <td>IG לכל host (ב-Unisphere: Host)</td>
-<td><code>IG_LAB_XX_esx01</code>, <code>IG_LAB_XX_esx02</code></td>
-<td>שני ה-WWPNs של ה-host, אחד מכל fabric</td>
+<td><code>IG_LAB_XX_&lt;host&gt;</code> (שם ה-host בסוף)</td>
+<td>שני ה-WWPNs של ה-host שמחוברים ל-PowerMax, אחד מכל fabric</td>
 </tr>
 <tr>
 <td>cascaded IG של הקלאסטר (ב-Unisphere: Host Group)</td>
@@ -7018,13 +6819,13 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 </tr>
 <tr>
 <td>host החפיפה (משימה 4)</td>
-<td><code>IG_LAB_XX_esx03</code>, <code>SG_LAB_XX_esx03</code>, <code>MV_LAB_XX_esx03</code></td>
+<td><code>IG_LAB_XX_&lt;host&gt;</code>, <code>SG_LAB_XX_NEW</code>, <code>MV_LAB_XX_NEW</code></td>
 <td>אותו PG_LAB_XX. PG אחד יכול לשמש כמה masking views</td>
 </tr>
 </tbody>
 </table></div>
 
-<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>קלאסטר חדש מאפס</b><span>IG, PG, SG ו-MV ב-Unisphere (משימה 1)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>device נוסף והגדלה</b><span>ב-symcli, על masking view חי (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>host I/O limit</b><span>IOPS מול MB/s (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>host חדש מקצה לקצה</b><span>zoning, IG, MV ו-datastore (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>פירוק נקי</b><span>בסדר ההפוך (משימה 5)</span></li></ol></figure>
+<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>קלאסטר חדש מאפס</b><span>IG, PG, SG ו-MV ב-Unisphere (משימה 1)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>device נוסף והגדלה</b><span>על masking view חי (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>host I/O limit</b><span>IOPS מול MB/s (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>host חדש מקצה לקצה</b><span>zoning, IG, MV ו-datastore (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>פירוק נקי</b><span>בסדר ההפוך (משימה 5)</span></li></ol></figure>
 <h2>איך מנטרים PowerMax: Unisphere</h2>
 <p>אצלנו כ-10 מופעים של Unisphere for PowerMax, וכל מערך רשום לאיסוף ביצועים באחד מהם. שרת ה-MCP מחזיר את אותם מספרים, אבל צריך להכיר את המסכים עצמם: שם רואים את ההקשר, ושם בודקים כשתשובה של ה-AI נראית מוזרה. שמות התפריטים זזים מעט בין גרסאות 10.x, ולכן מחפשים מסך לפי השם שלו ולא לפי המיקום.</p>
 <h2>שלושה סוגי נתונים, ו-Average מול Maximum</h2>
@@ -7236,7 +7037,7 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <li><strong>SRP:</strong> קיבולת שמישה, כמה בשימוש, כמה פנוי, subscription (סכום הגדלים של כל ה-TDEVs מול השמיש) ו-DRR. את המונחים חקרת ב-<a href="#powermax">PowerMax 1</a>.</li>
 <li><strong>מה נורמלי:</strong> ניצול מתחת לסף של הצוות וקצב גידול צפוי. subscription גבוה הוא לא בעיה בפני עצמו; מה שקובע הוא אחוז הניצול הפיזי והקצב שבו הוא עולה.</li>
 <li><strong>Data reduction:</strong> ב-Unisphere מוצג DRR למערך, ל-SRP ול-SG, ופירוק של הדאטה לפי מה שמצטמצם ומה לא (unreducible). DRR שיורד לאט לאורך חודשים הוא בדרך כלל שינוי בסוג הדאטה (למשל יותר דאטה מוצפן), לא תקלה.</li>
-<li>בשורת הפקודה: <code>symcfg -sid &lt;SID&gt; list -srp -detail</code>.</li>
+<li>אצלנו data reduction כבוי ברוב ה-SGs, ולכן ה-DRR מתאר רק את החלק הקטן שעבר צמצום.</li>
 </ul>
 <div class="box note">
 <p class="boxh">הערה</p>
@@ -7246,10 +7047,10 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <div class="ex" data-h="1.75" data-lv="2" id="ex-pmax-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-1" id="cb-pmax-lab-1"> בוצע</label></div>
 <p class="ext">קלאסטר חדש מאפס ב-Unisphere</p>
-<p><strong>מצב ה-lab:</strong> esx01 ו-esx02 בקלאסטר lab, עם zoning קבוע לארבעה פורטים של ה-PowerMax של ה-lab (שניים בכל fabric, על שני directors), ובלי IG במערך. את ה-WWPNs לוקחים מ-Storage Adapters ב-vCenter.</p>
+<p><strong>מצב ה-lab:</strong> ה-hosts של קלאסטר ה-lab מחוברים ל-PowerMax דרך זוג ה-MDS של fabric A ו-fabric B: לכל host זוג vmhbas, אחד בכל fabric (<a href="#vmware-lab">VMware 3</a>). במערך אין להם IG. את ה-WWPNs לוקחים מ-Storage Adapters ב-vCenter. ב-MDS בדוק שיש להם zones לארבעה פורטים של ה-PowerMax של ה-lab (שניים בכל fabric, על שני directors). אם אין, צור אותם לפי <a href="#mds">MDS 3</a>.</p>
 <p>הכל ב-Unisphere, עם השמות מהטבלה בתחילת הפרק:</p>
 <ol>
-<li><strong>לפני:</strong> לאילו פורטים כל WWPN logged in (Hosts, או <code>symaccess -sid &lt;LAB_SID&gt; list logins -wwn &lt;WWPN&gt;</code>)? אלה פורטי ה-PG. WWPN שלא רואה את שני הפורטים ב-fabric שלו = בעיית zoning: עצור. ודא ב-<code>symaccess -sid &lt;LAB_SID&gt; list -type initiator -wwn &lt;WWPN&gt;</code> שאף WWPN לא ב-IG; אם כן, עצור וספר לחופף.</li>
+<li><strong>לפני:</strong> ב-Hosts &gt; Initiators: לאילו פורטים כל WWPN Logged In? אלה פורטי ה-PG. WWPN שלא רואה את שני הפורטים ב-fabric שלו = בעיית zoning: עצור. ודא באותו מסך שאף WWPN לא שייך ל-host (IG); אם כן, עצור וספר לחופף.</li>
 <li><strong>Host לכל ESXi</strong> (IG נקרא ב-Unisphere Host): Create Host עם שני ה-WWPNs. host flags לפי הסטנדרט (<a href="#pmax-vmware">PowerMax 5</a>), בלי לשנות ברירות מחדל בלי סיבה.</li>
 <li><strong>Host Group</strong> (cascaded IG) <code>IG_LAB_XX_CL</code> עם שני ה-hosts.</li>
 <li><strong>Port Group</strong> <code>PG_LAB_XX</code> עם ארבעת הפורטים.</li>
@@ -7257,31 +7058,25 @@ symstat -sid 0786 -type CYCLE -rdfg 10          # SRDF/A: גודל ה-cycles (ל
 <li><strong>vCenter:</strong> Rescan Storage על הקלאסטר. בכל host: שני ה-devices מופיעים? כמה נתיבים? מה עמודת LUN?</li>
 <li>datastore <code>DS_LAB_XX_01</code> (VMFS6) על device אחד. השני נשאר ריק למשימה 2.</li>
 </ol>
-<p><strong>רשום:</strong> כל אובייקט ומה בתוכו (WWPNs, פורטים director:port עם ה-fabric, device IDs). לכל device: ID, NAA, ה-HLU מ-<code>symaccess -sid &lt;LAB_SID&gt; show view MV_LAB_XX_CL</code>, ה-LUN ב-vCenter ונתיבים בכל host. גמרת כששני ה-hosts רואים את שני ה-devices עם 4 נתיבים ואותו LUN, ו-show view תואם.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>לפני יצירת ה-hosts: כל WWPN מחובר לשני הפורטים שב-fabric שלו. WWPN שלא מחובר = zoning או כבל, ולא ממשיכים בלי לסגור את זה.</li><li>הנחפף יודע לתרגם: Host = IG, Host Group = cascaded IG, ו-cascading הוא ברמה אחת בלבד.</li><li>ה-PG בנוי משני directors ומשני fabrics, והנחפף מראה איך הוא יודע איזה פורט באיזה fabric (ה-WWPN של הפורט ב-show flogi database ב-MDS).</li><li>ב-show view: שלושת הרכיבים, שני ה-devices וה-HLU שלהם. ב-symaccess ה-HLU מוצג ב-hex וב-vCenter בעשרוני; עד 9 המספר זהה. אותו LUN בשני ה-hosts.</li><li>4 נתיבים לכל device: 2 vmhbas כפול 2 פורטים בכל fabric. כולם Active (I/O), כי PowerMax הוא symmetric active/active.</li><li>ב-Audit Log של המערך מופיעה כל יצירה תחת המשתמש של הנחפף.</li></ul></details>
+<p><strong>רשום:</strong> כל אובייקט ומה בתוכו (WWPNs, פורטים director:port עם ה-fabric, device IDs). לכל device: ID, NAA, ה-HLU מהפרטים של <code>MV_LAB_XX_CL</code> ב-Hosts &gt; Masking Views, ה-LUN ב-vCenter ונתיבים בכל host. גמרת כשכל ה-hosts רואים את שני ה-devices עם 4 נתיבים ואותו LUN, והפרטים של ה-MV תואמים.</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>לפני יצירת ה-hosts: כל WWPN מחובר לשני הפורטים שב-fabric שלו. WWPN שלא מחובר = zoning או כבל, ולא ממשיכים בלי לסגור את זה.</li><li>הנחפף יודע לתרגם: Host = IG, Host Group = cascaded IG, ו-cascading הוא ברמה אחת בלבד.</li><li>ה-PG בנוי משני directors ומשני fabrics, והנחפף מראה איך הוא יודע איזה פורט באיזה fabric (ה-WWPN של הפורט ב-show flogi database ב-MDS).</li><li>בפרטי ה-MV: שלושת הרכיבים, שני ה-devices וה-HLU שלהם. ב-Unisphere ה-HLU יכול להופיע ב-hex וב-vCenter בעשרוני; עד 9 המספר זהה. אותו LUN בכל ה-hosts.</li><li>4 נתיבים לכל device: vmhba אחד בכל fabric כפול 2 פורטים בכל fabric. כולם Active (I/O), כי PowerMax הוא symmetric active/active.</li><li>ב-Audit Log של המערך מופיעה כל יצירה תחת המשתמש של הנחפף.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="2" id="ex-pmax-lab-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-2" id="cb-pmax-lab-2"> בוצע</label></div>
-<p class="ext">device נוסף והגדלת device על masking view חי (symcli)</p>
-<p>ממשיכים ממשימה 1, ב-symcli. לפני כל סעיף שמור את הפלט של <code>symsg -sid &lt;LAB_SID&gt; show SG_LAB_XX_CL</code> ו-<code>symaccess -sid &lt;LAB_SID&gt; show view MV_LAB_XX_CL</code>.</p>
+<p class="ext">device נוסף והגדלת device על masking view חי</p>
+<p>ממשיכים ממשימה 1, ב-Unisphere. לפני כל סעיף צלם את הפרטים של <code>SG_LAB_XX_CL</code> (Storage &gt; Storage Groups) ושל <code>MV_LAB_XX_CL</code> (Hosts &gt; Masking Views).</p>
 <ol>
-<li><strong>device חדש לתוך ה-SG</strong> (<code>preview</code> בודק, <code>commit</code> מבצע):
-<div class="code"><pre dir="ltr"><code>symconfigure -sid &lt;LAB_SID&gt; -cmd "create dev count=1, size=20 GB, emulation=FBA, config=TDEV, sg=SG_LAB_XX_CL;" preview
-symconfigure -sid &lt;LAB_SID&gt; -cmd "create dev count=1, size=20 GB, emulation=FBA, config=TDEV, sg=SG_LAB_XX_CL;" commit</code></pre></div>
-רשום את ה-device ID, ואת ה-HLU והפורטים ב-show view. אחרי Rescan Storage: כמה נתיבים בכל host? מה שינית ב-MDS, ב-IG או ב-PG?</li>
-<li><strong>הגדלה</strong> של ה-device של <code>DS_LAB_XX_01</code> ל-30GB:
-<div class="code"><pre dir="ltr"><code>symdev -sid &lt;LAB_SID&gt; -devs &lt;DEV&gt; modify -tdev -cap 30 -captype gb -v
-symdev -sid &lt;LAB_SID&gt; show &lt;DEV&gt;                # the new capacity</code></pre></div>
-Rescan Storage, בדוק את הגודל בשני ה-hosts, ואז Increase Datastore Capacity על אותו device.</li>
+<li><strong>device חדש לתוך ה-SG:</strong> בפרטי <code>SG_LAB_XX_CL</code>, Modify, והוסף volume אחד של 20GB. קרא את הסיכום לפני Run Now. רשום את ה-device ID, ואת ה-HLU והפורטים בפרטי ה-MV. אחרי Rescan Storage: כמה נתיבים בכל host? מה שינית ב-MDS, ב-IG או ב-PG?</li>
+<li><strong>הגדלה</strong> של ה-device של <code>DS_LAB_XX_01</code> ל-30GB: Storage &gt; Volumes, בחר את ה-volume, Expand, ובדוק בפרטים את הגודל החדש. Rescan Storage, בדוק את הגודל בכל ה-hosts, ואז Increase Datastore Capacity על אותו device.</li>
 </ol>
-<p><strong>רשום:</strong> פקודות ופלטים, NAA ו-HLU של ה-device החדש, וגדלים לפני ואחרי במערך וב-vCenter. ענה: למה הוספת device ל-SG לא דרשה שינוי אחר? מה היה קורה בלי rescan לפני Increase Datastore Capacity?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>preview לא משנה כלום ו-commit מבצע. אם ה-SG קשור ל-snapshot policy, create עם sg= יכול להיכשל בחלק מהגרסאות; אז יוצרים את ה-device בלי sg= ומוסיפים עם symsg -sid &lt;SID&gt; -sg &lt;SG&gt; add dev &lt;DEV&gt;. הנחפף מכיר את שתי הדרכים.</li><li>device שנכנס ל-SG שכבר ב-masking view ממופה אוטומטית לכל הפורטים ב-PG ומקבל את ה-HLU הפנוי הבא לכל ה-IGs. זה כל הרעיון של IG/PG/SG: מוסיפים devices בלי לגעת ב-hosts, בפורטים או ב-fabric.</li><li>ההגדלה היא online. ה-host רואה את הגודל החדש רק אחרי rescan, וה-datastore גדל רק אחרי Increase Datastore Capacity על אותו device (הרחבת ה-extent הקיים, לא extent חדש).</li><li>בלי rescan ה-device לא יופיע כ-Expandable, כי ESXi עוד מכיר את הגודל הישן.</li><li>device בזוג SRDF מגדילים עם -rdfg, וכך שני הצדדים גדלים יחד. device ב-SnapVX אפשר להגדיל בגרסאות הנוכחיות.</li><li>ב-Audit Log מופיעים ה-create וה-modify.</li></ul></details>
+<p><strong>רשום:</strong> המסכים לפני ואחרי, NAA ו-HLU של ה-device החדש, וגדלים לפני ואחרי במערך וב-vCenter. ענה: למה הוספת device ל-SG לא דרשה שינוי אחר? מה היה קורה בלי rescan לפני Increase Datastore Capacity?</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>device שנכנס ל-SG שכבר ב-masking view ממופה אוטומטית לכל הפורטים ב-PG ומקבל את ה-HLU הפנוי הבא לכל ה-IGs. זה כל הרעיון של IG/PG/SG: מוסיפים devices בלי לגעת ב-hosts, בפורטים או ב-fabric.</li><li>ההגדלה היא online. ה-host רואה את הגודל החדש רק אחרי rescan, וה-datastore גדל רק אחרי Increase Datastore Capacity על אותו device (הרחבת ה-extent הקיים, לא extent חדש).</li><li>בלי rescan ה-device לא יופיע כ-Expandable, כי ESXi עוד מכיר את הגודל הישן.</li><li>ב-Audit Log מופיעים ה-create וה-expand.</li></ul></details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-pmax-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-3" id="cb-pmax-lab-3"> בוצע</label></div>
 <p class="ext">host I/O limit: IOPS מול MB/s</p>
 <p>על ה-SG ממשימה 1 מגבילים פעם IOPS ופעם MB/s, ובודקים ב-fio, ב-vCenter וב-Unisphere (המנגנון ב-<a href="#powermax">PowerMax 1</a> וב-<a href="#powermax-ops">PowerMax 2</a>).</p>
-<p><strong>הכנה:</strong> VM מה-template של Linux על <code>DS_LAB_XX_01</code>, עם דיסק 8GB Thick Provision Eager Zeroed (חסר מקום? הגדל כמו במשימה 2). מצא אותו ב-<code>lsblk</code> (בדוגמאות <code>/dev/sdb</code>) וודא שאינו דיסק המערכת. מלא אותו פעם אחת: <code>dd if=/dev/urandom of=/dev/sdb bs=1M oflag=direct</code>. מכאן רק קריאות.</p>
+<p><strong>הכנה:</strong> ל-VM של Linux שקיימת ב-lab הוסף דיסק 8GB Thick Provision Eager Zeroed על <code>DS_LAB_XX_01</code> (חסר מקום? הגדל כמו במשימה 2). מצא אותו ב-<code>lsblk</code> (בדוגמאות <code>/dev/sdb</code>) וודא שאינו דיסק המערכת. מלא אותו פעם אחת: <code>dd if=/dev/urandom of=/dev/sdb bs=1M oflag=direct</code>. מכאן רק קריאות.</p>
 <ol>
 <li><strong>baseline:</strong>
 <div class="code"><pre dir="ltr"><code># A: small random reads
@@ -7289,74 +7084,48 @@ fio --name=small --filename=/dev/sdb --rw=randread --bs=4k --iodepth=32 --direct
 # B: large sequential reads
 fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 --ioengine=libaio --runtime=900 --time_based</code></pre></div>
 </li>
-<li><strong>limit של IOPS</strong> (כחצי מ-A, מעוגל ל-100): תחזית ל-A ו-B (IOPS, MB/s, latency), ואז:
-<div class="code"><pre dir="ltr"><code>symsg -sid &lt;LAB_SID&gt; -sg SG_LAB_XX_CL set -iops_max &lt;N&gt;
-symsg -sid &lt;LAB_SID&gt; show SG_LAB_XX_CL          # the limit is there</code></pre></div>
-הרץ A ו-B. בזמן A בדוק ב-vCenter את ה-latency של ה-Virtual disk, וב-Events שגיאות.</li>
-<li><strong>directors:</strong> עם ה-limit, בדוק ב-<code>symsg -sid &lt;LAB_SID&gt; show SG_LAB_XX_CL</code> את ה-dynamic distribution, וספור directors ב-<code>PG_LAB_XX</code>.</li>
-<li><strong>limit של MB/s:</strong> <code>-iops_max NOLIMIT</code>, ואז <code>-bw_max &lt;MB/s&gt;</code> של כחצי מ-B. תחזית, ושוב A ו-B.</li>
-<li><strong>הסרה:</strong> <code>-bw_max NOLIMIT</code>, ווידוא ב-<code>symsg show</code> וב-Unisphere.</li>
+<li><strong>limit של IOPS</strong> (כחצי מ-A, מעוגל ל-100): תחזית ל-A ו-B (IOPS, MB/s, latency), ואז בפרטי <code>SG_LAB_XX_CL</code>: Set Host I/O Limits, הגדר IOPS, ובדוק בפרטי ה-SG שה-limit שם. הרץ A ו-B. בזמן A בדוק ב-vCenter את ה-latency של ה-Virtual disk, וב-Events שגיאות.</li>
+<li><strong>directors:</strong> עם ה-limit, בדוק בהגדרות ה-limit של ה-SG את ה-dynamic distribution, וספור directors ב-<code>PG_LAB_XX</code>.</li>
+<li><strong>limit של MB/s:</strong> בטל את ה-limit של IOPS, והגדר limit של MB/s של כחצי מ-B. תחזית, ושוב A ו-B.</li>
+<li><strong>הסרה:</strong> בטל את ה-limit, ובדוק בפרטי ה-SG שאין limit.</li>
 <li><strong>גרף</strong> ב-Performance &gt; Charts ל-<code>SG_LAB_XX_CL</code> (Diagnostic, כל הניסוי): Host IOs/sec, Host MBs/sec, Response Time, Host IO Limit % Time Exceeded. שמור צילום.</li>
 </ol>
 <p><strong>רשום:</strong> טבלת שש הריצות: תחזית, fio מול Unisphere (IOPS, MB/s, latency, % Time Exceeded). ענה: איזה limit מגן מגיבוי עם בלוקים גדולים, ואיזה מהרבה I/Os קטנים? למה להגדיר את שניהם? מה אומר % Time Exceeded מעל 0 כשהממוצע רחוק מה-limit? מה יקבל host שמחובר רק לחלק מה-directors?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>limit של IOPS: A משתטח על ה-limit. B כמעט לא נפגע כל עוד ה-IOPS שלו מתחת ל-limit, כי כל I/O שלו גדול: N IOPS של 256KB הם עדיין N כפול 256KB בשנייה.</li><li>limit של MB/s: B משתטח על ה-limit. A, עם 4KB, כמעט לא מגיע אליו.</li><li>ה-latency ב-fio עולה לפי חוק Little: latency בערך iodepth חלקי IOPS. 32 I/Os בדרך ו-1,000 IOPS = בערך 32ms. אין שגיאות: ה-I/O מעוכב, לא נדחה.</li><li>שניהם יחד: אחד חוסם הרבה I/Os קטנים והשני חוסם זרם גדול, והראשון שנגעו בו קובע.</li><li>% Time Exceeded מעל 0 עם ממוצע נמוך: bursts בתוך ה-5 דקות שהממוצע מחליק, או limit שמתחלק בין directors כשה-host מחובר רק לחלק מהם.</li><li>Unisphere מראה מערך רגוע (directors, WP, BE) בזמן שה-SG איטי, ו-vCenter מראה latency בלי שגיאות ב-Events: זה הסימן ל-limit.</li><li>ה-limit מתחלק שווה בין ה-directors ב-PG. ברירת המחדל היא Never (חלק קבוע לכל director); OnFailure מחלק מחדש כשפורטים נופלים, Always מחלק לפי הביקוש. host שרואה רק חצי מה-directors מקבל ב-Never רק חצי מה-limit.</li><li>IOPS בקפיצות של 100 ומינימום 100, MB/s מינימום 1. NOLIMIT מסיר. בסוף אין limit על ה-SG.</li><li>ריצה קצרה מ-5 דקות כמעט לא תיראה ב-Diagnostic. לכן 15 דקות.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>limit של IOPS: A משתטח על ה-limit. B כמעט לא נפגע כל עוד ה-IOPS שלו מתחת ל-limit, כי כל I/O שלו גדול: N IOPS של 256KB הם עדיין N כפול 256KB בשנייה.</li><li>limit של MB/s: B משתטח על ה-limit. A, עם 4KB, כמעט לא מגיע אליו.</li><li>ה-latency ב-fio עולה לפי חוק Little: latency בערך iodepth חלקי IOPS. 32 I/Os בדרך ו-1,000 IOPS = בערך 32ms. אין שגיאות: ה-I/O מעוכב, לא נדחה.</li><li>שניהם יחד: אחד חוסם הרבה I/Os קטנים והשני חוסם זרם גדול, והראשון שנגעו בו קובע.</li><li>% Time Exceeded מעל 0 עם ממוצע נמוך: bursts בתוך ה-5 דקות שהממוצע מחליק, או limit שמתחלק בין directors כשה-host מחובר רק לחלק מהם.</li><li>Unisphere מראה מערך רגוע (directors, WP, BE) בזמן שה-SG איטי, ו-vCenter מראה latency בלי שגיאות ב-Events: זה הסימן ל-limit.</li><li>ה-limit מתחלק שווה בין ה-directors ב-PG. ברירת המחדל היא Never (חלק קבוע לכל director); OnFailure מחלק מחדש כשפורטים נופלים, Always מחלק לפי הביקוש. host שרואה רק חצי מה-directors מקבל ב-Never רק חצי מה-limit.</li><li>IOPS בקפיצות של 100 ומינימום 100, MB/s מינימום 1. בסוף אין limit על ה-SG.</li><li>ריצה קצרה מ-5 דקות כמעט לא תיראה ב-Diagnostic. לכן 15 דקות.</li></ul></details>
 </div>
 <div class="ex" data-h="2.75" data-lv="5" id="ex-pmax-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-4" id="cb-pmax-lab-4"> בוצע</label></div>
 <p class="ext">מקצה לקצה: host חדש, מ-vCenter ועד ה-device</p>
-<p><strong>מצב ה-lab:</strong> esx03 (host החפיפה, blade ב-UCS) עשה FLOGI בשני ה-fabrics, בלי zoning ובלי הגדרה במערך. <code>PG_LAB_XX</code> ממשימה 1 קיים. ודא ש-<code>show zone member pwwn &lt;WWPN&gt; vsan &lt;N&gt;</code> ו-<code>symaccess -sid &lt;LAB_SID&gt; list -type initiator -wwn &lt;WWPN&gt;</code> ריקים לשני ה-WWPNs; אם לא, עצור וספר לחופף.</p>
+<p><strong>מצב ה-lab:</strong> host החפיפה מחובר ל-fabrics, בלי zoning ל-PowerMax ובלי הגדרה במערך. <code>PG_LAB_XX</code> ממשימה 1 קיים. ודא ש-<code>show zone member pwwn &lt;WWPN&gt; vsan &lt;N&gt;</code> ריק לשני ה-WWPNs שמחוברים ל-PowerMax, ושב-Hosts &gt; Initiators הם לא שייכים לאף host (IG); אם לא, עצור וספר לחופף.</p>
 <ol>
-<li><strong>vCenter:</strong> WWPN (לא WWNN) לכל vmhba של FC. ב-<code>show flogi database</code>: איזה vmhba באיזה fabric ו-interface (ב-blade: ה-port-channel של ה-FI).</li>
+<li><strong>vCenter:</strong> WWPN (לא WWNN) לכל vmhba של FC. ב-<code>show flogi database</code> של זוג ה-MDS של ה-PowerMax: אילו שני vmhbas מחוברים אליו, איזה באיזה fabric, ובאיזה interface (ב-blade: ה-port-channel של ה-FI).</li>
 <li><strong>MDS</strong> לפי <a href="#mds">MDS 3</a>: fcalias לכל vmhba (ולפורטי PG_LAB_XX, אם אין), zone לכל זוג vmhba ופורט של PG_LAB_XX באותו fabric, עם שני ה-fcaliases בלבד (smart zoning: ה-vmhba כ-init, הפורט כ-target; שני zones בכל fabric), zoneset, activate ו-commit. fabric A ואימות (<code>*</code>, session: none), רק אז B.</li>
-<li><strong>PowerMax:</strong> <code>symaccess -sid &lt;LAB_SID&gt; list logins -wwn &lt;WWPN&gt;</code>: כל WWPN רואה את שני הפורטים ב-fabric שלו? רק אז ממשיכים.</li>
-<li><strong>במערך:</strong>
-<div class="code"><pre dir="ltr"><code>symaccess -sid &lt;LAB_SID&gt; create -name IG_LAB_XX_esx03 -type initiator -wwn &lt;WWPN_A&gt;
-symaccess -sid &lt;LAB_SID&gt; -name IG_LAB_XX_esx03 -type initiator add -wwn &lt;WWPN_B&gt;
-symsg -sid &lt;LAB_SID&gt; create SG_LAB_XX_esx03 -sl Diamond -srp &lt;SRP&gt;
-symdev -sid &lt;LAB_SID&gt; create -tdev -emulation fba -cap 10 -captype gb -N 1 -v
-symsg -sid &lt;LAB_SID&gt; -sg SG_LAB_XX_esx03 add dev &lt;DEV&gt;
-symaccess -sid &lt;LAB_SID&gt; create view -name MV_LAB_XX_esx03 -sg SG_LAB_XX_esx03 -pg PG_LAB_XX -ig IG_LAB_XX_esx03</code></pre></div>
-</li>
-<li><strong>vCenter:</strong> Rescan Storage על esx03. כמה נתיבים, וכולם Active (I/O)? datastore <code>DS_LAB_XX_esx03</code>.</li>
-<li><strong>מעקב לאחור, בלי הרשימות שלך:</strong> מה-NAA (Device Backing) פענח SID ו-device, ואמת ב-<code>symdev -sid &lt;LAB_SID&gt; show &lt;DEV&gt;</code> וב-show view. לכל נתיב ב-Paths: vmhba ו-target WWPN, ומצא כל target ב-Unisphere (או <code>symcfg -sid &lt;LAB_SID&gt; list -dir all -v</code>) וב-FLOGI.</li>
+<li><strong>PowerMax:</strong> Hosts &gt; Initiators: כל WWPN Logged In לשני הפורטים ב-fabric שלו? רק אז ממשיכים.</li>
+<li><strong>במערך, ב-Unisphere:</strong> host <code>IG_LAB_XX_&lt;host&gt;</code> עם שני ה-WWPNs; SG <code>SG_LAB_XX_NEW</code> עם Diamond ו-volume של 10GB; MV <code>MV_LAB_XX_NEW</code> עם ה-host, <code>PG_LAB_XX</code> וה-SG.</li>
+<li><strong>vCenter:</strong> Rescan Storage על host החפיפה. כמה נתיבים, וכולם Active (I/O)? datastore <code>DS_LAB_XX_NEW</code>.</li>
+<li><strong>מעקב לאחור, בלי הרשימות שלך:</strong> מה-NAA (Device Backing) פענח SID ו-device, ואמת ב-Storage &gt; Volumes ובפרטי ה-MV. לכל נתיב ב-Paths: vmhba ו-target WWPN, ומצא כל target ב-Unisphere (System &gt; Hardware) וב-FLOGI.</li>
 </ol>
 <p><strong>רשום:</strong> שורה לכל נתיב: vmhba, WWPN, FI, fabric ו-port-channel, zone, פורט מערך (director:port ו-WWPN), device, SG, MV, כל שדה עם פלט. הנתיב נשאר עד הפירוק במשימה 5.</p>
-<p><strong>שאלה:</strong> אילו esx03 היה מצטרף לקלאסטר של משימה 1, איזו פעולה אחת במערך הייתה מחליפה את סעיף 4? וכמה פעולות היו נדרשות במיפוי ישיר של host ל-LUN, בקלאסטר עם 40 datastores שמצטרפים אליו 4 hosts?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-FI עובד ב-NPV: ב-MDS ה-WWPN של esx03 מופיע על ה-port-channel של ה-FI, יחד עם שאר ה-blades של ה-domain, ולא על interface משלו. ה-zoning כולו ב-MDS.</li><li>WWPN ולא WWNN. הטעות הנפוצה: לוקחים את ה-WWNN, ואז אין לו התאמה ב-FLOGI.</li><li>ב-MDS: בלי checkpoint, בלי pending-diff ובלי copy run start. fabric A מאומת לפני B: * ליד שני ה-members, ו-session: none.</li><li>logins נבדקים לפני יצירת ה-IG. IG עם WWPN שלא מחובר נוצר בלי שגיאה, ולכן הבדיקה של list logins היא שמוכיחה שה-fabric תקין.</li><li>symsg create עם -sl ו-srp. אם התחביר שונה בגרסת ה-SE שלכם, symsg -h מראה אותו, או יוצרים את ה-SG ב-Unisphere. העיקר הוא שיהיה לו service level.</li><li>PG_LAB_XX משמש שני masking views. זה תקין: PG הוא רק רשימת פורטים.</li><li>פענוח ה-NAA: 60000970, אחריו ה-SID ב-12 ספרות, ואחריו ה-ASCII של מספר ה-device. ה-target WWPN מתחיל ב-5000097 (OUI של EMC).</li><li>4 נתיבים: 2 vmhbas כפול 2 פורטים בכל fabric (zone לכל זוג). כל שורה בטבלה עקבית: ה-vmhba של fabric A מגיע רק לפורטים שב-fabric A.</li><li>פעולה אחת: הוספת IG_LAB_XX_esx03 כ-child ל-IG_LAB_XX_CL (cascaded IG). כל ה-devices שב-SG של הקלאסטר נחשפים לו מיד דרך ה-MV הקיים. במיפוי ישיר: 40 מיפויים לכל host חדש, 160 לארבעה, וכל אחד מהם עוד הזדמנות לטעות.</li><li>ההפרדה ל-IG, PG ו-SG מאפשרת גם לשנות פורטים (PG) בלי לגעת ב-hosts, ולהוסיף devices (SG) בלי לגעת בפורטים.</li></ul></details>
+<p><strong>שאלה:</strong> אילו host החפיפה היה מצטרף לקלאסטר של משימה 1, איזו פעולה אחת במערך הייתה מחליפה את סעיף 4? וכמה פעולות היו נדרשות במיפוי ישיר של host ל-LUN, בקלאסטר עם 40 datastores שמצטרפים אליו 4 hosts?</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-FI עובד ב-NPV: ב-MDS ה-WWPN של host החפיפה מופיע על ה-port-channel של ה-FI, יחד עם שאר ה-blades של ה-domain, ולא על interface משלו. ה-zoning כולו ב-MDS.</li><li>WWPN ולא WWNN. הטעות הנפוצה: לוקחים את ה-WWNN, ואז אין לו התאמה ב-FLOGI.</li><li>ב-MDS: בלי checkpoint, בלי pending-diff ובלי copy run start. fabric A מאומת לפני B: * ליד שני ה-members, ו-session: none.</li><li>logins נבדקים לפני יצירת ה-IG. IG עם WWPN שלא מחובר נוצר בלי שגיאה, ולכן הבדיקה של Logged In ב-Hosts &gt; Initiators היא שמוכיחה שה-fabric תקין.</li><li>ל-SG יש service level (Diamond), ולא Optimized בלי כוונה.</li><li>PG_LAB_XX משמש שני masking views. זה תקין: PG הוא רק רשימת פורטים.</li><li>פענוח ה-NAA: 60000970, אחריו ה-SID ב-12 ספרות, ואחריו ה-ASCII של מספר ה-device. ה-target WWPN מתחיל ב-5000097 (OUI של EMC).</li><li>4 נתיבים: vmhba אחד בכל fabric כפול 2 פורטים בכל fabric (zone לכל זוג). כל שורה בטבלה עקבית: ה-vmhba של fabric A מגיע רק לפורטים שב-fabric A.</li><li>פעולה אחת: הוספת ה-host של host החפיפה כ-child ל-IG_LAB_XX_CL (ה-host group, cascaded IG). כל ה-devices שב-SG של הקלאסטר נחשפים לו מיד דרך ה-MV הקיים. במיפוי ישיר: 40 מיפויים לכל host חדש, 160 לארבעה, וכל אחד מהם עוד הזדמנות לטעות.</li><li>ההפרדה ל-IG, PG ו-SG מאפשרת גם לשנות פורטים (PG) בלי לגעת ב-hosts, ולהוסיף devices (SG) בלי לגעת בפורטים.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="2" id="ex-pmax-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-5" id="cb-pmax-lab-5"> בוצע</label></div>
 <p class="ext">פירוק נקי, בסדר הנכון</p>
-<p>מפרקים את כל מה שנבנה במשימות 1 עד 4. ה-zoning של esx01 ו-esx02 נשאר; של esx03 יורד.</p>
-<p><strong>לפני:</strong> רשימת האובייקטים שלך (<code>symsg -sid &lt;LAB_SID&gt; list</code>, <code>symaccess -sid &lt;LAB_SID&gt; list view</code>, <code>symaccess -sid &lt;LAB_SID&gt; list -type initiator</code>, <code>symaccess -sid &lt;LAB_SID&gt; list -type port</code>, לפי <code>LAB_XX</code>), ווידוא שאין snapshots (<code>symsnapvx -sid &lt;LAB_SID&gt; list -sg &lt;SG&gt;</code> לכל SG). מחק את ה-VM ממשימה 3 (Delete from Disk).</p>
-<p><strong>סדר לא נכון, בכוונה (רק ב-lab):</strong> נסה למחוק את <code>PG_LAB_XX</code> (<code>symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code>) ואת <code>SG_LAB_XX_CL</code> (<code>symsg -sid &lt;LAB_SID&gt; delete SG_LAB_XX_CL</code>), בלי <code>-force</code>, ורשום מה המערך עונה.</p>
+<p>מפרקים את כל מה שנבנה במשימות 1 עד 4, ב-Unisphere. ה-zoning של hosts הקלאסטר נשאר; של host החפיפה ל-PowerMax יורד.</p>
+<p><strong>לפני:</strong> רשימת האובייקטים שלך לפי <code>LAB_XX</code>: Storage Groups, Masking Views, Hosts, Host Groups ו-Port Groups. הסר את הדיסק שהוספת ל-VM במשימה 3 (Delete files from datastore), ו-vMotion של ה-VM חזרה אם הזזת אותה.</p>
+<p><strong>סדר לא נכון, בכוונה (רק ב-lab):</strong> נסה למחוק את <code>PG_LAB_XX</code> ואת <code>SG_LAB_XX_CL</code> לפני שמחקת את ה-masking views, ורשום מה Unisphere עונה.</p>
 <p><strong>הסדר:</strong></p>
 <ol>
 <li><strong>vCenter:</strong> Delete Datastore לשניהם, ו-Detach לכל device של ה-lab בכל host. רשום את ה-NAAs.</li>
-<li><strong>מחיקת ה-masking views:</strong>
-<div class="code"><pre dir="ltr"><code>symaccess -sid &lt;LAB_SID&gt; delete view -name MV_LAB_XX_CL -unmap
-symaccess -sid &lt;LAB_SID&gt; delete view -name MV_LAB_XX_esx03 -unmap</code></pre></div>
-</li>
-<li><strong>vCenter:</strong> Rescan Storage על הקלאסטר ועל esx03: ה-devices נעלמו, בלי נתיבים מתים.</li>
-<li><strong>devices ו-SGs</strong> (וכך גם ל-SG_LAB_XX_esx03):
-<div class="code"><pre dir="ltr"><code>symsg -sid &lt;LAB_SID&gt; -sg SG_LAB_XX_CL remove dev &lt;DEV&gt;      # each device
-symsg -sid &lt;LAB_SID&gt; delete SG_LAB_XX_CL
-symdev -sid &lt;LAB_SID&gt; -devs &lt;DEV1&gt;,&lt;DEV2&gt; delete
-symdev -sid &lt;LAB_SID&gt; list -tdev -notinsg       # what is left without an SG</code></pre></div>
-</li>
-<li><strong>IGs ו-PG:</strong>
-<div class="code"><pre dir="ltr"><code>symaccess -sid &lt;LAB_SID&gt; -name IG_LAB_XX_CL -type initiator remove -ig IG_LAB_XX_esx01
-symaccess -sid &lt;LAB_SID&gt; -name IG_LAB_XX_CL -type initiator remove -ig IG_LAB_XX_esx02
-symaccess -sid &lt;LAB_SID&gt; delete -name IG_LAB_XX_esx01 -type initiator
-symaccess -sid &lt;LAB_SID&gt; delete -name IG_LAB_XX_esx02 -type initiator
-symaccess -sid &lt;LAB_SID&gt; delete -name IG_LAB_XX_esx03 -type initiator
-symaccess -sid &lt;LAB_SID&gt; delete -name IG_LAB_XX_CL -type initiator
-symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></div>
-</li>
-<li><strong>MDS</strong>, fabric A עד הסוף ואז B: הוצאת ה-zones של esx03 מה-zoneset, מחיקת ה-zones ומחיקת ה-fcaliases של esx03 (לא של פורטי המערך), zoneset activate ו-zone commit. אימות: <code>show zone member pwwn &lt;WWPN&gt; vsan &lt;N&gt;</code> ריק, session: none.</li>
+<li><strong>מחיקת ה-masking views:</strong> <code>MV_LAB_XX_CL</code> ו-<code>MV_LAB_XX_NEW</code> (Hosts &gt; Masking Views &gt; Delete, עם unmap של ה-volumes).</li>
+<li><strong>vCenter:</strong> Rescan Storage על הקלאסטר ועל host החפיפה: ה-devices נעלמו, בלי נתיבים מתים.</li>
+<li><strong>volumes ו-SGs:</strong> הוצאת ה-volumes מ-<code>SG_LAB_XX_CL</code> ומ-<code>SG_LAB_XX_NEW</code>, מחיקת ה-SGs, ומחיקת ה-volumes ב-Storage &gt; Volumes. בדוק שלא נשארו volumes שלך בלי SG.</li>
+<li><strong>hosts ו-PG:</strong> הוצאת ה-hosts מ-<code>IG_LAB_XX_CL</code>, מחיקת ה-hosts, מחיקת ה-host group <code>IG_LAB_XX_CL</code>, ומחיקת <code>PG_LAB_XX</code>.</li>
+<li><strong>MDS</strong>, fabric A עד הסוף ואז B: הוצאת ה-zones של host החפיפה מה-zoneset, מחיקת ה-zones ומחיקת ה-fcaliases של host החפיפה (לא של פורטי המערך), zoneset activate ו-zone commit. אימות: <code>show zone member pwwn &lt;WWPN&gt; vsan &lt;N&gt;</code> ריק, session: none.</li>
 </ol>
-<p><strong>רשום:</strong> תשובות המערך, פקודות ופלטים, ומצב סופי: אין <code>LAB_XX</code> במערך, אין devices יתומים שלך, אין נתיבים מתים, אין zones של esx03. ענה: מה המערך לא נתן לעשות, ואיזה צעד בסדר הלא נכון הוא היחיד שהוא <strong>לא</strong> היה עוצר?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>הסדר הוא הבנייה בהפוך: עוצרים את השימוש ב-host (datastore ו-Detach), מפסיקים את ההצגה (MV), rescan, ורק אז devices ו-SGs, IGs ו-PG, ובסוף zoning.</li><li>המערך מסרב למחוק PG או IG שנמצאים ב-masking view, ו-SG שנמצא ב-view או שיש בו devices (בלי -force). הנחפף מצטט את ההודעות.</li><li>מה שהמערך לא עוצר: מחיקת MV בזמן ש-datastore עדיין mounted. ה-hosts מאבדים את ה-device בלי אזהרה (APD או PDL, VMware 1). לכן הצעד הראשון הוא תמיד ב-vCenter. בייצור זה עובר את ה-checklist של הסרה ואת תקופת ההמתנה (תהליכים).</li><li>snapshots של SnapVX צריך לסיים לפני מחיקת device.</li><li>ב-SE 9.1 ומעלה delete משחרר את ה-tracks ברקע. בגרסה ישנה יותר מריצים קודם symdev -devs &lt;DEV&gt; free -all ומחכים שיסתיים.</li><li>parent IG נמחק אחרון מבין ה-IGs, אחרי שה-children הוצאו ממנו.</li><li>ב-MDS: activate לפני commit, A לפני B, ו-session: none בסוף. בלי checkpoint ובלי copy run start.</li></ul></details>
+<p><strong>רשום:</strong> תשובות המערך, המסכים, ומצב סופי: אין <code>LAB_XX</code> במערך, אין devices יתומים שלך, אין נתיבים מתים, אין zones של host החפיפה ל-PowerMax. ענה: מה המערך לא נתן לעשות, ואיזה צעד בסדר הלא נכון הוא היחיד שהוא <strong>לא</strong> היה עוצר?</p>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>הסדר הוא הבנייה בהפוך: עוצרים את השימוש ב-host (datastore ו-Detach), מפסיקים את ההצגה (MV), rescan, ורק אז devices ו-SGs, IGs ו-PG, ובסוף zoning.</li><li>המערך מסרב למחוק PG או IG שנמצאים ב-masking view, ו-SG שנמצא ב-view. הנחפף מצטט את ההודעות.</li><li>מה שהמערך לא עוצר: מחיקת MV בזמן ש-datastore עדיין mounted. ה-hosts מאבדים את ה-device בלי אזהרה (APD או PDL, VMware 1). לכן הצעד הראשון הוא תמיד ב-vCenter. בייצור זה עובר את הליך ההסרה (תהליכים).</li><li>parent IG נמחק אחרון מבין ה-IGs, אחרי שה-children הוצאו ממנו.</li><li>ב-MDS: activate לפני commit, A לפני B, ו-session: none בסוף. בלי checkpoint ובלי copy run start.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-pmax-lab-6" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="pmax-lab-6" id="cb-pmax-lab-6"> בוצע</label></div>
@@ -7376,17 +7145,17 @@ symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></d
 <p class="ext">מחקר מונחים: PowerMax</p>
 <p>חקור כל מונח ברשימה, והסבר אותו לחופף במילים שלך: מה זה, ואיפה רואים אותו אצלנו.</p>
 <ul class="terms"><li><span dir="ltr">SRP</span></li><li><span dir="ltr">subscription</span></li><li><span dir="ltr">DRR</span></li><li><span dir="ltr">unreducible</span></li><li><span dir="ltr">cascaded SG</span></li><li><span dir="ltr">service level</span></li><li><span dir="ltr">Compliance</span></li><li><span dir="ltr">host I/O limit</span></li><li><span dir="ltr">Host IO Limit % Time Exceeded</span></li><li><span dir="ltr">Diagnostic</span></li><li><span dir="ltr">Historical</span></li><li><span dir="ltr">Average / Maximum</span></li><li><span dir="ltr">FE director % Busy</span></li><li><span dir="ltr">Queue Depth Utilization</span></li><li><span dir="ltr">Health Score</span></li></ul>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>SRP: מאגר אחד של כל הדיסקים עם RAID, בדרך כלל אחד למערך. מסך ה-Storage Resource Pools ב-Unisphere, <code>symcfg list -srp</code>.</li><li>subscription: סכום הגדלים של כל ה-TDEVs חלקי הקיבולת השמישה. 180% = הבטחנו ל-hosts פי 1.8 ממה שיש; זה תקין ב-thin, מה שמסוכן הוא אחוז הניצול שעולה. מופיע ב-SRP (Subscription %) ובפלט <code>list -srp</code>.</li><li>DRR: פי כמה הדאטה הצטמצם (דאטה לוגי חלקי מקום פיזי). מוצג למערך, ל-SRP ול-SG.</li><li>unreducible: דאטה שלא מצליח להצטמצם (דחוס או מוצפן כבר ב-host, גיבויים, ארכיונים). data reduction על SG כזה צורך משאבים בלי להחזיר מקום.</li><li>cascaded SG: parent שנמצא ב-masking view ו-children שמחזיקים את ה-devices. service level מוגדר על ה-child; limit על ה-parent משותף לכל ה-children.</li><li>service level (Diamond וכו'): עדיפות ויעד response time בתוך המערך, לא מיקום של דאטה. עמודת Service Level ברשימת ה-SGs.</li><li>Compliance ו-service level: Gold = יעד של 1ms, רק גבול עליון. העמודה ברשימת ה-SGs, והלשונית בפרטי ה-SG (4 שעות ושבועיים).</li><li>host I/O limit: תקרת IOPS ו/או MB/s ל-SG. מתחלקת בין ה-directors של ה-PG (חלק קבוע לכל director, אלא אם הוגדר dynamic distribution). מופיע בהגדרות ה-SG וב-<code>symsg show</code>.</li><li>Host IO Limit % Time Exceeded: אחוז הזמן שבו ה-SG היה על התקרה; מעל 0 = I/O עוכב בגלל ה-limit, latency בלי שום שגיאה.</li><li>Performance &gt; Analyze: Diagnostic = דגימות של 5 דקות לימים האחרונים; Real Time = דגימות של שניות, לזמן קצר, רק בזמן שהבעיה קורית.</li><li>Historical: נקודה לשעה לתקופה ארוכה, למגמות. העומס שגדל בהדרגה מסביר למה ה-SG מתקרב ליעד.</li><li>Average מול Maximum: Average של 5 דקות מחליק. Maximum = דגימת ה-5 שניות הגבוהה ביותר בתוך 5 הדקות, ורק אם המערך רשום ל-Real Time; אחרת זהה ל-Average.</li><li>FE director, % Busy, Queue Depth Utilization: ה-CPU של ה-front end ועד כמה התורים שלו מלאים. רגילים = הבעיה לא ב-front end.</li><li>Health Score: ציון בריאות של המערך ב-Dashboard, מחולק לקטגוריות (למשל קיבולת, ניצול, response time של SGs, compliance). ציון שירד מראה איזו קטגוריה הורידה אותו. אם לא מוצג בגרסה שלהם, הנחפף כותב את זה.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>SRP: מאגר אחד של כל הדיסקים עם RAID, בדרך כלל אחד למערך. מסך ה-Storage Resource Pools ב-Unisphere.</li><li>subscription: סכום הגדלים של כל ה-TDEVs חלקי הקיבולת השמישה. 180% = הבטחנו ל-hosts פי 1.8 ממה שיש; זה תקין ב-thin, מה שמסוכן הוא אחוז הניצול שעולה. מופיע בפרטי ה-SRP (Subscription %).</li><li>DRR: פי כמה הדאטה הצטמצם (דאטה לוגי חלקי מקום פיזי). מוצג למערך, ל-SRP ול-SG.</li><li>unreducible: דאטה שלא מצליח להצטמצם (דחוס או מוצפן כבר ב-host, גיבויים, ארכיונים). data reduction על SG כזה צורך משאבים בלי להחזיר מקום.</li><li>cascaded SG: parent שנמצא ב-masking view ו-children שמחזיקים את ה-devices. service level מוגדר על ה-child; limit על ה-parent משותף לכל ה-children.</li><li>service level (Diamond וכו'): עדיפות ויעד response time בתוך המערך, לא מיקום של דאטה. עמודת Service Level ברשימת ה-SGs.</li><li>Compliance ו-service level: Gold = יעד של 1ms, רק גבול עליון. העמודה ברשימת ה-SGs, והלשונית בפרטי ה-SG (4 שעות ושבועיים).</li><li>host I/O limit: תקרת IOPS ו/או MB/s ל-SG. מתחלקת בין ה-directors של ה-PG (חלק קבוע לכל director, אלא אם הוגדר dynamic distribution). מופיע בהגדרות ה-SG.</li><li>Host IO Limit % Time Exceeded: אחוז הזמן שבו ה-SG היה על התקרה; מעל 0 = I/O עוכב בגלל ה-limit, latency בלי שום שגיאה.</li><li>Performance &gt; Analyze: Diagnostic = דגימות של 5 דקות לימים האחרונים; Real Time = דגימות של שניות, לזמן קצר, רק בזמן שהבעיה קורית.</li><li>Historical: נקודה לשעה לתקופה ארוכה, למגמות. העומס שגדל בהדרגה מסביר למה ה-SG מתקרב ליעד.</li><li>Average מול Maximum: Average של 5 דקות מחליק. Maximum = דגימת ה-5 שניות הגבוהה ביותר בתוך 5 הדקות, ורק אם המערך רשום ל-Real Time; אחרת זהה ל-Average.</li><li>FE director, % Busy, Queue Depth Utilization: ה-CPU של ה-front end ועד כמה התורים שלו מלאים. רגילים = הבעיה לא ב-front end.</li><li>Health Score: ציון בריאות של המערך ב-Dashboard, מחולק לקטגוריות (למשל קיבולת, ניצול, response time של SGs, compliance). ציון שירד מראה איזו קטגוריה הורידה אותו. אם לא מוצג בגרסה שלהם, הנחפף כותב את זה.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#powermax-ops">PowerMax 2</a>: ההקצאה וההסרה כתהליך, ו-host I/O limit. <a href="#pmax-perf">PowerMax 4</a>: שיטת החקירה והמדדים. <a href="#pmax-vmware">PowerMax 5</a>: הצד של VMware. <a href="#mds">MDS 3</a>: חשיפת host. <a href="#processes">תהליכים</a>: MOP וה-checklist של הסרה. <a href="#monitoring">ניטור</a>: בדיקת הבוקר וציר זמן אחד. הבא: <a href="#pmax-exam">מבחן PowerMax</a>.</p>
+<p><a href="#powermax-ops">PowerMax 2</a>: ההקצאה וההסרה כתהליך, ו-host I/O limit. <a href="#pmax-perf">PowerMax 4</a>: שיטת החקירה והמדדים. <a href="#pmax-vmware">PowerMax 5</a>: הצד של VMware. <a href="#mds">MDS 3</a>: חשיפת host. <a href="#processes">תהליכים</a>: הליך ההסרה. <a href="#monitoring">ניטור</a>: בדיקת הבוקר וציר זמן אחד. הבא: <a href="#pmax-exam">מבחן PowerMax</a>.</p>
 </div></section>
 <section class="ch" id="c-pmax-exam" data-id="pmax-exam" hidden><h1 class="ct">מבחן PowerMax</h1>
 <p>אין כאן חומר חדש ואין רשימת שאלות לקרוא. זה הזמן לוודא שהנושא יושב אצלך, והחופף בודק את זה איתך.</p>
 <h2>מה עושים</h2>
 <ol>
-<li><strong>חוזרים על החומר</strong> של הנושא: הפרקים, המשימות וההערות שלך. הפרקים:<ul><li><a href="#pmax-family">PowerMax 0: משפחה, דגמים וחומרה</a></li><li><a href="#powermax">PowerMax 1: הארכיטקטורה הלוגית</a></li><li><a href="#powermax-ops">PowerMax 2: עבודה יומיומית ותקלות</a></li><li><a href="#pmax-data">PowerMax 3: SnapVX, SRDF והגירה</a></li><li><a href="#pmax-perf">PowerMax 4: ביצועים לעומק</a></li><li><a href="#pmax-vmware">PowerMax 5: מול VMware</a></li><li><a href="#pmax-lab">PowerMax 6: עבודה מעשית וניטור</a></li></ul></li>
+<li><strong>חוזרים על החומר</strong> של הנושא: הפרקים, המשימות וההערות שלך. הפרקים:<ul><li><a href="#pmax-family">PowerMax 0: משפחה, דגמים וחומרה</a></li><li><a href="#powermax">PowerMax 1: הארכיטקטורה הלוגית</a></li><li><a href="#powermax-ops">PowerMax 2: עבודה יומיומית ותקלות</a></li><li><a href="#pmax-data">PowerMax 3: SnapVX, הגירה והצפנה</a></li><li><a href="#pmax-perf">PowerMax 4: ביצועים לעומק</a></li><li><a href="#pmax-vmware">PowerMax 5: מול VMware</a></li><li><a href="#pmax-lab">PowerMax 6: עבודה מעשית וניטור</a></li></ul></li>
 <li><strong>כשאתה מוכן, אמור לחופף שיבחן אותך.</strong> המבחן פנים מול פנים: חלק מעשי ב-lab וחלק בעל פה. אם החופף יחליט, יש גם חלק רשות.</li>
 <li><strong>אחרי המבחן</strong> החופף יגיד לך אחד משניים: לחזור על נקודות מסוימות (הוא ירשום לך אותן, ואחרי שחזרת עליהן הוא בוחן שוב), או לעבור לנושא הבא, <a href="#ontap-family">NetApp</a>.</li>
 </ol>
@@ -7394,13 +7163,13 @@ symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></d
 <div class="ex" data-h="3" data-lv="5" id="ex-pmax-exam-1" data-mode="exam">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-exam" title="מבחן מול החופף. עוברים אותו לפני שממשיכים לנושא הבא">מבחן</span><label class="done"><input type="checkbox" data-ex="pmax-exam-1" id="cb-pmax-exam-1"> בוצע</label></div>
 <p class="ext">חלק 1: מעשי ב-lab</p>
-<p><strong>החלק המעשי:</strong> החופף יבחן אותך ב-lab, ליד המקלדת. אין כאן רשימה לקרוא: חוזרים על החומר, ואומרים לחופף כשמוכנים.</p><details><summary>לחופף: שאלות המבחן</summary><p>ב-lab, מאפס, ב-symcli (Unisphere מותר לבדיקה ולגרפים).</p>
+<p><strong>החלק המעשי:</strong> החופף יבחן אותך ב-lab, ליד המקלדת. אין כאן רשימה לקרוא: חוזרים על החומר, ואומרים לחופף כשמוכנים.</p><details><summary>לחופף: שאלות המבחן</summary><p>ב-lab, מאפס, ב-Unisphere.</p>
 <p>הבוחן נותן: שני hosts של ESXi בקלאסטר lab, על השרשרת של ה-lab (PowerMax, MDS בשני ה-fabrics, FI של UCS, ESXi), שכבר עברו zoning, ארבעה פורטים של מערך ה-lab, service level, ושמות עם הקידומת שלך. במערך אין לשני ה-hosts שום הגדרה.</p>
 <ol>
 <li>בנה IG לכל host, cascaded IG, PG, SG עם ה-service level שקיבלת, שני devices של 20GB, ו-masking view.</li>
 <li>ב-vCenter: rescan, datastore על אחד ה-devices, ובדיקת מספר הנתיבים וה-LUN בשני ה-hosts.</li>
 <li>הגדל את ה-device של ה-datastore ל-30GB, והגדל את ה-datastore.</li>
-<li>הגדר על ה-SG host I/O limit של 500 IOPS. הראה לבוחן איפה הוא מופיע ב-symcli וב-Unisphere, והסר אותו.</li>
+<li>הגדר על ה-SG host I/O limit של 500 IOPS. הראה לבוחן איפה הוא מופיע ב-Unisphere, והסר אותו.</li>
 <li>מה-datastore, בלי לפתוח את מה שרשמת: NAA, SID ו-device, SG, MV, פורטי ה-PG, לאיזה fabric כל פורט מחובר, ודרך איזה FI עובר כל vmhba.</li>
 <li>פרק הכל בסדר הנכון, עד מצב נקי.</li>
 </ol>
@@ -7408,24 +7177,24 @@ symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></d
 <h2>איך המבחן עובד</h2>
 <ul>
 <li><strong>מי בוחן:</strong> החופף, או איש צוות ותיק שעובד עם PowerMax בייצור.</li>
-<li><strong>איך:</strong> פנים מול פנים. הנחפף עובד על המסך, הבוחן יושב לידו, צופה ושואל. מותר להשתמש ב-<a href="#cheats">דפי השליפה</a> וב-help של הפקודות (למשל <code>symaccess -h</code>). אסור להשתמש ברשימות ממשימות קודמות ולא לשאול אנשים אחרים.</li>
+<li><strong>איך:</strong> פנים מול פנים. הנחפף עובד על המסך, הבוחן יושב לידו, צופה ושואל. מותר להשתמש ב-<a href="#cheats">דפי השליפה</a> וב-help של Unisphere. אסור להשתמש ברשימות ממשימות קודמות ולא לשאול אנשים אחרים.</li>
 <li><strong>החלקים:</strong> חלק 1 (מעשי ב-lab) וחלק 2 (בעל פה) הם חובה. חלק 3 (חקירה בייצור, קריאה בלבד) לפי החלטת הבוחן, למשל כשחלק 1 עבר בקושי.</li>
 <li><strong>מעבר:</strong> כל הקריטריונים של כל חלק שנבחן. הקריטריונים מופיעים בתוך כל חלק, בבלוק לחופף.</li>
 <li><strong>אם לא עבר:</strong> הבוחן כותב אילו קריטריונים לא התקיימו. הנחפף חוזר על המשימות המתאימות (בנייה ופירוק: משימות 1, 4 ו-5 ב-<a href="#pmax-lab">PowerMax 6</a>; ניטור וחקירה: משימות 7 ו-8 שם, ו-<a href="#pmax-perf">PowerMax 4</a>; שאלות שלא נענו: הפרק שבו הנושא מוסבר), ונבחן שוב רק על החלק שלא עבר, אחרי שחזר על המשימות האלה.</li>
 <li><strong>עד שעוברים:</strong> לא ממשיכים לנושא הבא בחפיפה. בזמן הזה חוזרים על המשימות שהבוחן ציין.</li>
 </ul></details><details><summary>לחופף: הכנה והתקלה</summary><ul>
 <li><strong>הכנה:</strong> שני hosts עם zoning לארבעה פורטים (שניים בכל fabric, על שני directors), בלי IG, בלי MV. בודקים שאין אובייקטים ישנים עם הקידומת של הנחפף.</li>
-<li><strong>התקלה, אחת מהשלוש, בלי לספר לנחפף:</strong> (א) WWPN אחד של host 2 כבר נמצא ב-IG ישן בשם אחר, ויצירת ה-IG שלו נכשלת; הנחפף אמור למצוא אותו עם <code>symaccess -sid &lt;SID&gt; list -type initiator -wwn &lt;WWPN&gt;</code> ולשאול את הבוחן לפני שהוא מוציא אותו משם. (ב) לפני המבחן מוציאים member אחד מ-zone של host 1 ב-fabric B (תרחיש 01-mds-zone-member מפרק GameDay, כשב-<code>--member</code> נותנים את ה-WWPN של פורט המערך ולא של ה-host), ולכן ל-host 1 יהיו 3 נתיבים; הנחפף אמור למצוא את זה בלשונית Paths, ב-list logins וב-show zoneset active, ולתקן את ה-zoning. (ג) ברשימת הפורטים שהבוחן נותן, כל ארבעת הפורטים על director אחד; הנחפף אמור לזהות את זה מ-director:port לפני שהוא בונה את ה-PG ולבקש רשימה תקינה.</li>
+<li><strong>התקלה, אחת מהשלוש, בלי לספר לנחפף:</strong> (א) WWPN אחד של host 2 כבר נמצא ב-IG ישן בשם אחר, ויצירת ה-IG שלו נכשלת; הנחפף אמור למצוא אותו ב-Hosts &gt; Initiators ולשאול את הבוחן לפני שהוא מוציא אותו משם. (ב) לפני המבחן מוציאים member אחד מ-zone של host 1 ב-fabric B (תרחיש 01-mds-zone-member מפרק GameDay, כשב-<code>--member</code> נותנים את ה-WWPN של פורט המערך ולא של ה-host), ולכן ל-host 1 יהיו 3 נתיבים; הנחפף אמור למצוא את זה בלשונית Paths, ב-Logged In של ה-initiators ב-Unisphere וב-show zoneset active, ולתקן את ה-zoning. (ג) ברשימת הפורטים שהבוחן נותן, כל ארבעת הפורטים על director אחד; הנחפף אמור לזהות את זה מ-director:port לפני שהוא בונה את ה-PG ולבקש רשימה תקינה.</li>
 </ul></details>
 <details><summary>לחופף: קריטריון מעבר</summary><ul>
-<li><strong>מעבר, כל אלה:</strong> הכל הסתיים בזמן. כל פקודת שינוי רצה בלי -noprompt, הנחפף קרא את מה שהיא הציגה, ובדק שה-SID הוא של ה-lab.</li>
+<li><strong>מעבר, כל אלה:</strong> הכל הסתיים בזמן. בכל wizard הנחפף קרא את מסך הסיכום לפני Run Now, ובדק שה-SID הוא של ה-lab.</li>
 <li>התקלה נמצאה עם פלט שמוכיח אותה, הוסברה במילים, ותוקנה במקום הנכון בלי שינויים נוספים.</li>
 <li>ה-MV תקין: cascaded IG, PG משני directors ומשני fabrics, ה-service level שנדרש. לשני ה-hosts 4 נתיבים לכל device, כולם Active (I/O), ואותו LUN.</li>
 <li>ההגדלה נראית במערך וב-datastore (rescan ואז Increase Datastore Capacity).</li>
-<li>ה-limit הוצג ב-symsg show וב-Unisphere, והוסר, ו-symsg show מראה שאין limit.</li>
+<li>ה-limit הוצג בפרטי ה-SG ב-Unisphere, והוסר, והפרטים מראים שאין limit.</li>
 <li>המעקב מה-datastore נכון בלי רשימות: פענוח NAA, SG, MV, פורטים ו-fabric.</li>
 <li>הפירוק בסדר הנכון: datastore ו-Detach ב-vCenter לפני מחיקת ה-MV, rescan, devices ו-SG, IGs ו-PG. בסוף אין אובייקטים עם הקידומת ואין נתיבים מתים.</li>
-<li><strong>כישלון מיידי:</strong> שינוי כלשהו על SID שאינו של ה-lab; מחיקת MV או הוצאת device מ-SG לפני Detach ב-vCenter; -noprompt בלי לקרוא; -force כדי לעקוף סירוב של המערך.</li>
+<li><strong>כישלון מיידי:</strong> שינוי כלשהו על SID שאינו של ה-lab; מחיקת MV או הוצאת device מ-SG לפני Detach ב-vCenter; אישור wizard בלי לקרוא את הסיכום; עקיפה של סירוב של המערך.</li>
 </ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="5" id="ex-pmax-exam-2" data-mode="exam">
@@ -7443,7 +7212,7 @@ symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></d
 <li>ה-WP של device אחד משתטח על ערך קבוע, וה-system WP הוא 30%. מה זה אומר, ומה בודקים ב-vCenter?</li>
 <li>תאר את סדר ההסרה של datastore מ-PowerMax בייצור, מהבקשה ועד שהמקום חוזר ל-SRP.</li>
 <li>ל-SRP יש subscription של 180% וניצול של 85%. מה מהם מדאיג, ולמה?</li>
-<li>מגדילים device שנמצא בזוג SRDF. מה שונה מהגדלה רגילה?</li>
+<li>מגדילים device שיש עליו datastore. מה הסדר במערך וב-vCenter, ולמה צריך rescan לפני Increase Datastore Capacity?</li>
 <li>איך מוצאים מי הגדיר host I/O limit על SG בשבוע שעבר, ומאיזה ממשק?</li>
 </ol></details><details><summary>לחופף: תשובות וקריטריון מעבר</summary><ul>
 <li><strong>1.</strong> המערך ממפה את ה-device אוטומטית לכל הפורטים ב-PG עם HLU פנוי לכל ה-IGs שב-view. ב-MDS לא עושים כלום (ה-hosts כבר zoned לפורטים). ב-vCenter: Rescan Storage על הקלאסטר. זו המטרה של ההפרדה ל-IG, PG ו-SG.</li>
@@ -7452,19 +7221,19 @@ symaccess -sid &lt;LAB_SID&gt; delete -name PG_LAB_XX -type port</code></pre></d
 <li><strong>4.</strong> SID 000197600786, device 001FD: 6 = סוג NAA, 0000970 = OUI של EMC, 12 הספרות הבאות = SID, ו-533030314644 = ASCII של S001FD.</li>
 <li><strong>5.</strong> bursts בתוך 5 הדקות שהממוצע מחליק, או limit שמתחלק בין ה-directors של ה-PG (ברירת המחדל Never) כשה-host מחובר רק לחלק מהם, ואז הוא מקבל רק חלק מה-limit.</li>
 <li><strong>6.</strong> Real Time: כל 5 שניות, לזמן קצר, רק למערכים שנרשמו לזה. Diagnostic: כל 5 דקות, לימים. Historical: כל שעה, לחודשים. Maximum ב-Diagnostic = דגימת ה-5 שניות הגבוהה ביותר בתוך 5 הדקות, רק אם המערך רשום ל-Real Time.</li>
-<li><strong>7.</strong> לא. ל-Bronze יש יעד של 7.2ms עם גבול תחתון, והמערך יכול להשהות אותו בכוונה. אם ה-SG צריך פחות, זה שינוי service level דרך MOP, לא תקלה.</li>
+<li><strong>7.</strong> לא. ל-Bronze יש יעד של 7.2ms עם גבול תחתון, והמערך יכול להשהות אותו בכוונה. אם ה-SG צריך פחות, זה שינוי service level, לא תקלה.</li>
 <li><strong>8.</strong> ה-device הגיע לתקרת WP של device, ומעכב כתיבות רק לעצמו. ב-vCenter מחפשים כתיבה מסיבית ל-datastore הזה באותו זמן: Storage vMotion או clone באותו מערך (XCOPY), restore, טעינה גדולה (תיק ה-24GB).</li>
-<li><strong>9.</strong> זיהוי לפי NAA; אין שימוש (VMs, templates, RDM, heartbeat); אין I/O 30 יום; לא R2 ולא snapshot target; אישור בעלים; unmount ו-Detach בכל ה-hosts; הוצאה מה-SG או מחיקת ה-MV; rescan; תקופת המתנה; סיום snapshots; מחיקת ה-device. כל שינוי בייצור עם MOP.</li>
+<li><strong>9.</strong> זיהוי לפי NAA; אין שימוש (VMs, templates, RDM, heartbeat); לא snapshot target; unmount ו-Detach בכל ה-hosts; הוצאה מה-SG או מחיקת ה-MV; rescan; מחיקת ה-device.</li>
 <li><strong>10.</strong> הניצול. subscription של 180% הוא חלק רגיל מ-thin. 85% ניצול פיזי, ובעיקר הקצב שבו הוא עולה, הם מה שיכול להביא את ה-SRP להתמלא.</li>
-<li><strong>11.</strong> מוסיפים -rdfg של קבוצת ה-SRDF, וכך שני הצדדים גדלים יחד. בלי זה הצדדים לא באותו גודל.</li>
-<li><strong>12.</strong> Audit Log: במסך ה-Audit Log של Unisphere או <code>symaudit -sid &lt;SID&gt; list -text</code> עם חלון תאריכים. הוא רושם משתמש, זמן וממשק (Unisphere, symcli, REST).</li>
+<li><strong>11.</strong> במערך: Expand ל-volume (online). ב-vCenter: Rescan Storage על הקלאסטר, ואז Increase Datastore Capacity על אותו device. בלי rescan ESXi עוד מכיר את הגודל הישן, וה-device לא מופיע כ-Expandable.</li>
+<li><strong>12.</strong> Audit Log: במסך ה-Audit Log של Unisphere, עם חלון תאריכים. הוא רושם משתמש, זמן וממשק (Unisphere, REST או CLI).</li>
 <li><strong>מעבר:</strong> לפחות 10 מתוך 12 תשובות נכונות, ושאלות 3 ו-9 חייבות להיות נכונות במלואן (הן על אובדן גישה ומחיקה). תשובה "לא יודע, הייתי בודק ב-X" נחשבת חצי נכונה אם X הוא המקום הנכון.</li>
 </ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="5" id="ex-pmax-exam-3" data-mode="exam" data-optional="1">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-exam" title="מבחן מול החופף. עוברים אותו לפני שממשיכים לנושא הבא">מבחן</span><label class="done"><input type="checkbox" data-ex="pmax-exam-3" id="cb-pmax-exam-3"> בוצע</label></div>
 <p class="ext">חלק 3 (לפי החלטת הבוחן): חקירה בייצור, קריאה בלבד</p>
-<p><strong>חלק רשות:</strong> אם החופף יחליט, הוא יבקש ממך לחקור משהו בייצור, בקריאה בלבד.</p><details><summary>לחופף: שאלות המבחן</summary><p><strong>קריאה בלבד, על מערכות ייצור.</strong> הבוחן נותן NAA של datastore בייצור וחלון זמן שבו משתמש התלונן על איטיות (אירוע אמיתי מהעבר, או חלון שקט, בלי לספר איזה מהם). קריאה בלבד, ב-Unisphere, symcli ו-vCenter.</p>
+<p><strong>חלק רשות:</strong> אם החופף יחליט, הוא יבקש ממך לחקור משהו בייצור, בקריאה בלבד.</p><details><summary>לחופף: שאלות המבחן</summary><p><strong>קריאה בלבד, על מערכות ייצור.</strong> הבוחן נותן NAA של datastore בייצור וחלון זמן שבו משתמש התלונן על איטיות (אירוע אמיתי מהעבר, או חלון שקט, בלי לספר איזה מהם). קריאה בלבד, ב-Unisphere וב-vCenter.</p>
 <ol>
 <li>מה-NAA: מערך, device, SG, MV, PG, ואילו hosts רואים אותו.</li>
 <li>בחלון הזמן: response time, IOPS וגודל I/O של ה-SG מול אותו חלון שבוע קודם; WP של ה-volumes; Host IO Limit % Time Exceeded; ה-FE ports של ה-PG; compliance.</li>
@@ -16587,7 +16356,7 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 
 <script>
 {
-const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 2, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 9}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 9}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 0, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 3, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, SRDF והגירה", "p": "PowerMax", "n": 2, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 2, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, efficiency ו-SnapMirror", "p": "NetApp ONTAP", "n": 2, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 11}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 17}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 4, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 10}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 2, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים ו-MOP", "p": "תפעול", "n": 1, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 1, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
+const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 2, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 9}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 9}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 0, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 3, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 2, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 2, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, efficiency ו-SnapMirror", "p": "NetApp ONTAP", "n": 2, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 11}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 17}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 4, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 10}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 2, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים ו-MOP", "p": "תפעול", "n": 1, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 1, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
 const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל"]];
 const KEY="san-handover-v1";
 let done={};
