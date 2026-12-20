@@ -97,18 +97,55 @@
       return new TextDecoder("utf-8", {fatal: true}).decode(bytes);
     } catch (e) { return null; }
   }
+  function b64blob(b64, mime) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], {type: mime || "application/octet-stream"});
+  }
+  function fmtSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
 
+  /* the installed system streams the file from /api/files/ID; the demo keeps its body in the browser and shows it here,
+     with a download button (a blob URL made from the stored data URL) */
+  var lastUrl = null;
   function showFile(fid) {
-    var f = B.fileInfo(fid);
-    if (!f) return dialog("קובץ", '<p>הקובץ לא נמצא.</p>');
-    var head = '<p class="small muted" dir="auto">' + esc(f.name) + " · " + esc(f.mime || "") + "</p>";
-    if (!f.dataBase64) return dialog(f.name, head + "<p>בהדגמה נשמרים רק קבצים קטנים (עד 256 KB), אז התוכן של הקובץ הזה לא נשמר. במערכת המותקנת הקישור מוריד אותו.</p>");
-    if (/^image\//.test(f.mime || "") && !/svg/.test(f.mime)) {
-      return dialog(f.name, head + '<img alt="" style="max-width:100%;border-radius:10px;border:1px solid var(--line)" src="data:' + esc(f.mime) + ";base64," + esc(f.dataBase64) + '">');
-    }
-    var t = b64text(f.dataBase64);
-    if (t === null) return dialog(f.name, head + "<p>זה קובץ בינארי, ואי אפשר להציג אותו כאן. במערכת המותקנת הקישור מוריד אותו.</p>");
-    dialog(f.name, head + '<pre class="ltr" style="max-height:60vh;overflow:auto;white-space:pre;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 var(--mono)">' + esc(t) + "</pre>");
+    B.handle("GET", "/api/files/" + fid, "").then(function (r) {
+      if (r.status !== 200) return dialog("קובץ", "<p>" + esc(r.json && r.json.error || "הקובץ לא נמצא.") + "</p>");
+      var f = B.fileInfo(fid);
+      if (!f || !f.dataBase64) return dialog("קובץ", "<p>הקובץ חסר באחסון של הדפדפן.</p>");
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(b64blob(f.dataBase64, f.mime));
+      var head = '<p class="small muted" dir="auto">' + esc(f.name) + " · " + esc(f.mime || "") + " · " + fmtSize(f.size) + "</p>";
+      var dl = "<a class='btn pri' href='" + lastUrl + "' download='" + esc(f.name) + "'>הורדה</a>";
+      var view;
+      if (/^image\/(png|jpeg|gif|webp)$/.test(f.mime || "")) {
+        view = '<img alt="' + esc(f.name) + '" style="max-width:100%;border-radius:10px;border:1px solid var(--line,#ccc)" src="' + esc(f.dataUrl) + '">';
+      } else {
+        var t = b64text(f.dataBase64);
+        view = t === null ? "<p>אי אפשר להציג את הקובץ הזה כאן. אפשר להוריד אותו.</p>" :
+          '<pre class="ltr" dir="ltr" style="max-height:60vh;overflow:auto;white-space:pre;background:var(--card,#f6f6f6);border:1px solid var(--line,#ccc);border-radius:10px;padding:12px;font:13px/1.5 var(--mono,monospace)">' + esc(t) + "</pre>";
+      }
+      dialog(f.name, head + view, dl);
+    });
+  }
+
+  /* GameDay: the build changes the frontend's "real run" texts to say it is simulated; if it could not (the text changed),
+     every GameDay screen gets a label here instead */
+  var unpatched = (window.ONB_DEMO_BUILD && window.ONB_DEMO_BUILD.unpatched) || [];
+  function gdLabel() {
+    if (unpatched.indexOf("gameday") < 0 || !/^#\/(gameday|run\/|admin\/targets|drill\/)/.test(location.hash)) return;
+    var app = document.getElementById("app");
+    if (!app || app.querySelector(".dm-gd") || !app.firstElementChild) return;
+    var d = document.createElement("div");
+    d.className = "alert info dm-gd"; d.setAttribute("role", "note");
+    d.innerHTML = "<div><b>הדגמה: השבירה והשחזור מדומים.</b> השלבים זהים למערכת המותקנת, אבל שום פקודה לא נשלחת לשום מערכת.</div>";
+    var main = app.querySelector("main") || app.firstElementChild;
+    main.insertBefore(d, main.firstChild);
+  }
+  if (unpatched.indexOf("gameday") >= 0 && window.MutationObserver) {
+    document.addEventListener("DOMContentLoaded", function () {
+      var app = document.getElementById("app");
+      if (app) new MutationObserver(gdLabel).observe(app, {childList: true, subtree: true});
+    });
   }
 
   document.addEventListener("click", function (e) {
