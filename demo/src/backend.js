@@ -2043,10 +2043,10 @@
   var REVIEW_OK = ["מצוין, מדויק.", "יפה. נכון וקצר.", "טוב מאוד.", "נכון. בפעם הבאה תוסיף גם איך היית מאמת את זה במערכת.", "עבודה מסודרת.",
                    "בדיוק. זה גם מה שרואים אצלנו בפועל.", "נכון, ונימוק טוב.", "", "", "מעולה. שווה לשמור את זה בצד לתחקירים."];
 
-  /* uri's first answer to the MDS lab's removal task: brief, with the parts the manager marks */
-  var URI_LAB5 = "fabric A: הוצאתי את ה-zone מ-ZS_LAB_A ומחקתי אותו, ואז zone commit.\nאחר כך מחקתי את ה-fcalias esx02_vmhba2 ו-zone commit.\nב-B עשיתי אותו דבר.\nה-fcalias נמחק אחרון כי ככה כתוב במשימה.";
-  var ZONE_STATUS = "lab-mds# show zone member pwwn 20:00:00:25:b5:0a:00:13 vsan 20\nlab-mds# show fcalias name esx02_vmhba2 vsan 20\nAlias name esx02_vmhba2 not present\n" +
-    "lab-mds# show zone status vsan 20 | include session|zones|aliases\n    session: none\n    zones: 14 zone members: 31\n    aliases: 9 alias members: 9\n";
+  /* uri's first answer to the MDS lab's PowerMax-side zoning task: brief, with the parts the manager marks */
+  var URI_LAB5 = "fabric A: יצרתי fcalias esx-test-01_vmhba3 עם member pwwn, ואז zone מול pmax_1d4 והוספתי ל-ZS_PMAX_A, ואז zone commit.\nב-B עשיתי אותו דבר.\nה-fcalias נוצר ראשון כי ככה כתוב במשימה.";
+  var ZONE_STATUS = "pmax-mds-a# show zoneset active vsan 20 | include esx-test-01_vmhba3\n  zone name esx-test-01_vmhba3__pmax_1d4 vsan 20\n  * fcid 0x140200 [pwwn 20:00:00:25:b5:0a:00:13] [esx-test-01_vmhba3] init\n  * fcid 0x140400 [pwwn 50:00:09:73:00:12:34:06] [pmax_1d4] target\n" +
+    "pmax-mds-a# show zone status vsan 20 | include session|zones|aliases\n    session: none\n    zones: 16 zone members: 35\n    aliases: 11 alias members: 11\n";
   var MULTIPATH_PROD = "mpathk (360000970000197900456533030304235) dm-11 EMC,SYMMETRIX\nsize=2.0T features='1 queue_if_no_path' hwhandler='1 alua' wp=rw\n" +
     "|-+- policy='service-time 0' prio=50 status=active\n| |- 1:0:0:4 sdq 65:0   active ready running\n| |- 1:0:1:4 sdr 65:16  active ready running\n" +
     "| |- 2:0:0:4 sds 65:32  active ready running\n| `- 2:0:1:4 sdt 65:48  active ready running\n`-+- policy='service-time 0' prio=10 status=enabled\n" +
@@ -2307,8 +2307,8 @@
       /* uri: slow and brief. Weeks 1-2, then stopped half-way into the MDS lab, before the exam; one answer still waits for a fix */
       var ANS_U = {}, labRest = {};
       Object.keys(ANS_A).forEach(function (k) { ANS_U[k] = brief(ANS_A[k]); });
-      /* he stopped after the removal task (mds-lab-5): the rest of the lab is not done yet */
-      var lab = cc.byChapter["mds-lab"] || [], stop = lab.map(function (t) { return t.id; }).indexOf("mds-lab-5");
+      /* he stopped after the PowerMax-side zoning (mds-lab-4): the rest of the lab is not done yet */
+      var lab = cc.byChapter["mds-lab"] || [], stop = lab.map(function (t) { return t.id; }).indexOf("mds-lab-4");
       lab.slice(stop + 1).forEach(function (t) { labRest[t.id] = true; });
       plan("uri", weeks([1]), 33, 27, ANS_U, {redo: {
         "capacity-3": {first: ANS_U["capacity-3"], then: ANS_A["capacity-3"],
@@ -2316,13 +2316,13 @@
                        reply: "השלמתי."}}});
       plan("uri", weeks([2]), 26, 15, ANS_U);
       plan("uri", only(["mds-lab"]), 13, 8, ANS_U, {skip: labRest, redo: {
-        "mds-lab-5": {first: URI_LAB5, stays: true,
-                      notes: [["ואז zone commit.", "חסר activate לפני ה-commit. בלי activate ה-zone עדיין בזונסט הפעיל, וה-host עדיין רואה את ה-target. מה מראה show zoneset active אחרי השלב הזה?"],
-                              ["ה-fcalias נמחק אחרון כי ככה כתוב במשימה.", "זה לא נימוק. מה היה קורה ל-zone שמפנה ל-fcalias שכבר נמחק?"],
-                              ["ב-B עשיתי אותו דבר.", "איך אימתת ב-A לפני שעברת ל-B? מצרפת דוגמה של פלט תקין אחרי הסרה, להשוואה.",
-                               [{name: "zone-status-after-removal.txt", mime: "text/plain", data: b64FromUtf8(ZONE_STATUS)}]]],
-                      back: "חסר האימות: show zone member pwwn, session none ו-rescan בצד ה-host, בשני ה-fabrics. ראה את שלוש ההערות על התשובה. תשלים ותגיש שוב, ואז נקבע את הבוחן.",
-                      noteReply: [1, "אם ה-fcalias נמחק קודם, ה-zone נשאר עם member שהוא רק שם, בלי WWPN מאחוריו. בהגשה הבאה אסביר את זה."],
+        "mds-lab-4": {first: URI_LAB5, stays: true,
+                      notes: [["ואז zone commit.", "חסר activate לפני ה-commit. בלי activate ה-zone לא נכנס לזונסט הפעיל, וה-host לא רואה את ה-target. מה מראה show zoneset active אחרי השלב הזה?"],
+                              ["ה-fcalias נוצר ראשון כי ככה כתוב במשימה.", "זה לא נימוק. מה היה קורה ל-zone שמפנה ל-fcalias שעוד לא קיים?"],
+                              ["ב-B עשיתי אותו דבר.", "איך אימתת ב-A לפני שעברת ל-B? מצרפת דוגמה של פלט תקין, להשוואה.",
+                               [{name: "zone-status-after-build.txt", mime: "text/plain", data: b64FromUtf8(ZONE_STATUS)}]]],
+                      back: "חסר האימות: * ליד כל member ב-show zoneset active ו-session none, בשני ה-fabrics. ראה את שלוש ההערות על התשובה. תשלים ותגיש שוב, ואז נקבע את הבוחן.",
+                      noteReply: [1, "אם ה-fcalias לא קיים, ה-zone מפנה לשם בלי WWPN מאחוריו. בהגשה הבאה אסביר את זה."],
                       handled: [0]}}});
 
       /* omer: four days in; reads the first chapters of week 1, and his first answer waits for the manager */
@@ -2367,7 +2367,7 @@
 
       /* every thread was opened by both sides after its last message, except uri's answer to a note, which the manager
          has not read yet (it waits for her as a new reply) */
-      var fresh = subIds["uri:mds-lab-5"];
+      var fresh = subIds["uri:mds-lab-4"];
       S.subs.forEach(function (x) {
         var cs = commentsOf(x.id);
         if (!cs.length) return;

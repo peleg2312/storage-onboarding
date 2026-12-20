@@ -81,7 +81,7 @@ check(await page.locator(".modal, [role=dialog]").filter({ hasText: "session: no
 const dl = page.locator("[role=dialog] a[download], .modal a[download]").first();
 if (await dl.count()) {
   const [d] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }).catch(() => null), dl.click()]);
-  check(d && d.suggestedFilename() === "zone-status-after-removal.txt", "the file downloads with its name");
+  check(d && d.suggestedFilename() === "zone-status-after-build.txt", "the file downloads with its name");
 }
 await page.keyboard.press("Escape");
 await sleep(200);

@@ -149,7 +149,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.json.next, null, "while it waits, nothing else is next (the optional part is the examiner's)");
     r = await as("uri", "GET", "/api/my");
     eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts], ["mds-exam-1", null, 2], "uri stopped before the MDS exam");
-    eq(r.json.fixes.map(function (f) { return f.task_id; }), ["mds-lab-5"], "uri has one answer to fix");
+    eq(r.json.fixes.map(function (f) { return f.task_id; }), ["mds-lab-4"], "uri has one answer to fix");
     r = await as("omer", "GET", "/api/my");
     eq([r.json.gate.task_id, r.json.next.id], ["mds-exam-1", "protection"], "omer: the MDS exam locks what follows, next is his reading");
     // plan order: chapters late on the page but in an early week
@@ -164,7 +164,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   await section("seeded review threads: notes, replies, handled, files both ways", async function () {
     // uri's MDS lab answer was returned with three marked notes; he answered one and marked another handled
     var inbox = (await as("uri", "GET", "/api/inbox")).json;
-    eq(inbox.fixes.map(function (f) { return [f.task_id, f.open_notes]; }), [["mds-lab-5", 2]], "uri's inbox: one fix, two notes still open");
+    eq(inbox.fixes.map(function (f) { return [f.task_id, f.open_notes]; }), [["mds-lab-4", 2]], "uri's inbox: one fix, two notes still open");
     eq(inbox.replies, [], "no other replies for uri");
     var me = (await call("GET", "/api/me")).json;
     eq(me.waiting, 1, "uri's /api/me counts what waits for him");
@@ -174,7 +174,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(notes.length, 3, "three marked notes");
     ok(notes.every(function (n) { return sub.body.slice(n.anchor_start, n.anchor_end) === n.quote; }), "each note's anchor points at its quote in the answer");
     eq(notes.map(function (n) { return !!n.resolved_at; }), [true, false, false], "the first note is handled");
-    eq(notes[2].files.map(function (f) { return f.name; }), ["zone-status-after-removal.txt"], "the manager sent a file with a note");
+    eq(notes[2].files.map(function (f) { return f.name; }), ["zone-status-after-build.txt"], "the manager sent a file with a note");
     var reply = sub.comments.filter(function (c) { return c.parent_id === notes[1].id; });
     eq([reply.length, reply[0] && reply[0].author_role], [1, "trainee"], "uri answered the second note");
     eq(sub.open_notes, 2, "open_notes");
@@ -187,7 +187,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
 
     // the manager: uri's reply waits as a new reply; noam's failed exam try is in his history
     var q = (await as("admin", "GET", "/api/manager/queue")).json;
-    eq(q.replies.map(function (r) { return [r.trainee, r.task_id, r.unread]; }), [["אורי דוד", "mds-lab-5", 1]], "the manager's replies: uri's answer to a note");
+    eq(q.replies.map(function (r) { return [r.trainee, r.task_id, r.unread]; }), [["אורי דוד", "mds-lab-4", 1]], "the manager's replies: uri's answer to a note");
     me = (await call("GET", "/api/me")).json;
     eq([me.pending, me.replies, me.gameday_apply], [3, 1, true], "the manager's /api/me counts");
     ok(!("waiting" in me), "the manager has no trainee count");

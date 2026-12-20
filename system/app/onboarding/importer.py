@@ -40,11 +40,11 @@ def exam_kind(t):
 PART_WEEK = {}
 CHAPTER_WEEK = {
     "start": 1, "disks": 1, "storage-types": 1, "array": 1, "scsi": 1, "performance": 1, "protection": 1, "capacity": 1, "multipath": 1, "fc-phys": 1, "fc-names": 1, "fc-login": 1, "fc-flow": 1, "fc-design": 1, "ip-storage": 1,
-    "linux": 2, "virt": 2, "k8s-basics": 2, "mds-intro": 2, "mds-concepts": 2, "mds": 2, "congestion": 2, "ucs": 2, "sanset": 2, "paas": 2,
+    "linux": 2, "virt": 2, "k8s-basics": 2, "mds-intro": 2, "mds-concepts": 2, "mds": 2, "congestion": 2, "ucs": 2, "kupa": 2, "sanset": 2, "paas": 2,
     "mds-lab": 3, "mds-exam": 3, "vmware": 3, "vmware-ops": 3, "vmware-lab": 3,
     "monitoring": 4, "processes": 4, "pmax-family": 4, "powermax": 4, "powermax-ops": 4, "pmax-data": 4, "pmax-perf": 4, "pmax-vmware": 4,
     "pmax-lab": 5, "pmax-exam": 5, "ontap-family": 5, "ontap": 5, "ontap-ops": 5, "ontap-data": 5, "ontap-perf": 5,
-    "ontap-vmware": 6, "ontap-nvme": 6, "ontap-lab": 6, "ontap-exam": 6, "kupa": 6, "pflex-family": 6, "powerflex": 6, "pflex-internals": 6, "pflex-services": 6,
+    "ontap-vmware": 6, "ontap-nvme": 6, "ontap-lab": 6, "ontap-exam": 6, "pflex-family": 6, "powerflex": 6, "pflex-internals": 6, "pflex-services": 6,
     "pfmp": 7, "powerflex-ops": 7, "pflex-perf": 7, "pflex-lab": 7,
     "pflex-exam": 8, "ocp-platform": 8, "k8s": 8, "ocp-storage": 8, "csi": 8, "trident": 8, "ocp-trouble": 8, "databases": 8, "kafka": 8, "ocp-lab": 8,
     "ocp-exam": 9, "journey": 9, "connect": 9, "cases": 9,

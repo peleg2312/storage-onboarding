@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T21:21:45Z",
+  "generated_at": "2026-12-20T21:51:34Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "c453d48f3743ebe493fe02a62a2b471b0ead2aa770bd6fac34b8bd497228e57a",
-    "html_bytes": 1958564,
+    "html_sha256": "3fbeeaf95c9719a513e4b87375db5b34351ee3f20e35c8e87718b3c5e12359f6",
+    "html_bytes": 1954645,
     "scripts_folder": "gds3",
     "scripts_files": 32,
     "scripts_sha256": "c4a63ee4ff48ddb3100f0aff286c55e8b2b91368e2410c0413870436107c0fd7"
@@ -18,38 +18,38 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 154,
-    "tasks_site_ch_total": 154,
+    "tasks": 149,
+    "tasks_site_ch_total": 149,
     "tasks_by_level": {
-      "1": 19,
-      "2": 33,
+      "1": 17,
+      "2": 31,
       "3": 14,
-      "4": 42,
+      "4": 41,
       "5": 46
     },
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 47,
-      "read_only": 39,
+      "lab": 48,
+      "read_only": 36,
       "paper": 17,
-      "unspecified": 36
+      "unspecified": 33
     },
     "tasks_by_mode": {
-      "lab": 52,
-      "readonly": 54,
-      "paper": 18,
+      "lab": 50,
+      "readonly": 52,
+      "paper": 17,
       "gameday": 11,
       "sanset": 4,
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 154,
+    "tasks_mode_from_site": 149,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
     "glossary_terms": 140,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11595
+    "task_minutes_total_estimate": 11475
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -242,8 +242,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 193,
-    "total_hours_approx": 244,
+    "tasks_hours_approx": 191,
+    "total_hours_approx": 242,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -470,7 +470,7 @@
           "order": 24,
           "title": "MDS 5: עבודה מעשית וניטור",
           "minutes": 25,
-          "task_count": 8,
+          "task_count": 7,
           "file": "chapters/24-mds-lab.json"
         },
         {
@@ -509,7 +509,7 @@
           "order": 28,
           "title": "VMware 3: עבודה מעשית וניטור",
           "minutes": 30,
-          "task_count": 9,
+          "task_count": 8,
           "file": "chapters/28-vmware-lab.json"
         }
       ]
@@ -651,7 +651,7 @@
           "order": 44,
           "title": "NetApp 7: עבודה מעשית וניטור",
           "minutes": 25,
-          "task_count": 11,
+          "task_count": 12,
           "file": "chapters/44-ontap-lab.json"
         },
         {
@@ -761,7 +761,7 @@
           "order": 56,
           "title": "OpenShift 2: אחסון ב-K8s",
           "minutes": 35,
-          "task_count": 3,
+          "task_count": 2,
           "file": "chapters/56-k8s.json"
         },
         {
@@ -777,7 +777,7 @@
           "order": 58,
           "title": "OpenShift 4: CSI PowerFlex",
           "minutes": 80,
-          "task_count": 4,
+          "task_count": 1,
           "file": "chapters/58-csi.json"
         },
         {
@@ -801,7 +801,7 @@
           "order": 61,
           "title": "OpenShift 7: CSI מעשי וניטור",
           "minutes": 30,
-          "task_count": 10,
+          "task_count": 13,
           "file": "chapters/61-ocp-lab.json"
         },
         {
@@ -847,7 +847,7 @@
           "order": 65,
           "title": "קופה ראשית: הפורטל של הצוות",
           "minutes": 30,
-          "task_count": 2,
+          "task_count": 1,
           "file": "chapters/65-kupa.json"
         },
         {
@@ -886,7 +886,7 @@
           "order": 69,
           "title": "תהליכים: הקצאה, הסרה, שינויים ותקלות",
           "minutes": 40,
-          "task_count": 1,
+          "task_count": 0,
           "file": "chapters/69-processes.json"
         }
       ]
@@ -901,7 +901,7 @@
           "order": 70,
           "title": "מסע הבלוק",
           "minutes": 50,
-          "task_count": 1,
+          "task_count": 0,
           "file": "chapters/70-journey.json"
         },
         {
@@ -1196,13 +1196,13 @@
     "task pflex-exam-1: 3 mentor <details>; joined in mentor_html",
     "task pflex-exam-2: 2 mentor <details>; joined in mentor_html",
     "task pflex-exam-3: 2 mentor <details>; joined in mentor_html",
-    "task k8s-1: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task ocp-storage-4: <details> with unknown summary 'רמז: הפקודות' kept in mentor_extra",
     "task csi-1: <details> with unknown summary 'רמז: images של כל container' kept in mentor_extra",
     "task trident-2: <details> with unknown summary 'רמז: הפקודות ב-ONTAP' kept in mentor_extra",
     "task ocp-platform-1: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task ocp-trouble-6: <details> with unknown summary 'רמז: הפקודה' kept in mentor_extra",
     "task ocp-platform-6: <details> with unknown summary 'רמז: מה יש ב-catalog' kept in mentor_extra",
+    "task ocp-lab-3: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task ocp-lab-4: <details> with unknown summary 'רמז: ה-yaml' kept in mentor_extra",
     "task ocp-lab-6: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task ocp-lab-8: <details> with unknown summary 'רמז: הלוגים' kept in mentor_extra",
