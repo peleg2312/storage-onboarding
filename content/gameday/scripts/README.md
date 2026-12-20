@@ -23,7 +23,7 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 
 | # | Environment | The one object it touches | What break.sh does |
 |---|---|---|---|
-| 01-mds-zone-member | Cisco MDS (ssh) | one member of one zone, in one VSAN | removes the member from the zone, activates the active zoneset (`zone commit` with enhanced zoning) |
+| 01-mds-zone-member | Cisco MDS (ssh) | one member of one zone, in one VSAN (smart zoning: the host fcalias) | removes the member from the zone, activates the active zoneset (`zone commit` with enhanced zoning); restore puts it back with the same init/target role |
 | 02-mds-port-shut | Cisco MDS (ssh) | one F port | `shutdown` on the port (E, TE, NP and port-channel members refused) |
 | 03-ontap-fc-lif-down | NetApp ONTAP (ssh) | one FC LIF (fcp or fc-nvme) | `status-admin down` |
 | 04-ontap-qos-throttle | NetApp ONTAP (ssh) | one volume | creates QoS policy group `gd_throttle` (max N IOPS) and assigns it to the volume |
@@ -38,8 +38,8 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 Command lines (break, then the matching restore):
 
 ```
-01-mds-zone-member/break.sh   --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01
-01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01
+01-mds-zone-member/break.sh   --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
+01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
 
 02-mds-port-shut/break.sh     --target lab-mds-b --interface fc1/5
 02-mds-port-shut/restore.sh   --target lab-mds-b --interface fc1/5
