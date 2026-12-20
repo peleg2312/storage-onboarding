@@ -140,6 +140,10 @@ main:focus,h1[tabindex="-1"]:focus{outline:0}
   .who .nm{display:none}.who{padding:0 4px;border-color:transparent}
   .search input{width:40px;padding:0;padding-inline-start:36px;background:none;border-color:transparent;cursor:pointer}
   .search input:focus{width:min(70vw,320px);cursor:text;border-color:var(--accink);background:var(--raise)}
+  /* a narrow header has no room to widen the box in place (it ran over the bell and the account button):
+     while typing, the box lies over the header's own width */
+  .search:focus-within{position:absolute;inset-inline:max(2.4vw,14px);z-index:2;background:var(--raise)}
+  .search:focus-within input{width:100%}
   .search input:not(:focus)::placeholder{color:transparent}
   .results{position:fixed;top:calc(var(--top) + 4px);inset-inline:10px;width:auto}
 }
