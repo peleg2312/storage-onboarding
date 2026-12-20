@@ -261,14 +261,14 @@ class MalformedInputTest(unittest.TestCase):
         for files in (["x"], [5], [None], [{"name": "a", "data": 5}], [{"name": "a", "data": ["x"]}],
                       [{"name": "a", "data": "!!!notbase64"}], "abc", {"name": "a"}, [good] * 6,
                       [good, {"name": "b", "data": ""}], [good, "x"]):
-            self.assert400(self.t1.post("/api/submissions", {"task_id": "performance-2", "body": "x", "files": files}), files)
+            self.assert400(self.t1.post("/api/submissions", {"task_id": "capacity-1", "body": "x", "files": files}), files)
         for body in (5, ["x"], {"a": 1}, True):
-            self.assert400(self.t1.post("/api/submissions", {"task_id": "performance-2", "body": body}), body)
+            self.assert400(self.t1.post("/api/submissions", {"task_id": "capacity-1", "body": body}), body)
         self.assertEqual(self.files_on_disk(), before, "a refused submission leaves no files behind")
         self.assertEqual(self.t1.post("/api/submissions", {"task_id": "nope", "body": "x"})[0], 404)
 
     def test_upload_mime_and_name_are_normalised(self):
-        st, b = self.t1.post("/api/submissions", {"task_id": "performance-2", "body": "f", "files": [
+        st, b = self.t1.post("/api/submissions", {"task_id": "capacity-1", "body": "f", "files": [
             {"name": "../../etc/passwd\r\nX: y", "mime": "text/html\r\nSet-Cookie: a=b", "data": helpers.b64(b"<script>x</script>")},
             {"name": "pic.png", "mime": "IMAGE/PNG", "data": helpers.b64(b"\x89PNG....")}]})
         self.assertEqual(st, 200, b)

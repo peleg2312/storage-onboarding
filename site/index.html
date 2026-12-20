@@ -1715,33 +1715,15 @@ svg[role=img] text{font-family:var(--bd)}
 <ol>
 <li>25,000 IOPS של 16KB. מה ה-throughput?</li>
 <li>גיבוי צריך 1.2GB/s בבלוקים של 512KB. כמה IOPS זה?</li>
-<li>אפליקציה עם 8 threads (תהליכונים מקבילים), כל אחד מחכה לתשובה לפני הפעולה הבאה. latency 2ms. מה המקסימום IOPS?</li>
-<li>ואם ה-latency יורד ל-0.5ms?</li>
 </ol>
 <details>
 <summary>נקודות לחופף</summary>
 <ol>
 <li>400MB/s (≈391MiB/s): 25,000 × 16KB. מקבלים גם 390–400, כל עוד היחידות עקביות.</li>
 <li>כ-2,343 IOPS (1200/0.512). אם הנחפף חישב ב-1024 (1.2GB = 1,228.8MB) ויצא לו כ-2,400, זה תקין, בתנאי שהוא אומר באיזו יחידה עבד.</li>
-<li>8/0.002 = 4,000. זה Little's Law: IOPS = concurrency ÷ latency. ה-latency בשניות, לא ב-ms.</li>
-<li>16,000: ה-latency ירד פי 4, ולכן ה-IOPS עלה פי 4. זה נכון רק כשהאפליקציה מוגבלת במספר ה-threads ולא במערך או בלינק.</li>
 </ol>
 <ul>
-<li>טעויות נפוצות: לחלק ב-2 במקום ב-0.002 (שוכחים להמיר ms לשניות); לערבב KB ו-MB באותו חישוב; לחשוב ש-latency נמוך יותר תמיד מעלה IOPS. כשיש מספיק concurrency, התקרה היא המערך או הלינק.</li>
-<li>לשאול: אם האפליקציה צריכה 10,000 IOPS ב-latency של 2ms, כמה threads היא צריכה? (20). ומה הלקח לחקירה: "המערך לא עמוס" לא אומר שאין בעיה, אם האפליקציה שולחת פעולה אחת בכל פעם.</li>
-</ul>
-</details>
-</div>
-<div class="ex" data-h="0.5" data-lv="3" id="ex-performance-2" data-mode="paper">
-<div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="performance-2" id="cb-performance-2"> בוצע</label></div>
-<p class="ext">הגרף אומר שהכל בסדר</p>
-<p>צוות אפליקציה מתלונן שב-10:42 המערכת נתקעה לכ-20 שניות. בגרף (דגימות של 5 דקות) ה-latency ב-10:40 עד 10:45 הוא 4.5ms, תקין. בחלון הזה היו 300,000 פעולות, ו-6,000 מהן לקחו 200ms, כולן באותן 20 שניות. הסבר לחופף איך שני הדברים נכונים. מה היית מבקש לראות כדי לאשר או לשלול את התלונה?</p>
-<details>
-<summary>נקודות לחופף</summary>
-<ul>
-<li>הממוצע ל-5 דקות: (294,000×0.5 + 6,000×200)/300,000 ≈ 4.5ms. 20 שניות של 200ms נבלעות בממוצע.</li>
-<li>מבקשים גרף ברזולוציה גבוהה יותר לאותו חלון (20 שניות או פחות), ערך Maximum ולא רק Average, או אחוזון 99 אם הכלי מציג (כאן p99 = 200ms).</li>
-<li>המסקנה: ממוצע בדגימות ארוכות לא שולל תקיעה קצרה. לא סוגרים תלונה לפי גרף כזה.</li>
+<li>טעות נפוצה: לערבב KB ו-MB באותו חישוב. throughput = IOPS × גודל בלוק, ו-IOPS = throughput ÷ גודל בלוק.</li>
 </ul>
 </details>
 </div>
@@ -2089,12 +2071,12 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="ex" data-h="0.25" data-lv="1" id="ex-capacity-1" data-mode="paper">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="capacity-1" id="cb-capacity-1"> בוצע</label></div>
 <p class="ext">ארבעת המספרים</p>
-<p>pool של 300TB שמישים. הוקצו עליו LUNs של 1,100TB, השרתים כתבו 420TB, ונצרכו פיזית 160TB.</p>
+<p>ב-pool יש 300TB שמישים. הוקצו ממנו LUNs בגודל כולל של 1,100TB, השרתים כתבו עליהם 420TB, ובפועל נצרכו בדיסקים 160TB (אחרי דחיסה ו-dedup).</p>
 <ol>
-<li>מה ה-subscription?</li>
-<li>מה ה-DRR?</li>
-<li>כמה אחוזים מה-pool מלאים?</li>
-<li>מערך אחר מציג "efficiency 7:1" לאותו מצב. מה הוא כנראה סופר?</li>
+<li>מה יחס ההקצאה (subscription: כמה הוקצה לשרתים, חלקי הקיבולת השמישה של ה-pool)?</li>
+<li>מה יחס הצמצום (DRR, Data Reduction Ratio: כמה נכתב, חלקי כמה נצרך פיזית)?</li>
+<li>כמה אחוזים מה-pool מלאים בפועל?</li>
+<li>מערך אחר מציג לאותו מצב יחס חיסכון (efficiency) של 7:1. מה הוא כנראה מחשב?</li>
 </ol>
 <details>
 <summary>נקודות לחופף</summary>
@@ -2109,11 +2091,19 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="ex" data-h="0.5" data-lv="3" id="ex-capacity-3" data-mode="paper">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="capacity-3" id="cb-capacity-3"> בוצע</label></div>
 <p class="ext">המקום שלא חזר</p>
-<p>נמחקו 3TB של קבצים ב-VM שהדיסק שלה על LUN thin, ואחרי יום הצריכה ב-pool לא ירדה. לכל שכבה בשרשרת (לפי התרשים בפרק): מערכת הקבצים ב-VM, הוירטואליזציה, ה-LUN וה-pool, כתוב למה ההודעה על המקום הפנוי יכולה להיעצר בה ומה היית בודק. סיים בסדר הבדיקה, מהקל לכבד.</p>
+<p>מחקו קבצים מ-LUN thin ב-SAN, והצריכה במערך לא ירדה. כתוב בקצרה:</p>
+<ol>
+<li>למה הצריכה במערך יכולה לא לרדת?</li>
+<li>למה ב-NAS אין את הבעיה הזו?</li>
+</ol>
 <details>
 <summary>נקודות לחופף</summary>
+<ol>
+<li>ב-SAN מערכת הקבצים נמצאת בשרת. מחיקת קובץ משנה רק את ה-metadata שלה, והמערך לא יודע שהבלוקים התפנו. המקום חוזר רק אם נשלחת למערך פקודת UNMAP, וכל שכבה בדרך מעבירה אותה הלאה (מערכת הקבצים בשרת, הוירטואליזציה אם יש, ה-LUN). גם כשהיא נשלחת, מערכים רבים משחררים את המקום לאט ברקע.</li>
+<li>ב-NAS מערכת הקבצים נמצאת במערך עצמו. השרת מבקש "מחק קובץ", המערך יודע בדיוק אילו בלוקים התפנו ומשחרר אותם בעצמו, בלי UNMAP.</li>
+</ol>
 <ul>
-<li>מערכת הקבצים ב-VM: לא נשלחה הודעת discard/TRIM (ב-Linux: לא הורץ <code>fstrim</code> ואין mount עם <code>discard</code>). שכבת הוירטואליזציה: דיסק VMDK על datastore מעביר את ההודעה ל-LUN רק אם ה-datastore משחרר מקום ל-LUN, ובקצב שלו. ה-LUN: האם הוא thin ומציג תמיכה ב-UNMAP. כאן לא מצפים לפקודות מדויקות: את הבדיקות בשרת הנחפף ילמד בפרק Linux, ובמערכים בפרקי הוונדורים. המערך: חלק מהמערכים משחררים את המקום ברקע ולאט.</li>
+<li>מספיק הרעיון; לא מצפים לפקודות.</li>
 </ul>
 </details>
 </div>
@@ -3669,17 +3659,6 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <li><strong>חקירה:</strong> איזה VM על איזה datastore, איזה datastore על איזה LUN, ביצועים.</li>
 </ul>
 <p>את ה-hosts עצמם, ה-drivers וההגדרות שלהם מנהל צוות אחר. אנחנו קוראים, ומבקשים שינויים עם ראיות.</p>
-<h2>משימות</h2>
-<div class="ex" data-h="0.25" data-lv="1" id="ex-virt-1" data-mode="readonly">
-<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="virt-1" id="cb-virt-1"> בוצע</label></div>
-<p class="ext">סיור ב-vCenter</p>
-<p>עם החופף, בקריאה בלבד ב-vSphere Client. רשום בטבלה:</p>
-<ul>
-<li><strong>VM:</strong> vCenter, datacenter, cluster ו-host (Summary); datastores; RDM (Edit Settings: Hard disk שמצביע על LUN); snapshots (Manage Snapshots).</li>
-<li><strong>datastore:</strong> אילו hosts רואים אותו, כמה VMs, כמה מקום פנוי.</li>
-</ul>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שורה מלאה ל-VM: vCenter, datacenter, cluster ו-host (ב-Summary, וגם בעץ שמשמאל). לשאול: אם ה-VM תזוז ב-vMotion, מה מהשורה ישתנה? רק ה-host; ה-cluster וה-datastores נשארים.</li><li>Datastores: כל datastore שיש עליו דיסק של ה-VM, וגם זה שמחזיק את קבצי ההגדרות שלה. VM עם RDM מופיעה גם על ה-datastore של קובץ המיפוי הקטן, למרות שהדאטה עצמו יושב על LUN אחר.</li><li>RDM: ב-Edit Settings, ליד Hard disk מופיע Mapped Raw LUN (ולא קובץ VMDK רגיל), עם מצב התאימות (physical או virtual). אם אין RDM, התשובה "אין" מספיקה, אבל הנחפף צריך לדעת להראות איפה בודקים.</li><li>Snapshots: ב-Manage Snapshots רואים אם יש snapshots, מתי נוצרו ומה השם. snapshot ישן (ימים או שבועות) הוא ממצא: הוא גדל, מאט את ה-VM ותופס מקום ב-datastore, כמו שהפרק מסביר.</li><li>Datastore &gt; Hosts: הנחפף משווה למספר ה-hosts ב-cluster. אם רואים פחות hosts ממה שיש ב-cluster, זה partial presentation, והוא צריך לזהות את זה בעצמו כממצא.</li><li>Datastore &gt; VMs: המספר כולל גם VMs כבויות. Summary: Capacity, Used ו-Free. אם הדיסקים thin, סכום הגדלים שהוקצו ל-VMs יכול להיות גדול מגודל ה-datastore.</li><li>טעויות נפוצות: לבלבל בין datacenter ל-cluster; לכתוב "אין RDM" בלי לפתוח כל Hard disk; לספור רק VMs דולקות.</li><li>לשאול בסוף: מה מהטבלה היה שובר vMotion או HA, אם היה חסר? (datastore שלא כל ה-hosts רואים).</li></ul></details>
-</div>
 
 <div class="box link">
 <p class="boxh">חיבורים</p>
@@ -3843,46 +3822,6 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <figure class="dg"><figcaption>איך פוד מקבל דיסק</figcaption><ol class="fl"><li class="nd"><b>Pod</b><span>&quot;אני צריך volume&quot;</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PVC</b><span>הבקשה: 100Gi מסוג X</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PV</b><span>ה-volume שנוצר בפועל במערך</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>driver של אחסון (CSI)</b><span>יוצר, מחבר ומנתק</span></li></ol></figure>
 
 <p><strong>PVC</strong> (PersistentVolumeClaim) היא הבקשה לדיסק, <strong>PV</strong> (PersistentVolume) הוא הדיסק שנוצר בפועל, ו-<strong>CSI</strong> (Container Storage Interface) הוא הסטנדרט שדרכו driver של מערכת אחסון מתחבר ל-Kubernetes. כל זה נלמד לעומק בפרקי OpenShift. מה שחשוב לזכור עכשיו: <strong>הכל אוטומטי</strong>. אף אחד מאיתנו לא "מקצה LUN" לפוד. driver עושה את זה, דרך controllers שעובדים בלולאת reconcile. כשהוא נתקע, צריך להבין את הלולאה כדי לשחרר אותו.</p>
-<h2>משימות</h2>
-<div class="ex" data-h="0.25" data-lv="1" id="ex-k8s-basics-1" data-mode="readonly">
-<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="k8s-basics-1" id="cb-k8s-basics-1"> בוצע</label></div>
-<p class="ext">StatefulSet ו-DaemonSet בקלאסטר אמיתי</p>
-<p>בקריאה בלבד, בקלאסטר אמיתי. מצא ב-<code>oc get statefulset -A</code> StatefulSet עם שני פודים או יותר.</p>
-<ul>
-<li><code>oc get statefulset -n &lt;ns&gt;</code>, <code>oc get pods -n &lt;ns&gt; -o wide</code>: node ו-restarts לכל פוד.</li>
-<li><code>oc describe pod</code> על שניים מהם: ה-<code>ClaimName</code> ב-<code>Volumes</code> ושלושת ה-events האחרונים.</li>
-<li>ב-<code>oc get daemonset -A</code>: ה-DaemonSet של driver האחסון (<code>vxflexos</code> או <code>trident</code>). ב-<code>oc get daemonset -n &lt;driver-ns&gt;</code> השווה DESIRED ו-READY למספר ה-workers ב-<code>oc get nodes</code>.</li>
-</ul>
-<p>ענה: למה לכל פוד claim משלו? מה קורה לדאטה של הפוד <code>-1</code> כשהוא עובר node? למה ה-driver הוא DaemonSet? אם המספרים לא תואמים: על אילו nodes, ומה זה אומר על ה-volumes שם?</p>
-<details>
-<summary>נקודות לחופף</summary>
-<ul>
-<li>שמות הפודים <code>&lt;sts&gt;-0</code>, <code>-1</code> וכו', ולכל אחד PVC בשם <code>&lt;template&gt;-&lt;sts&gt;-&lt;n&gt;</code>. פוד שעובר node שומר את אותו PVC: ה-driver מנתק את ה-volume מה-node הישן ומחבר לחדש.</li>
-<li>החלק של ה-driver שמחבר volumes לנוד חייב לרוץ על כל node שעשוי להריץ פודים עם volumes, ולכן DaemonSet. DESIRED סופר רק nodes שמתאימים להגדרות שלו (למשל בלי control plane), אז הוא יכול להיות קטן ממספר כל ה-nodes.</li>
-<li>READY קטן מ-DESIRED = יש node שה-driver לא עובד עליו, ופודים עם volumes ייתקעו שם.</li>
-<li>אין events = עבר זמן השמירה שלהם, לא "הכל תקין".</li>
-</ul>
-</details>
-</div>
-<div class="ex" data-h="1.5" data-lv="4" id="ex-k8s-basics-5" data-mode="lab">
-<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-basics-5" id="cb-k8s-basics-5"> בוצע</label></div>
-<p class="ext">ניסוי: פוד שלא מת</p>
-<p>ב-namespace של lab, צור פוד עם finalizer מומצא ומחק אותו. הוא נתקע ב-Terminating:</p>
-<div class="code"><pre dir="ltr"><code>oc run stuck-pod --image=&lt;image מה-registry הפנימי&gt; -n &lt;lab-ns&gt; -- sleep infinity
-oc patch pod stuck-pod -n &lt;lab-ns&gt; -p '{"metadata":{"finalizers":["lab.local/hold"]}}'
-oc delete pod stuck-pod -n &lt;lab-ns&gt; --wait=false
-</code></pre></div>
-<p>בלי לגעת בפוד: באיזה מאלה רואים את הסיבה: <code>oc get pod</code>, <code>oc describe</code>, events, או <code>deletionTimestamp</code> ו-<code>finalizers</code> ב-<code>-o yaml</code>? מה ההבדל בין לחכות, <code>--force</code> והסרת finalizer? בסוף שחרר את הפוד וודא ב-<code>oc get pod</code> שנמחק:</p>
-<div class="code"><pre dir="ltr"><code>oc patch pod stuck-pod -n &lt;lab-ns&gt; --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
-</code></pre></div>
-<details>
-<summary>נקודות לחופף</summary>
-<ul>
-<li>ה-STATUS הוא Terminating, וב-yaml יש <code>deletionTimestamp</code> ו-<code>finalizers</code> עם הערך המומצא. את הסיבה רואים ב-yaml. ב-describe וב-events לרוב אין עליה רמז.</li>
-<li>finalizer שמחכה ל-controller, או container שלא מסיים. <code>--force</code> מוחק את האובייקט מה-API אבל לא מבטיח שהתהליך בנוד מת. הסרת finalizer = "תשכח מזה". שניהם כלים אחרונים.</li>
-</ul>
-</details>
-</div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>סיימת את חלק היסודות. הבא: <a href="#mds-intro">Cisco MDS</a>: ה-Fibre Channel שלמדת, בסוויצ'ים שלנו.</p>
@@ -5592,6 +5531,16 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <li>אם החקירה צריכה את ה-sense code המדויק (פרק <a href="#scsi">SCSI</a>), מבקשים מצוות VMware את שורות הלוג של אותו device סביב הזמן שמצאת ב-Events.</li>
 </ul>
 <h2>משימות</h2>
+<div class="ex" data-h="0.25" data-lv="1" id="ex-virt-1" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="virt-1" id="cb-virt-1"> בוצע</label></div>
+<p class="ext">סיור ב-vCenter</p>
+<p>עם החופף, בקריאה בלבד ב-vSphere Client. רשום בטבלה:</p>
+<ul>
+<li><strong>VM:</strong> vCenter, datacenter, cluster ו-host (Summary); datastores; RDM (Edit Settings: Hard disk שמצביע על LUN); snapshots (Manage Snapshots).</li>
+<li><strong>datastore:</strong> אילו hosts רואים אותו, כמה VMs, כמה מקום פנוי.</li>
+</ul>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שורה מלאה ל-VM: vCenter, datacenter, cluster ו-host (ב-Summary, וגם בעץ שמשמאל). לשאול: אם ה-VM תזוז ב-vMotion, מה מהשורה ישתנה? רק ה-host; ה-cluster וה-datastores נשארים.</li><li>Datastores: כל datastore שיש עליו דיסק של ה-VM, וגם זה שמחזיק את קבצי ההגדרות שלה. VM עם RDM מופיעה גם על ה-datastore של קובץ המיפוי הקטן, למרות שהדאטה עצמו יושב על LUN אחר.</li><li>RDM: ב-Edit Settings, ליד Hard disk מופיע Mapped Raw LUN (ולא קובץ VMDK רגיל), עם מצב התאימות (physical או virtual). אם אין RDM, התשובה "אין" מספיקה, אבל הנחפף צריך לדעת להראות איפה בודקים.</li><li>Snapshots: ב-Manage Snapshots רואים אם יש snapshots, מתי נוצרו ומה השם. snapshot ישן (ימים או שבועות) הוא ממצא: הוא גדל, מאט את ה-VM ותופס מקום ב-datastore, כמו שהוסבר בפרק הוירטואליזציה.</li><li>Datastore &gt; Hosts: הנחפף משווה למספר ה-hosts ב-cluster. אם רואים פחות hosts ממה שיש ב-cluster, זה partial presentation, והוא צריך לזהות את זה בעצמו כממצא.</li><li>Datastore &gt; VMs: המספר כולל גם VMs כבויות. Summary: Capacity, Used ו-Free. אם הדיסקים thin, סכום הגדלים שהוקצו ל-VMs יכול להיות גדול מגודל ה-datastore.</li><li>טעויות נפוצות: לבלבל בין datacenter ל-cluster; לכתוב "אין RDM" בלי לפתוח כל Hard disk; לספור רק VMs דולקות.</li><li>לשאול בסוף: מה מהטבלה היה שובר vMotion או HA, אם היה חסר? (datastore שלא כל ה-hosts רואים).</li></ul></details>
+</div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-vmware-4" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="vmware-4" id="cb-vmware-4"> בוצע</label></div>
 <p class="ext">נתיבים בכל הקלאסטר: PowerCLI מול vCenter</p>
@@ -10746,6 +10695,26 @@ oc get pods -A -o wide | grep -E &quot;ContainerCreating|Terminating|Pending&quo
 oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 </code></pre></div>
 <h2>משימות</h2>
+<div class="ex" data-h="0.25" data-lv="1" id="ex-k8s-basics-1" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="k8s-basics-1" id="cb-k8s-basics-1"> בוצע</label></div>
+<p class="ext">StatefulSet ו-DaemonSet בקלאסטר אמיתי</p>
+<p>בקריאה בלבד, בקלאסטר אמיתי. מצא ב-<code>oc get statefulset -A</code> StatefulSet עם שני פודים או יותר.</p>
+<ul>
+<li><code>oc get statefulset -n &lt;ns&gt;</code>, <code>oc get pods -n &lt;ns&gt; -o wide</code>: node ו-restarts לכל פוד.</li>
+<li><code>oc describe pod</code> על שניים מהם: ה-<code>ClaimName</code> ב-<code>Volumes</code> ושלושת ה-events האחרונים.</li>
+<li>ב-<code>oc get daemonset -A</code>: ה-DaemonSet של driver האחסון (<code>vxflexos</code> או <code>trident</code>). ב-<code>oc get daemonset -n &lt;driver-ns&gt;</code> השווה DESIRED ו-READY למספר ה-workers ב-<code>oc get nodes</code>.</li>
+</ul>
+<p>ענה: למה לכל פוד claim משלו? מה קורה לדאטה של הפוד <code>-1</code> כשהוא עובר node? למה ה-driver הוא DaemonSet? אם המספרים לא תואמים: על אילו nodes, ומה זה אומר על ה-volumes שם?</p>
+<details>
+<summary>נקודות לחופף</summary>
+<ul>
+<li>שמות הפודים <code>&lt;sts&gt;-0</code>, <code>-1</code> וכו', ולכל אחד PVC בשם <code>&lt;template&gt;-&lt;sts&gt;-&lt;n&gt;</code>. פוד שעובר node שומר את אותו PVC: ה-driver מנתק את ה-volume מה-node הישן ומחבר לחדש.</li>
+<li>החלק של ה-driver שמחבר volumes לנוד חייב לרוץ על כל node שעשוי להריץ פודים עם volumes, ולכן DaemonSet. DESIRED סופר רק nodes שמתאימים להגדרות שלו (למשל בלי control plane), אז הוא יכול להיות קטן ממספר כל ה-nodes.</li>
+<li>READY קטן מ-DESIRED = יש node שה-driver לא עובד עליו, ופודים עם volumes ייתקעו שם.</li>
+<li>אין events = עבר זמן השמירה שלהם, לא "הכל תקין".</li>
+</ul>
+</details>
+</div>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-k8s-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-1" id="cb-k8s-1"> בוצע</label></div>
 <p class="ext">מחזור חיים בעיניים</p>
@@ -10762,10 +10731,24 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 </ul>
 </details>
 </div>
-
-<div class="box link">
-<p class="boxh">חיבורים</p>
-<p>הבא: <a href="#ocp-storage">OpenShift 3</a>: snapshots, הגדלה, StatefulSets, raw block ו-OpenShift Virtualization. אחריו <a href="#csi">CSI PowerFlex</a>: ה-driver הספציפי שלנו. <a href="#ocp-trouble">OpenShift 6</a>: המקרים האמיתיים. <a href="#journey">מסע הבלוק</a>: המסלול מהפוד ל-SDS.</p>
+<div class="ex" data-h="1.5" data-lv="4" id="ex-k8s-basics-5" data-mode="lab">
+<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-basics-5" id="cb-k8s-basics-5"> בוצע</label></div>
+<p class="ext">ניסוי: פוד שלא מת</p>
+<p>ב-namespace של lab, צור פוד עם finalizer מומצא ומחק אותו. הוא נתקע ב-Terminating:</p>
+<div class="code"><pre dir="ltr"><code>oc run stuck-pod --image=&lt;image מה-registry הפנימי&gt; -n &lt;lab-ns&gt; -- sleep infinity
+oc patch pod stuck-pod -n &lt;lab-ns&gt; -p '{"metadata":{"finalizers":["lab.local/hold"]}}'
+oc delete pod stuck-pod -n &lt;lab-ns&gt; --wait=false
+</code></pre></div>
+<p>בלי לגעת בפוד: באיזה מאלה רואים את הסיבה: <code>oc get pod</code>, <code>oc describe</code>, events, או <code>deletionTimestamp</code> ו-<code>finalizers</code> ב-<code>-o yaml</code>? מה ההבדל בין לחכות, <code>--force</code> והסרת finalizer? בסוף שחרר את הפוד וודא ב-<code>oc get pod</code> שנמחק:</p>
+<div class="code"><pre dir="ltr"><code>oc patch pod stuck-pod -n &lt;lab-ns&gt; --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
+</code></pre></div>
+<details>
+<summary>נקודות לחופף</summary>
+<ul>
+<li>ה-STATUS הוא Terminating, וב-yaml יש <code>deletionTimestamp</code> ו-<code>finalizers</code> עם הערך המומצא. את הסיבה רואים ב-yaml. ב-describe וב-events לרוב אין עליה רמז.</li>
+<li>finalizer שמחכה ל-controller, או container שלא מסיים. <code>--force</code> מוחק את האובייקט מה-API אבל לא מבטיח שהתהליך בנוד מת. הסרת finalizer = "תשכח מזה". שניהם כלים אחרונים.</li>
+</ul>
+</details>
 </div>
 
 <div class="box link">
