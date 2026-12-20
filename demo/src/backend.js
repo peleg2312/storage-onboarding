@@ -362,8 +362,29 @@
     var out = {user: publicUser(u, isManager(u)), unread: unread, title: APP_TITLE, content: setting("content_info", {})};
     if (!isManager(u)) out.waiting = traineeFixes(u).length + replyRows(u).length;
     if (isManager(u)) { out.pending = queueRows().length; out.replies = replyRows(u).length; out.gameday_apply = true; }
+    out.last = lastPlace(u);
     return out;
   }, {name: "me"});
+
+  /* api.last_place: where the user stopped reading; a chapter that is gone or locked for the trainee is not offered */
+  function lastPlace(u) {
+    var lp = u.last_place;
+    if (!lp || typeof lp !== "object") return null;
+    var c = content().chapters.filter(function (x) { return x.id === lp.chapter; })[0];
+    if (!c || (u.role === "trainee" && chapterLocks(u.id)[c.id])) return null;
+    return {chapter: c.id, title: c.title, anchor: lp.anchor || "", label: lp.label || "", at: lp.at};
+  }
+  route("POST", "/api/me/last", function (req) {
+    var b = req.json();
+    var m = /^\/ch\/([^\/?#]{1,120})$/.exec(s(get(b, "route"), 200));
+    need(m, "מיקום לא תקין");
+    var cid = m[1];
+    need(content().chapters.some(function (x) { return x.id === cid; }), "אין פרק כזה", 404);
+    var anchor = s(get(b, "anchor"), 120);
+    need(!anchor || /^[A-Za-z0-9_.:-]{1,120}$/.test(anchor), "מיקום לא תקין");
+    req.user.last_place = {chapter: cid, anchor: anchor, label: s(get(b, "label"), 120), at: now()};
+    return {ok: true};
+  }, {name: "save_last_place"});
 
   route("POST", "/api/me/password", function (req) {
     var b = req.json();

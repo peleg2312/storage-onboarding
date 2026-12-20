@@ -140,7 +140,43 @@ def me(req):
         out["pending"] = len(queue_rows())
         out["replies"] = len(reply_rows(u))
         out["gameday_apply"] = gd_runner.apply_enabled()
+    out["last"] = last_place(u)
     return out
+
+
+ANCHOR_RX = re.compile(r"^[A-Za-z0-9_.:-]{1,120}$")
+
+
+def last_place(u):
+    """Where the user stopped reading (any PC): the chapter, its title and the section, or None.
+    A chapter that is gone, or locked for the trainee, is not offered."""
+    try:
+        lp = json.loads(u["last_place"] or "null") if "last_place" in u.keys() else None
+    except ValueError:
+        lp = None
+    if not isinstance(lp, dict):
+        return None
+    c = db.q1("SELECT id,title FROM chapters WHERE id=?", (str(lp.get("chapter") or ""),))
+    if not c or (u["role"] == "trainee" and c["id"] in chapter_locks(u["id"])):
+        return None
+    return {"chapter": c["id"], "title": c["title"], "anchor": lp.get("anchor") or "", "label": lp.get("label") or "", "at": lp.get("at")}
+
+
+@route("POST", "/api/me/last")
+def save_last_place(req):
+    """Remember the reading place: {route: "/ch/<id>", anchor: "<element id>", label: "<section heading>"}."""
+    b = req.json()
+    m = re.match(r"^/ch/([^/?#]{1,120})$", s(b.get("route"), 200))
+    need(m, "מיקום לא תקין")
+    cid = m.group(1)
+    need(db.q1("SELECT 1 FROM chapters WHERE id=?", (cid,)), "אין פרק כזה", 404)
+    anchor = s(b.get("anchor"), 120)
+    need(not anchor or ANCHOR_RX.match(anchor), "מיקום לא תקין")
+    label = s(b.get("label"), 120)  # the section's heading, shown on the "continue" button
+    with db.tx() as c:
+        c.execute("UPDATE users SET last_place=? WHERE id=?",
+                  (json.dumps({"chapter": cid, "anchor": anchor, "label": label, "at": time.time()}), req.user["id"]))
+    return {"ok": True}
 
 
 @route("POST", "/api/me/password")
