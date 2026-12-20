@@ -4773,26 +4773,19 @@ show port-monitor status
 <div class="ex" data-h="1.5" data-lv="4" id="ex-congestion-4" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="congestion-4" id="cb-congestion-4"> בוצע</label></div>
 <p class="ext">פורט אחד עד הסוף: מ-TxWait להחלטה</p>
-<p>בקריאה בלבד, על core אחד: מצא ב-<code>show logging onboard txwait</code> את ה-F port עם הכי הרבה TxWait ביממה האחרונה, ובדוק אותו:</p>
+<p>בקריאה בלבד, על core אחד: מצא ב-<code>show logging onboard txwait</code> את ה-F port עם הכי הרבה TxWait, ובדוק אותו:</p>
 <pre dir="ltr"><code>show interface fcX/Y txwait-history
 show interface fcX/Y counters detailed
 show interface fcX/Y
-show logging onboard txwait
-show logging onboard error-stats | include fcX/Y
-show process creditmon credit-loss-events
 show flogi database interface fcX/Y
-show fcns database fcid &lt;FCID&gt; detail vsan &lt;X&gt;
-show interface fcX/Y transceiver details
 </code></pre>
-<ul>
-<li><strong>מתי:</strong> קבוע או בחלון חוזר?</li>
-<li><strong>כמה:</strong> ניצולת (output rate חלקי Operating Speed): slow drain או over-utilization?</li>
-<li><strong>חומרה:</strong> timeout discards, credit loss, link resets?</li>
-<li><strong>מי:</strong> ה-device לפי FLOGI ו-symbolic name. אם זה port-channel של FI, למה אי אפשר לדעת איזה host?</li>
-<li><strong>השוואה:</strong> TxWait לאותו host ב-fabric השני?</li>
-<li><strong>פיזי:</strong> Rx power ו-CRC.</li>
-</ul>
-<p><strong>התוצר:</strong> חמש שורות: הבעיה, הצד (host, כבל/SFP, עומס), החומרה, ההגנה הקיימת (<code>show port-monitor active</code>, <code>show feature | include fpm</code>), והפנייה לצוות המחשוב עם מספרים. לא מאפסים ולא משנים כלום.</p>
+<ol>
+<li>זה slow drain או עומס? (ניצולת = output rate חלקי Operating Speed)</li>
+<li>יש timeout discards או credit loss?</li>
+<li>מי ה-device? אם זה port-channel של FI, למה אי אפשר לדעת איזה host?</li>
+<li>זה קורה גם ב-fabric השני?</li>
+</ol>
+<p><strong>להגיש:</strong> שלוש שורות: מה הבעיה, איפה היא, ולמי פונים ועם אילו מספרים. לא מאפסים ולא משנים כלום.</p>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>חישוב ניצולת נכון: למשל 812Mb/s על 32G הם בערך 2.5%. TxWait גבוה עם ניצולת כזו = slow drain. TxWait גבוה עם ניצולת קרובה ל-100% = over-utilization (fan-in, host איטי מול מערך מהיר, חלון גיבוי).</li><li>סולם חומרה: TxWait לבד = איטיות. timeout discards = I/O כבר נזרק, ה-host רואה aborts. credit loss recovery ו-link reset = הכי חמור.</li><li>TxWait בשני ה-fabrics באותו זמן = הבעיה ב-host (driver, CPU, VM). רק באחד = HBA, SFP או כבל באותו צד. Rx power נמוך או CRC = פיזי.</li><li>על port-channel של FI, ה-TxWait הוא סכום של עשרות hosts. מה-MDS לא רואים איזה host. צריך את המונים בצד ה-FI (בתיאום עם צוות המחשוב) או SAN Analytics, אם קיים.</li><li>הפנייה טובה מכילה: פורט, device, שעות, אחוז TxWait, ניצולת, האם יש discards, ומה נראה ב-fabric השני. לא "נראה לי שיש בעיה אצלכם".</li></ul></details>
 </div>
 <div class="box link">
