@@ -59,7 +59,8 @@ everything from the old account is now in this repo.
 | 1.2.1 | 12-20 04:25 | Improvement round from Peleg's marks → 231 tasks. | 189, 222 |
 | 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. | all pass |
 | 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. |
-| 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. Current. | 192, 222, 210 + 280 browser | 191, 222, 202 + 253 browser |
+| 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. | 192, 222, 210 + 280 browser |
+| 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. Current. | 192, 222, 215 + 280 browser | 191, 222, 202 + 253 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -524,6 +525,13 @@ onboarding ESXi host has one name everywhere, **esx03**.
 
 **2026-12-20 – fewer tasks.** Peleg: «ותוריד את כמות המשימות דברים שחוזרים עליהם דברים שלא קריטים את המחקר מושגים וכזה תשים רק מושגים חשובים ועומקים לא סתם דברים וכזה תוריד את הכמות».
 - Taken as approval to cut tasks he had not marked "no" in this round. 230 → 161 tasks (readonly 109 → 57, lab 63 → 54, paper 28 → 20; exam 15, GameDay 11, SANset 4 unchanged). Term research: 13 tasks → 6, one per subject, deep terms only. Case files 14 → 9 (renumbered 1–9). Full list with a reason per task: `docs/CUTS-2026-12-20.md`.
+
+**12:27–12:56 – simpler trainee side, fewer tasks, Block logo, site-like reader.** Peleg: «זה נראה מאוד מבולגן בשביל הנחפף», «ותוריד את כמות המשימות ... תשים רק מושגים חשובים ועמוקים», the team logo «Block» (photo), «הרבה יותר אהבתי איך נראה לנחפף החפיפת צוות אחסון artifact ... החלק של מידע לוקח את רוב המסך» and «אל תיקח סתם את העיצוב משם אם יש דברים לשנות ולשפר».
+- Trainee home: one next step, topic cards, "מחכה לך" only when needed; no number tiles or duplicated progress.
+- Tasks 230 → 161 (his approval this round to cut tasks he had not marked "no"); term research down to six deep lists; list and reasons in `docs/CUTS-2026-12-20.md`.
+- Block logo redrawn as SVG (mark + wordmark, currentColor for dark mode) in the app header, login, favicon and the course site.
+- Trainee chapter page follows the course site (reading sheet takes the screen, side list by topic, outline with task states), improved on phone (one "פרקים" bar).
+- Package **1.4.0**; both artifacts updated.
 
 ---
 
