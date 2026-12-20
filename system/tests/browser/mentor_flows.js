@@ -1,0 +1,652 @@
+/* Real-browser checks of the manager (חופף) side, with playwright-core and a local Chrome.
+     NODE_PATH=<dir with playwright-core> node tests/browser/mentor_flows.js http://127.0.0.1:8092 /tmp/e2e.json
+   Needs a fresh server filled by tests/e2e_seed.py (the checks change its data). Chrome from CHROME_PATH
+   (default /usr/bin/google-chrome); SHOTS_DIR=<dir> saves a screenshot of every page in the sweep.
+   One line per check; exits 1 if any check fails.
+   Selectors use roles, visible text, ids and data- attributes only, so a restyle does not break them. */
+"use strict";
+const { chromium } = require("playwright-core");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const BASE = (process.argv[2] || "http://127.0.0.1:8092").replace(/\/$/, "");
+const SEED = JSON.parse(fs.readFileSync(process.argv[3] || "/tmp/e2e.json", "utf8"));
+const CHROME = process.env.CHROME_PATH || "/usr/bin/google-chrome";
+const SHOTS = process.env.SHOTS_DIR || "";
+
+let failed = 0, passed = 0;
+function check(name, ok, detail) {
+  if (ok) { passed++; console.log("ok   " + name); }
+  else { failed++; console.log("FAIL " + name + (detail !== undefined ? "  :: " + String(detail).slice(0, 400) : "")); }
+}
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mflows-"));
+const upload = path.join(tmp, "note-file.txt");
+fs.writeFileSync(upload, "zone name z1 vsan 20\n");
+
+async function api(page, method, p, body) {
+  return page.evaluate(async ([m, u, b]) => {
+    const r = await fetch(u, {method: m, headers: {"X-ONB": "1", "Content-Type": "application/json"}, credentials: "same-origin", body: b === undefined ? undefined : JSON.stringify(b)});
+    return {status: r.status, data: await r.json().catch(() => null)};
+  }, [method, p, body]);
+}
+
+/* every console error, page error and HTTP error since the last take() */
+function watch(page) {
+  const errs = [];
+  page.on("console", (m) => { if (m.type() === "error") errs.push("console: " + m.text()); });
+  page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
+  page.on("response", (r) => { if (r.status() >= 400) errs.push("HTTP " + r.status() + " " + r.request().method() + " " + r.url().replace(BASE, "")); });
+  return {
+    take() { return errs.splice(0); },
+    /* before login the app asks /api/me and gets 401: that is how it knows to show the login form */
+    dropLoginProbe() { const keep = errs.filter((e) => !/^HTTP 401 GET \/api\/me$/.test(e) && !/status of 401/.test(e)); errs.length = 0; errs.push(...keep); }
+  };
+}
+
+async function newPage(browser, opts) {
+  const ctx = await browser.newContext({ locale: "he-IL", colorScheme: opts.dark ? "dark" : "light",
+    viewport: opts.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: !!opts.phone });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const w = watch(page);
+  page.w = w;
+  return { ctx, page, w };
+}
+
+async function login(page, user, pw) {
+  await page.goto(BASE + "/");
+  await page.fill("#loginf [name=username]", user);
+  await page.fill("#loginf [name=password]", pw);
+  await page.press("#loginf [name=password]", "Enter");
+  await page.waitForSelector("#view h1");
+  if (page.w) page.w.dropLoginProbe();
+}
+
+async function go(page, hash, waitText) {
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  await page.waitForFunction((h) => location.hash === h && !document.querySelector("#view .loading"), hash);
+  if (waitText) await page.waitForFunction((t) => document.querySelector("#view").textContent.includes(t), waitText);
+  await page.waitForTimeout(150);
+}
+
+/* every visible control on screen can be hit at its centre, is big enough, and is not cut off at the sides */
+async function layoutProblems(page) {
+  return page.evaluate(() => {
+    const out = [];
+    const de = document.documentElement;
+    const top = document.querySelector("header.top"), topBottom = top ? top.getBoundingClientRect().bottom : 0;
+    if (de.scrollWidth > de.clientWidth + 1) out.push("horizontal scroll " + de.scrollWidth + ">" + de.clientWidth);
+    document.querySelectorAll("#app button, #app a[href], #app summary, #app select, #app textarea, #app input:not([type=file]), .modal button, .modal input:not([type=file]), .modal select, .modal textarea, .hlpop button").forEach((el) => {
+      const rc = el.getBoundingClientRect(); if (!rc.width || !rc.height) return;
+      if (getComputedStyle(el).visibility === "hidden") return;
+      if (document.querySelector(".modal") && !el.closest(".modal")) return; /* under an open dialog */
+      const label = (el.textContent || el.getAttribute("aria-label") || el.name || "").trim().slice(0, 30);
+      const scroller = el.closest(".tblwrap,.scroll,.tabs,.log,.results,pre,.versions");
+      if (!scroller && (rc.right > innerWidth + 1 || rc.left < -1)) out.push("off-screen " + el.tagName + " '" + label + "'");
+      if (rc.bottom < 0 || rc.top > innerHeight || rc.right < 0 || rc.left > innerWidth) return;
+      if (!el.closest("header.top,.modal,.hlpop,.menu") && rc.top + rc.height / 2 < topBottom) return; /* scrolled under the sticky header */
+      if (scroller) { const sr = scroller.getBoundingClientRect(); if (rc.left + rc.width / 2 < sr.left || rc.left + rc.width / 2 > sr.right) return; }
+      const hit = document.elementFromPoint(rc.left + rc.width / 2, rc.top + rc.height / 2);
+      if (hit && hit !== el && !el.contains(hit) && !(hit.tagName === "LABEL" && hit.contains(el)) && !hit.closest(".toasts") && !(el.closest(".modal") && hit.closest(".modal") !== el.closest(".modal") && false))
+        out.push("blocked " + el.tagName + " '" + label + "' by " + hit.tagName + "." + hit.className + " '" + (hit.textContent || "").trim().slice(0, 30) + "'");
+      if (["BUTTON", "SUMMARY", "SELECT"].includes(el.tagName) && (rc.height < 24 || rc.width < 24)) out.push("too small " + el.tagName + " '" + label + "' " + Math.round(rc.width) + "x" + Math.round(rc.height));
+    });
+    return out;
+  });
+}
+async function layoutOk(page, name) { const p = await layoutProblems(page); check(name + ": layout (nothing blocked, small or cut off)", p.length === 0, p.join(" | ")); }
+
+async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: true }); }
+
+/* select the text `quote` inside the answer with the mouse, like a person would (RTL: from the first
+   character's right edge to the last character's left edge) */
+async function mouseSelect(page, quote) {
+  const box = await page.evaluate((q) => {
+    const body = document.querySelector("[data-body]");
+    body.scrollIntoView({ block: "center" });
+    const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let n, all = ""; const nodes = [];
+    while ((n = w.nextNode())) { nodes.push([n, all.length]); all += n.nodeValue; }
+    const i = all.indexOf(q); if (i < 0) return null;
+    function at(off) { for (let k = nodes.length - 1; k >= 0; k--) if (nodes[k][1] <= off) return [nodes[k][0], off - nodes[k][1]]; }
+    const r = document.createRange(); const a = at(i), b = at(i + q.length - 1);
+    r.setStart(a[0], a[1]); r.setEnd(a[0], a[1] + 1); const s = r.getClientRects()[0];
+    r.setStart(b[0], b[1]); r.setEnd(b[0], b[1] + 1); const e = r.getClientRects()[0];
+    return {sx: s.right - 1, sy: s.top + s.height / 2, ex: e.left + 1, ey: e.top + e.height / 2};
+  }, quote);
+  if (!box) return false;
+  await page.mouse.move(box.sx, box.sy);
+  await page.mouse.down();
+  await page.mouse.move((box.sx + box.ex) / 2, (box.sy + box.ey) / 2, { steps: 4 });
+  await page.mouse.move(box.ex, box.ey, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  return true;
+}
+
+async function noErrors(w, name) { const e = w.take(); check(name + ": no console or HTTP errors", e.length === 0, e.join(" | ")); }
+
+/* run a group of steps; an exception fails the group and the run goes on */
+let lastPage = null;
+async function step(name, fn) {
+  try { await fn(); } catch (e) {
+    let extra = "";
+    if (lastPage) {
+      extra = await lastPage.evaluate(() => {
+        const m = document.querySelector(".modal"), er = m && m.querySelector(".alert.bad:not([hidden])");
+        return " / at " + location.hash + (m ? " / dialog open: " + m.querySelector("h2").textContent + (er ? " / its error: " + er.textContent : "") : "") +
+          " / toasts: " + document.querySelector("#toasts").textContent;
+      }).catch(() => "");
+      if (SHOTS) await lastPage.screenshot({ path: path.join(SHOTS, "fail-" + name.replace(/[^a-z0-9]+/gi, "_") + ".png") }).catch(() => {});
+    }
+    check(name + ": finished", false, (e && e.message || String(e)).split("\n")[0] + extra);
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--disable-component-update", "--disable-background-networking"] });
+  try {
+    await desktop(browser);
+    for (const dark of [false, true]) for (const phone of [false, true]) await step("sweep", () => sweep(browser, { dark, phone }));
+    await step("phone review", () => phoneReview(browser));
+  } catch (e) {
+    check("run finished without an exception", false, e.stack);
+  } finally {
+    await browser.close();
+  }
+  console.log((failed ? "FAILED: " : "PASSED: ") + passed + " ok, " + failed + " failed");
+  process.exit(failed ? 1 : 0);
+})();
+
+async function desktop(browser) {
+  const { page, w, ctx } = await newPage(browser, {});
+  lastPage = page;
+  const T = SEED.ids;
+  await login(page, SEED.admin[0], SEED.admin[1]);
+  check("login: the manager lands on the trainees page", /הנחפפים/.test(await page.textContent("#view h1")));
+
+  await step("dashboard", async () => {
+    const cards = () => page.$$eval('#tcards a[href^="#/trainee/"]', (a) => a.length);
+    const all = await cards();
+    check("dashboard: a card per trainee", all === 3, all);
+    await page.getByRole("button", { name: "צריכים תשומת לב", exact: true }).click();
+    const attn = await cards();
+    check("dashboard: filter 'צריכים תשומת לב' is pressed and filters", await page.getAttribute('[data-f="attn"]', "aria-pressed") === "true" && attn <= all, attn);
+    await page.getByRole("button", { name: "כולם", exact: true }).click();
+    check("dashboard: filter 'כולם' shows everyone", await cards() === all);
+    const tileBtn = page.locator("button[data-attn]");
+    if (await tileBtn.count()) {
+      await tileBtn.click();
+      check("dashboard: the attention tile filters the list", await page.getAttribute('[data-f="attn"]', "aria-pressed") === "true");
+      await page.getByRole("button", { name: "כולם", exact: true }).click();
+    }
+    await layoutOk(page, "dashboard");
+    await page.locator('#tcards a[href="#/trainee/' + T.noam + '"]').click();
+    await page.waitForFunction((h) => location.hash === h, "#/trainee/" + T.noam);
+    check("dashboard: a trainee card opens the trainee", true);
+    await go(page, "#/");
+
+    /* add a trainee, then log in as them */
+    await page.getByRole("button", { name: "הוספת נחפף" }).first().click();
+    await page.waitForSelector("#uf");
+    await page.waitForTimeout(100);
+    check("add trainee: the dialog focuses the first field", await page.evaluate(() => document.activeElement && document.activeElement.name === "display_name"));
+    await layoutOk(page, "add trainee dialog");
+    await page.fill('#uf [name="display_name"]', "דנה לוי");
+    await page.fill('#uf [name="username"]', "dana");
+    await page.fill('#uf [name="password"]', "4321");
+    await page.click('#uf [type="submit"]');
+    await page.waitForSelector(".modal .secret");
+    check("add trainee: the password is shown", (await page.textContent(".modal .secret")).includes("4321"));
+    await page.locator(".modal").getByRole("button", { name: "סגירה" }).click();
+    await page.waitForFunction(() => !document.querySelector(".modal"));
+    await page.waitForFunction(() => document.querySelectorAll('#tcards a[href^="#/trainee/"]').length === 4);
+    check("add trainee: a new card appears", true);
+    await noErrors(w, "dashboard");
+    const t = await newPage(browser, {});
+    await login(t.page, "dana", "4321");
+    check("add trainee: the new trainee can log in", !(await t.page.$("#loginf")) && (await t.page.textContent("#view h1")).length > 1);
+    await noErrors(t.w, "new trainee home");
+    await t.ctx.close();
+  });
+
+  await step("trainee card", async () => {
+    await go(page, "#/trainee/" + T.noam, "לפי שבוע");
+    for (const name of ["קריאה", "רמזים שנפתחו", "תרגילים", "הגשות"]) {
+      await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+      const shown = await page.evaluate(() => { const t = document.querySelector('[role=tab][aria-selected="true"]'); const p = document.getElementById(t.getAttribute("aria-controls")); return p && !p.hidden; });
+      check("trainee card: tab " + name + " shows its pane", shown);
+    }
+    await layoutOk(page, "trainee card");
+    await page.getByRole("button", { name: "סיסמה חדשה" }).click();
+    await page.waitForSelector("#rpf");
+    await page.fill('#rpf [name="password"]', SEED.trainees[0][1]);
+    await page.click('#rpf [type="submit"]');
+    await page.waitForSelector(".modal .secret");
+    check("trainee card: the new password is shown", (await page.textContent(".modal .secret")).includes(SEED.trainees[0][1]));
+    await page.locator(".modal").getByRole("button", { name: "סגירה" }).click();
+    await page.fill('#tform [name="note"]', "חזק ב-MDS");
+    await page.click('#tform [type="submit"]');
+    await page.waitForFunction(() => document.querySelector("#toasts").textContent.includes("נשמרו"));
+    await page.waitForSelector("#tform");
+    check("trainee card: details saved", await page.inputValue('#tform [name="note"]') === "חזק ב-MDS");
+    await page.getByRole("link", { name: "התוכנית של הנחפף" }).click();
+    await page.waitForFunction(() => /^#\/course\?user=/.test(location.hash) && /ההתקדמות של/.test(document.querySelector("#view").textContent));
+    check("trainee card: the trainee's plan opens", true);
+    await noErrors(w, "trainee card");
+  });
+
+  await step("review queue", async () => {
+    /* one more ordinary submission, from omer, so the queue has two and "להגשה הבאה" has somewhere to go */
+    const om = await newPage(browser, {});
+    await login(om.page, SEED.trainees[2][0], SEED.trainees[2][1]);
+    const os2 = await api(om.page, "POST", "/api/submissions", { task_id: SEED.tasks[2], body: "התשובה של עומר: בדקתי את ה-zone ואת ה-fcalias." });
+    check("a trainee can submit (setup)", os2.status === 200, JSON.stringify(os2));
+    await om.ctx.close();
+    await go(page, "#/reviews", "ממתינות לבדיקה");
+    const queued = await page.$$eval('#ql a[href^="#/review/"]', (a) => a.map((x) => x.getAttribute("href")));
+    check("reviews: pending items listed", queued.length >= 3, queued.join(","));
+    check("reviews: trainee replies listed", await page.locator('a[href="#/review/' + SEED.subs[1] + '"]').count() > 0);
+    await page.locator('#ql a[href^="#/review/"]').first().click();
+    await page.waitForSelector("#rv");
+    check("reviews: an item opens its review", true);
+    await noErrors(w, "reviews");
+  });
+
+  const pend = (await api(page, "GET", "/api/manager/queue")).data.items.filter((s) => s.kind !== "exam")[0];
+  await step("review: note on a passage", async () => {
+    await go(page, "#/review/" + pend.id, "ההחלטה");
+    const body = await page.textContent("[data-body]");
+    const quote = body.trim().split(/\s+/).slice(0, 2).join(" ");
+    check("review: the answer is shown", body.length > 3, body);
+    await layoutOk(page, "review");
+    await mouseSelect(page, quote);
+    const pop = page.getByRole("button", { name: "הערה על הקטע" });
+    check("review: selecting a passage shows 'הערה על הקטע'", await pop.isVisible());
+    await layoutOk(page, "review with the note button");
+    await pop.click();
+    await page.waitForSelector("#nf");
+    await page.waitForTimeout(100);
+    check("review: the note dialog quotes the passage", (await page.textContent("#nf blockquote")).includes(quote), await page.textContent("#nf blockquote"));
+    check("review: the note field has focus", await page.evaluate(() => document.activeElement && document.activeElement.name === "body"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#nf"));
+    check("review: Escape closes the note dialog and focus returns to 'הערה על הקטע'", await page.evaluate(() => !!document.activeElement.closest(".hlpop")) && await pop.isVisible());
+    await pop.click();
+    await page.waitForSelector("#nf");
+    await page.fill('#nf [name="body"]', "כאן חסר פירוט");
+    await page.setInputFiles('#nf input[type="file"]', upload);
+    await page.waitForFunction(() => document.querySelector("#nf [data-files]").textContent.includes("note-file.txt"));
+    check("review: the picked file is listed", true);
+    await layoutOk(page, "note dialog");
+    await page.click('#nf [type="submit"]');
+    await page.waitForFunction(() => !document.querySelector("#nf") && document.querySelector("mark[data-n]"));
+    const mk = await page.$eval("mark[data-n]", (m) => ({ n: m.dataset.n, t: m.textContent, ids: m.dataset.notes }));
+    check("review: a numbered highlight appears on the passage", mk.n === "1" && mk.t.trim() === quote, JSON.stringify(mk));
+    const noteSel = "#note-" + mk.ids.split(" ").pop();
+    const nt = await page.textContent(noteSel);
+    check("review: the note is listed with its file", /כאן חסר פירוט/.test(nt) && /note-file\.txt/.test(nt), nt);
+    check("review: the popup is gone after saving", !(await pop.isVisible()));
+    await page.click("mark[data-n]");
+    await page.waitForTimeout(700);
+    check("review: clicking the highlight goes to its note", await page.$eval(noteSel, (n) => n.classList.contains("flash")));
+    await page.click(noteSel + " [data-goto]");
+    await page.waitForTimeout(700);
+    check("review: clicking the note's quote goes to the highlight", await page.$eval("mark[data-n]", (m) => m.classList.contains("flash")));
+    await noErrors(w, "review note");
+  });
+
+  await step("review: general note", async () => {
+    await page.fill(".cform textarea", "שאלה כללית");
+    await page.setInputFiles('.cform input[type="file"]', upload);
+    await page.waitForFunction(() => document.querySelector(".cform [data-files]").textContent.includes("note-file.txt"));
+    await page.getByRole("button", { name: "שליחת הערה" }).click();
+    await page.waitForFunction(() => /שאלה כללית/.test((document.querySelector(".thread") || {}).textContent || ""));
+    const st = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
+    check("review: a general note keeps the submission pending", st.status === "pending", st.status);
+    check("review: the general note carries its file", st.comments.some((c) => c.body === "שאלה כללית" && c.files && c.files.length === 1));
+    await noErrors(w, "general note");
+  });
+
+  await step("review: return for work", async () => {
+    await page.waitForSelector("#rv");
+    const rv = page.locator("#rv");
+    await rv.getByRole("button", { name: "להחזיר לתיקון" }).click();
+    check("review: choosing a decision enables submit", await rv.locator('[type="submit"]').isEnabled());
+    await rv.locator('[type="submit"]').click();
+    check("review: returning without feedback is refused", (await page.textContent("#toasts")).includes("כשמחזירים לתיקון"));
+    await rv.locator('[name="comment"]').fill("לתקן את החלק הראשון");
+    await rv.locator('input[type="file"]').setInputFiles(upload);
+    await page.waitForFunction(() => document.querySelector("#rv [data-files]").textContent.includes("note-file.txt"));
+    await rv.locator('[data-s="3"]').click();
+    check("review: the score button is pressed", await rv.locator('[data-s="3"]').getAttribute("aria-pressed") === "true");
+    await rv.locator('[type="submit"]').click();
+    await page.waitForFunction((h) => location.hash !== h, "#/review/" + pend.id);
+    const ret = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
+    check("review: returned for work with feedback, file and score", ret.status === "needs_work" && ret.score === 3 &&
+      ret.comments.some((c) => c.kind === "review_needs_work" && c.body === "לתקן את החלק הראשון" && c.files.length === 1), JSON.stringify([ret.status, ret.score]));
+    check("review: after the decision the next submission opens", /#\/review/.test(page.url()), page.url());
+    await noErrors(w, "return for work");
+  });
+
+  await step("review: reply to a reply", async () => {
+    await go(page, "#/review/" + SEED.subs[1], "ההחלטה");
+    await page.getByRole("button", { name: "תשובה", exact: true }).first().click();
+    const rf = page.locator("form.rform");
+    check("reply: the reply box opens with focus", await rf.count() === 1 && await page.evaluate(() => !!document.activeElement.closest("form.rform")));
+    await rf.locator("textarea").fill("נכון, תבדקי גם את ה-ALUA");
+    await rf.getByRole("button", { name: "שליחה" }).click();
+    await page.waitForFunction(() => /תבדקי גם את ה-ALUA/.test((document.querySelector(".notes") || {}).textContent || ""));
+    const ys = (await api(page, "GET", "/api/submissions/" + SEED.subs[1])).data;
+    const rep = ys.comments.filter((c) => c.body === "נכון, תבדקי גם את ה-ALUA")[0];
+    const parent = rep && ys.comments.filter((c) => c.id === rep.parent_id)[0];
+    check("reply: saved one level deep under the note", !!(rep && parent && parent.parent_id == null && parent.quote), JSON.stringify(rep));
+    const was = await page.locator("[data-resolve]").first().getAttribute("aria-pressed");
+    await page.locator("[data-resolve]").first().click();
+    await page.waitForFunction((wv) => document.querySelector("[data-resolve]") && document.querySelector("[data-resolve]").getAttribute("aria-pressed") !== wv, was);
+    check("note: 'סימון שטופל' toggles", true);
+    await layoutOk(page, "review thread");
+    await noErrors(w, "reply");
+  });
+
+  await step("review: next and approve", async () => {
+    const q2 = (await api(page, "GET", "/api/manager/queue")).data.items.filter((s) => s.kind !== "exam");
+    check("queue still has an ordinary submission", q2.length > 0);
+    await go(page, "#/review/" + q2[0].id, "ההחלטה");
+    const next = page.getByRole("link", { name: /להגשה הבאה/ });
+    check("review: 'להגשה הבאה' is shown while others wait", await next.count() === 1);
+    const href = await next.getAttribute("href");
+    await next.click();
+    await page.waitForFunction((h) => location.hash === h, href);
+    await page.waitForSelector("#rv");
+    check("review: 'להגשה הבאה' opens the next one", true);
+    await go(page, "#/review/" + q2[0].id, "ההחלטה");
+    await page.locator("#rv").getByRole("button", { name: "לאשר" }).click();
+    await page.locator('#rv [type="submit"]').click();
+    await page.waitForFunction((h) => location.hash !== h, "#/review/" + q2[0].id);
+    check("review: approve", (await api(page, "GET", "/api/submissions/" + q2[0].id)).data.status === "approved");
+    await noErrors(w, "approve");
+  });
+
+  await step("exam", async () => {
+    const noam = await newPage(browser, {});
+    await login(noam.page, SEED.trainees[0][0], SEED.trainees[0][1]);
+    const locked = async () => Object.keys((await api(noam.page, "GET", "/api/outline")).data.locked || {});
+    const lockedBefore = await locked();
+    for (const sid of SEED.exam_subs) {
+      await go(page, "#/review/" + sid, "זה בוחן");
+      const er = page.locator("#rv");
+      check("exam " + sid + ": the decision reads עבר / לא עבר", await er.getByRole("button", { name: "עבר", exact: true }).count() === 1 && await er.getByRole("button", { name: "לא עבר", exact: true }).count() === 1);
+      if (sid === SEED.exam_subs[0]) {
+        await er.getByRole("button", { name: "לא עבר", exact: true }).click();
+        await er.locator('[name="comment"]').fill("חסר פירוט");
+        await er.locator('[type="submit"]').click();
+        await page.waitForFunction((h) => location.hash !== h, "#/review/" + sid);
+        check("exam: לא עבר is saved", (await api(page, "GET", "/api/submissions/" + sid)).data.status === "needs_work");
+        const still = await locked();
+        check("exam: לא עבר keeps the chapters locked", still.length === lockedBefore.length, still.length + " vs " + lockedBefore.length);
+        await go(page, "#/review/" + sid, "זה בוחן");
+      }
+      await er.getByRole("button", { name: "עבר", exact: true }).click();
+      check("exam: the submit button reads pass", /עבר את הבוחן/.test(await er.locator('[type="submit"]').textContent()));
+      await er.locator('[type="submit"]').click();
+      await page.waitForFunction((h) => location.hash !== h, "#/review/" + sid);
+    }
+    const lockedAfter = await locked();
+    const opened = lockedBefore.filter((c) => lockedAfter.indexOf(c) < 0);
+    check("exam: the chapters after the exam were locked", lockedBefore.length > 0, lockedBefore.length);
+    check("exam: passing the required parts unlocks the next chapters", opened.length > 0, lockedBefore.length + " -> " + lockedAfter.length);
+    if (opened.length) {
+      await go(noam.page, "#/ch/" + opened[0]);
+      check("exam: the trainee can open the unlocked chapter", !/הפרק עדיין נעול/.test(await noam.page.textContent("#view")));
+    }
+    await go(page, "#/trainee/" + T.noam, "בחנים");
+    check("exam: the trainee card shows the exam passed", /עבר/.test(await page.textContent("#view")));
+    await noam.ctx.close();
+    await noErrors(w, "exam");
+  });
+
+  await step("gameday", async () => {
+    await go(page, "#/gameday?scenario=" + SEED.scenario, "מסוף");
+    const g = (await api(page, "GET", "/api/gameday")).data;
+    check("gameday: real runs are off on this server", g.apply_enabled === false);
+    const sc = g.scenarios.filter((s) => s.key === SEED.scenario)[0];
+    const other = g.scenarios.filter((s) => s.key !== SEED.scenario)[0];
+    await page.locator('[data-sc="' + other.key + '"]').click();
+    check("gameday: picking another scenario selects it", await page.getAttribute('[data-sc="' + other.key + '"]', "aria-pressed") === "true");
+    await page.locator('[data-sc="' + SEED.scenario + '"]').click();
+    check("gameday: the scenario is selected", await page.getAttribute('[data-sc="' + SEED.scenario + '"]', "aria-pressed") === "true");
+    await page.waitForSelector("#gdf");
+    for (const pa of sc.params) {
+      const el = page.locator('#gdf [name="p_' + pa.name + '"]');
+      if ((await el.evaluate((e) => e.tagName)) === "INPUT" && pa.example) await el.fill(pa.example);
+    }
+    if (await page.locator('#gdf [name="drill"]').count()) await page.selectOption('#gdf [name="drill"]', String(SEED.drill));
+    await page.getByRole("button", { name: "הרצת dry run" }).click();
+    await page.waitForSelector("#gdout .log");
+    check("gameday: the dry run output is shown", /dry run #\d+/.test(await page.textContent("#gdout")), await page.textContent("#gdout"));
+    check("gameday: with real runs off there is no apply form", await page.locator("#apf").count() === 0);
+    await layoutOk(page, "gameday console");
+    const objParam = sc.params.filter((p) => p.required && !p.choices)[0];
+    if (objParam) {
+      await page.fill('#gdf [name="p_' + objParam.name + '"]', "");
+      await page.getByRole("button", { name: "הרצת dry run" }).click();
+      check("gameday: an empty required field is flagged", await page.locator('[data-err="' + objParam.name + '"]').isVisible());
+    }
+    await page.getByRole("tab", { name: /תרגילים/ }).click();
+    check("gameday: the drills tab shows its table", await page.locator('[data-pane="drills"] a[href^="#/drill/"]').first().isVisible());
+    await page.getByRole("tab", { name: /היסטוריה/ }).click();
+    const runLink = page.locator('[data-pane="runs"] a[href^="#/run/"]').first();
+    const runHref = await runLink.getAttribute("href");
+    await runLink.click();
+    await page.waitForFunction((h) => location.hash === h, runHref);
+    await page.waitForSelector("#view .log");
+    check("gameday: a run opens from the history", /dry run/.test(await page.textContent("#view")));
+    await layoutOk(page, "run page");
+    await go(page, "#/gameday", "מסוף");
+    await page.getByRole("button", { name: "תרגיל חדש לנחפף" }).click();
+    await page.waitForSelector("#df");
+    await layoutOk(page, "new drill dialog");
+    await page.selectOption('#df [name="trainee"]', String(T.yael));
+    await page.click('#df [type="submit"]');
+    await page.waitForFunction(() => !document.querySelector("#df") && /^#\/(gameday|drill)/.test(location.hash));
+    check("gameday: a new drill is created", true);
+    await go(page, "#/drill/" + SEED.drill, "תרגיל");
+    check("gameday: the drill page opens", (await page.textContent("#view h1")).length > 2);
+    await layoutOk(page, "drill page");
+    await noErrors(w, "gameday");
+  });
+
+  await step("targets", async () => {
+    await go(page, "#/admin/targets", "lab-mds-a");
+    await page.getByRole("button", { name: "הוספת מערכת מעבדה" }).click();
+    await page.waitForSelector("#tf");
+    await page.fill('#tf [name="name"]', "lab-ontap-b");
+    await page.selectOption('#tf [name="kind"]', "ontap");
+    await page.fill('#tf [name="base_url"]', "https://lab-ontap-b.lab.local");
+    await page.fill('#tf [name="identity"]', "lab-ontap-b");
+    await page.fill('#tf [name="secret_ref"]', "gd-lab-ontap-b");
+    await page.fill('#tf [name="allowed"]', "volume=gd-*");
+    await layoutOk(page, "target dialog");
+    await page.click('#tf [type="submit"]');
+    await page.waitForFunction(() => /lab-ontap-b/.test(document.querySelector("#view").textContent) && !document.querySelector("#tf"));
+    check("targets: a new target is added", true);
+    const tid = (await api(page, "GET", "/api/admin/targets")).data.items.filter((t) => t.name === "lab-ontap-b")[0].id;
+    await page.click('[data-edit="' + tid + '"]');
+    await page.waitForSelector("#tf");
+    check("targets: edit opens with the saved allow list", (await page.inputValue('#tf [name="allowed"]')).includes("volume=gd-*"));
+    await page.fill('#tf [name="allowed"]', "volume=gd-*\nlun=gd-lun-*");
+    await page.click('#tf [type="submit"]');
+    await page.waitForFunction(() => /gd-lun-\*/.test(document.querySelector("#view").textContent) && !document.querySelector("#tf")).catch(async (e) => {
+      throw new Error(e.message.split("\n")[0] + " / dialog error: " + await page.$eval("#terr", (x) => x.hidden ? "(none)" : x.textContent).catch(() => "(no dialog)"));
+    });
+    check("targets: the allow list is edited", true);
+    await page.click('[data-toggle="' + tid + '"]');
+    await page.waitForFunction(() => /ה-target הושבת/.test(document.querySelector("#toasts").textContent));
+    check("targets: disable", true);
+    await page.fill('#denyf [name="items"]', "prod-*");
+    await page.locator("#denyf").getByRole("button").click();
+    await page.waitForFunction(() => /רשימת החסימה נשמרה/.test(document.querySelector("#toasts").textContent));
+    check("targets: the deny list is saved", true);
+    await layoutOk(page, "targets");
+    await noErrors(w, "targets");
+  });
+
+  await step("content", async () => {
+    await go(page, "#/admin/content", "הגרסה הנוכחית");
+    const exp = (await api(page, "GET", "/api/admin/export")).data;
+    const jf = path.join(tmp, "content.json"); fs.writeFileSync(jf, JSON.stringify(exp));
+    await page.setInputFiles("#cfile", jf);
+    await page.waitForSelector("#capply", { timeout: 30000 });
+    check("content: the import preview is shown", /אותם פרקים/.test(await page.textContent("#cprev")), (await page.textContent("#cprev")).slice(0, 200));
+    await layoutOk(page, "content preview");
+    await page.click("#ccancel");
+    check("content: cancel clears the preview", (await page.textContent("#cprev")).trim() === "");
+    await noErrors(w, "content");
+  });
+
+  await step("audit", async () => {
+    await go(page, "#/admin/audit", "login");
+    await page.getByRole("button", { name: "GameDay", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#/admin/audit?action=gameday" && document.querySelector("#alog tbody") &&
+      Array.prototype.every.call(document.querySelectorAll("#alog tbody tr"), (x) => /gameday/.test(x.textContent)));
+    check("audit: filter by GameDay", (await page.$$eval("#alog tbody tr", (r) => r.length > 0 && r.every((x) => /gameday/.test(x.textContent)))) && await page.getAttribute('[data-a="gameday"]', "aria-pressed") === "true");
+    const sumH = await page.$eval("#alog summary", (s) => s.getBoundingClientRect().height);
+    check("audit: detail rows are easy to hit (>= 24px)", sumH >= 24, sumH);
+    await page.click("#alog summary");
+    check("audit: a detail row opens", await page.$eval("#alog details", (d) => d.open));
+    await page.getByRole("button", { name: "הכל", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#/admin/audit" && document.querySelector("#alog tbody") && /login/.test(document.querySelector("#alog").textContent));
+    check("audit: back to all", await page.getAttribute('[data-a=""]', "aria-pressed") === "true");
+    await layoutOk(page, "audit");
+    await noErrors(w, "audit");
+  });
+
+  await step("accounts", async () => {
+    await go(page, "#/admin/accounts", "החשבון שלך");
+    const dana = (await api(page, "GET", "/api/users")).data.items.filter((u) => u.username === "dana")[0];
+    await page.click('[data-edit="' + dana.id + '"]');
+    await page.waitForSelector("#ef");
+    await page.fill('#ef [name="display_name"]', "דנה לוי-כהן");
+    await page.click('#ef [type="submit"]');
+    await page.waitForFunction(() => /דנה לוי-כהן/.test(document.querySelector("#view").textContent));
+    check("accounts: edit a trainee", true);
+    await page.click('[data-reset="' + dana.id + '"]');
+    await page.waitForSelector("#rpf");
+    await page.click('#rpf [type="submit"]');
+    await page.waitForSelector(".modal .secret");
+    await page.locator(".modal").getByRole("button", { name: "סגירה" }).click();
+    check("accounts: new password for a trainee", true);
+    await layoutOk(page, "accounts");
+    await noErrors(w, "accounts");
+  });
+
+  await step("header", async () => {
+    await page.fill("#q", "zone");
+    await page.waitForSelector("#res:not([hidden]) a");
+    const hit = page.locator("#res a").first(); const hh = await hit.getAttribute("href");
+    await hit.click();
+    await page.waitForFunction((h) => location.hash === h, hh);
+    check("search: a result opens", true);
+    await page.click("#bell");
+    await page.waitForFunction(() => location.hash === "#/notifications");
+    await page.waitForSelector("#view h1");
+    check("notifications: the bell opens the page", /התראות/.test(await page.textContent("#view h1")));
+    const allread = page.getByRole("button", { name: "סימון הכל כנקרא" });
+    if (await allread.count()) { await allread.click(); await page.waitForFunction(() => !document.querySelector("#bell .dot")); check("notifications: mark all read clears the bell", true); }
+    const t0 = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+    await page.click("#theme");
+    const t1 = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+    check("theme: the toggle switches", !!t1 && t1 !== t0, t0 + " -> " + t1);
+    await page.click("#theme");
+    await page.click("#who");
+    await page.getByRole("menuitem", { name: "החלפת סיסמה" }).click();
+    await page.waitForSelector("#pwf");
+    await page.fill('#pwf [name="current"]', SEED.admin[1]);
+    await page.fill('#pwf [name="n1"]', SEED.admin[1] + "x");
+    await page.fill('#pwf [name="n2"]', SEED.admin[1] + "x");
+    await page.click('#pwf [type="submit"]');
+    await page.waitForFunction(() => /הסיסמה נשמרה/.test(document.querySelector("#toasts").textContent) && location.hash === "#/");
+    check("password: change", true);
+    const back = await api(page, "POST", "/api/me/password", { current: SEED.admin[1] + "x", "new": SEED.admin[1] });
+    check("password: set back (setup)", back.status === 200, JSON.stringify(back));
+    await page.click("#who");
+    await page.getByRole("menuitem", { name: "יציאה" }).click();
+    await page.waitForSelector("#loginf");
+    check("logout: back to the login form", true);
+    await noErrors(w, "header");
+  });
+  await ctx.close();
+}
+
+/* every manager page in light/dark and desktop/phone: loads without errors and nothing is blocked, small or cut off */
+async function sweep(browser, opts) {
+  const tag = (opts.phone ? "phone" : "desktop") + (opts.dark ? " dark" : " light");
+  const { page, w, ctx } = await newPage(browser, opts);
+  lastPage = page;
+  await login(page, SEED.admin[0], SEED.admin[1]);
+  w.take();
+  const routes = ["#/", "#/reviews", "#/review/" + SEED.subs[1], "#/review/" + SEED.exam_sub, "#/trainee/" + SEED.ids.noam, "#/admin/accounts",
+    "#/gameday", "#/drill/" + SEED.drill, "#/admin/targets", "#/admin/content", "#/admin/audit", "#/notifications", "#/password", "#/course"];
+  for (const r of routes) {
+    await go(page, r);
+    await layoutOk(page, tag + " " + r);
+    const e = w.take();
+    check(tag + " " + r + ": no errors", e.length === 0, e.join(" | "));
+    await shot(page, (tag + r).replace(/[^a-z0-9]+/gi, "_"));
+  }
+  if (opts.phone) {
+    await go(page, "#/");
+    await page.click("#burger");
+    const nav = page.locator("#mainnav");
+    check(tag + ": the menu button opens the navigation", await nav.getByRole("link", { name: "GameDay" }).isVisible());
+    const navBad = await page.$$eval("#mainnav a", (as) => as.filter((a) => { const r = a.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !h || !a.contains(h) || r.height < 24; }).map((a) => a.textContent));
+    check(tag + ": every link in the open menu can be hit", navBad.length === 0, navBad.join(" | "));
+    await nav.getByRole("link", { name: "GameDay" }).click();
+    await page.waitForFunction(() => location.hash === "#/gameday");
+    /* the search: tapping the icon opens the field over the bar, nothing drawn on top of it */
+    await page.click("#q");
+    await page.fill("#q", "zone");
+    await page.waitForSelector("#res:not([hidden]) a");
+    const covered = await page.evaluate(() => {
+      const q = document.querySelector("#q"), r = q.getBoundingClientRect(), bad = [];
+      for (let x = r.left + 4; x < r.right - 4; x += 12) { const h = document.elementFromPoint(x, r.top + r.height / 2); if (h && h !== q && !h.closest(".search")) bad.push(h.tagName + "#" + h.id); }
+      return { w: r.width, bad: [...new Set(bad)] };
+    });
+    check(tag + ": the open search field is wide and not covered", covered.w > 250 && covered.bad.length === 0, JSON.stringify(covered));
+    await page.locator("#res a").first().click();
+    await page.waitForFunction(() => /^#\/ch\//.test(location.hash));
+    check(tag + ": a search result opens", true);
+    await page.click("#burger");
+    await nav.getByRole("link", { name: "GameDay" }).click();
+    await page.waitForFunction(() => location.hash === "#/gameday");
+    await page.waitForTimeout(300);
+    check(tag + ": navigating closes the menu", !(await nav.getByRole("link", { name: "GameDay" }).isVisible()));
+  }
+  await ctx.close();
+}
+
+/* on a phone: mark a passage and send a note */
+async function phoneReview(browser) {
+  const { page, w, ctx } = await newPage(browser, { phone: true });
+  lastPage = page;
+  await login(page, SEED.admin[0], SEED.admin[1]);
+  w.take();
+  await go(page, "#/review/" + SEED.subs[1], "ההחלטה");
+  const quote = "סיכום קצר";
+  check("phone review: the answer is shown", (await page.textContent("[data-body]")).includes(quote));
+  await mouseSelect(page, quote);
+  const pop = page.getByRole("button", { name: "הערה על הקטע" });
+  check("phone review: the note button appears", await pop.isVisible());
+  await layoutOk(page, "phone review with the note button");
+  await pop.click();
+  await page.waitForSelector("#nf");
+  await page.fill('#nf [name="body"]', "הערה מהטלפון");
+  await layoutOk(page, "phone note dialog");
+  await page.click('#nf [type="submit"]');
+  await page.waitForFunction(() => /הערה מהטלפון/.test((document.querySelector(".notes") || {}).textContent || ""));
+  check("phone review: the note is saved", true);
+  await noErrors(w, "phone review");
+  await ctx.close();
+}

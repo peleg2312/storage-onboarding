@@ -123,7 +123,8 @@ function modal(html, opts) {
   }
   document.addEventListener("keydown", key);
   m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) close(); });
-  var f = m.querySelector("input,textarea,select,button.pri,button"); if (f) setTimeout(function () { f.focus(); }, 30);
+  /* first field, unless the user already clicked or typed into the dialog (the delayed focus moved their typing to it) */
+  var f = m.querySelector("input,textarea,select,button.pri,button"); if (f) setTimeout(function () { if (!m.contains(document.activeElement)) f.focus(); }, 30);
   return {el: m, close: close};
 }
 function confirmBox(title, text, okLabel, danger) {
@@ -720,11 +721,18 @@ App.bindThread = function (root, s, opts, after) {
   document.addEventListener("selectionchange", onSel);
   pop.querySelector("[data-hl]").addEventListener("click", function () {
     if (!sel) return;
-    var at = sel; hide();
+    var at = sel, cur = window.getSelection(), range = cur && cur.rangeCount ? cur.getRangeAt(0).cloneRange() : null, saved = false; hide();
     var md = modal('<form class="form" id="nf"><h2 style="margin:0">הערה על קטע בתשובה</h2><blockquote class="qq" dir="auto">' + esc(at.quote.length > 400 ? at.quote.slice(0, 400) + "…" : at.quote) + "</blockquote>" +
       '<label class="f">ההערה<textarea class="in" name="body" rows="4" dir="auto" placeholder="מה לתקן, מה חסר או מה טוב כאן"></textarea></label>' +
       '<label class="drop small">' + icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div>' +
-      '<div class="row"><button class="btn pri" type="submit">שמירת ההערה</button><button class="btn ghost" type="button" data-close>ביטול</button></div></form>');
+      '<div class="row"><button class="btn pri" type="submit">שמירת ההערה</button><button class="btn ghost" type="button" data-close>ביטול</button></div></form>', {onClose: function () {
+        /* cancelled: the opener (this popup) was hidden and the dialog took the selection, so mark the passage again,
+           bring the popup back over it and focus it */
+        if (saved || !document.body.contains(body) || !range) return;
+        var x = window.getSelection(); x.removeAllRanges(); x.addRange(range);
+        check();
+        if (!pop.hidden) pop.querySelector("[data-hl]").focus();
+      }});
     var f = md.el.querySelector("#nf"), files = attachFiles(f);
     f.elements.body.focus();
     f.addEventListener("submit", function (e) {
@@ -732,7 +740,7 @@ App.bindThread = function (root, s, opts, after) {
       if (!f.elements.body.value.trim()) { f.elements.body.focus(); return toast("כותבים מה להעיר על הקטע", true); }
       var b = f.querySelector("[type=submit]"); busy(b, true);
       App.post("/api/submissions/" + s.id + "/comments", {body: f.elements.body.value, quote: at.quote, start: at.start, end: at.end, files: files()})
-        .then(function () { md.close(); toast("ההערה נשמרה, והנחפף יקבל התראה"); window.getSelection().removeAllRanges(); after(); }, function (x) { busy(b, false); fail(x); });
+        .then(function () { saved = true; md.close(); toast("ההערה נשמרה, והנחפף יקבל התראה"); window.getSelection().removeAllRanges(); after(); }, function (x) { busy(b, false); fail(x); });
     });
   });
 };
