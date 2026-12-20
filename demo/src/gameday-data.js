@@ -15,6 +15,7 @@ window.ONB_GAMEDAY = {
     "zone=z_esx0*",
     "member=esx01_*",
     "member=pmax_*",
+    "member=lab_*",
     "member=21:00:00:24:ff:4c:aa:0?",
     "interface=fc1/5",
     "interface=fc1/1",
@@ -129,7 +130,7 @@ window.ONB_GAMEDAY = {
    "task_id": "gameday-1",
    "kind": "mds",
    "title": "הוצאת member מ-zone ב-MDS",
-   "what": "מוציא member אחד (pwwn או device-alias) מ-zone, ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced גם commit).",
+   "what": "מוציא member אחד מ-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced גם commit). אצלנו smart zoning: בכל zone שני fcalias, אחד init ואחד target. התפקיד נשמר, וה-restore מחזיר את ה-member עם אותו תפקיד. pwwn ו-device-alias עדיין נתמכים.",
    "params": [
     {
      "name": "vsan",
@@ -159,12 +160,13 @@ window.ONB_GAMEDAY = {
     {
      "name": "member_type",
      "label": "סוג member",
-     "pattern": "^(pwwn|device-alias)$",
+     "pattern": "^(fcalias|pwwn|device-alias)$",
      "object": false,
      "required": true,
-     "example": "device-alias",
-     "help": "",
+     "example": "fcalias",
+     "help": "אצלנו fcalias (smart zoning: התפקיד init או target נשמר ומוחזר כמו שהיה)",
      "choices": [
+      "fcalias",
       "pwwn",
       "device-alias"
      ],
@@ -172,11 +174,11 @@ window.ONB_GAMEDAY = {
     },
     {
      "name": "member",
-     "label": "Member",
+     "label": "Member (שם ה-fcalias, או pwwn / device-alias)",
      "pattern": "^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$",
      "object": true,
      "required": true,
-     "example": "esx01_hba1",
+     "example": "lab_esx03_hba1",
      "help": "",
      "choices": null,
      "range": null
@@ -665,9 +667,9 @@ window.ONB_GAMEDAY = {
   "01-mds-zone-member": {
    "defaults": {
     "vsan": "20",
-    "zone": "z_esx01_pmax",
-    "member_type": "device-alias",
-    "member": "esx01_hba1"
+    "zone": "z_esx03_pmax",
+    "member_type": "fcalias",
+    "member": "lab_esx03_hba1"
    },
    "plan": {
     "break": {
@@ -812,7 +814,7 @@ window.ONB_GAMEDAY = {
       ],
       [
        "change",
-       "conf t ; zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ ; exit"
+       "conf t ; zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ <התפקיד שנשמר בשבירה: init / target, אם היה> ; exit"
       ],
       [
        "guard",
@@ -866,7 +868,7 @@ window.ONB_GAMEDAY = {
       ],
       [
        "change",
-       "conf t ; zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ ; exit"
+       "conf t ; zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ <התפקיד שנשמר בשבירה: init / target, אם היה> ; exit"
       ],
       [
        "guard",
@@ -910,16 +912,16 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  device-alias ⟦member⟧\n  device-alias pmax_1d4\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:03\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n"
      },
      {
       "k": "read",
       "t": "show zoneset active vsan ⟦vsan⟧",
-      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias ⟦member⟧]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n"
+      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 21:00:00:24:ff:4c:aa:03]\n  * fcid 0x0b0001 [pwwn 50:00:09:73:00:12:34:06]\n"
      },
      {
       "k": "info",
-      "t": "מצב zoning: enhanced, zoneset פעיל: ZS_FAB_B, ה-member נמצא"
+      "t": "מצב zoning: enhanced, zoneset פעיל: ZS_FAB_B, ה-member נמצא (תפקיד ב-smart zoning: init)"
      },
      {
       "k": "warn",
@@ -932,7 +934,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "verify",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  device-alias pmax_1d4\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n"
      },
      {
       "k": "info",
@@ -957,21 +959,21 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  device-alias pmax_1d4\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n"
      },
      {
       "k": "read",
       "t": "show zoneset active vsan ⟦vsan⟧",
-      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n"
+      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 50:00:09:73:00:12:34:06]\n"
      },
      {
       "k": "change",
-      "t": "zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ ; exit ; zoneset activate name ZS_FAB_B vsan ⟦vsan⟧ ; zone commit vsan ⟦vsan⟧"
+      "t": "zone name ⟦zone⟧ vsan ⟦vsan⟧ ; member ⟦member_type⟧ ⟦member⟧ init ; exit ; zoneset activate name ZS_FAB_B vsan ⟦vsan⟧ ; zone commit vsan ⟦vsan⟧"
      },
      {
       "k": "verify",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  device-alias pmax_1d4\n  device-alias ⟦member⟧\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:03\n"
      },
      {
       "k": "info",

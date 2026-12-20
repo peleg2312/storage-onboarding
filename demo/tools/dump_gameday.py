@@ -36,7 +36,7 @@ NQN = "nqn.2014-08.org.nvmexpress:uuid:4c4c4544-0031-3910-8031-b4c04f4a3333"
 TARGETS = [
     dict(name="lab-mds-a", kind="mds", base_url="https://mds-lab-a.example.internal", identity="mds-lab-a",
          secret_ref="gd-lab-mds-a", options={},
-         allowed_objects=["vsan=20", "zone=z_esx0*", "member=esx01_*", "member=pmax_*", "member=21:00:00:24:ff:4c:aa:0?",
+         allowed_objects=["vsan=20", "zone=z_esx0*", "member=esx01_*", "member=pmax_*", "member=lab_*", "member=21:00:00:24:ff:4c:aa:0?",
                           "interface=fc1/5", "interface=fc1/1", "interface=fc1/9"]),
     dict(name="lab-ontap", kind="ontap", base_url="https://ontap-lab.example.internal", identity="lab-cluster1",
          secret_ref="gd-lab-ontap", options={},
@@ -58,7 +58,7 @@ BY_KIND = {t["kind"]: t for t in TARGETS}
 
 # realistic values that work against the fake lab (same as tests/test_gameday.py)
 DEFAULTS = {
-    "01-mds-zone-member": {"vsan": "20", "zone": "z_esx01_pmax", "member_type": "device-alias", "member": "esx01_hba1"},
+    "01-mds-zone-member": {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": "lab_esx03_hba1"},
     "02-mds-port-shut": {"interface": "fc1/5"},
     "03-ontap-fc-lif-down": {"vserver": "lab_svm1", "lif": "lab_fc_lif1"},
     "04-ontap-qos-throttle": {"vserver": "lab_svm1", "volume": "lab_vol1", "iops": "100"},

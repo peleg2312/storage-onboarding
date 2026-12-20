@@ -611,15 +611,15 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.json.scenarios.length, 11, "11 scenarios");
     eq(r.json.apply_enabled, true, "apply enabled in demo");
     eq((await as("noam", "POST", "/api/gameday/plan", {})).status, 403, "trainee can't plan");
-    var p = {vsan: "20", zone: "z_esx02_pmax", member_type: "device-alias", member: "esx01_hba2"};
+    var p = {vsan: "20", zone: "z_esx03_pmax", member_type: "fcalias", member: "lab_esx03_hba2"};
     r = await as("admin", "POST", "/api/gameday/plan", {scenario: "01-mds-zone-member", target_id: 1, action: "break", params: p});
     eq([r.status, r.json.status], [200, "ok"], "plan ok");
     var text = r.json.output.map(function (l) { return l.t; }).join("\n");
-    ok(text.indexOf("esx01_hba2") >= 0 && text.indexOf("z_esx02_pmax") >= 0 && text.indexOf("esx01_hba1") < 0, "plan uses the typed values");
+    ok(text.indexOf("lab_esx03_hba2") >= 0 && text.indexOf("z_esx03_pmax") >= 0 && text.indexOf("lab_esx03_hba1") < 0 && text.indexOf("member fcalias") >= 0, "plan uses the typed values");
     var dry = r.json.id;
     r = await call("POST", "/api/gameday/apply", {dry_run_id: dry, confirm: "wrong"});
     eq(r.status, 400, "wrong confirmation refused");
-    r = await call("POST", "/api/gameday/apply", {dry_run_id: dry, confirm: "esx01_hba2"});
+    r = await call("POST", "/api/gameday/apply", {dry_run_id: dry, confirm: "lab_esx03_hba2"});
     eq(r.status, 200, "apply break");
     var run = (await call("GET", "/api/gameday/runs/" + r.json.id)).json;
     eq([run.status, run.demo], ["ok", true], "break run ok and marked demo");
@@ -630,7 +630,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.json.status, "refused", "second break on the same object refused");
     r = await call("POST", "/api/gameday/plan", {scenario: "01-mds-zone-member", target_id: 1, action: "restore", params: p});
     eq(r.json.status, "ok", "restore plan");
-    r = await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "esx01_hba2"});
+    r = await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "lab_esx03_hba2"});
     eq(r.status, 200, "apply restore");
     r = await call("GET", "/api/gameday");
     ok(!r.json.faults.some(function (f) { return f.break_run_id === run.id; }), "fault cleared");

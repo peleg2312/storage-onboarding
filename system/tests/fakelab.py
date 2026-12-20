@@ -35,10 +35,14 @@ class FakeMds(Fake):
 
     def __init__(self, identity="lab-mds-a"):
         super().__init__(identity)
-        # full zone database: (vsan, zone) -> [(type, member)]
+        # full zone database: (vsan, zone) -> [(type, member)] or, for smart zoning, [(type, member, role)]
         self.zones = {("20", "z_esx01_pmax"): [("device-alias", "esx01_hba1"), ("device-alias", "pmax_1d4")],
-                      ("20", "z_esx02_pmax"): [("pwwn", "21:00:00:24:ff:4c:aa:02"), ("device-alias", "pmax_1d4")]}
-        self.zoneset = {"20": ("ZS_FAB_B", ["z_esx01_pmax", "z_esx02_pmax"])}
+                      ("20", "z_esx02_pmax"): [("pwwn", "21:00:00:24:ff:4c:aa:02"), ("device-alias", "pmax_1d4")],
+                      # the team's way: smart zoning, two fcaliases per zone, one init and one target
+                      ("20", "z_esx03_pmax"): [("fcalias", "lab_esx03_hba1", "init"), ("fcalias", "lab_pmax_1d5", "target")]}
+        self.zoneset = {"20": ("ZS_FAB_B", ["z_esx01_pmax", "z_esx02_pmax", "z_esx03_pmax"])}
+        # fcalias database: name -> pwwns
+        self.fcaliases = {"lab_esx03_hba1": ["21:00:00:24:ff:4c:aa:03"], "lab_pmax_1d5": ["50:00:09:73:00:12:34:06"]}
         self.mode = {"20": "enhanced"}
         self.session = {"20": "none"}
         self.active = {}
@@ -78,9 +82,17 @@ class FakeMds(Fake):
             if (v, z) not in self.zones:
                 return "Zone not present\n"
             names = {w: a for a, w in self.aliases.items()}
-            return "zone name %s vsan %s\n%s" % (z, v, "".join(
-                "  %s %s%s\n" % (t, mem, " [%s]" % names[mem] if t == "pwwn" and mem in names else "")
-                for t, mem in self.zones[(v, z)]))
+            out = "zone name %s vsan %s\n" % (z, v)
+            for e in self.zones[(v, z)]:
+                t, mem, role = (tuple(e) + (None,))[:3]
+                if t == "fcalias":
+                    # smart zoning prints "fcalias name <a> vsan <n> init", then the alias's own members
+                    out += "  fcalias name %s vsan %s%s\n" % (mem, v, " " + role if role else "")
+                    out += "".join("    pwwn %s\n" % w for w in self.fcaliases.get(mem, []))
+                else:
+                    out += "  %s %s%s%s\n" % (t, mem, " " + role if role else "",
+                                             " [%s]" % names[mem] if t == "pwwn" and mem in names else "")
+            return out
         m = re.match(r"^show zoneset active vsan (\d+)$", cmd)
         if m:
             v = m.group(1)
@@ -91,7 +103,12 @@ class FakeMds(Fake):
             out = "zoneset name %s vsan %s\n" % (name, v)
             for z, members in zones.items():
                 out += "  zone name %s vsan %s\n" % (z, v)
-                for i, (t, mem) in enumerate(members):
+                for i, e in enumerate(members):
+                    t, mem = e[0], e[1]
+                    if t == "fcalias":
+                        # the active zoneset prints an fcalias expanded to its pwwns
+                        out += "".join("  * fcid 0x0b%04x [pwwn %s]\n" % (i, w) for w in self.fcaliases.get(mem, []))
+                        continue
                     out += "  * fcid 0x0a%04x [%s %s]%s\n" % (i, t, mem, " [%s]" % names[mem] if t == "pwwn" and mem in names else "")
             return out
         m = re.match(r"^show flogi database interface (fc\d+/\d+)$", cmd)
@@ -150,6 +167,19 @@ class FakeMds(Fake):
                 if zone not in self.zones:
                     raise LabError("no such zone")
                 continue
+            m = re.match(r"^(no )?member fcalias (\S+)(?: (init|target|both))?$", c)
+            if m and zone:
+                if m.group(2) not in self.fcaliases:
+                    raise LabError("fcalias not present")
+                cur = [e for e in self.zones[zone] if e[0] == "fcalias" and e[1] == m.group(2)]
+                if m.group(1):
+                    if not cur:
+                        raise LabError("member not present")
+                    self.zones[zone].remove(cur[0])
+                elif not cur:
+                    self.zones[zone].append(("fcalias", m.group(2), m.group(3)) if m.group(3) else ("fcalias", m.group(2)))
+                self._changed("zone", zone, c)
+                continue
             m = re.match(r"^(no )?member (pwwn|device-alias) (\S+)$", c)
             if m and zone:
                 mt = (m.group(2), m.group(3))
@@ -196,10 +226,13 @@ class FakeMds(Fake):
             raise LabError("% Invalid command: " + c)
 
     # helpers for tests
-    def has_member(self, vsan, zone, mtype, member, active=False):
-        if active:
-            return (mtype, member) in self.active[vsan][1].get(zone, [])
-        return (mtype, member) in self.zones[(vsan, zone)]
+    def has_member(self, vsan, zone, mtype, member, active=False, role=False):
+        """role=False: any role; role=None: no role; else that role."""
+        lst = self.active[vsan][1].get(zone, []) if active else self.zones[(vsan, zone)]
+        for e in lst:
+            if (e[0], e[1]) == (mtype, member) and (role is False or (e[2] if len(e) > 2 else None) == role):
+                return True
+        return False
 
 
 # ------------------------------------------------------------------ vCenter (driver methods only)

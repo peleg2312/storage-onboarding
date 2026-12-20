@@ -68,11 +68,16 @@ class Scenario:
 class MdsZoneMember(Scenario):
     key, task_id, kind = "01-mds-zone-member", "gameday-1", "mds"
     title = "הוצאת member מ-zone ב-MDS"
-    what = "מוציא member אחד (pwwn או device-alias) מ-zone, ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced גם commit)."
+    what = ("מוציא member אחד מ-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced גם commit). אצלנו smart zoning: בכל zone "
+            "שני fcalias, אחד init ואחד target. התפקיד נשמר, וה-restore מחזיר את ה-member עם אותו תפקיד. "
+            "pwwn ו-device-alias עדיין נתמכים.")
     params = [P("vsan", "VSAN", r"^[0-9]{1,4}$", obj=True, example="20", rng=(1, 4094)),
               P("zone", "Zone", NAME, obj=True, example="z_esx01_pmax"),
-              P("member_type", "סוג member", r"^(pwwn|device-alias)$", example="device-alias", choices=["pwwn", "device-alias"]),
-              P("member", "Member", r"^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$", obj=True, example="esx01_hba1"),
+              P("member_type", "סוג member", r"^(fcalias|pwwn|device-alias)$", example="fcalias",
+                help="אצלנו fcalias (smart zoning: התפקיד init או target נשמר ומוחזר כמו שהיה)",
+                choices=["fcalias", "pwwn", "device-alias"]),
+              P("member", "Member (שם ה-fcalias, או pwwn / device-alias)",
+                r"^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$", obj=True, example="lab_esx03_hba1"),
               P("zoneset", "Zoneset (לא חובה, ברירת מחדל: הפעיל)", NAME, required=False, example="ZS_FAB_B")]
     confirm = "member"
 
@@ -88,7 +93,8 @@ class MdsZoneMember(Scenario):
             ("guard", "עוצר אם יש zoning session פתוח של מישהו אחר ב-VSAN"),
             ("guard", "עוצר אם ה-zone לא קיים, או ש-%s %s %s בו" % (t, m, "כבר נמצא ב-zone ובזונסט הפעיל (הנחפף כבר תיקן, מדלג; אם הוא רק ב-zone, רק מפעיל)" if add else "לא נמצא")),
             ("guard", "עוצר אם ה-zone לא בזונסט הפעיל, או ש-zoneset שנבחר אינו הפעיל"),
-            ("change", "conf t ; zone name %s vsan %s ; %smember %s %s ; exit" % (z, v, "" if add else "no ", t, m)),
+            ("change", "conf t ; zone name %s vsan %s ; %smember %s %s%s ; exit" % (
+                z, v, "" if add else "no ", t, m, " <התפקיד שנשמר בשבירה: init / target, אם היה>" if add else "")),
             ("guard", "עוצר אם ב-zone יש רק member אחד (zone ריק לא נכנס לזונסט הפעיל, ואז אין ממה לשחזר)" if not add else
              "עוצר אם הזונסט הפעיל היום אינו זה שהיה פעיל בשבירה (הפעלה של זונסט אחר משנה את כל ה-fabric)"),
             ("change", "zoneset activate name %s vsan %s" % (zs, v)),
@@ -120,7 +126,12 @@ class MdsZoneMember(Scenario):
             raise Refused("ה-zoneset %s אינו הפעיל (%s). הפעלה של zoneset אחר תשנה הרבה יותר מהתרחיש." % (p["zoneset"], azs))
         if ("zone name %s vsan %s" % (z, v)) not in active:
             raise Refused("ה-zone %s לא נמצא בזונסט הפעיל, אז שינוי בו לא ישפיע על כלום" % z)
-        alts = [r"%s\s+%s(\]|\s|$)" % (re.escape(p["member_type"]), re.escape(p["member"]))]
+        if p["member_type"] == "fcalias":
+            # smart zoning: "fcalias name <a> vsan <n> init" (or "[init]"); also the plain form without a role.
+            # VERIFY on your NX-OS: the layout of smart-zone member lines
+            alts = [r"fcalias\s+name\s+%s\s+vsan\s+\d+(\]|\s|$)" % re.escape(p["member"])]
+        else:
+            alts = [r"%s\s+%s(\]|\s|$)" % (re.escape(p["member_type"]), re.escape(p["member"]))]
         if p["member_type"] == "device-alias":
             # in basic device-alias mode (the MDS default), or when the host was zoned by pwwn, the zone keeps the
             # pwwn and show prints "pwwn <wwn> [alias]"; the change then acts on that pwwn (see wwn below)
@@ -134,7 +145,24 @@ class MdsZoneMember(Scenario):
                 r"^\s*device-alias\s+%s(\s|$)" % re.escape(p["member"]), zone, re.M | re.I):
             w = re.search(r"^\s*pwwn\s+([0-9A-Fa-f:]{23})\s+\[%s\](\s|$)" % re.escape(p["member"]), zone, re.M | re.I)
             wwn = w.group(1).lower() if w else None
-        members = [ln for ln in zone.splitlines()[1:] if ln.strip() and not ln.strip().startswith("zone name")]
+        lines = [ln for ln in zone.splitlines()[1:] if ln.strip() and not ln.strip().startswith("zone name")]
+        # an fcalias member is followed by its own members, indented deeper: count only the zone's own members
+        indent = min((len(ln) - len(ln.lstrip()) for ln in lines), default=0)
+        members = [ln for ln in lines if len(ln) - len(ln.lstrip()) == indent]
+        # smart zoning: the member's role (init / target / both) on its line, kept so restore puts it back the same way
+        role, aliased = None, []
+        for i, ln in enumerate(lines):
+            if len(ln) - len(ln.lstrip()) == indent and member_re.match(ln):
+                rest = member_re.sub("", ln, count=1).split()
+                roles = [w.strip("[]").lower() for w in rest if w.strip("[]").lower() in ("init", "target", "both")]
+                role = roles[0] if roles else None
+                for sub in lines[i + 1:]:  # an fcalias's pwwns, as the active zoneset may print them
+                    if len(sub) - len(sub.lstrip()) == indent:
+                        break
+                    w = re.search(r"pwwn\s+([0-9A-Fa-f:]{23})", sub)
+                    if w:
+                        aliased.append(w.group(1).lower())
+                break
         # this zone's lines in the active zoneset: a member added to the full database but not activated is not fixed
         sect, inz = [], False
         for ln in active.splitlines():
@@ -142,13 +170,21 @@ class MdsZoneMember(Scenario):
                 inz = ln.split() == ["zone", "name", z, "vsan", v]
             elif inz:
                 sect.append(ln)
-        return mode, azs, bool(member_re.search(zone)), len(members), bool(member_re.search("\n".join(sect))), wwn
+        sect = "\n".join(sect)
+        in_active = bool(member_re.search(sect))
+        if p["member_type"] == "fcalias" and not in_active:
+            # the active zoneset may print an fcalias expanded to its pwwns ("* fcid 0x.. [pwwn <wwn>]"). VERIFY on your NX-OS
+            in_active = bool(re.search(r"^\s*fcalias\s+name\s+%s(\s|$)" % re.escape(p["member"]), sect, re.M | re.I)) or (
+                bool(aliased) and all(re.search(r"pwwn\s+%s" % re.escape(w), sect, re.I) for w in aliased))
+        return mode, azs, bool(member_re.search(zone)), len(members), in_active, wwn, role
 
-    def _apply(self, d, p, zs, mode, add, log, member=True, wwn=None):
+    def _apply(self, d, p, zs, mode, add, log, member=True, wwn=None, role=None):
         v = p["vsan"]
         mt, mem = ("pwwn", wwn) if wwn else (p["member_type"], p["member"])
-        cmds = ["zone name %s vsan %s" % (p["zone"], v), "%smember %s %s" % ("" if add else "no ", mt, mem),
-                "exit"] if member else []
+        # remove by name only, as break.sh does ("no member fcalias <a>"); add back with the saved role.
+        # VERIFY on your NX-OS: "no member fcalias <a>" removes a smart-zone member without naming its role
+        line = "%smember %s %s%s" % ("" if add else "no ", mt, mem, " %s" % role if add and role else "")
+        cmds = ["zone name %s vsan %s" % (p["zone"], v), line, "exit"] if member else []
         cmds.append("zoneset activate name %s vsan %s" % (zs, v))
         if mode == "enhanced":
             cmds.append("zone commit vsan %s" % v)
@@ -169,20 +205,20 @@ class MdsZoneMember(Scenario):
         log.verify("show zone name %s vsan %s" % (p["zone"], v), out)
 
     def run_break(self, d, p, log):
-        mode, azs, present, count, _, wwn = self._reads(d, p, log)
+        mode, azs, present, count, _, wwn, role = self._reads(d, p, log)
         if not present:
             raise Refused("ב-zone אין member '%s %s'" % (p["member_type"], p["member"]))
         if count < 2:
             raise Refused("ה-member הוא היחיד ב-zone. zone ריק יוצא מהזונסט הפעיל, ואז ה-restore לא ימצא אותו. בוחרים zone עם שני members לפחות.")
-        log.info("מצב zoning: %s, zoneset פעיל: %s, ה-member נמצא" % (mode, azs))
+        log.info("מצב zoning: %s, zoneset פעיל: %s, ה-member נמצא (תפקיד ב-smart zoning: %s)" % (mode, azs, role or "אין"))
         log.warn("zoneset activate מפיץ ל-VSAN %s את כל ה-full zoning database של %s, כולל שינויים שעוד לא הופעלו." % (p["vsan"], azs))
         if wwn:
             log.info("ה-device-alias %s מופיע ב-zone כ-pwwn %s: מוציא ומחזיר לפי ה-pwwn." % (p["member"], wwn))
         self._apply(d, p, azs, mode, False, log, wwn=wwn)
-        return {"mode": mode, "zoneset": azs, "pwwn": wwn}
+        return {"mode": mode, "zoneset": azs, "pwwn": wwn, "role": role}
 
     def run_restore(self, d, p, saved, log):
-        mode, azs, present, _, in_active, _ = self._reads(d, p, log)
+        mode, azs, present, _, in_active, _, _ = self._reads(d, p, log)
         if present and in_active:
             log.info("ה-member כבר נמצא ב-zone ובזונסט הפעיל: הנחפף כבר תיקן. לא משנה כלום.")
             return
@@ -193,7 +229,7 @@ class MdsZoneMember(Scenario):
         if present:
             # the trainee put it back in the zone but did not activate (the usual miss): only activate
             log.info("ה-member חזר ל-zone אבל לא הופעל: מפעיל את הזונסט בלי לשנות את ה-zone.")
-        self._apply(d, p, azs, mode, True, log, member=not present, wwn=saved.get("pwwn"))
+        self._apply(d, p, azs, mode, True, log, member=not present, wwn=saved.get("pwwn"), role=saved.get("role"))
 
 
 # ------------------------------------------------------------------ 02 MDS port shut

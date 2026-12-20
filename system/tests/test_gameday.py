@@ -18,7 +18,7 @@ from onboarding.gameday import runner, scenarios  # noqa: E402
 S = None
 
 TARGETS = {
-    "lab-mds-a": ("mds", "lab-mds-a", {}, ["vsan=20", "zone=z_esx0*", "member=esx01_*", "member=pmax_*",
+    "lab-mds-a": ("mds", "lab-mds-a", {}, ["vsan=20", "zone=z_esx0*", "member=esx01_*", "member=pmax_*", "member=lab_*",
                                             "member=21:00:00:24:ff:4c:aa:0?", "interface=fc1/5", "interface=fc1/1",
                                             "interface=fc1/9"]),
     "lab-vc": ("vcenter", "5a7e1f1e-0b1c-4f3e-9d7a-1c2b3d4e5f60", {}, ["vm=gd-lab-vm*", "disk=Hard disk *",
@@ -322,6 +322,85 @@ class ScenarioGuardsTest(GameDayBase):
         self.assertFalse(any(c[0] == "commit" for c in mds.changes), "no commit in basic mode")
         self.go("01-mds-zone-member", "restore", "lab-mds-a", None, "21:00:00:24:ff:4c:aa:02")
         self.assertTrue(mds.has_member("20", "z_esx02_pmax", "pwwn", "21:00:00:24:ff:4c:aa:02", active=True))
+
+    def _fcalias_round(self, member, role, other):
+        """Smart zoning (the team's way): zone z_esx03_pmax holds two fcaliases, one init and one target."""
+        mds = self.lab.systems["lab-mds-a"]
+        p = {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": member}
+        # dry run: the plan names the fcalias and changes nothing
+        n = len(mds.changes)
+        st, dr = self.plan("01-mds-zone-member", "break", "lab-mds-a", p)
+        self.assertEqual((st, dr["status"]), (200, "ok"), dr)
+        text = "\n".join(x["t"] for x in dr["output"])
+        self.assertIn("no member fcalias %s" % member, text)
+        self.assertEqual(mds.changes[n:], [], "a dry run changes nothing")
+        # break: removed by name, zoneset activated and committed
+        n = len(mds.calls)
+        res = self.go("01-mds-zone-member", "break", "lab-mds-a", p, member)
+        conf = [c for c in mds.calls[n:] if c[0] == "conf"]
+        self.assertEqual(conf, [("conf", ["zone name z_esx03_pmax vsan 20", "no member fcalias %s" % member, "exit",
+                                          "zoneset activate name ZS_FAB_B vsan 20", "zone commit vsan 20"])])
+        self.assertFalse(mds.has_member("20", "z_esx03_pmax", "fcalias", member))
+        self.assertFalse(mds.has_member("20", "z_esx03_pmax", "fcalias", member, active=True))
+        self.assertTrue(mds.has_member("20", "z_esx03_pmax", "fcalias", other, active=True), "the other member stays")
+        self.assertIn(role, "\n".join(x["t"] for x in res["output"]))
+        # restore: the dry run names the fcalias and changes nothing, then put back with the same role
+        n = len(mds.changes)
+        st, dr = self.plan("01-mds-zone-member", "restore", "lab-mds-a", None)
+        self.assertEqual((st, dr["status"]), (200, "ok"), dr)
+        self.assertIn("member fcalias %s" % member, "\n".join(x["t"] for x in dr["output"]))
+        self.assertEqual(mds.changes[n:], [])
+        n = len(mds.calls)
+        self.go("01-mds-zone-member", "restore", "lab-mds-a", None, member)
+        conf = [c for c in mds.calls[n:] if c[0] == "conf"]
+        self.assertEqual(conf[0][1][:2], ["zone name z_esx03_pmax vsan 20", "member fcalias %s %s" % (member, role)])
+        self.assertTrue(mds.has_member("20", "z_esx03_pmax", "fcalias", member, role=role))
+        self.assertTrue(mds.has_member("20", "z_esx03_pmax", "fcalias", member, active=True, role=role))
+        self.assertEqual(self.faults(), {})
+        # the trainee fixed it (added with the role and activated): restore changes nothing
+        self.go("01-mds-zone-member", "break", "lab-mds-a", p, member)
+        mds.zones[("20", "z_esx03_pmax")].append(("fcalias", member, role))
+        mds._activate("20")
+        n = len(mds.changes)
+        self.go("01-mds-zone-member", "restore", "lab-mds-a", None, member)
+        self.assertEqual(mds.changes[n:], [])
+        self.assertEqual(self.faults(), {})
+
+    def test_mds_fcalias_init_member(self):
+        self._fcalias_round("lab_esx03_hba1", "init", "lab_pmax_1d5")
+
+    def test_mds_fcalias_target_member(self):
+        self._fcalias_round("lab_pmax_1d5", "target", "lab_esx03_hba1")
+
+    def test_mds_fcalias_without_role(self):
+        # a zone without smart zoning roles: "fcalias name <a> vsan <n>"; restore adds it back with no role
+        mds = self.lab.systems["lab-mds-a"]
+        mds.zones[("20", "z_esx03_pmax")] = [("fcalias", "lab_esx03_hba1"), ("fcalias", "lab_pmax_1d5")]
+        mds._activate("20")
+        p = {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": "lab_esx03_hba1"}
+        self.go("01-mds-zone-member", "break", "lab-mds-a", p, "lab_esx03_hba1")
+        self.assertFalse(mds.has_member("20", "z_esx03_pmax", "fcalias", "lab_esx03_hba1", active=True))
+        n = len(mds.calls)
+        self.go("01-mds-zone-member", "restore", "lab-mds-a", None, "lab_esx03_hba1")
+        conf = [c for c in mds.calls[n:] if c[0] == "conf"]
+        self.assertIn("member fcalias lab_esx03_hba1", conf[0][1])
+        self.assertTrue(mds.has_member("20", "z_esx03_pmax", "fcalias", "lab_esx03_hba1", active=True, role=None))
+
+    def test_mds_fcalias_restore_activates_when_trainee_did_not(self):
+        mds = self.lab.systems["lab-mds-a"]
+        p = {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": "lab_esx03_hba1"}
+        self.go("01-mds-zone-member", "break", "lab-mds-a", p, "lab_esx03_hba1")
+        mds.zones[("20", "z_esx03_pmax")].append(("fcalias", "lab_esx03_hba1", "init"))
+        n = len(mds.calls)
+        self.go("01-mds-zone-member", "restore", "lab-mds-a", None, "lab_esx03_hba1")
+        conf = [c for c in mds.calls[n:] if c[0] == "conf"]
+        self.assertEqual(conf, [("conf", ["zoneset activate name ZS_FAB_B vsan 20", "zone commit vsan 20"])])
+        self.assertTrue(mds.has_member("20", "z_esx03_pmax", "fcalias", "lab_esx03_hba1", active=True, role="init"))
+
+    def test_mds_fcalias_absent(self):
+        self.refused_apply("01-mds-zone-member", "lab-mds-a",
+                           {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": "lab_esx03_hba9"},
+                           "lab_esx03_hba9")
 
     def test_mds_device_alias_member_in_basic_device_alias_mode(self):
         # the MDS default: the zone keeps the alias's pwwn and show prints "pwwn <wwn> [alias]"
