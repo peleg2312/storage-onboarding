@@ -27,6 +27,23 @@ def close_orphaned_runs():
     print("game day: %d run(s) interrupted by the restart marked failed" % len(stale), flush=True)
 
 
+def fill_task_modes():
+    """After an upgrade from 1.2.2, tasks.mode (added then) is empty: take each task's mode from the built-in seed,
+    by task id, so the task cards show their type of work without a content re-import."""
+    if not os.path.isfile(config.SEED_FILE) or not db.q1("SELECT 1 FROM tasks WHERE mode IS NULL LIMIT 1"):
+        return
+    with open(config.SEED_FILE, encoding="utf-8") as f:
+        modes = {t["id"]: t.get("mode") for t in json.load(f).get("tasks", []) if t.get("mode")}
+    n = 0
+    with db.tx() as c:
+        for (tid,) in c.execute("SELECT id FROM tasks WHERE mode IS NULL").fetchall():
+            if tid in modes:
+                c.execute("UPDATE tasks SET mode=? WHERE id=?", (modes[tid], tid))
+                n += 1
+    if n:
+        print("content: filled the type of work for %d task(s) from the built-in seed" % n, flush=True)
+
+
 def remap_gameday_scenarios():
     """After an upgrade, point the course's game day tasks at this version's runners.
     A task may still carry a key from an older version, whose runner no longer exists."""
@@ -57,6 +74,7 @@ def bootstrap():
             db.set_setting(c, "content_info", {"at": time.time(), "by": "seed", "source": "built-in",
                                                "stats": content.get("stats", {})})
         print("content: loaded %d chapters and %d tasks from the built-in seed" % (len(content["chapters"]), len(content["tasks"])), flush=True)
+    fill_task_modes()
     remap_gameday_scenarios()
     simplify_roles()
     if not db.q1("SELECT 1 FROM users WHERE role='admin' AND active=1"):

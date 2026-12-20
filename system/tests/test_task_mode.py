@@ -29,6 +29,29 @@ class TaskModeTest(unittest.TestCase):
         for tid, mode in got.items():
             self.assertEqual(mode, want[tid], tid)
 
+    def test_upgrade_from_1_2_2_fills_modes(self):
+        """A 1.2.2 database has no tasks.mode: the column is added on start and filled from the seed by task id."""
+        import contextlib
+        import io
+        import sqlite3
+        from onboarding import __main__ as main
+        from onboarding import config, db
+        db.close_local()
+        con = sqlite3.connect(config.db_path())
+        con.execute("ALTER TABLE tasks DROP COLUMN mode")
+        con.commit()
+        con.close()
+        with contextlib.redirect_stdout(io.StringIO()):
+            main.bootstrap()
+        st, ch = self.admin.get("/api/chapter/" + self.cid_with_lab())
+        self.assertEqual(st, 200, ch)
+        self.assertTrue(any(t["mode"] == "lab" for t in ch["tasks"]), [t["mode"] for t in ch["tasks"]])
+
+    def cid_with_lab(self):
+        with open(helpers.REAL_SEED, encoding="utf-8") as f:
+            seed = json.load(f)
+        return next(t["chapter_id"] for t in seed["tasks"] if t.get("mode") == "lab")
+
 
 if __name__ == "__main__":
     unittest.main()
