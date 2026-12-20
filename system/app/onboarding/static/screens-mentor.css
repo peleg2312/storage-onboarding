@@ -1,1 +1,237 @@
-/* mentor screens: 2026-12 redesign layer. Loaded after app.css. Tokens and rules: system/DESIGN.md */
+/* mentor screens: 2026-12 redesign layer. Loaded after app.css. Tokens and rules: system/DESIGN.md
+   Operate mode: what waits for the mentor reads first, in the yellow signal; everything else is calm. */
+
+/* ---------- shared ---------- */
+.sigtag{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);padding:5px 10px;border-radius:999px;background:var(--sigbg);color:var(--sigink);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sig) 50%,transparent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sigtag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sig);flex:none}
+.wrap .ph p{text-wrap:pretty}
+
+/* the fibre run, mentor version: weeks as cable segments with couplers, the plan's week marked */
+.frun{list-style:none;margin:0;padding:10px 0 0;display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));column-gap:10px}
+.frun li{position:relative;display:flex;flex-direction:column;gap:5px;margin:0}
+.frun .cab{position:relative;display:block;height:6px;border-radius:3px;background:var(--line2);box-shadow:inset 0 0 0 1px var(--line)}
+.frun .cab>i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:3px;background:var(--acc)}
+.frun li.done .cab>i{width:100%!important}
+.frun li+li .cab::before{content:"";position:absolute;inset-inline-end:calc(100% + 2px);top:-3px;width:6px;height:12px;border-radius:2px;background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--line3)}
+.frun li.done+li .cab::before,.frun li.done .cab::before{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.frun li.cur .cab>i{min-width:4px}
+.frun li.cur .cab>i::after{content:"";position:absolute;inset-inline-end:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.frun .fw{display:flex;justify-content:center;gap:6px;font:500 12px/1.2 var(--sans);color:var(--faint);font-variant-numeric:tabular-nums}
+.frun li.cur .fw{color:var(--accink);font-weight:600}
+.frun li.done .fw{color:var(--soft)}
+/* the week the plan expects: a small caret over its segment */
+.frun li.exp::before{content:"";position:absolute;top:-10px;inset-inline-start:50%;transform:translateX(50%);border:5px solid transparent;border-top:6px solid var(--warn)}
+.frun li.exp .fw{color:var(--warn);font-weight:600}
+.frun .pc{display:none}
+.frun.big{column-gap:14px;padding-top:14px}
+.frun.big .cab{height:9px;border-radius:5px}
+.frun.big .cab>i{border-radius:5px}
+.frun.big li+li .cab::before{inset-inline-end:calc(100% + 3px);width:8px;height:15px;top:-3px}
+.frun.big .fw{font-size:13.5px;flex-direction:column;align-items:center;gap:1px}
+.frun.big .pc{display:block;font-size:12px;color:var(--faint);font-weight:400}
+@media(max-width:560px){.frun{column-gap:6px}.frun li+li .cab::before{width:4px;inset-inline-end:calc(100% + 1px)}.frun.big .pc{display:none}.frun.big .fw{justify-content:center}}
+
+/* ---------- dashboard ---------- */
+.mdash .ph{margin-bottom:20px}
+.duty{margin-bottom:18px}
+.duty>.stat{padding:16px 20px 18px;gap:2px}
+.duty>.stat .v{font-size:34px;line-height:1.1;color:var(--faint)}
+.duty>.stat .l{font-size:15px;font-weight:600}
+.readout.duty>.stat.sig{box-shadow:inset 0 3px 0 var(--sig)}
+.readout.duty>.stat.sig .v{color:var(--sigink)}
+.readout.duty>.stat.alert .v{color:var(--bad)}
+.readout.duty>a.stat.sig:hover{background:var(--sigbg)}
+.mfault{text-decoration:none;align-items:center;margin-bottom:18px}
+.mfault svg{width:20px;height:20px;flex:none}
+.mfault .go{font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.mfault:hover{border-color:var(--bad)}
+.mroster .rhd{display:flex;align-items:center;gap:8px 14px;margin:0 0 12px;flex-wrap:wrap}
+.mroster .rhd h2{margin:0;font-size:18px;margin-inline-end:auto}
+.mdash .tcards{display:flex;flex-direction:column;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mdash .tcards>.card{border:0}
+.mdash .tcard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"id" "run" "foot";gap:12px;border:0;border-radius:0;border-bottom:1px solid var(--line2);padding:16px 20px 14px;background:none}
+.mdash .tcard:last-child{border-bottom:0}
+.mdash .tcard:hover{background:var(--hover)}
+.mdash .tcard:focus-visible{outline-offset:-3px;border-radius:var(--r)}
+.tc-id{grid-area:id;display:flex;align-items:center;gap:12px}
+.tc-id .grow{flex:1}
+.tc-id .nm{display:block;font:600 17px/1.3 var(--sans)}
+.tc-id .sub{display:block;font-size:14px;color:var(--soft);line-height:1.45}
+.tc-run{grid-area:run;display:block}
+.tc-foot{grid-area:foot;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.tc-marks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mdash .tcard .nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--soft);border:0;padding:0}
+.mdash .tcard .nums b{display:inline;font:600 14.5px/1.3 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.mdash .tcard .nums .nw b{color:var(--warn)}
+.tc-foot .when{margin-inline-start:auto}
+@media(min-width:1100px){
+  .mdash .tcard{grid-template-columns:230px minmax(0,1fr);grid-template-areas:"id run" "id foot";column-gap:28px;row-gap:10px;align-items:start}
+  .tc-id{align-items:flex-start;padding-top:2px}
+}
+.mq .li .old{color:var(--warn);font-weight:600}
+.mq .hd a,.mfeed .hd a{font-variant-numeric:tabular-nums}
+.mfeed .li{padding-block:9px;font-size:14.5px}
+.mfeed .li .t{font-weight:400;color:var(--soft)}
+.mfeed .li .t b{color:var(--ink);font-weight:600}
+
+/* ---------- one trainee ---------- */
+.mtrainee .thead{margin:12px 0 18px;padding:22px 24px 8px}
+.mtrainee .thid{gap:16px;align-items:center}
+.mtrainee .thid .grow{flex:1 1 260px}
+.mtrainee .thid h1{margin:0 0 4px;font-family:var(--disp);font-weight:700;font-size:clamp(28px,2.8vw,34px);line-height:1.15}
+.mtrainee .tacts{gap:8px}
+.mtrainee .trun{margin:22px 0 6px;padding:6px 0 0;border-top:1px solid var(--line2)}
+.mtrainee .trun .frun{padding-top:20px}
+.mtrainee .legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;align-items:center}
+.mtrainee .legend i{display:inline-block;vertical-align:middle;margin-inline-end:7px}
+.mtrainee .legend .lg-cur{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.mtrainee .legend .lg-exp{border:5px solid transparent;border-top:6px solid var(--warn);margin-top:5px}
+.mtrainee .legend .pct{margin-inline-start:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.mtrainee .thead .readout{margin-top:10px;border-top:1px solid var(--line2);padding-top:6px}
+.mtrainee .thead .readout>.stat{padding:12px 18px}
+.mtrainee .thead .readout .v{font-size:24px}
+.mtrainee .thead .readout .l{color:var(--soft);font-weight:500;font-size:14px}
+.mtrainee .twait{border-color:color-mix(in srgb,var(--sig) 60%,var(--line));box-shadow:inset 0 3px 0 var(--sig)}
+.mtrainee .twait h2{display:flex;align-items:center;gap:10px}
+.mtrainee .twait .sigtag::before{display:none}
+.mexams .li{padding-block:9px}
+.mexams .hd{flex-wrap:wrap}
+.wtbl td{vertical-align:top;line-height:1.5}
+.wtbl td .bar{margin-top:9px}
+.wtbl .wsub{display:block;color:var(--sigink);font-weight:600;white-space:nowrap;margin-top:2px}
+@media(max-width:720px){.mtrainee .thead{padding:18px 16px 6px}.mtrainee .tacts{width:100%}.mtrainee .tacts .btn{flex:1 1 auto}}
+
+/* ---------- review one submission: the answer and the decision side by side ---------- */
+.rvgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.rvside{display:flex;flex-direction:column;gap:14px}
+.rvside>*{flex-shrink:0}
+@media(min-width:1001px){
+  /* the decision stays next to the answer while reading a long one; the side scrolls on its own when it is taller than the screen */
+  .rvside{position:sticky;top:calc(var(--top) + 14px);max-height:calc(100vh - var(--top) - 28px);overflow-y:auto;overscroll-behavior:contain;
+    padding:2px;margin:-2px;scrollbar-gutter:stable}
+}
+@media(max-width:1000px){.rvgrid{grid-template-columns:minmax(0,1fr)}}
+#rv{gap:14px;padding:18px 20px}
+#rv h2{margin:0;font-size:19px;display:flex;align-items:baseline;gap:8px}
+#rv .rvk{font:500 14px var(--sans)}
+#rv .rvp{margin:0;line-height:1.5}
+#rv .rvopen{color:var(--warn);font-weight:500}
+#rv textarea.in{min-height:110px}
+.verdict{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 14px;border:1px solid}
+.verdict svg{width:20px;height:20px;flex:none;margin-top:2px}
+.verdict b{display:block;font-size:15.5px}
+.verdict .small{display:block;opacity:.9;line-height:1.45}
+.verdict.ok{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.verdict.bad{background:var(--badbg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.seg.dec{padding:4px;gap:4px}
+.seg.dec button{min-height:46px;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:7px}
+.seg.dec button svg{width:18px;height:18px;flex:none;opacity:.7}
+.seg.dec button[aria-pressed=true] svg{opacity:1}
+#rv .seg button.fail[aria-pressed=true]{background:var(--badbg);color:var(--bad);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bad) 55%,transparent)}
+#rv .seg button[data-d=approved][aria-pressed=true]{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ok) 55%,transparent)}
+#rv [type=submit]{min-height:46px;font-size:16px}
+#rv .stars button{width:40px;height:38px}
+/* the mentor's notes from the content: collapsible, and capped so they never push the decision away */
+.mnotes{padding:0;overflow:hidden;background:var(--infobg);border-color:color-mix(in srgb,var(--info) 25%,transparent)}
+.mnotes>summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 18px;cursor:pointer;font-weight:600;color:var(--info);list-style:none}
+.mnotes>summary::-webkit-details-marker{display:none}
+.mnotes>summary::before{content:"";flex:none;width:10px;height:10px;background:currentColor;clip-path:polygon(0 22%,100% 22%,50% 86%);transform:rotate(90deg);transition:transform .15s}
+.mnotes[open]>summary::before{transform:none}
+.mnotes>summary:focus-visible{outline-offset:-3px}
+.mnotes .mentorbox{border:0;border-radius:0;background:none;padding:2px 18px 16px;max-height:min(46vh,420px);overflow-y:auto;font-size:15px;line-height:1.65;
+  border-top:1px solid color-mix(in srgb,var(--info) 18%,transparent)}
+.mnotes .mentorbox>:first-child{margin-top:10px}
+.mnotes .mentorbox ul{padding-inline-start:20px}
+.mnotes .mentorbox li{margin:.35em 0}
+@media(max-width:1000px){.mnotes .mentorbox{max-height:none}}
+
+/* the answer reads like a sheet; marked passages and their numbered notes line up */
+.mreview .msg.answer{padding:18px 22px;box-shadow:none;border-color:var(--line);border-top:3px solid var(--acc)}
+.mreview .msg.answer .mb{font-size:16.5px;line-height:1.85;max-width:75ch}
+.mreview .msg .mh .ncount{font-weight:600;color:var(--warn)}
+.mreview .hl-tip{margin:12px 0 0;display:flex;align-items:center;gap:6px}
+.mreview .hl-tip svg{width:15px;height:15px}
+.mreview .notes .nh{font-size:16px;margin:8px 0 2px}
+.mreview .note{border:1px solid var(--line);border-inline-start-width:1px}
+.mreview .note .nt{background:var(--warnbg);border-bottom-color:color-mix(in srgb,var(--warn) 20%,transparent)}
+.mreview .note.done{opacity:1}
+.mreview .note.done .nt{background:var(--bg2);border-bottom-color:var(--line2)}
+.mreview .note.done .q{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--soft) 50%,transparent)}
+.mreview .note .num{width:24px;height:24px;border-radius:12px;font-size:12.5px;color:var(--raise)}
+.mreview .note .q{color:var(--ink)}
+.mreview .cform{gap:10px;padding:16px 20px}
+.mreview .cform textarea.in{min-height:72px}
+.mreview .cfrow{justify-content:space-between}
+.mreview .cfrow .drop{flex:1 1 220px}
+/* phone and narrow windows: the decision comes right after the answer and its notes */
+@media(max-width:1000px){
+  .rvgrid{display:flex;flex-direction:column;align-items:stretch;gap:16px}
+  .rvmain,.rvside{display:contents}
+  .rvgrid>*>*{order:5}
+  .rvmain>.versions{order:0}.rvmain>.thread{order:1}#rv{order:2}.rvside>.alert{order:3}.rvmain>.cform{order:4}.rvside>.mnotes{order:5}.rvmain>.taskview{order:6}
+}
+
+/* ---------- review queue ---------- */
+.mreviews .card>.hd h2,.mq .hd h2{display:flex;align-items:center;gap:10px}
+.mreviews .hd .sigtag::before{display:none}
+.mreviews .li{padding-block:14px}
+.mreviews .li .t{font-weight:600;font-size:16px}
+.mreviews .li .old{color:var(--warn);font-weight:600}
+
+/* ---------- admin: audit log ---------- */
+.tbl.audit td{padding-block:9px}
+.tbl.audit .act .tiny{margin-top:1px}
+@media(max-width:720px){
+  /* one compact entry per action: what and when, then who and from where, then the details line */
+  .tbl.rsp.audit tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"act at" "by ip" "det det";gap:0 12px;padding:9px 12px}
+  .tbl.rsp.audit td{padding:1px 0}
+  .tbl.rsp.audit .act{grid-area:act;font-weight:600}
+  .tbl.rsp.audit .act .small{font-size:15px}
+  .tbl.rsp.audit .act .tiny{display:none}
+  .tbl.rsp.audit .at{grid-area:at;color:var(--soft);font-size:13px;text-align:end}
+  .tbl.rsp.audit .by{grid-area:by;font-size:13.5px;color:var(--soft)}
+  .tbl.rsp.audit .ip{grid-area:ip;font-size:12.5px;color:var(--faint);text-align:end}
+  .tbl.rsp.audit .det{grid-area:det}
+  .tbl.rsp.audit tr.nodet .det{display:none}
+  .tbl.rsp.audit details.det>summary{min-height:32px;padding:4px 0;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .tbl.rsp.audit details.det[open]>summary{white-space:normal}
+}
+
+/* ---------- GameDay: calm by default, red only where something can break ---------- */
+.gdmode{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:15px;line-height:1.55;border:1px solid}
+.gdmode svg{width:22px;height:22px;flex:none;margin-top:1px}
+.gdmode.safe{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 28%,transparent)}
+.gdmode.safe svg,.gdmode.safe b{color:var(--ok)}
+.gdmode.live{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.gdmode.live svg,.gdmode.live b{color:var(--warn)}
+.gdmode code{background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 5px;border-radius:4px}
+.gdfaults{margin-bottom:20px;gap:10px}
+.gdfaults h2{margin:0;font-size:18px;color:var(--bad)}
+.mgd .fault,.fault{border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent);border-inline-start-width:1.5px}
+.mgd .sclist .sc{padding:11px 16px}
+.mgd .sc[aria-pressed=true]{background:var(--acctint);box-shadow:inset 0 0 0 2px var(--accline)}
+.mgd .sc[aria-pressed=true]::before{display:none}
+.mgd .sc .n{font-size:12px}
+/* narrow screens: the scenarios become one row that scrolls sideways, so the console is right below */
+@media(max-width:1000px){
+  .mgd .sclist{flex-direction:row;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+  .mgd .sclist .sc{flex:0 0 min(250px,70vw);border-bottom:0;border-inline-end:1px solid var(--line2);scroll-snap-align:start}
+  .mgd .sclist .sc:last-child{border-inline-end:0}
+}
+#scpanel>.card{padding:22px 24px}
+#scpanel .sct{margin:0;font-size:22px;line-height:1.3}
+#scpanel .sck{margin:4px 0 0}
+#scpanel .steps{margin-top:6px}
+#gdf{gap:18px}
+#gdf .gdgo{padding-top:14px;border-top:1px solid var(--line2)}
+#gdf .gdgo .btn{min-width:160px}
+#gdout .log{max-height:420px}
+/* the real run: the one red place on the screen, and it unlocks only when the typed confirmation matches */
+.confirm{border:2px solid var(--bad);background:var(--badbg);padding:18px 20px}
+.confirm h3{font-size:17px;display:flex;align-items:center;gap:8px}
+.confirm .in{font-size:16px;min-height:46px;background:var(--raise)}
+.confirm .in.match{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.confirm .btn.danger[disabled]{background:var(--raise);color:var(--soft);border-color:var(--line3);opacity:1}
+@media(max-width:560px){#scpanel>.card{padding:16px}}

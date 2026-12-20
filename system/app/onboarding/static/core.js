@@ -102,9 +102,14 @@ function modal(html, opts) {
   var h2 = m.querySelector("h2");
   if (h2) { h2.id = h2.id || "mdl-" + Date.now(); m.setAttribute("aria-labelledby", h2.id); }
   document.body.appendChild(m);
+  /* the page behind the dialog takes no clicks, focus or screen-reader reading while it is open (aria-modal alone
+     doesn't stop any of that); toasts stay live. Each dialog restores only what it set, so stacked dialogs work. */
+  var inerted = Array.prototype.filter.call(document.body.children, function (x) { return x !== m && x.id !== "toasts" && !x.inert; });
+  inerted.forEach(function (x) { x.inert = true; });
   var prev = document.activeElement, closed = false;
   function close() {
     if (closed) return; closed = true;
+    inerted.forEach(function (x) { x.inert = false; });
     m.remove(); document.removeEventListener("keydown", key);
     /* the opener may be gone (e.g. a create form that was replaced by the result dialog): fall back to the page heading */
     var back = prev && prev.focus && prev !== document.body && document.contains(prev) ? prev : ($(".modal .box") ? null : ($("#view h1") || $("#view")));

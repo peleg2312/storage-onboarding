@@ -5,7 +5,7 @@
   var TABS = [["accounts", "חשבונות"], ["targets", "מערכות מעבדה"], ["content", "תוכן"], ["audit", "יומן פעולות"]];
 
   function head(tab, sub) {
-    return '<div class="wrap"><div class="ph"><div><p class="eyebrow">ניהול</p><h1>' + esc(TABS.filter(function (t) { return t[0] === tab; })[0][1]) + "</h1>" + (sub ? "<p>" + sub + "</p>" : "") + "</div></div>" +
+    return '<div class="wrap"><div class="ph"><div><h1>' + esc(TABS.filter(function (t) { return t[0] === tab; })[0][1]) + "</h1>" + (sub ? "<p>" + sub + "</p>" : "") + "</div></div>" +
       '<nav class="tabs" aria-label="אזורי ניהול">' + TABS.map(function (t) {
         return '<a href="#/admin/' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : "") + ">" + esc(t[1]) + "</a>";
       }).join("") + "</nav>";
@@ -184,21 +184,31 @@
         return '<button type="button" data-a="' + a[0] + '" aria-pressed="' + (a[0] === action) + '">' + a[1] + "</button>";
       }).join("") + '</div></div><div id="alog"><div class="skeleton"></div></div><div style="text-align:center;margin-top:14px"><button type="button" class="btn" id="amore" hidden>לטעון עוד</button></div></div>';
     $$("[data-a]", v).forEach(function (b) { b.addEventListener("click", function () { location.hash = "#/admin/audit" + (b.dataset.a ? "?action=" + encodeURIComponent(b.dataset.a) : ""); }); });
-    var rows = [], before = 0;
+    /* a phone shows 30 entries at a time (the server pages by 100): the log stays short to scroll */
+    var rows = [], before = 0, more = false, step = window.innerWidth <= 720 ? 30 : 100, shown = step;
     function load() {
       return App.get("/api/admin/audit?before=" + before + (action ? "&action=" + encodeURIComponent(action) : "")).then(function (d) {
         if (!App.stillHere()) return;
         rows = rows.concat(d.items);
         if (d.items.length) before = d.items[d.items.length - 1].id;
-        $("#amore").hidden = d.items.length < 100;
-        $("#alog").innerHTML = rows.length ? '<div class="tblwrap"><table class="tbl rsp"><thead><tr><th scope="col">מתי</th><th scope="col">מי</th><th scope="col">פעולה</th><th scope="col">פרטים</th><th scope="col">כתובת</th></tr></thead><tbody>' + rows.map(function (r) {
-          var empty = !r.detail || (typeof r.detail === "object" && !Object.keys(r.detail).length);
-          return '<tr><td class="small nowrap">' + H.fmtDate(r.at) + "</td><td>" + (r.username ? H.ltr(r.username) : "מערכת") + "</td><td>" + (actName(r.action) ? '<span class="small">' + esc(actName(r.action)) + '</span><div class="tiny muted mono">' + esc(r.action) + "</div>" : '<span class="mono small">' + esc(r.action) + "</span>") +
-            '</td><td class="wide">' + (empty ? '<span class="muted small">—</span>' : '<details class="det"><summary class="small" dir="auto">' + esc(summary(r.detail)) + '</summary><pre class="mono small">' + esc(JSON.stringify(r.detail, null, 1)) + "</pre></details>") + '</td><td class="mono small">' + esc(r.ip || "") + "</td></tr>";
-        }).join("") + "</tbody></table></div>" : '<div class="card">' + H.emptyState("אין רשומות", action ? "אין פעולות מהסוג הזה." : "") + "</div>";
+        more = d.items.length >= 100;
+        draw();
       });
     }
-    $("#amore").addEventListener("click", function () { var b = this; H.busy(b, true); load().then(function () { H.busy(b, false); }, function (e) { H.busy(b, false); H.fail(e); }); });
+    function draw() {
+        $("#amore").hidden = !more && shown >= rows.length;
+        $("#alog").innerHTML = rows.length ? '<div class="tblwrap"><table class="tbl rsp audit"><thead><tr><th scope="col">מתי</th><th scope="col">מי</th><th scope="col">פעולה</th><th scope="col">פרטים</th><th scope="col">כתובת</th></tr></thead><tbody>' + rows.slice(0, shown).map(function (r) {
+          var empty = !r.detail || (typeof r.detail === "object" && !Object.keys(r.detail).length);
+          return '<tr' + (empty ? ' class="nodet"' : "") + '><td class="small nowrap at">' + H.fmtDate(r.at) + '</td><td class="by">' + (r.username ? H.ltr(r.username) : "מערכת") + '</td><td class="act">' + (actName(r.action) ? '<span class="small">' + esc(actName(r.action)) + '</span><div class="tiny muted mono">' + esc(r.action) + "</div>" : '<span class="mono small">' + esc(r.action) + "</span>") +
+            '</td><td class="wide det">' + (empty ? '<span class="muted small">—</span>' : '<details class="det"><summary class="small" dir="auto">' + esc(summary(r.detail)) + '</summary><pre class="mono small">' + esc(JSON.stringify(r.detail, null, 1)) + "</pre></details>") + '</td><td class="mono small ip">' + esc(r.ip || "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : '<div class="card">' + H.emptyState("אין רשומות", action ? "אין פעולות מהסוג הזה." : "") + "</div>";
+    }
+    $("#amore").addEventListener("click", function () {
+      var b = this;
+      shown += step;
+      if (shown <= rows.length || !more) return draw();
+      H.busy(b, true); load().then(function () { H.busy(b, false); }, function (e) { H.busy(b, false); H.fail(e); });
+    });
     return load();
   }, {nav: "admin", roles: ["admin"]});
 
