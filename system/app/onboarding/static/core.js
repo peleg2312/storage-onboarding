@@ -436,6 +436,8 @@ function bindShell() {
   document.addEventListener("click", function (e) {
     var m = $(".menu"); if (m && !m.contains(e.target)) { m.remove(); var w = $("#who"); if (w) w.setAttribute("aria-expanded", "false"); }
     var r = $("#res"); if (r && !e.target.closest(".search")) r.hidden = true;
+    /* the phone menu closes on a tap outside it, like the other popups */
+    var n = $("#mainnav"); if (n && n.classList.contains("open") && !e.target.closest("#mainnav,#burger")) closeNav();
   });
   var q = $("#q"), res = $("#res");
   var run = debounce(function () {

@@ -129,7 +129,15 @@
       });
       bindToc(v);
       var tb = $("#tocbtn"), toc = $("#toc");
-      tb.addEventListener("click", function () { toc.classList.toggle("open"); tb.setAttribute("aria-expanded", toc.classList.contains("open")); });
+      tb.addEventListener("click", function () {
+        toc.classList.toggle("open"); tb.setAttribute("aria-expanded", toc.classList.contains("open"));
+        /* on a phone the open list covers the page and this button: move focus into it, on the current chapter */
+        if (toc.classList.contains("open")) {
+          var at = toc.querySelector("[aria-current]");
+          if (at) toc.scrollTop += at.getBoundingClientRect().top - toc.getBoundingClientRect().top - toc.clientHeight / 2;
+          (at || $("#tocx")).focus({preventScroll: true});
+        }
+      });
       toc.addEventListener("click", function (e) { if (e.target.closest("a")) { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); } });
       toc.addEventListener("keydown", function (e) { if (e.key === "Escape" && toc.classList.contains("open")) { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); tb.focus(); } });
       /* on a phone the open list covers the page, its button included: it carries its own way out */
