@@ -190,12 +190,110 @@
       var repHtml = rep.length ? '<section class="card mrep"><div class="hd"><h2>תגובות חדשות מנחפפים <span class="sigtag">' + rep.length + '</span></h2></div><div class="list">' + rep.map(function (r) {
           return '<a class="li" href="#/review/' + r.id + '">' + H.avatar(r.trainee, true) + '<span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" + H.subPillFor(r.status, r.kind === "exam") + "</a>";
         }).join("") + "</div></section>" : '<section class="card mrep none"><div class="hd"><h2>תגובות חדשות מנחפפים</h2></div>' + H.emptyState("אין תגובות שלא נקראו", "כשנחפף עונה על הערה, זה מופיע כאן.") + "</section>";
-      v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את הנקודות לחופף ואת התשובה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
+      v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את התשובה לשאלה ואת מה שהנחפף ענה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
         (exams ? " בחנים מסומנים, ו\"עבר\" פותח לנחפף את הפרקים הבאים." : "") + "</p></div></div>" +
         '<div class="mrvgrid"><div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="sigtag">' + all.length + '</span></h2><span class="small muted">מהישנה לחדשה</span></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div>" +
         repHtml + "</div></div>";
     });
   }, {nav: "reviews", roles: STAFF});
+
+  /* ---------- answers: every task with its question and the answer for the mentor ---------- */
+  var ATYPE = {exam: "בוחן", gameday_hands: "GameDay · מעשי", gameday_theory: "GameDay · עיוני", readonly: "קריאה והסבר", lab: "מעבדה", paper: "עבודה כתובה",
+    exam_part: "בוחן, חלק רשות", gameday: "GameDay", sanset: "GameDay · SANset", task: "משימה"};
+  var ACLS = {exam: "exam", exam_part: "exam", gameday_hands: "gd", gameday_theory: "gd", gameday: "gd", sanset: "gd", lab: "lab", paper: "paper", readonly: "read", task: "read"};
+  function atype(t) { return t.kind !== "task" ? t.kind : t.mode === "exam" ? "exam_part" : (t.mode || "task"); }
+  function plain(html) { var d = document.createElement("template"); d.innerHTML = html || ""; return (d.content.textContent || "").replace(/\s+/g, " "); }
+  App.route("/answers", function (v, p, q) {
+    return App.get("/api/manager/answers").then(function (d) {
+      var tasks = d.tasks, parts = [], byPart = {};
+      tasks.forEach(function (t) {
+        var P = byPart[t.part];
+        if (!P) { P = byPart[t.part] = {name: t.part || "בלי נושא", chapters: [], byCh: {}}; parts.push(P); }
+        var C = P.byCh[t.chapter_id];
+        if (!C) { C = P.byCh[t.chapter_id] = {id: t.chapter_id, title: t.chapter_title, tasks: []}; P.chapters.push(C); }
+        C.tasks.push(t);
+        t._type = atype(t);
+        t._text = (t.title + " " + t.id + " " + plain(t.body_html) + " " + plain(t.mentor_html) + " " + t.hints.map(function (h) { return (h.label || "") + " " + plain(h.html); }).join(" ")).toLowerCase();
+      });
+      var types = [];
+      tasks.forEach(function (t) { if (types.indexOf(t._type) < 0) types.push(t._type); });
+      var missing = tasks.filter(function (t) { return !plain(t.mentor_html).trim(); }).length;
+      function taskHtml(t) {
+        return '<details class="ans" id="ans-' + esc(t.id) + '" data-id="' + esc(t.id) + '"><summary><span class="ttype ' + ACLS[t._type] + '">' + esc(ATYPE[t._type] || t._type) + "</span>" +
+          '<span class="at">' + esc(t.title) + "</span>" + (plain(t.mentor_html).trim() ? "" : '<span class="pill warn nodot">אין תשובה כתובה</span>') +
+          '<span class="tiny muted mono aid">' + esc(t.id) + "</span></summary>" +
+          '<div class="abody"><section class="aq"><h4>השאלה</h4><div class="prose">' + t.body_html + "</div>" +
+          (t.hints.length ? '<div class="ahints"><h4>רמזים (' + t.hints.length + ")</h4>" + t.hints.map(function (h) { return '<div class="ahint"><b>' + esc(h.label || "רמז") + '</b><div class="prose">' + (h.html || "") + "</div></div>"; }).join("") + "</div>" : "") +
+          '</section><section class="aa"><h4>תשובה / מה לבדוק</h4>' + (plain(t.mentor_html).trim() ? '<div class="prose">' + H.mentorNotes(t.mentor_html) + "</div>" : '<p class="muted">עוד אין תשובה כתובה למשימה הזו.</p>') +
+          '</section><div class="afoot small"><a href="#/ch/' + encodeURIComponent(t.chapter_id) + '">לפרק בתוכן</a><span class="muted">·</span><a href="#/answers?task=' + encodeURIComponent(t.id) + '" data-link>קישור למשימה</a>' + (t.level ? '<span class="muted">· ' + "רמה " + esc(t.level) + "</span>" : "") + "</div></div></details>";
+      }
+      var idx = '<nav class="aidx card" aria-label="נושאים ופרקים"><h2>נושאים</h2><ol>' + parts.map(function (P, i) {
+        return '<li data-p="' + i + '"><button type="button" class="ap" data-go="ap-' + i + '">' + esc(P.name) + ' <span class="n"></span></button><ol>' + P.chapters.map(function (C) {
+          return '<li data-c="' + esc(C.id) + '"><button type="button" data-go="ac-' + esc(C.id) + '">' + esc(C.title) + ' <span class="n"></span></button></li>';
+        }).join("") + "</ol></li>";
+      }).join("") + "</ol></nav>";
+      var main = parts.map(function (P, i) {
+        return '<section class="apart" id="ap-' + i + '" data-p="' + i + '"><h2>' + esc(P.name) + "</h2>" + P.chapters.map(function (C) {
+          return '<section class="achap" id="ac-' + esc(C.id) + '" data-c="' + esc(C.id) + '"><h3>' + esc(C.title) + "</h3>" + C.tasks.map(taskHtml).join("") + "</section>";
+        }).join("") + "</section>";
+      }).join("");
+      v.innerHTML = '<div class="wrap manswers"><div class="ph"><div><h1>תשובות</h1><p>כל המשימות בקורס לפי נושא ופרק, עם השאלה, הרמזים והתשובה לחופף. רק החופף רואה את הדף הזה.' +
+        (missing ? " " + H.plural(missing, "למשימה אחת עוד אין תשובה כתובה", "משימות עוד בלי תשובה כתובה") + "." : "") + "</p></div></div>" +
+        '<div class="atools card" role="search"><label class="sr" for="aq">חיפוש בשאלות ובתשובות</label><input id="aq" class="in" type="search" placeholder="חיפוש בשאלות ובתשובות" autocomplete="off" dir="auto">' +
+        '<label class="sr" for="apart">נושא</label><select id="apart" class="in"><option value="">כל הנושאים</option>' + parts.map(function (P, i) { return '<option value="' + i + '">' + esc(P.name) + "</option>"; }).join("") + "</select>" +
+        '<label class="sr" for="atype">סוג משימה</label><select id="atype" class="in"><option value="">כל הסוגים</option>' + types.map(function (k) { return '<option value="' + esc(k) + '">' + esc(ATYPE[k] || k) + "</option>"; }).join("") + "</select>" +
+        '<span class="acount small muted" id="acount" aria-live="polite"></span><span class="grow"></span>' +
+        '<button type="button" class="btn sm" id="aopen">לפתוח הכול</button><button type="button" class="btn sm" id="aclose">לסגור הכול</button><button type="button" class="btn sm ghost" id="aprint">הדפסה</button></div>' +
+        '<div class="agrid">' + idx + '<div class="amain">' + main + '<div id="anone" hidden>' + H.emptyState("אין משימות שמתאימות לחיפוש", "אפשר לנסות מילה אחרת או לבחור כל הנושאים.") + "</div></div></div></div>";
+      H.enhanceContent(v.querySelector(".amain"));
+      var qIn = $("#aq", v), pSel = $("#apart", v), tSel = $("#atype", v);
+      var els = {}; $$("details.ans", v).forEach(function (el) { els[el.dataset.id] = el; });
+      function apply() {
+        var words = qIn.value.trim().toLowerCase().split(/\s+/).filter(Boolean), pv = pSel.value, tv = tSel.value, shown = 0;
+        parts.forEach(function (P, i) {
+          var pn = 0;
+          P.chapters.forEach(function (C) {
+            var cn = 0;
+            C.tasks.forEach(function (t) {
+              var ok = (pv === "" || pv === String(i)) && (!tv || t._type === tv) && words.every(function (w) { return t._text.indexOf(w) >= 0; });
+              els[t.id].hidden = !ok; if (ok) cn++;
+            });
+            $("#ac-" + CSS.escape(C.id), v).hidden = !cn;
+            var li = v.querySelector('.aidx li[data-c="' + CSS.escape(C.id) + '"]'); li.hidden = !cn; li.querySelector(".n").textContent = cn;
+            pn += cn;
+          });
+          $("#ap-" + i, v).hidden = !pn;
+          var pli = v.querySelector('.aidx li[data-p="' + i + '"]'); pli.hidden = !pn; pli.querySelector(".ap .n").textContent = pn;
+          shown += pn;
+        });
+        $("#acount", v).textContent = shown === tasks.length ? H.plural(tasks.length, "משימה אחת", "משימות") : shown + " מתוך " + tasks.length + " משימות";
+        $("#anone", v).hidden = shown > 0;
+      }
+      qIn.addEventListener("input", H.debounce(apply, 150));
+      pSel.addEventListener("change", apply); tSel.addEventListener("change", apply);
+      function all(open) { Object.keys(els).forEach(function (k) { if (!els[k].hidden) els[k].open = open; }); }
+      $("#aopen", v).addEventListener("click", function () { all(true); });
+      $("#aclose", v).addEventListener("click", function () { all(false); });
+      $("#aprint", v).addEventListener("click", function () { window.print(); });
+      /* closed <details> print empty: open what is shown for the print, then put it back */
+      var before = null;
+      function bp() { before = Object.keys(els).filter(function (k) { return els[k].open; }); all(true); }
+      function ap() { if (!before) return; Object.keys(els).forEach(function (k) { els[k].open = before.indexOf(k) >= 0; }); before = null; }
+      window.addEventListener("beforeprint", bp); window.addEventListener("afterprint", ap);
+      window.addEventListener("hashchange", function off() { window.removeEventListener("beforeprint", bp); window.removeEventListener("afterprint", ap); window.removeEventListener("hashchange", off); });
+      v.querySelector(".aidx").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-go]"); if (!b) return;
+        var el = document.getElementById(b.dataset.go); if (!el) return;
+        el.scrollIntoView({block: "start"}); var h = el.querySelector("h2,h3"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); }
+      });
+      apply();
+      var want = q && q.task && els[q.task];
+      if (want) {
+        want.open = true; want.classList.add("hl");
+        requestAnimationFrame(function () { want.scrollIntoView({block: "start"}); want.querySelector("summary").focus({preventScroll: true}); });
+      }
+    });
+  }, {nav: "answers", roles: STAFF});
 
   /* ---------- review one submission ---------- */
   App.route("/review/:id", function (v, p) {
@@ -228,7 +326,7 @@
           '<div class="f"><span id="rvs">ציון (לא חובה)</span><div class="stars" role="group" aria-labelledby="rvs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-s="' + n + '" aria-label="ציון ' + n + ' מתוך 5" aria-pressed="' + (s.score === n) + '">' + n + "</button>"; }).join("") + "</div></div>" +
           '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form>' +
           (t && t.hints_opened && t.hints_opened.length ? '<div class="alert warn"><div class="grow">הנחפף פתח ' + t.hints_opened.length + " מתוך " + t.hints.length + " רמזים במשימה הזו.</div></div>" : "") +
-          (notesHtml ? '<details class="card mnotes" open><summary>נקודות לחופף</summary><div class="mentorbox prose">' + notesHtml + "</div></details>" : "") +
+          (t ? '<details class="card mnotes" open><summary>התשובה לשאלה</summary><div class="mentorbox prose">' + (notesHtml || '<p class="muted">עוד אין תשובה כתובה למשימה הזו.</p>') + '</div><a class="small mnlink" href="#/answers?task=' + encodeURIComponent(t.id) + '">כל השאלות והתשובות</a></details>' : "") +
           "</aside></div></div>";
         v.innerHTML = html;
         H.enhanceContent(v);

@@ -249,7 +249,7 @@
       var opened = (t.hints_opened || []).indexOf(i) >= 0;
       html += '<details class="hint" data-hint="' + i + '"><summary>' + esc(h.label) + (opened && (staff || user) ? ' <span class="pill warn nodot" style="margin-inline-start:8px">הנחפף פתח</span>' : "") + "</summary>" + (h.html == null ? '<div class="hbody muted small" data-hbody>הרמז נטען כשפותחים אותו</div>' : h.html) + "</details>";
     });
-    if (staff && t.mentor_html) html += '<details class="mentor"><summary>לחופף בלבד: נקודות לבדיקה</summary>' + H.mentorNotes(t.mentor_html) + "</details>";
+    if (staff && t.mentor_html) html += '<details class="mentor"><summary>תשובה לחופף</summary>' + H.mentorNotes(t.mentor_html) + "</details>";
     html += '<div class="tf">';
     var subs = t.submissions || [];
     if (subs.length) {

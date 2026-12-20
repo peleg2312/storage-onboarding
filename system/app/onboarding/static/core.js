@@ -378,7 +378,7 @@ function navItems() {
   var r = App.me.user.role, me = App.me;
   if (r === "trainee") return [["home", "#/", "הבית שלי"], ["course", "#/course", "תוכנית החפיפה"], ["subs", "#/my", "ההגשות שלי", me.waiting]];
   /* the manager: one navigation (accounts live under ניהול) */
-  return [["home", "#/", "נחפפים"], ["reviews", "#/reviews", "לבדיקה", (me.pending || 0) + (me.replies || 0)], ["course", "#/course", "תוכן"], ["gameday", "#/gameday", "GameDay"], ["admin", "#/admin", "ניהול"]];
+  return [["home", "#/", "נחפפים"], ["reviews", "#/reviews", "לבדיקה", (me.pending || 0) + (me.replies || 0)], ["course", "#/course", "תוכן"], ["answers", "#/answers", "תשובות"], ["gameday", "#/gameday", "GameDay"], ["admin", "#/admin", "ניהול"]];
 }
 function shell(active) {
   var app = $("#app");

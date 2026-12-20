@@ -883,6 +883,18 @@ def manager_queue(req):
     return {"items": queue_rows(), "replies": reply_rows(req.user)}
 
 
+@route("GET", "/api/manager/answers", roles=MANAGER)
+def manager_answers(req):
+    """Every task with its question, hints and the answer for the mentor (mentor_html), in course order."""
+    rows = db.q("""SELECT t.id, t.chapter_id, c.title AS chapter_title, c.part, c.ord AS chapter_ord, t.ord, t.title,
+                   t.kind, t.mode, t.level, t.body_html, t.hints, t.mentor_html
+                   FROM tasks t JOIN chapters c ON c.id=t.chapter_id ORDER BY c.ord, t.ord""")
+    for r in rows:
+        r["hints"] = json.loads(r["hints"] or "[]")
+        r["mentor_html"] = r["mentor_html"] or ""
+    return {"tasks": rows}
+
+
 @route("GET", "/api/inbox")
 def inbox(req):
     """What waits for this person: for a trainee, answers to fix and new notes; for the manager, answers to check and replies."""

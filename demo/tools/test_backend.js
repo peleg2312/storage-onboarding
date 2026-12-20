@@ -55,6 +55,18 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await as("noam", "GET", "/api/users")).status, 403, "trainee can't list users");
     eq((await as("admin", "GET", "/api/my")).status, 403, "the manager has no /api/my");
     eq((await as("admin", "GET", "/api/manager/overview")).status, 200, "the manager sees overview");
+    var ans = await as("noam", "GET", "/api/manager/answers");
+    eq(ans.status, 403, "trainee can't see the answers");
+    ok(!/mentor_html/.test(JSON.stringify(ans.json)), "no answer text in the 403");
+    ans = await as("admin", "GET", "/api/manager/answers");
+    eq(ans.status, 200, "the manager sees the answers");
+    eq(ans.json.tasks.length, sh.content.tasks.length, "every task is in the answers");
+    eq(Object.keys(ans.json.tasks[0]).sort(), ["body_html", "chapter_id", "chapter_ord", "chapter_title", "hints", "id", "kind", "level", "mentor_html", "mode", "ord", "part", "title"], "answer fields");
+    ok(ans.json.tasks.filter(function (t) { return t.mentor_html; }).length > 100, "the answers carry mentor_html");
+    var seq = ans.json.tasks.map(function (t) { return [t.chapter_ord, t.ord]; });
+    ok(seq.every(function (x, i) { return !i || seq[i - 1][0] < x[0] || (seq[i - 1][0] === x[0] && seq[i - 1][1] <= x[1]); }), "answers in course order");
+    var tv = (await as("noam", "GET", "/api/task/" + ans.json.tasks[0].id)).json;
+    ok(!("mentor_html" in tv), "a trainee's task view has no mentor_html");
     eq((await as("admin", "GET", "/api/mentor/overview")).status, 404, "old /api/mentor routes are gone");
     eq((await as("admin", "GET", "/api/mentors")).status, 404, "/api/mentors is gone");
     eq((await as("admin", "POST", "/api/users/1/reset")).status, 404, "/reset is gone");

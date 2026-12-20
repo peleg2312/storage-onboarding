@@ -302,7 +302,7 @@ async function click(ctx, sel, root) {
     const cv = await visit(ctx, "#/course?user=" + ids.noam, "נעול לנחפף");
     check(ctx, "manager can open a chapter locked for the trainee", !!cv.querySelector('a.li.locked[href^="#/ch/' + E.locked_chapter + '"]'));
     const nav = Array.from(ctx.w.document.querySelectorAll("#mainnav a")).map((a) => a.textContent.replace(/\s*\d+.*$/, "").trim());
-    check(ctx, "one manager navigation", ["נחפפים", "לבדיקה", "תוכן", "GameDay", "ניהול"].every((x, i) => nav[i] === x) && nav.length === 5, nav.join(","));
+    check(ctx, "one manager navigation", ["נחפפים", "לבדיקה", "תוכן", "תשובות", "GameDay", "ניהול"].every((x, i) => nav[i] === x) && nav.length === 6, nav.join(","));
   }
   {
     {

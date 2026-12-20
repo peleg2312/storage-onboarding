@@ -1012,6 +1012,19 @@
   route("GET", "/api/manager/queue", function (req) { return {items: queueRows(), replies: replyRows(req.user)}; }, {roles: MANAGER});
 
   /* what waits for this person: for a trainee, answers to fix and new notes; for the manager, answers to check and replies */
+  /* every task with its question, hints and the answer for the mentor, in course order (chapter ord, task ord) */
+  route("GET", "/api/manager/answers", function () {
+    var cc = content(), out = [];
+    cc.chapters.forEach(function (c) {
+      cc.byChapter[c.id].forEach(function (t) {
+        out.push({id: t.id, chapter_id: c.id, chapter_title: c.title, part: c.part, chapter_ord: c.ord, ord: t.ord, title: t.title,
+                  kind: t.kind || "task", mode: t.mode === undefined ? null : t.mode, level: t.level, body_html: t.body_html,
+                  hints: clone(t.hints || []), mentor_html: t.mentor_html || ""});
+      });
+    });
+    return {tasks: out};
+  }, {roles: MANAGER});
+
   route("GET", "/api/inbox", function (req) {
     var u = req.user;
     if (isManager(u)) return {to_check: queueRows(), replies: replyRows(u)};

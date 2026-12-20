@@ -47,7 +47,7 @@ function watch(page) {
 
 async function newPage(browser, opts) {
   const ctx = await browser.newContext({ locale: "he-IL", colorScheme: opts.dark ? "dark" : "light",
-    viewport: opts.phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: !!opts.phone });
+    viewport: opts.phone ? { width: 390, height: 844 } : opts.wide ? { width: 1920, height: 1080 } : { width: 1440, height: 900 }, hasTouch: !!opts.phone });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const w = watch(page);
@@ -150,6 +150,7 @@ async function step(name, fn) {
     await desktop(browser);
     for (const dark of [false, true]) for (const phone of [false, true]) await step("sweep", () => sweep(browser, { dark, phone }));
     await step("phone review", () => phoneReview(browser));
+    await step("answers", () => answers(browser));
   } catch (e) {
     check("run finished without an exception", false, e.stack);
   } finally {
@@ -600,7 +601,7 @@ async function sweep(browser, opts) {
   await login(page, SEED.admin[0], SEED.admin[1]);
   w.take();
   const routes = ["#/", "#/reviews", "#/review/" + SEED.subs[1], "#/review/" + SEED.exam_sub, "#/trainee/" + SEED.ids.noam, "#/admin/accounts",
-    "#/gameday", "#/drill/" + SEED.drill, "#/admin/targets", "#/admin/content", "#/admin/audit", "#/notifications", "#/password", "#/course"];
+    "#/gameday", "#/drill/" + SEED.drill, "#/admin/targets", "#/admin/content", "#/admin/audit", "#/notifications", "#/password", "#/course", "#/answers"];
   for (const r of routes) {
     await go(page, r);
     await layoutOk(page, tag + " " + r);
@@ -666,5 +667,68 @@ async function phoneReview(browser) {
   check("phone audit: a short page of compact entries", rows.n <= 30 && rows.h < 110, JSON.stringify(rows));
   await layoutOk(page, "phone audit");
   await noErrors(w, "phone review");
+  await ctx.close();
+}
+
+/* the answers page: every task with its question and the answer, a filter, a deep link; a trainee can't open it */
+async function answers(browser) {
+  const { page, w, ctx } = await newPage(browser, { wide: true });
+  lastPage = page;
+  await login(page, SEED.admin[0], SEED.admin[1]);
+  w.take();
+  check("answers: the main navigation links to it", await page.locator("#mainnav").getByRole("link", { name: "תשובות" }).count() === 1);
+  await page.locator("#mainnav").getByRole("link", { name: "תשובות" }).click();
+  await page.waitForSelector("details.ans");
+  const all = (await api(page, "GET", "/api/manager/answers")).data.tasks;
+  const n = () => page.$$eval("details.ans", (d) => d.filter((x) => !x.hidden).length);
+  check("answers: a row per task", await n() === all.length, (await n()) + " vs " + all.length);
+  check("answers: grouped by topic", await page.$$eval(".apart > h2", (h) => h.length) === new Set(all.map((t) => t.part)).size);
+  const withAns = all.find((t) => t.mentor_html && t.mentor_html.length > 40);
+  const row = page.locator("#ans-" + withAns.id);
+  await row.locator("summary").click();
+  check("answers: a task opens with its question and the answer, labelled", await row.locator(".aq").isVisible() && /תשובה \/ מה לבדוק/.test(await row.locator(".aa h4").textContent()) && (await row.locator(".aa").textContent()).length > 30);
+  await page.fill("#aq", withAns.title);
+  await page.waitForTimeout(300);
+  const shown = await n();
+  check("answers: the search filters", shown >= 1 && shown < all.length && !(await row.isHidden()), shown);
+  await page.fill("#aq", "zzzz-nothing-matches-qq");
+  await page.waitForTimeout(300);
+  check("answers: no match says so", await n() === 0 && await page.locator("#anone").isVisible());
+  await page.fill("#aq", "");
+  const lab = all.filter((t) => t.kind === "task" && t.mode === "lab").length;
+  await page.selectOption("#atype", "lab");
+  check("answers: the type filter", await n() === lab, (await n()) + " vs " + lab);
+  await page.selectOption("#atype", "");
+  await page.selectOption("#apart", "1");
+  const part1 = all.filter((t) => t.part === [...new Set(all.map((x) => x.part))][1]).length;
+  check("answers: the topic filter", await n() === part1, (await n()) + " vs " + part1);
+  await page.selectOption("#apart", "");
+  await page.getByRole("button", { name: "לפתוח הכול" }).click();
+  check("answers: open all", await page.$$eval("details.ans", (d) => d.every((x) => x.open)));
+  await page.getByRole("button", { name: "לסגור הכול" }).click();
+  check("answers: close all", await page.$$eval("details.ans", (d) => d.every((x) => !x.open)));
+  const last = all[all.length - 1];
+  await go(page, "#/answers?task=" + last.id);
+  await page.waitForTimeout(300);
+  check("answers: a deep link opens the task and scrolls to it", await page.evaluate((id) => { const d = document.getElementById("ans-" + id); const r = d.getBoundingClientRect(); return d.open && r.top >= 0 && r.top < innerHeight; }, last.id));
+  await page.locator(".aidx").getByRole("button").nth(1).click();
+  await page.waitForTimeout(200);
+  check("answers: the side index jumps to a chapter", await page.evaluate(() => window.scrollY < 2000));
+  await layoutOk(page, "answers");
+  await go(page, "#/review/" + SEED.subs[0], "ההחלטה");
+  const box = page.locator(".mnotes");
+  check("review: the answer box reads התשובה לשאלה and is open", /התשובה לשאלה/.test(await box.locator("summary").textContent()) && await box.evaluate((d) => d.open));
+  await box.getByRole("link", { name: "כל השאלות והתשובות" }).click();
+  await page.waitForFunction(() => /^#\/answers\?task=/.test(location.hash) && document.querySelector("details.ans[open]"));
+  check("review: links to the task's answer", true);
+  await noErrors(w, "answers");
+  const t = await newPage(browser, {});
+  await login(t.page, SEED.trainees[0][0], SEED.trainees[0][1]);
+  check("answers: no link for a trainee", await t.page.locator("#mainnav").getByRole("link", { name: "תשובות" }).count() === 0);
+  check("answers: the API refuses a trainee", (await api(t.page, "GET", "/api/manager/answers")).status === 403);
+  await go(t.page, "#/answers");
+  await t.page.waitForTimeout(300);
+  check("answers: a trainee can't open the page", await t.page.locator("details.ans").count() === 0 && !/תשובה \/ מה לבדוק/.test(await t.page.textContent("#view")));
+  await t.ctx.close();
   await ctx.close();
 }

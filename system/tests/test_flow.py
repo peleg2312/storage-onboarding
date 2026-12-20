@@ -277,6 +277,32 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertNotIn("mentor_html", strings(res))
 
+    def test_85_answers_page_for_the_manager_only(self):
+        st, r = self.m.get("/api/manager/answers")
+        self.assertEqual(st, 200)
+        tasks = r["tasks"]
+        total = db.q1("SELECT COUNT(*) n FROM tasks")["n"]
+        self.assertEqual(len(tasks), total)
+        keys = {"id", "chapter_id", "chapter_title", "part", "ord", "title", "kind", "mode", "level", "body_html", "hints",
+                "mentor_html"}
+        self.assertTrue(keys <= set(tasks[0]), set(tasks[0]))
+        self.assertIsInstance(tasks[0]["hints"], list)
+        notes = {x["id"]: x["mentor_html"] for x in db.q("SELECT id, mentor_html FROM tasks")}
+        self.assertEqual({t["id"]: t["mentor_html"] for t in tasks}, {k: v or "" for k, v in notes.items()})
+        # course order: chapter order, then task order inside the chapter
+        order = {c["id"]: c["ord"] for c in db.q("SELECT id, ord FROM chapters")}
+        seq = [(order[t["chapter_id"]], t["ord"]) for t in tasks]
+        self.assertEqual(seq, sorted(seq))
+        # a trainee or a stranger gets nothing, and no answer text comes back in the error
+        for who in ("t1", "t3"):
+            st, r = self.c[who].get("/api/manager/answers")
+            self.assertEqual(st, 403)
+            blob = strings(r)
+            for v in list(notes.values())[:60]:
+                if v:
+                    self.assertNotIn(v, blob)
+        self.assertEqual(helpers.Client(S.base).get("/api/manager/answers")[0], 401)
+
     def test_90_activity_and_export(self):
         st, a = self.m.get("/api/activity")
         kinds = {x["kind"] for x in a["items"]}
