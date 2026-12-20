@@ -3,7 +3,9 @@
 #
 # Environments: Cisco MDS (ssh), NetApp ONTAP (ssh), PowerFlex (scli), OpenShift (oc),
 # vCenter (VMware PowerCLI run by pwsh, vCenter only, never an ESXi host),
-# PowerMax (Solutions Enabler symcli, on this machine or over ssh to a Solutions Enabler host).
+# PowerMax (Unisphere for PowerMax REST, with curl; python3 reads the JSON answers).
+# The PowerMax is a PRODUCTION array, not a lab array: the pmax scenario only ever touches one
+# dedicated GameDay storage group of the lab test cluster (name and masking view checked).
 #
 # Safety model
 #   1. Lab only: --target must name a line in lab-targets.conf, and the kind must match.
@@ -16,7 +18,7 @@
 #      own name and refuses if it is not the identity written in lab-targets.conf
 #      (MDS switchname, ONTAP cluster name, PowerFlex cluster name, the API URL that oc is
 #      logged in to, for vCenter $global:DefaultVIServer.Name inside the PowerCLI
-#      session, for PowerMax the 12-digit SID must appear in 'symcfg list -sid SID'),
+#      session, for PowerMax the symmetrixId Unisphere returns for the 12-digit SID),
 #      then asks you to type the target name.
 #   5. Each scenario touches ONE named object (a zone member, a port, a LIF, a volume, a
 #      PVC, a VM disk, a VM snapshot, a storage group) and refuses anything wider.
@@ -93,7 +95,7 @@ gd_env_name() {
     pflex) echo "PowerFlex (scli)" ;;
     ocp)   echo "OpenShift (oc)" ;;
     vc)    echo "vCenter (VMware PowerCLI in pwsh, vCenter only, never ESXi)" ;;
-    pmax)  echo "PowerMax (Solutions Enabler symcli, local or over ssh)" ;;
+    pmax)  echo "PowerMax (Unisphere for PowerMax REST over curl; production array, GameDay SG only)" ;;
     *)     echo "$1" ;;
   esac
 }
@@ -101,8 +103,10 @@ gd_env_name() {
 # gd_target KIND : load the target line and run all lab checks
 # lab-targets.conf line: NAME KIND ADDRESS IDENTITY [PATTERN]
 #   PATTERN: kind vc   -> required, bash regex every VM name must match (lab VMs only)
-#            kind pmax -> required, bash regex every storage group name must match (lab SGs only)
+#            kind pmax -> REQUIRED, bash regex every storage group name must match (the GameDay SG only;
+#                         its masking view and parent SG must match it too)
 #            kind ocp  -> optional, bash regex every namespace must match
+#   ADDRESS:  kind pmax -> the Unisphere base URL, https://[user@]host[:port] (no password, ever)
 #   IDENTITY: kind pmax -> the array's 12-digit SID (Symmetrix ID)
 gd_target() {
   local want="$1" line name kind addr id pat
@@ -122,7 +126,9 @@ gd_target() {
   if [ "$kind" = pmax ]; then
     [[ "$id" =~ ^[0-9]{12}$ ]] || gd_die "IDENTITY of pmax target '$TARGET' must be the array's full 12-digit SID, not '$id'"
     [ -n "${pat:-}" ] || gd_die "line for pmax target '$TARGET' needs a 5th field: the regex lab storage group names must match (for example ^gd_lab_)"
-    [ "$pat" != ".*" ] && [ "$pat" != "^.*" ] && [ "$pat" != "." ] || gd_die "the storage group pattern of '$TARGET' matches every storage group; write one that matches lab SGs only"
+    [ "$pat" != ".*" ] && [ "$pat" != "^.*" ] && [ "$pat" != "." ] || gd_die "the storage group pattern of '$TARGET' matches every storage group; write one that matches the GameDay SG only"
+    [[ "$addr" =~ ^https://([A-Za-z0-9_.-]+@)?[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$ ]] \
+      || gd_die "ADDRESS of pmax target '$TARGET' must be the Unisphere URL https://[user@]host[:port], not '$addr'"
   fi
   T_KIND="$kind" T_ADDR="$addr" T_ID="$id" T_PAT="${pat:-}"
 }
@@ -131,7 +137,8 @@ gd_target() {
 gd_exec() {
   case "$T_KIND" in
     mds|ontap) $GD_SSH "$T_ADDR" "$1" ;;
-    pflex|pmax) if [ "$T_ADDR" = "local" ]; then bash -c "$1"; else $GD_SSH "$T_ADDR" "$1"; fi ;;
+    pflex) if [ "$T_ADDR" = "local" ]; then bash -c "$1"; else $GD_SSH "$T_ADDR" "$1"; fi ;;
+    pmax) gd_die "kind pmax runs through gd_pmax_get / gd_pmax_put (Unisphere REST), not gd_exec" ;;
     ocp) bash -c "$1" ;;
     vc) gd_die "kind vc runs through gd_pwsh, not gd_exec" ;;
     *) gd_die "unknown kind $T_KIND" ;;
@@ -168,9 +175,10 @@ gd_identity() {
            gd_info "vCenter identity is checked inside the PowerCLI session, before any change:"
            gd_info "  \$global:DefaultVIServer.Name must be '$T_ID' and the server must be a vCenter"
            return 0 ;;
-    # VERIFY in first dry-run on your version: the SID is the first column of the array's line
-    pmax)  got="$(gd_exec "symcfg list -sid $T_ID" | tr -d '\r' | awk -v s="$T_ID" '$1==s {print $1; exit}' || true)"
-           [ -n "$got" ] || gd_die "identity check failed: 'symcfg list -sid $T_ID' does not list array $T_ID (no gatekeeper to it from $T_ADDR?)" ;;
+    pmax)  gd_pmax_login
+           local body
+           body="$(gd_pmax_get "")" || gd_die "identity check failed: GET $(gd_pmax_url "") did not answer for array $T_ID"
+           got="$(gd_pmax_json symmetrix <<<"$body" | sed -n 's/^sid=//p')" ;;
   esac
   [ "$got" = "$T_ID" ] || gd_die "identity check failed: system says '$got', lab-targets.conf says '$T_ID'"
   gd_info "identity check passed: $T_KIND '$got'"
@@ -274,46 +282,142 @@ gd_pwsh() {
 }
 
 # ---- PowerMax (kind pmax) -------------------------------------------------------------
-# gd_pmax_sg NAME : a lab storage group name: plain characters only, matches the target's
-# PATTERN, not on the deny list. The array's SID always comes from lab-targets.conf.
+# gd_pmax_sg NAME : a GameDay storage group name: plain characters only, matches the target's
+# REQUIRED PATTERN, not on the deny list. The array's SID always comes from lab-targets.conf.
+# The array is production: break.sh also checks the SG's masking view and parent (gd_pmax_lab_name).
 gd_pmax_sg() {
   gd_match "$1" '^[A-Za-z0-9_-]{1,64}$' "--sg (plain storage group names only: letters, digits, _ -)"
-  [[ "$1" =~ $T_PAT ]] || gd_die "storage group '$1' does not match the lab SG pattern '$T_PAT' of $TARGET"
+  [[ "$1" =~ $T_PAT ]] || gd_die "storage group '$1' does not match the GameDay SG pattern '$T_PAT' of $TARGET"
   gd_deny_value "$1" "storage group"
 }
 
-# gd_pmax_hostio TEXT : read the Host I/O Limit lines of 'symsg -sid SID show NAME'.
-# Sets PM_IOPS and PM_BW to a number, NOLIMIT, or UNKNOWN, and PM_HIOL_LINES to the lines
-# it read. Returns 1 when it finds no Host I/O Limit line at all.
-# VERIFY in first dry-run on your version: the line names (for example
-#   "Host I/O Limit : None", "Host I/O Limit MB/Sec : None", "Host I/O Limit IO/Sec : 1000")
-#   and how "no limit" is written (None, N/A, NOLIMIT, Not Defined).
-gd_pmax_hostio() {
-  local line low val gen="" found=0
-  PM_IOPS="" PM_BW="" PM_HIOL_LINES=""
-  while IFS= read -r line; do
-    low="${line,,}"
-    [[ "$low" =~ host[[:space:]]*i/?o[[:space:]]*limit ]] || continue
-    PM_HIOL_LINES+="$line"$'
-'
-    # VERIFY in first dry-run on your version: lines about the dynamic distribution or a
-    # parent SG's limit are shown, not parsed
-    case "$low" in *dynamic*|*parent*) continue ;; esac
-    found=1
-    val="${low##*:}"; val="$(echo "$val" | xargs)"
-    case "$val" in
-      none|n/a|na|nolimit|"no limit"|"not defined"|undefined|-|"") val=NOLIMIT ;;
-      *) if [[ "$val" =~ ^[0-9]+$ ]]; then :; else val=UNKNOWN; fi ;;
+# ---- PowerMax REST (Unisphere for PowerMax, curl) -----------------------------------
+# The PowerMax is production. Nothing here is generic: one GET of the array (identity), GETs of
+# one storage group (and of its parent, for the guard), one PUT of that storage group.
+# Settings (environment):
+#   GD_PMAX_API       Unisphere REST version in the URL (default 100 = Unisphere 10.0).
+#                     VERIFY in first dry-run on your version: 92 for 9.2, 100 for 10.0, ...
+#   GD_PMAX_USER      Unisphere user; default: the user@ part of ADDRESS in lab-targets.conf.
+#   GD_PMAX_PASSWORD  its password; if unset the script asks (never stored, never on a command line:
+#                     curl reads it from stdin with -K -).
+#   GD_PMAX_CACERT    CA file for the Unisphere certificate. TLS is always verified (no -k).
+GD_PMAX_API="${GD_PMAX_API:-100}"
+GD_CURL="${GD_CURL:-curl}"
+PM_USER="" PM_PASS=""
+
+# gd_pmax_url REST : the full URL of REST under the array, for example /storagegroup/NAME
+gd_pmax_url() {
+  local host="${T_ADDR#https://}"; host="${host#*@}"; host="${host%/}"
+  echo "https://$host/univmax/restapi/$GD_PMAX_API/sloprovisioning/symmetrix/$T_ID$1"
+}
+
+# gd_pmax_login : Basic auth user and password, from the environment or the target line, asked once
+gd_pmax_login() {
+  [[ "$GD_PMAX_API" =~ ^[0-9]{2,3}$ ]] || gd_die "GD_PMAX_API must be the Unisphere REST version, for example 100, not '$GD_PMAX_API'"
+  command -v "$GD_CURL" >/dev/null 2>&1 || gd_die "$GD_CURL is not installed on this machine"
+  command -v python3 >/dev/null 2>&1 || gd_die "python3 is needed to read the Unisphere JSON answers"
+  [ -n "$PM_USER" ] && [ -n "$PM_PASS" ] && return 0
+  local a="${T_ADDR#https://}"
+  PM_USER="${GD_PMAX_USER:-}"
+  if [ -z "$PM_USER" ] && [[ "$a" == *@* ]]; then PM_USER="${a%%@*}"; fi
+  [ -n "$PM_USER" ] || read -r -p "Unisphere user for $TARGET: " PM_USER
+  PM_PASS="${GD_PMAX_PASSWORD:-}"
+  if [ -z "$PM_PASS" ]; then read -r -s -p "Unisphere password for $PM_USER: " PM_PASS; echo; fi
+  [ -n "$PM_USER" ] && [ -n "$PM_PASS" ] || gd_die "no Unisphere user or password"
+}
+
+# gd_pmax_call METHOD URL [JSON] : one REST call. Prints the body; returns 1 on HTTP >= 300.
+# The password goes to curl on stdin (-K -), so it never shows in ps or in the log.
+gd_pmax_call() {
+  local m="$1" url="$2" body="${3:-}" out code u p
+  local -a args=(-sS -K - -X "$m" -H 'Accept: application/json' --connect-timeout 10 --max-time 120 -w '\n%{http_code}')
+  [ -z "${GD_PMAX_CACERT:-}" ] || args+=(--cacert "$GD_PMAX_CACERT")
+  [ -z "$body" ] || args+=(-H 'Content-Type: application/json' --data-binary "$body")
+  u="${PM_USER//\\/\\\\}"; u="${u//\"/\\\"}"; p="${PM_PASS//\\/\\\\}"; p="${p//\"/\\\"}"
+  out="$(printf 'user = "%s:%s"\n' "$u" "$p" | "$GD_CURL" "${args[@]}" "$url")" || { echo "curl $m $url failed" >&2; return 1; }
+  code="${out##*$'\n'}"; out="${out%$'\n'*}"
+  [ "$code" = "$out" ] && out=""
+  if ! [[ "$code" =~ ^2[0-9][0-9]$ ]]; then
+    printf 'HTTP %s from %s %s: %s\n' "$code" "$m" "$url" "${out:0:600}" >&2
+    return 1
+  fi
+  printf '%s\n' "$out"
+}
+
+# gd_pmax_get REST : a read. Dry run: printed only.
+gd_pmax_get() {
+  local url; url="$(gd_pmax_url "$1")"
+  if [ "$APPLY" -eq 0 ]; then echo "  [dry-run] read  : curl GET $url"; return 0; fi
+  gd_log "READ GET $url"; gd_pmax_call GET "$url"
+}
+
+# gd_pmax_put REST JSON : a change. Dry run: printed only. Apply: logged, run, non-zero on error.
+gd_pmax_put() {
+  local url; url="$(gd_pmax_url "$1")"
+  if [ "$APPLY" -eq 0 ]; then echo "  [dry-run] change: curl PUT $url $2"; return 0; fi
+  gd_log "CHANGE PUT $url $2"; echo "  >> PUT $url $2"
+  gd_pmax_call PUT "$url" "$2" >/dev/null
+}
+
+# gd_pmax_json KIND : read one Unisphere JSON answer on stdin, print plain key=value lines.
+#   KIND symmetrix    -> sid=
+#   KIND storagegroup -> id= vols= nchild= child= parent= mv= io= mb=   (lists comma separated)
+# io/mb are NOLIMIT when there is no host I/O limit, as in _hiol() of the Python runner.
+# Values are reduced to [A-Za-z0-9_.,-] so nothing odd reaches bash.
+gd_pmax_json() {
+  python3 -I -c '
+import json, re, sys
+kind = sys.argv[1]
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    print("error=not-json"); sys.exit(0)
+clean = lambda v: re.sub(r"[^A-Za-z0-9_.,-]", "?", str(v))
+def lst(v):
+    if v in (None, ""):
+        return []
+    return [str(x.get("storageGroupId", x) if isinstance(x, dict) else x) for x in (v if isinstance(v, list) else [v])]
+if not isinstance(d, dict):
+    print("error=not-an-object"); sys.exit(0)
+if kind == "symmetrix":
+    print("sid=" + clean(d.get("symmetrixId", "")))
+    sys.exit(0)
+# VERIFY in first dry-run on your version: these field names of GET .../storagegroup/NAME
+#   (storageGroupId, num_of_vols, num_of_child_sgs, child_storage_group, parent_storage_group,
+#   maskingview, hostIOLimit.host_io_limit_io_sec / host_io_limit_mb_sec)
+h = d.get("hostIOLimit") or {}
+print("id=" + clean(d.get("storageGroupId", "")))
+print("vols=" + clean(d.get("num_of_vols") or 0))
+print("nchild=" + clean(d.get("num_of_child_sgs") or 0))
+print("child=" + clean(",".join(lst(d.get("child_storage_group")))))
+print("parent=" + clean(",".join(lst(d.get("parent_storage_group")))))
+print("mv=" + clean(",".join(lst(d.get("maskingview")))))
+print("io=" + clean(h.get("host_io_limit_io_sec") or "NOLIMIT"))
+print("mb=" + clean(h.get("host_io_limit_mb_sec") or "NOLIMIT"))
+' "$1"
+}
+
+# gd_pmax_sg_read NAME PREFIX : GET one storage group and set PREFIX_id, PREFIX_vols, PREFIX_nchild,
+# PREFIX_child, PREFIX_parent, PREFIX_mv, PREFIX_io, PREFIX_mb. Apply only. Stops when the SG
+# is missing or the answer is not that SG.
+gd_pmax_sg_read() {
+  local name="$1" pre="$2" body k v
+  body="$(gd_pmax_get "/storagegroup/$name")" || gd_die "cannot read storage group $name on array $T_ID (missing? no rights?)"
+  for k in id vols nchild child parent mv io mb; do printf -v "${pre}_$k" '%s' ""; done
+  while IFS='=' read -r k v; do
+    case "$k" in
+      error) gd_die "the answer for storage group $name is not JSON ($v); not changing anything" ;;
+      id|vols|nchild|child|parent|mv|io|mb) printf -v "${pre}_$k" '%s' "$v" ;;
     esac
-    case "$low" in
-      *mb/s*|*mbps*) PM_BW="$val" ;;
-      *io/s*|*iops*) PM_IOPS="$val" ;;
-      *) gen="$val" ;;
-    esac
-  done <<<"$1"
-  [ "$found" -eq 1 ] || return 1
-  # a single "Host I/O Limit : None" line with no IO/Sec or MB/Sec line means no limit
-  if [ -z "$PM_IOPS" ]; then [ "$gen" = NOLIMIT ] && PM_IOPS=NOLIMIT || PM_IOPS=UNKNOWN; fi
-  if [ -z "$PM_BW" ];   then [ "$gen" = NOLIMIT ] && PM_BW=NOLIMIT   || PM_BW=UNKNOWN;   fi
-  return 0
+  done < <(gd_pmax_json storagegroup <<<"$body")
+  v="${pre}_id"
+  [ "${!v}" = "$name" ] || gd_die "the answer for $name does not look like that storage group (storageGroupId '${!v}'); not changing anything"
+}
+
+# gd_pmax_lab_name NAME WHAT : a related name (parent SG, masking view) must match the same lab
+# PATTERN as the storage group, and not be on the deny list. The PowerMax is production.
+gd_pmax_lab_name() {
+  [[ "$1" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || gd_die "$2 '$1' has an unexpected format; refused"
+  [[ "$1" =~ $T_PAT ]] || gd_die "$2 '$1' does not match the GameDay pattern '$T_PAT' of $TARGET: it may expose the SG to a non-lab host; refused"
+  gd_deny_value "$1" "$2"
 }

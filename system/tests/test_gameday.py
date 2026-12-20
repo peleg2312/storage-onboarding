@@ -529,6 +529,29 @@ class ScenarioGuardsTest(GameDayBase):
             self.refused_apply("11-pmax-sg-host-io-limit", "lab-pmax", {"storage_group": sg, "iops": iops}, sg)
         self.assertEqual(self.lab.systems["lab-pmax"].limit("gd_lab_sg2"), ("5000", "NOLIMIT"))
 
+    def test_pmax_production_guard_masking_view(self):
+        """The PowerMax is production: the GameDay SG (with its parent) must be in exactly one masking
+        view, and the masking view and the parent SG must match the storage_group allow list."""
+        for sg in ("gd_lab_two_mv", "gd_lab_prod_mv", "gd_lab_no_mv", "gd_lab_prod_child"):
+            res = self.refused_apply("11-pmax-sg-host-io-limit", "lab-pmax", {"storage_group": sg, "iops": "300"}, sg)
+            self.assertIn("masking view" if sg != "gd_lab_prod_child" else "parent SG",
+                          json.dumps(res["output"], ensure_ascii=False))
+        pm = self.lab.systems["lab-pmax"]
+        self.assertIsNone(pm.limit("gd_lab_prod_mv"))
+        # a child SG seen through its lab parent's one masking view is allowed; only the child changes
+        self.go("11-pmax-sg-host-io-limit", "break", "lab-pmax", {"storage_group": "gd_lab_c1", "iops": "300"}, "gd_lab_c1")
+        self.assertEqual(pm.limit("gd_lab_c1"), ("300", "NOLIMIT"))
+        self.assertIsNone(pm.limit("gd_lab_parent"))
+        self.go("11-pmax-sg-host-io-limit", "restore", "lab-pmax", None, "gd_lab_c1")
+        self.assertIsNone(pm.limit("gd_lab_c1"))
+
+    def test_pmax_guard_without_name_check_refuses(self):
+        pm = self.lab.systems["lab-pmax"]
+        log = runner.Log()
+        with self.assertRaises(scenarios.Refused):
+            scenarios.BY_KEY["11-pmax-sg-host-io-limit"].run_break(pm, {"storage_group": "gd_lab_sg1", "iops": "300"}, log)
+        self.assertEqual(pm.changes, [])
+
     def test_pmax_restore_leaves_a_hand_set_limit(self):
         pm, case = self.lab.systems["lab-pmax"], CASES["11-pmax-sg-host-io-limit"]
         self.go("11-pmax-sg-host-io-limit", "break", "lab-pmax", case["params"], case["confirm"])

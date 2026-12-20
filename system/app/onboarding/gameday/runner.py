@@ -107,13 +107,35 @@ def target(target_id):
     return t
 
 
-def check_allowlist(sc, t, params):
-    """Each object value must match a 'field=pattern' line of the target's allow list."""
+def allow_rules(t):
+    """{field: [glob, ...]} from the target's 'field=pattern' allow list lines."""
     rules = {}
     for line in t["allowed_objects"]:
         if "=" in line:
             k, v = line.split("=", 1)
             rules.setdefault(k.strip(), []).append(v.strip())
+    return rules
+
+
+def lab_name_check(t, field):
+    """A check for names the scenario finds on the system (a parent SG, a masking view): they must
+    match the same allow list lines as the object field, and no deny list line. Returns a function
+    name -> None when allowed, else the reason (Hebrew)."""
+    pats = allow_rules(t).get(field) or []
+
+    def check(name):
+        if not any(fnmatch.fnmatchcase(name, p) for p in pats):
+            return "לא תואם ל-allow list של %s (%s)" % (field, ", ".join(pats) or "ריק")
+        pat = _denied([name])
+        if pat:
+            return "תואם לשורה ברשימת החסימה (%s)" % pat
+        return None
+    return check
+
+
+def check_allowlist(sc, t, params):
+    """Each object value must match a 'field=pattern' line of the target's allow list."""
+    rules = allow_rules(t)
     for x in sc.params:
         if not x["object"] or x["name"] not in params:
             continue
@@ -295,7 +317,8 @@ def _execute(user, sc, t, params, action, rid, saved, lock, ip):
         if pat:
             raise Refused("הזהות של המערכת תואמת לשורה ברשימת החסימה (%s). עוצר." % pat)
         if action == "break":
-            state = sc.run_break(d, params, log) or {}
+            kw = {"lab_name": lab_name_check(t, sc.lab_names)} if sc.lab_names else {}
+            state = sc.run_break(d, params, log, **kw) or {}
             log.info("השבירה הסתיימה. ה-restore ישתמש בערכים שנשמרו.")
         else:
             try:

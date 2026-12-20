@@ -494,12 +494,25 @@ class FakePmax(Fake):
 
     def __init__(self, identity="000197900123"):
         super().__init__(identity)
-        self.sgs = {"gd_lab_sg1": {"storageGroupId": "gd_lab_sg1", "num_of_vols": 2, "num_of_child_sgs": 0},
-                    "gd_lab_sg2": {"storageGroupId": "gd_lab_sg2", "num_of_vols": 1, "num_of_child_sgs": 0,
+        mv = ["gd_lab_mv1"]  # the lab test cluster's masking view (the array itself is production)
+        self.sgs = {"gd_lab_sg1": {"storageGroupId": "gd_lab_sg1", "num_of_vols": 2, "num_of_child_sgs": 0, "maskingview": mv},
+                    "gd_lab_sg2": {"storageGroupId": "gd_lab_sg2", "num_of_vols": 1, "num_of_child_sgs": 0, "maskingview": mv,
                                    "hostIOLimit": {"host_io_limit_io_sec": "5000", "host_io_limit_mb_sec": "NOLIMIT"}},
                     "gd_lab_parent": {"storageGroupId": "gd_lab_parent", "num_of_vols": 3, "num_of_child_sgs": 2,
-                                      "child_storage_group": ["gd_lab_c1", "gd_lab_c2"]},
-                    "gd_lab_empty": {"storageGroupId": "gd_lab_empty", "num_of_vols": 0, "num_of_child_sgs": 0}}
+                                      "child_storage_group": ["gd_lab_c1", "gd_lab_c2"], "maskingview": ["gd_lab_mv2"]},
+                    "gd_lab_c1": {"storageGroupId": "gd_lab_c1", "num_of_vols": 1, "num_of_child_sgs": 0,
+                                  "parent_storage_group": ["gd_lab_parent"]},
+                    "gd_lab_empty": {"storageGroupId": "gd_lab_empty", "num_of_vols": 0, "num_of_child_sgs": 0, "maskingview": mv},
+                    # production guard cases: SGs named like GameDay SGs that a non-lab host could see
+                    "gd_lab_two_mv": {"storageGroupId": "gd_lab_two_mv", "num_of_vols": 1, "num_of_child_sgs": 0,
+                                      "maskingview": ["gd_lab_mv1", "esx_prod_mv"]},
+                    "gd_lab_prod_mv": {"storageGroupId": "gd_lab_prod_mv", "num_of_vols": 1, "num_of_child_sgs": 0,
+                                       "maskingview": ["esx_prod_mv"]},
+                    "gd_lab_no_mv": {"storageGroupId": "gd_lab_no_mv", "num_of_vols": 1, "num_of_child_sgs": 0},
+                    "gd_lab_prod_child": {"storageGroupId": "gd_lab_prod_child", "num_of_vols": 1, "num_of_child_sgs": 0,
+                                          "parent_storage_group": ["prod_parent_sg"]},
+                    "prod_parent_sg": {"storageGroupId": "prod_parent_sg", "num_of_vols": 9, "num_of_child_sgs": 1,
+                                       "child_storage_group": ["gd_lab_prod_child"], "maskingview": ["gd_lab_mv1"]}}
 
     def sg(self, name):
         self.calls.append(("sg", name))

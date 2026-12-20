@@ -50,6 +50,7 @@ class Scenario:
     params = []
     confirm = ""          # param the mentor types to confirm
     restore_params = None  # params restore takes (default: the object params)
+    lab_names = ""        # object field whose allow list also checks related names (run_break gets lab_name=)
 
     def object_key(self, p):
         return "|".join("%s=%s" % (x["name"], p.get(x["name"], "")) for x in self.params if x["object"])
@@ -930,6 +931,13 @@ class VcVmSnapshot(VcVm):
 
 
 # ------------------------------------------------------------------ 11 PowerMax host I/O limit on one storage group
+def _names(v):
+    """A Unisphere name list field as a list of names (it may be absent, a string or a list)."""
+    if v in (None, ""):
+        return []
+    return [str(x.get("storageGroupId", x) if isinstance(x, dict) else x) for x in (v if isinstance(v, list) else [v])]
+
+
 def _hiol(sg):
     """(iops, mbps) of the SG's host I/O limit, None when there is none. VERIFY field names on your Unisphere."""
     h = (sg or {}).get("hostIOLimit") or {}
@@ -947,6 +955,7 @@ class PmaxSgHostIo(Scenario):
               P("iops", "IOPS", INT, example="300", rng=(100, 2000000), help="כפולה של 100")]
     confirm = "storage_group"
     restore_params = ["storage_group"]
+    lab_names = "storage_group"  # the PowerMax is production: parent SG and masking view must match it too
 
     def plan(self, action, p):
         g = p["storage_group"]
@@ -954,6 +963,8 @@ class PmaxSgHostIo(Scenario):
                  ("read", "GET .../storagegroup/%s" % g)]
         if action == "break":
             steps += [("guard", "עוצר אם ה-SG לא קיים, אם הוא parent (יש לו child SGs), אם אין בו volumes, או אם כבר יש עליו host I/O limit"),
+                      ("guard", "ה-PowerMax הוא מערך ייצור: עוצר אם ה-SG (יחד עם ה-parent שלו) לא נמצא בדיוק ב-masking view אחד, "
+                                "או אם שם ה-masking view או ה-parent לא תואם ל-allow list של storage_group"),
                       ("change", "PUT .../storagegroup/%s setHostIOLimitsParam {io_sec: %s, mb_sec: NOLIMIT}" % (g, p.get("iops"))),
                       ("verify", "GET ה-SG שוב")]
         else:
@@ -974,7 +985,40 @@ class PmaxSgHostIo(Scenario):
             raise Refused("התשובה על %s לא נראית כמו storage group. לא נוגע." % g)
         return sg
 
-    def run_break(self, d, p, log):
+    def _exposure(self, d, g, sg, lab_name, log):
+        """Production guard: the SG must be seen only through one masking view of the lab test cluster.
+        A child SG is seen through its parent's masking view, so the parent is read too.
+        VERIFY on your Unisphere: the field names maskingview and parent_storage_group."""
+        if lab_name is None:
+            raise Refused("אין בדיקת שמות ל-masking view. לא נוגע במערך ייצור.")
+
+        def lab(name, what):
+            why = lab_name(name) if re.match(NAME, name) else "שם לא תקין"
+            if why:
+                raise Refused("ה-%s '%s' של %s %s. ה-PowerMax הוא מערך ייצור: נוגעים רק ב-SG של GameDay "
+                              "שרק ה-cluster של ה-lab רואה. לא נוגע." % (what, name, g, why))
+        parents = _names(sg.get("parent_storage_group"))
+        if len(parents) > 1:
+            raise Refused("ל-%s יש יותר מ-parent SG אחד (%s). לא נוגע." % (g, ", ".join(parents)))
+        mvs = set(_names(sg.get("maskingview")))
+        for par in parents:
+            lab(par, "parent SG")
+            try:
+                psg = d.sg(par)
+            except LabError:
+                raise Refused("לא הצלחתי לקרוא את ה-parent SG %s של %s. לא נוגע." % (par, g))
+            log.read("GET storagegroup/%s" % par, psg)
+            mvs.update(_names((psg or {}).get("maskingview")))
+        if not mvs:
+            raise Refused("%s לא נמצא באף masking view, אז אי אפשר לדעת מי רואה אותו (וגם אין סימפטום). לא נוגע." % g)
+        if len(mvs) > 1:
+            raise Refused("%s נמצא ב-%d masking views (%s). ב-SG של GameDay על מערך ייצור מותר רק ה-masking view של "
+                          "ה-cluster של ה-lab. לא נוגע." % (g, len(mvs), ", ".join(sorted(mvs))))
+        mv = mvs.pop()
+        lab(mv, "masking view")
+        log.info("%s נראה רק דרך ה-masking view %s" % (g, mv))
+
+    def run_break(self, d, p, log, lab_name=None):
         g, iops = p["storage_group"], int(p["iops"])
         if iops % 100:
             raise Refused("ב-PowerMax מגבלת IOPS היא כפולה של 100. למשל 300.")
@@ -983,6 +1027,7 @@ class PmaxSgHostIo(Scenario):
             raise Refused("%s הוא parent SG. בוחרים child או SG רגיל, כדי שההגבלה תשפיע על אובייקט אחד." % g)
         if not int(sg.get("num_of_vols") or 0):
             raise Refused("ב-%s אין volumes, אז הנחפף לא יראה שום סימפטום. בוחרים SG עם datastore." % g)
+        self._exposure(d, g, sg, lab_name, log)
         cur = _hiol(sg)
         if cur:
             raise Refused("על %s כבר יש host I/O limit (%s IOPS, %s MB/s). בוחרים SG בלי הגבלה, כדי שה-restore יחזיר בדיוק 'בלי הגבלה'."
