@@ -645,8 +645,7 @@
   "assumed": "כן. החומר אומר 'אחד משני ה-ESXi, החופף אומר איזה'",
   "where": "mds-lab, vmware-lab, pmax-lab",
   "weight": "high",
-  "id": "a81",
-  "round": 2
+  "id": "a81"
  },
  {
   "topic": "Fibre Channel ו-MDS",
@@ -654,8 +653,7 @@
   "assumed": "לא ידוע. pmax-lab-1 אומר 'בדוק, ואם אין, עשה zoning'",
   "where": "pmax-lab-1, mds-lab-4",
   "weight": "high",
-  "id": "a82",
-  "round": 2
+  "id": "a82"
  },
  {
   "topic": "Fibre Channel ו-MDS",
@@ -663,8 +661,7 @@
   "assumed": "כן, השארתי FI בנתיב",
   "where": "ucs, lab-chain, mds-lab",
   "weight": "mid",
-  "id": "a83",
-  "round": 2
+  "id": "a83"
  },
  {
   "topic": "Fibre Channel ו-MDS",
@@ -672,8 +669,7 @@
   "assumed": "9700 core, 9100–9300 edge; FI לא כתוב",
   "where": "mds-intro, ucs",
   "weight": "mid",
-  "id": "a84",
-  "round": 2
+  "id": "a84"
  },
  {
   "topic": "Fibre Channel ו-MDS",
@@ -681,8 +677,7 @@
   "assumed": "לא כתבתי שיטה, רק דוגמאות",
   "where": "mds, mds-lab, cheats",
   "weight": "mid",
-  "id": "a85",
-  "round": 2
+  "id": "a85"
  },
  {
   "topic": "Fibre Channel ו-MDS",
@@ -690,8 +685,7 @@
   "assumed": "כן לשניהם (כתבתי לפי התיעוד, לא ראיתי על סוויץ' שלכם)",
   "where": "mds, mds-lab-1/2, mds-zoning lesson",
   "weight": "mid",
-  "id": "a86",
-  "round": 2
+  "id": "a86"
  },
  {
   "topic": "PowerMax",
@@ -699,8 +693,7 @@
   "assumed": "השארתי אותה",
   "where": "pmax-data-2",
   "weight": "high",
-  "id": "a87",
-  "round": 2
+  "id": "a87"
  },
  {
   "topic": "PowerMax",
@@ -708,8 +701,7 @@
   "assumed": "לא ידוע. כתבתי לחופף הערה לבדוק",
   "where": "gameday-15, script 11",
   "weight": "mid",
-  "id": "a88",
-  "round": 2
+  "id": "a88"
  },
  {
   "topic": "NetApp",
@@ -717,8 +709,7 @@
   "assumed": "לא כתבתי מספר",
   "where": "ontap-lab",
   "weight": "mid",
-  "id": "a89",
-  "round": 2
+  "id": "a89"
  },
  {
   "topic": "PowerFlex",
@@ -726,8 +717,7 @@
   "assumed": "לא כתבתי מספרים (ב-production 4 רשתות)",
   "where": "powerflex, pflex-lab",
   "weight": "mid",
-  "id": "a90",
-  "round": 2
+  "id": "a90"
  },
  {
   "topic": "OpenShift ו-CSI",
@@ -735,8 +725,7 @@
   "assumed": "helm install ישיר, בלי שם release קבוע",
   "where": "csi, ocp-lab-1/2",
   "weight": "mid",
-  "id": "a91",
-  "round": 2
+  "id": "a91"
  },
  {
   "topic": "OpenShift ו-CSI",
@@ -744,8 +733,7 @@
   "assumed": "לא כתבתי עליו",
   "where": "csi, ocp-trouble",
   "weight": "low",
-  "id": "a92",
-  "round": 2
+  "id": "a92"
  },
  {
   "topic": "OpenShift ו-CSI",
@@ -753,8 +741,7 @@
   "assumed": "רק PFMP, בלי scli",
   "where": "ocp-lab, pflex",
   "weight": "mid",
-  "id": "a93",
-  "round": 2
+  "id": "a93"
  },
  {
   "topic": "כלים ותהליכים",
@@ -762,8 +749,7 @@
   "assumed": "לא כתבתי (רק 'אצל החופף')",
   "where": "monitoring, docs",
   "weight": "mid",
-  "id": "a94",
-  "round": 2
+  "id": "a94"
  },
  {
   "topic": "כלים ותהליכים",
@@ -771,8 +757,7 @@
   "assumed": "לא, הורד מכל מקום",
   "where": "monitoring, cheats",
   "weight": "low",
-  "id": "a95",
-  "round": 2
+  "id": "a95"
  },
  {
   "topic": "כלים ותהליכים",
@@ -780,7 +765,6 @@
   "assumed": "אף אחד לא מסומן כאמיתי",
   "where": "cases",
   "weight": "low",
-  "id": "a96",
-  "round": 2
+  "id": "a96"
  }
 ]

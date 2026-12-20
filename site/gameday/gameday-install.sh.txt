@@ -13,7 +13,9 @@ cat > 'gameday/lib.sh' <<'GDEOF_00'
 #
 # Environments: Cisco MDS (ssh), NetApp ONTAP (ssh), PowerFlex (scli), OpenShift (oc),
 # vCenter (VMware PowerCLI run by pwsh, vCenter only, never an ESXi host),
-# PowerMax (Solutions Enabler symcli, on this machine or over ssh to a Solutions Enabler host).
+# PowerMax (Unisphere for PowerMax REST, with curl; python3 reads the JSON answers).
+# The PowerMax is a PRODUCTION array, not a lab array: the pmax scenario only ever touches one
+# dedicated GameDay storage group of the lab test cluster (name and masking view checked).
 #
 # Safety model
 #   1. Lab only: --target must name a line in lab-targets.conf, and the kind must match.
@@ -26,7 +28,7 @@ cat > 'gameday/lib.sh' <<'GDEOF_00'
 #      own name and refuses if it is not the identity written in lab-targets.conf
 #      (MDS switchname, ONTAP cluster name, PowerFlex cluster name, the API URL that oc is
 #      logged in to, for vCenter $global:DefaultVIServer.Name inside the PowerCLI
-#      session, for PowerMax the 12-digit SID must appear in 'symcfg list -sid SID'),
+#      session, for PowerMax the symmetrixId Unisphere returns for the 12-digit SID),
 #      then asks you to type the target name.
 #   5. Each scenario touches ONE named object (a zone member, a port, a LIF, a volume, a
 #      PVC, a VM disk, a VM snapshot, a storage group) and refuses anything wider.
@@ -103,7 +105,7 @@ gd_env_name() {
     pflex) echo "PowerFlex (scli)" ;;
     ocp)   echo "OpenShift (oc)" ;;
     vc)    echo "vCenter (VMware PowerCLI in pwsh, vCenter only, never ESXi)" ;;
-    pmax)  echo "PowerMax (Solutions Enabler symcli, local or over ssh)" ;;
+    pmax)  echo "PowerMax (Unisphere for PowerMax REST over curl; production array, GameDay SG only)" ;;
     *)     echo "$1" ;;
   esac
 }
@@ -111,8 +113,10 @@ gd_env_name() {
 # gd_target KIND : load the target line and run all lab checks
 # lab-targets.conf line: NAME KIND ADDRESS IDENTITY [PATTERN]
 #   PATTERN: kind vc   -> required, bash regex every VM name must match (lab VMs only)
-#            kind pmax -> required, bash regex every storage group name must match (lab SGs only)
+#            kind pmax -> REQUIRED, bash regex every storage group name must match (the GameDay SG only;
+#                         its masking view and parent SG must match it too)
 #            kind ocp  -> optional, bash regex every namespace must match
+#   ADDRESS:  kind pmax -> the Unisphere base URL, https://[user@]host[:port] (no password, ever)
 #   IDENTITY: kind pmax -> the array's 12-digit SID (Symmetrix ID)
 gd_target() {
   local want="$1" line name kind addr id pat
@@ -132,7 +136,9 @@ gd_target() {
   if [ "$kind" = pmax ]; then
     [[ "$id" =~ ^[0-9]{12}$ ]] || gd_die "IDENTITY of pmax target '$TARGET' must be the array's full 12-digit SID, not '$id'"
     [ -n "${pat:-}" ] || gd_die "line for pmax target '$TARGET' needs a 5th field: the regex lab storage group names must match (for example ^gd_lab_)"
-    [ "$pat" != ".*" ] && [ "$pat" != "^.*" ] && [ "$pat" != "." ] || gd_die "the storage group pattern of '$TARGET' matches every storage group; write one that matches lab SGs only"
+    [ "$pat" != ".*" ] && [ "$pat" != "^.*" ] && [ "$pat" != "." ] || gd_die "the storage group pattern of '$TARGET' matches every storage group; write one that matches the GameDay SG only"
+    [[ "$addr" =~ ^https://([A-Za-z0-9_.-]+@)?[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$ ]] \
+      || gd_die "ADDRESS of pmax target '$TARGET' must be the Unisphere URL https://[user@]host[:port], not '$addr'"
   fi
   T_KIND="$kind" T_ADDR="$addr" T_ID="$id" T_PAT="${pat:-}"
 }
@@ -141,7 +147,8 @@ gd_target() {
 gd_exec() {
   case "$T_KIND" in
     mds|ontap) $GD_SSH "$T_ADDR" "$1" ;;
-    pflex|pmax) if [ "$T_ADDR" = "local" ]; then bash -c "$1"; else $GD_SSH "$T_ADDR" "$1"; fi ;;
+    pflex) if [ "$T_ADDR" = "local" ]; then bash -c "$1"; else $GD_SSH "$T_ADDR" "$1"; fi ;;
+    pmax) gd_die "kind pmax runs through gd_pmax_get / gd_pmax_put (Unisphere REST), not gd_exec" ;;
     ocp) bash -c "$1" ;;
     vc) gd_die "kind vc runs through gd_pwsh, not gd_exec" ;;
     *) gd_die "unknown kind $T_KIND" ;;
@@ -178,9 +185,10 @@ gd_identity() {
            gd_info "vCenter identity is checked inside the PowerCLI session, before any change:"
            gd_info "  \$global:DefaultVIServer.Name must be '$T_ID' and the server must be a vCenter"
            return 0 ;;
-    # VERIFY in first dry-run on your version: the SID is the first column of the array's line
-    pmax)  got="$(gd_exec "symcfg list -sid $T_ID" | tr -d '\r' | awk -v s="$T_ID" '$1==s {print $1; exit}' || true)"
-           [ -n "$got" ] || gd_die "identity check failed: 'symcfg list -sid $T_ID' does not list array $T_ID (no gatekeeper to it from $T_ADDR?)" ;;
+    pmax)  gd_pmax_login
+           local body
+           body="$(gd_pmax_get "")" || gd_die "identity check failed: GET $(gd_pmax_url "") did not answer for array $T_ID"
+           got="$(gd_pmax_json symmetrix <<<"$body" | sed -n 's/^sid=//p')" ;;
   esac
   [ "$got" = "$T_ID" ] || gd_die "identity check failed: system says '$got', lab-targets.conf says '$T_ID'"
   gd_info "identity check passed: $T_KIND '$got'"
@@ -284,48 +292,144 @@ gd_pwsh() {
 }
 
 # ---- PowerMax (kind pmax) -------------------------------------------------------------
-# gd_pmax_sg NAME : a lab storage group name: plain characters only, matches the target's
-# PATTERN, not on the deny list. The array's SID always comes from lab-targets.conf.
+# gd_pmax_sg NAME : a GameDay storage group name: plain characters only, matches the target's
+# REQUIRED PATTERN, not on the deny list. The array's SID always comes from lab-targets.conf.
+# The array is production: break.sh also checks the SG's masking view and parent (gd_pmax_lab_name).
 gd_pmax_sg() {
   gd_match "$1" '^[A-Za-z0-9_-]{1,64}$' "--sg (plain storage group names only: letters, digits, _ -)"
-  [[ "$1" =~ $T_PAT ]] || gd_die "storage group '$1' does not match the lab SG pattern '$T_PAT' of $TARGET"
+  [[ "$1" =~ $T_PAT ]] || gd_die "storage group '$1' does not match the GameDay SG pattern '$T_PAT' of $TARGET"
   gd_deny_value "$1" "storage group"
 }
 
-# gd_pmax_hostio TEXT : read the Host I/O Limit lines of 'symsg -sid SID show NAME'.
-# Sets PM_IOPS and PM_BW to a number, NOLIMIT, or UNKNOWN, and PM_HIOL_LINES to the lines
-# it read. Returns 1 when it finds no Host I/O Limit line at all.
-# VERIFY in first dry-run on your version: the line names (for example
-#   "Host I/O Limit : None", "Host I/O Limit MB/Sec : None", "Host I/O Limit IO/Sec : 1000")
-#   and how "no limit" is written (None, N/A, NOLIMIT, Not Defined).
-gd_pmax_hostio() {
-  local line low val gen="" found=0
-  PM_IOPS="" PM_BW="" PM_HIOL_LINES=""
-  while IFS= read -r line; do
-    low="${line,,}"
-    [[ "$low" =~ host[[:space:]]*i/?o[[:space:]]*limit ]] || continue
-    PM_HIOL_LINES+="$line"$'
-'
-    # VERIFY in first dry-run on your version: lines about the dynamic distribution or a
-    # parent SG's limit are shown, not parsed
-    case "$low" in *dynamic*|*parent*) continue ;; esac
-    found=1
-    val="${low##*:}"; val="$(echo "$val" | xargs)"
-    case "$val" in
-      none|n/a|na|nolimit|"no limit"|"not defined"|undefined|-|"") val=NOLIMIT ;;
-      *) if [[ "$val" =~ ^[0-9]+$ ]]; then :; else val=UNKNOWN; fi ;;
+# ---- PowerMax REST (Unisphere for PowerMax, curl) -----------------------------------
+# The PowerMax is production. Nothing here is generic: one GET of the array (identity), GETs of
+# one storage group (and of its parent, for the guard), one PUT of that storage group.
+# Settings (environment):
+#   GD_PMAX_API       Unisphere REST version in the URL (default 100 = Unisphere 10.0).
+#                     VERIFY in first dry-run on your version: 92 for 9.2, 100 for 10.0, ...
+#   GD_PMAX_USER      Unisphere user; default: the user@ part of ADDRESS in lab-targets.conf.
+#   GD_PMAX_PASSWORD  its password; if unset the script asks (never stored, never on a command line:
+#                     curl reads it from stdin with -K -).
+#   GD_PMAX_CACERT    CA file for the Unisphere certificate. TLS is always verified (no -k).
+GD_PMAX_API="${GD_PMAX_API:-100}"
+GD_CURL="${GD_CURL:-curl}"
+PM_USER="" PM_PASS=""
+
+# gd_pmax_url REST : the full URL of REST under the array, for example /storagegroup/NAME
+gd_pmax_url() {
+  local host="${T_ADDR#https://}"; host="${host#*@}"; host="${host%/}"
+  echo "https://$host/univmax/restapi/$GD_PMAX_API/sloprovisioning/symmetrix/$T_ID$1"
+}
+
+# gd_pmax_login : Basic auth user and password, from the environment or the target line, asked once
+gd_pmax_login() {
+  [[ "$GD_PMAX_API" =~ ^[0-9]{2,3}$ ]] || gd_die "GD_PMAX_API must be the Unisphere REST version, for example 100, not '$GD_PMAX_API'"
+  command -v "$GD_CURL" >/dev/null 2>&1 || gd_die "$GD_CURL is not installed on this machine"
+  command -v python3 >/dev/null 2>&1 || gd_die "python3 is needed to read the Unisphere JSON answers"
+  [ -n "$PM_USER" ] && [ -n "$PM_PASS" ] && return 0
+  local a="${T_ADDR#https://}"
+  PM_USER="${GD_PMAX_USER:-}"
+  if [ -z "$PM_USER" ] && [[ "$a" == *@* ]]; then PM_USER="${a%%@*}"; fi
+  [ -n "$PM_USER" ] || read -r -p "Unisphere user for $TARGET: " PM_USER
+  PM_PASS="${GD_PMAX_PASSWORD:-}"
+  if [ -z "$PM_PASS" ]; then read -r -s -p "Unisphere password for $PM_USER: " PM_PASS; echo; fi
+  [ -n "$PM_USER" ] && [ -n "$PM_PASS" ] || gd_die "no Unisphere user or password"
+}
+
+# gd_pmax_call METHOD URL [JSON] : one REST call. Prints the body; returns 1 on HTTP >= 300.
+# The password goes to curl on stdin (-K -), so it never shows in ps or in the log.
+gd_pmax_call() {
+  local m="$1" url="$2" body="${3:-}" out code u p
+  local -a args=(-sS -K - -X "$m" -H 'Accept: application/json' --connect-timeout 10 --max-time 120 -w '\n%{http_code}')
+  [ -z "${GD_PMAX_CACERT:-}" ] || args+=(--cacert "$GD_PMAX_CACERT")
+  [ -z "$body" ] || args+=(-H 'Content-Type: application/json' --data-binary "$body")
+  u="${PM_USER//\\/\\\\}"; u="${u//\"/\\\"}"; p="${PM_PASS//\\/\\\\}"; p="${p//\"/\\\"}"
+  out="$(printf 'user = "%s:%s"\n' "$u" "$p" | "$GD_CURL" "${args[@]}" "$url")" || { echo "curl $m $url failed" >&2; return 1; }
+  code="${out##*$'\n'}"; out="${out%$'\n'*}"
+  [ "$code" = "$out" ] && out=""
+  if ! [[ "$code" =~ ^2[0-9][0-9]$ ]]; then
+    printf 'HTTP %s from %s %s: %s\n' "$code" "$m" "$url" "${out:0:600}" >&2
+    return 1
+  fi
+  printf '%s\n' "$out"
+}
+
+# gd_pmax_get REST : a read. Dry run: printed only.
+gd_pmax_get() {
+  local url; url="$(gd_pmax_url "$1")"
+  if [ "$APPLY" -eq 0 ]; then echo "  [dry-run] read  : curl GET $url"; return 0; fi
+  gd_log "READ GET $url"; gd_pmax_call GET "$url"
+}
+
+# gd_pmax_put REST JSON : a change. Dry run: printed only. Apply: logged, run, non-zero on error.
+gd_pmax_put() {
+  local url; url="$(gd_pmax_url "$1")"
+  if [ "$APPLY" -eq 0 ]; then echo "  [dry-run] change: curl PUT $url $2"; return 0; fi
+  gd_log "CHANGE PUT $url $2"; echo "  >> PUT $url $2"
+  gd_pmax_call PUT "$url" "$2" >/dev/null
+}
+
+# gd_pmax_json KIND : read one Unisphere JSON answer on stdin, print plain key=value lines.
+#   KIND symmetrix    -> sid=
+#   KIND storagegroup -> id= vols= nchild= child= parent= mv= io= mb=   (lists comma separated)
+# io/mb are NOLIMIT when there is no host I/O limit, as in _hiol() of the Python runner.
+# Values are reduced to [A-Za-z0-9_.,-] so nothing odd reaches bash.
+gd_pmax_json() {
+  python3 -I -c '
+import json, re, sys
+kind = sys.argv[1]
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    print("error=not-json"); sys.exit(0)
+clean = lambda v: re.sub(r"[^A-Za-z0-9_.,-]", "?", str(v))
+def lst(v):
+    if v in (None, ""):
+        return []
+    return [str(x.get("storageGroupId", x) if isinstance(x, dict) else x) for x in (v if isinstance(v, list) else [v])]
+if not isinstance(d, dict):
+    print("error=not-an-object"); sys.exit(0)
+if kind == "symmetrix":
+    print("sid=" + clean(d.get("symmetrixId", "")))
+    sys.exit(0)
+# VERIFY in first dry-run on your version: these field names of GET .../storagegroup/NAME
+#   (storageGroupId, num_of_vols, num_of_child_sgs, child_storage_group, parent_storage_group,
+#   maskingview, hostIOLimit.host_io_limit_io_sec / host_io_limit_mb_sec)
+h = d.get("hostIOLimit") or {}
+print("id=" + clean(d.get("storageGroupId", "")))
+print("vols=" + clean(d.get("num_of_vols") or 0))
+print("nchild=" + clean(d.get("num_of_child_sgs") or 0))
+print("child=" + clean(",".join(lst(d.get("child_storage_group")))))
+print("parent=" + clean(",".join(lst(d.get("parent_storage_group")))))
+print("mv=" + clean(",".join(lst(d.get("maskingview")))))
+print("io=" + clean(h.get("host_io_limit_io_sec") or "NOLIMIT"))
+print("mb=" + clean(h.get("host_io_limit_mb_sec") or "NOLIMIT"))
+' "$1"
+}
+
+# gd_pmax_sg_read NAME PREFIX : GET one storage group and set PREFIX_id, PREFIX_vols, PREFIX_nchild,
+# PREFIX_child, PREFIX_parent, PREFIX_mv, PREFIX_io, PREFIX_mb. Apply only. Stops when the SG
+# is missing or the answer is not that SG.
+gd_pmax_sg_read() {
+  local name="$1" pre="$2" body k v
+  body="$(gd_pmax_get "/storagegroup/$name")" || gd_die "cannot read storage group $name on array $T_ID (missing? no rights?)"
+  for k in id vols nchild child parent mv io mb; do printf -v "${pre}_$k" '%s' ""; done
+  while IFS='=' read -r k v; do
+    case "$k" in
+      error) gd_die "the answer for storage group $name is not JSON ($v); not changing anything" ;;
+      id|vols|nchild|child|parent|mv|io|mb) printf -v "${pre}_$k" '%s' "$v" ;;
     esac
-    case "$low" in
-      *mb/s*|*mbps*) PM_BW="$val" ;;
-      *io/s*|*iops*) PM_IOPS="$val" ;;
-      *) gen="$val" ;;
-    esac
-  done <<<"$1"
-  [ "$found" -eq 1 ] || return 1
-  # a single "Host I/O Limit : None" line with no IO/Sec or MB/Sec line means no limit
-  if [ -z "$PM_IOPS" ]; then [ "$gen" = NOLIMIT ] && PM_IOPS=NOLIMIT || PM_IOPS=UNKNOWN; fi
-  if [ -z "$PM_BW" ];   then [ "$gen" = NOLIMIT ] && PM_BW=NOLIMIT   || PM_BW=UNKNOWN;   fi
-  return 0
+  done < <(gd_pmax_json storagegroup <<<"$body")
+  v="${pre}_id"
+  [ "${!v}" = "$name" ] || gd_die "the answer for $name does not look like that storage group (storageGroupId '${!v}'); not changing anything"
+}
+
+# gd_pmax_lab_name NAME WHAT : a related name (parent SG, masking view) must match the same lab
+# PATTERN as the storage group, and not be on the deny list. The PowerMax is production.
+gd_pmax_lab_name() {
+  [[ "$1" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || gd_die "$2 '$1' has an unexpected format; refused"
+  [[ "$1" =~ $T_PAT ]] || gd_die "$2 '$1' does not match the GameDay pattern '$T_PAT' of $TARGET: it may expose the SG to a non-lab host; refused"
+  gd_deny_value "$1" "$2"
 }
 GDEOF_00
 chmod +x 'gameday/lib.sh'
@@ -428,15 +532,19 @@ cat > 'gameday/lab-targets.example.conf' <<'GDEOF_02'
 #             pflex: "local" when you run on the MDM, or user@host
 #             ocp  : the API URL that `oc whoami --show-server` prints
 #             vc   : the vCenter address you pass to Connect-VIServer (a vCenter, never an ESXi host)
-#             pmax : "local" when Solutions Enabler (symcli) runs on this machine, or user@host of the
-#                    Solutions Enabler host that has a gatekeeper to the LAB array
+#             pmax : the Unisphere for PowerMax URL, https://[user@]host[:port] (REST over curl; the
+#                    password comes from GD_PMAX_PASSWORD or is asked, never written here).
+#                    The PowerMax is a PRODUCTION array, not a lab array: scenario 11 only touches the
+#                    dedicated GameDay storage group of the lab test cluster, never anything else.
 #   IDENTITY  the name the system reports about itself, checked before every --apply:
 #             mds: show switchname | ontap: cluster name | pflex: cluster name in scli --query_cluster
 #             ocp: any label | vc: what $global:DefaultVIServer.Name shows after Connect-VIServer
-#             pmax: the LAB array's full 12-digit SID; it must appear in 'symcfg list -sid SID'
+#             pmax: the array's full 12-digit SID; Unisphere must return it as symmetrixId
 #   PATTERN   vc : REQUIRED. A regex every VM name must match (lab VMs only), for example ^gd-lab-
 #                  Keep it simple (letters, ^, -, |, ( )): bash and PowerShell both read it.
-#             pmax: REQUIRED. A regex every storage group name must match (lab SGs only), for example ^gd_lab_
+#             pmax: REQUIRED. A regex every storage group name must match: the dedicated GameDay SG only,
+#                   for example ^gd_lab_ . Its masking view (and a parent SG, if any) must match it too,
+#                   and the SG must be in exactly one masking view, or break.sh refuses.
 #             ocp: optional. A regex every GameDay namespace must match, for example ^gd-
 #             No spaces in any field.
 #
@@ -445,7 +553,7 @@ cat > 'gameday/lab-targets.example.conf' <<'GDEOF_02'
 # lab-pflex     pflex  local                              lab-pflex
 # lab-ocp       ocp    https://api.lab-ocp.lab.local:6443 lab-ocp              ^gd-
 # lab-vc        vc     lab-vc01.lab.local                 lab-vc01.lab.local   ^gd-lab-
-# lab-pmax      pmax   gdadmin@lab-se01.lab.local         000197900123         ^gd_lab_
+# lab-pmax      pmax   https://gdadmin@unisphere01.lab.local:8443 000197900123 ^gd_lab_
 GDEOF_02
 cat > 'gameday/prod-deny.example.conf' <<'GDEOF_03'
 # Copy to prod-deny.conf. Any target whose NAME, ADDRESS or IDENTITY contains one of
@@ -453,7 +561,9 @@ cat > 'gameday/prod-deny.example.conf' <<'GDEOF_03'
 # runs on VM names (vCenter scenarios), namespace names (OpenShift scenarios) and
 # storage group names (PowerMax scenarios).
 # Put production switch names, cluster names, vCenter names, VM name prefixes,
-# API hostnames, production PowerMax SIDs and production SG name prefixes here.
+# API hostnames, production SG name prefixes and the SIDs of PowerMax arrays GameDay must never
+# touch. The PowerMax that holds the dedicated GameDay SG is production too: do not list its SID
+# (the pmax line would be refused); its guard is the SG / masking view PATTERN in lab-targets.conf.
 # Parts of names are enough.
 # prd-
 # core-mds
@@ -471,6 +581,11 @@ notices that the trainee already fixed it and only closes the saved state.
 
 There are 11 scenarios, in six environments: Cisco MDS, NetApp ONTAP, PowerFlex,
 OpenShift, vCenter and PowerMax.
+
+> **The PowerMax is a production array, not a lab array. It must never be broken.**
+> Scenario 11 touches only one dedicated GameDay storage group of the lab test cluster,
+> through Unisphere for PowerMax REST (no Solutions Enabler), and refuses any SG that a
+> non-lab host could see.
 
 > **The scripts were written without being run on any system.**
 > **Always run a dry run first and compare every command with your version's documentation.**
@@ -496,7 +611,7 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 | 08-ocp-pvc-access-mode | OpenShift (oc) | one new PVC in the GameDay lab namespace | creates a PVC asking a block class for ReadWriteMany (or ReadOnlyMany) with volumeMode Filesystem |
 | 09-vc-vm-disk-iops-limit | vCenter (PowerCLI in pwsh) | one virtual disk of one lab VM | sets "Limit - IOPs" on that disk |
 | 10-vc-vm-leftover-snapshot | vCenter (PowerCLI in pwsh) | one snapshot of one lab VM | takes a snapshot named `gd-...` and leaves it |
-| 11-pmax-sg-host-io-limit | PowerMax (Solutions Enabler symcli) | one lab storage group | sets a host I/O limit of N IOPS on the SG (`symsg -sid SID -sg NAME set -iops_max N`) |
+| 11-pmax-sg-host-io-limit | PowerMax (Unisphere REST, curl; production array) | the one dedicated GameDay storage group of the lab test cluster | sets a host I/O limit of N IOPS on the SG (`PUT .../storagegroup/NAME` with `setHostIOLimitsParam`, MB/s stays `NOLIMIT`) |
 
 Command lines (break, then the matching restore):
 
@@ -567,20 +682,23 @@ Scenario notes:
 - 10 refuses VMs that already have a snapshot, need consolidation, or sit on a datastore under 15% free.
   Restore deletes only the snapshot it made (by VM id, name and snapshot id), never with
   `-RemoveChildren`. Do not leave the snapshot for days: it grows with every write.
-- 11 changes one storage group only: never another SG (not even its parent), a port, a director
-  or anything array-wide. The SID in every command comes from `lab-targets.conf`. `--iops` must be a
-  multiple of 100, at least 100. It refuses an SG whose name does not match the `pmax` line's PATTERN
-  or is on the deny list, an SG that does not exist, an SG that already has a host I/O limit (IOPS or
-  MB/s), and a parent SG with child SGs. A child SG is allowed; only the child is changed. Restore
-  sets `-iops_max NOLIMIT` (what break saved) only if the SG still has the value break set; if the
-  trainee already removed it, nothing is sent; if someone set a third value, it touches nothing and
-  keeps the state. The parsing of `symsg ... show` (Host I/O Limit lines, parent/child lines) is
-  marked VERIFY: run one dry run, then read `symsg -sid SID show NAME` by hand on the chosen SG
-  and compare the line names with what the script expects. The script sends no `-noprompt`: if
-  `symsg ... set` asks "Are you sure", read it and answer `y` (over ssh, if no question shows, run
-  with `GD_SSH="ssh -t"`).
-  Pick a lab SG that holds the devices of one lab datastore only, so the symptom shows on one
-  datastore while the other datastores on the same array stay normal.
+- 11 runs against a **production** PowerMax, so it changes one dedicated GameDay storage group of
+  the lab test cluster and nothing else: never another SG (not even its parent), a port, a director
+  or anything array-wide. It talks to Unisphere for PowerMax REST with curl (no Solutions Enabler,
+  no symcli); python3 reads the JSON answers. The SID in every URL comes from `lab-targets.conf`.
+  `--iops` must be a multiple of 100, at least 100. It refuses an SG whose name does not match the
+  `pmax` line's PATTERN or is on the deny list, an SG that does not exist, has no volumes, already
+  has a host I/O limit (IOPS or MB/s), or is a parent SG with child SGs. Production guard: the SG
+  (together with its parent SG, when it is a child) must be in exactly one masking view, and the
+  masking view name and the parent SG name must match the same PATTERN; an SG in no masking view, in
+  two, or in one with another name is refused. A child SG is allowed; only the child is changed.
+  Restore sets `NOLIMIT` for IOPS and MB/s (what break saved) only if the SG still has the value
+  break set; if the trainee already removed it, nothing is sent; if someone set a third value, it
+  touches nothing and keeps the state. The JSON field names (`maskingview`, `parent_storage_group`,
+  `hostIOLimit`, ...), the REST version and the PUT body are marked VERIFY: run one dry run, then
+  read `GET .../storagegroup/NAME` in your Unisphere's REST API docs or Swagger page and compare.
+  Use the SG that holds the devices of one lab datastore only, so the symptom shows on one lab
+  datastore while everything else on the array stays normal.
 
 ## Several trainees at once
 
@@ -601,12 +719,12 @@ The mentor runs one break per trainee, each with its own scenario and object.
 
 | Layer | What it does |
 |---|---|
-| `lab-targets.conf` | `--target` must name a line here, and its kind (`mds`, `ontap`, `pflex`, `ocp`, `vc`, `pmax`) must match the scenario. List lab systems only. A `vc` line must also carry a regex every VM name must match, and a `pmax` line one every storage group name must match (for example `^gd_lab_`); an `ocp` line may carry one for namespaces. |
+| `lab-targets.conf` | `--target` must name a line here, and its kind (`mds`, `ontap`, `pflex`, `ocp`, `vc`, `pmax`) must match the scenario. List lab systems only. A `vc` line must also carry a regex every VM name must match, and a `pmax` line one every storage group name must match (for example `^gd_lab_`; on the production PowerMax this regex, with the masking view check, is what keeps scenario 11 on the GameDay SG); an `ocp` line may carry one for namespaces. |
 | `prod-deny.conf` | Checked first. A target whose name, address or identity contains any string in this file is refused, whatever `lab-targets.conf` says. VM names, namespace names and storage group names are checked against it too. |
 | Dry run by default | Without `--apply` the script connects to nothing and only prints the plan: reads, guards, changes, verification. For vCenter it prints the `pwsh` command line and the cmdlets; pwsh is not started. |
-| `--apply` | Needs an interactive terminal. Reads the system's own name and refuses if it differs from `lab-targets.conf`: MDS `show switchname`, ONTAP cluster name, PowerFlex cluster name, the API URL `oc` is logged in to, for vCenter `$global:DefaultVIServer.Name` inside the PowerCLI session (and the server must be a vCenter, not an ESXi host), or for PowerMax the 12-digit SID, which must appear in `symcfg list -sid SID`. Then asks you to type the target name. |
+| `--apply` | Needs an interactive terminal. Reads the system's own name and refuses if it differs from `lab-targets.conf`: MDS `show switchname`, ONTAP cluster name, PowerFlex cluster name, the API URL `oc` is logged in to, for vCenter `$global:DefaultVIServer.Name` inside the PowerCLI session (and the server must be a vCenter, not an ESXi host), or for PowerMax the 12-digit SID, which Unisphere must return as `symmetrixId` for `GET .../sloprovisioning/symmetrix/SID`. Then asks you to type the target name. |
 | One object | Each scenario asks for the exact object (one zone member, one port, one LIF, one volume, one subsystem entry, one SDC mapping, one PVC, one VM disk, one VM snapshot, one storage group) and refuses anything wider. Nothing scales a cluster-wide component or touches a whole array, fabric or vCenter. |
-| Guards | Before changing, each script checks the object is what it expects (port mode F, zone contains the member, volume has no QoS, namespace labeled `gameday=true` and not a system or production name, VM powered on and not a template, storage group without a host I/O limit and not a parent SG, ...) and refuses otherwise. |
+| Guards | Before changing, each script checks the object is what it expects (port mode F, zone contains the member, volume has no QoS, namespace labeled `gameday=true` and not a system or production name, VM powered on and not a template, GameDay storage group without a host I/O limit, not a parent SG, in one masking view whose name matches the pattern, ...) and refuses otherwise. |
 | One fault at a time | `break.sh` writes `state/<scenario>__<target>.state` before the change. A second break on the same scenario and target is refused until `restore.sh` has run. Different scenarios on one target can run at once; the same scenario twice at once needs two targets. |
 | `state/` | Saved old values, plus "before" snapshots for the debrief. After restore, the state file moves to `state/done/`. |
 | `gameday.log` | Every read and change made with `--apply` is logged with time, user and target. |
@@ -617,8 +735,9 @@ reaches a remote command line.
 
 No script contains or stores a password. ssh asks you as usual; for PowerFlex run
 `scli --login` yourself first; for OpenShift log in with `oc login` first; for vCenter
-pwsh asks for the lab account each run (`Get-Credential`); for PowerMax symcli uses the
-Solutions Enabler host's own access rights (ssh asks for the password of that host).
+pwsh asks for the lab account each run (`Get-Credential`); for PowerMax the script asks for the
+Unisphere password (or reads `GD_PMAX_PASSWORD`) and hands it to curl on stdin, never on a
+command line; the user is the `user@` part of ADDRESS or `GD_PMAX_USER`.
 
 VMware work goes through vCenter only. No script connects to an ESXi host or uses esxcli.
 
@@ -648,22 +767,26 @@ VMware work goes through vCenter only. No script connects to an ESXi host or use
 6. vCenter: give the lab VMs names that match the PATTERN of the `vc` line (for example
    `gd-lab-app01`), unique in the vCenter.
 7. PowerMax, once:
-   - A Solutions Enabler host (symcli) with a gatekeeper to the **LAB** array. ADDRESS is `local`
-     when you run the scripts on that host, otherwise `user@host` for ssh. `symcfg list -sid SID` there
-     must list the lab array; that is the identity check before every `--apply`.
-   - If you can, a user whose rights are limited to the lab storage groups (Solutions Enabler / Unisphere
-     access controls or a role scoped to the lab SGs), so a mistake cannot reach another SG.
-   - Lab SGs named to match the `pmax` line's PATTERN (for example `gd_lab_sg1`), each holding the devices
-     of one lab datastore, with no host I/O limit, and not parent SGs. Put production SIDs and production
-     SG name prefixes in `prod-deny.conf`.
+   - The PowerMax is **production**. GameDay uses one dedicated storage group of the lab test
+     cluster only (for example `gd_lab_sg1`), holding the devices of one lab datastore, with no host I/O
+     limit, not a parent SG, and in exactly one masking view: the lab test cluster's, named to match the
+     same PATTERN (for example `gd_lab_mv1`). Its parent SG, if it is a child, must match it too.
+   - ADDRESS is the Unisphere URL, `https://[user@]host[:port]`. This machine needs curl and python3
+     and must reach Unisphere. TLS is verified; give a CA file with `GD_PMAX_CACERT` if needed.
+     `GD_PMAX_API` is the REST version in the URL (default `100`). `GET .../symmetrix/SID` must return
+     the SID; that is the identity check before every `--apply`.
+   - If you can, a Unisphere user whose rights are limited to the GameDay storage group (a role scoped
+     to that SG), so a mistake cannot reach anything else on the array.
+   - Put production SG name prefixes in `prod-deny.conf`, but not the SID of this array (the target
+     would be refused).
 8. Run each scenario once as a dry run and compare every printed command with the
    documentation of your versions.
 
 ## Files
 
 - `lib.sh`: shared bash library (targets, deny list, dry run, identity check, state, log,
-  OpenShift namespace guard, vCenter VM name guard, the pwsh runner, PowerMax storage group
-  name guard and Host I/O Limit reader).
+  OpenShift namespace guard, vCenter VM name guard, the pwsh runner, PowerMax Unisphere REST
+  helpers (URL, Basic auth, curl, JSON reader) and the GameDay storage group / masking view name guards).
 - `lib-vc.ps1`: shared PowerCLI helpers (connect, identity check, lab VM lookup, state lines).
 - `NN-name/break.sh`, `NN-name/restore.sh`: one pair per scenario. 09 and 10 also have
   `break.ps1` and `restore.ps1`, started by the .sh files; do not run them by hand.
@@ -3022,29 +3145,40 @@ mkdir -p "gameday/11-pmax-sg-host-io-limit"
 cat > 'gameday/11-pmax-sg-host-io-limit/break.sh' <<'GDEOF_29'
 #!/usr/bin/env bash
 # GameDay 11-pmax-sg-host-io-limit / break.sh
-# Environment: PowerMax (Solutions Enabler symcli, local or over ssh)
-# Sets a low host I/O limit (IOPS) on ONE lab storage group that had no host I/O limit.
+# Environment: PowerMax (Unisphere for PowerMax REST over curl)
+# Sets a low host I/O limit (IOPS) on ONE dedicated GameDay storage group of the lab test
+# cluster, a storage group that had no host I/O limit.
+# The PowerMax is a PRODUCTION array, not a lab array: it must never be broken. This script
+# touches that one GameDay SG only, and refuses an SG that a non-lab host could see.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
 usage() {
   cat <<'U'
 Scenario 11-pmax-sg-host-io-limit (break)
-  Environment: PowerMax (Solutions Enabler symcli, local or over ssh)
-  Sets a host I/O limit of N IOPS on one storage group of a LAB PowerMax array
-  (symsg -sid SID -sg NAME set -iops_max N). The SID always comes from lab-targets.conf.
-  Touches that one storage group only: no other SG, no port, no director, nothing
-  array-wide. The previous state (no limit) is saved for restore.
-  Refused if the SG name does not match the target's lab SG pattern or is on the deny
-  list, if the SG does not exist, if it already has a host I/O limit (IOPS or MB/s), or
-  if it is a parent SG with child SGs.
+  Environment: PowerMax (Unisphere for PowerMax REST over curl)
+  The PowerMax is a PRODUCTION array. This scenario touches one dedicated GameDay storage
+  group of the lab test cluster and nothing else: no other SG (not its parent), no port,
+  no director, nothing array-wide.
+  Sets a host I/O limit of N IOPS (MB/s stays NOLIMIT) on that storage group:
+    PUT .../sloprovisioning/symmetrix/SID/storagegroup/NAME
+        {"editStorageGroupActionParam": {"setHostIOLimitsParam": {...}}}
+  The SID always comes from lab-targets.conf. The previous state (no limit) is saved for restore.
+  Refused if:
+    - the SG name does not match the target's GameDay SG pattern, or is on the deny list
+    - the SG does not exist, has no volumes, or is a parent SG with child SGs
+    - the SG already has a host I/O limit (IOPS or MB/s)
+    - the SG (or its parent) is in no masking view or in more than one, or the masking view
+      name or the parent SG name does not match the same GameDay pattern
+      (production guard: the SG must be seen by the lab test cluster's masking view only)
 
-  Before you run it: Solutions Enabler must see the LAB array through a gatekeeper on
-  the machine where symcli runs (this machine when ADDRESS is "local", otherwise the
-  ssh host in lab-targets.conf). The script never asks for, stores or passes a password.
+  Before you run it: Unisphere must answer at ADDRESS (https://[user@]host[:port]) from this
+  machine, and curl and python3 must be installed. The password comes from GD_PMAX_PASSWORD
+  or is asked; it is never stored or put on a command line. GD_PMAX_API sets the REST version
+  (default 100), GD_PMAX_CACERT a CA file. TLS is always verified.
 
 Required options:
-  --sg NAME         the storage group name (must match the lab pattern, e.g. ^gd_lab_)
+  --sg NAME         the GameDay storage group (must match the pmax PATTERN, e.g. ^gd_lab_)
   --iops N          host I/O limit in IOPS: a multiple of 100, at least 100 (for example 300)
 
 Example:
@@ -3054,16 +3188,6 @@ U
 }
 
 # ---- local helpers ----------------------------------------------------------------
-rd_cap() {
-  local _o
-  if [ "$APPLY" -eq 1 ]; then
-    _o="$(gd_read "$3")" || gd_die "read-only command failed: $3 (does the storage group exist? does symcli see array $T_ID?)"
-    _o="$(printf '%s\n' "$_o" | tr -d '\r')"
-  else
-    gd_read "$3"; _o="$2"
-  fi
-  printf -v "$1" '%s' "$_o"
-}
 guard_note() { [ "$APPLY" -eq 1 ] || echo "  [dry-run] guard : $*"; }
 end_break() {
   echo
@@ -3074,6 +3198,8 @@ end_break() {
     echo "Fault is active. Give the trainee the symptoms from the GameDay page. Undo with: $1"
   fi
 }
+# comma list -> one name per line, without empty entries
+names() { tr ',' '\n' <<<"$1" | sed '/^$/d'; }
 GD_CHANGING=0
 trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$GD_CHANGING" -eq 1 ]; then echo "GAMEDAY: break.sh stopped part-way (exit $rc). Saved state is kept: run restore.sh with the same options to undo." >&2; fi' EXIT
 
@@ -3090,59 +3216,48 @@ IOPS=$((10#$IOPS))
 
 gd_target pmax
 gd_pmax_sg "$SG"
-gd_begin "11-pmax-sg-host-io-limit" "Set a host I/O limit of $IOPS IOPS on storage group $SG (array $T_ID)" "one storage group, $SG on array $T_ID"
+gd_begin "11-pmax-sg-host-io-limit" "Set a host I/O limit of $IOPS IOPS on GameDay storage group $SG (production array $T_ID)" "one GameDay storage group, $SG on array $T_ID"
 [ "$APPLY" -eq 0 ] || [ ! -e "$(gd_statefile)" ] || gd_die "this fault is already active on $TARGET ($(gd_statefile)). Run restore.sh first."
 
 # ---- checks (read-only) -------------------------------------------------------------
 echo "--- Checks (read-only)"
-# VERIFY in first dry-run on your version: a missing SG makes this command fail.
-#   'symsg -sid SID show NAME' is the documented form; if yours wants '-sg NAME show', change
-#   every 'show' line in break.sh and restore.sh the same way.
-rd_cap SGOUT "<storage-group-details>" "symsg -sid $T_ID show $SG"
-guard_note "refuse unless storage group $SG exists on array $T_ID (its Name line is $SG)"
-guard_note "refuse if $SG already has a host I/O limit (IOPS or MB/s), or the limit cannot be read"
-guard_note "refuse if $SG is a parent SG with child SGs (one object only)"
+guard_note "refuse unless storage group $SG exists on array $T_ID (storageGroupId is $SG)"
+guard_note "refuse if $SG is a parent SG (num_of_child_sgs > 0 or child_storage_group set)"
+guard_note "refuse if $SG has no volumes (num_of_vols 0: the trainee would see no symptom)"
+guard_note "refuse if $SG already has a host I/O limit (io_sec or mb_sec not NOLIMIT)"
+guard_note "production guard: a parent SG of $SG must match '$T_PAT' (read it too, for its masking view)"
+guard_note "production guard: $SG (with its parent) must be in exactly one masking view, and its name must match '$T_PAT'"
+if [ "$APPLY" -eq 1 ]; then
+  gd_pmax_sg_read "$SG" S
+else
+  gd_pmax_get "/storagegroup/$SG"
+fi
 
 if [ "$APPLY" -eq 1 ]; then
-  # VERIFY in first dry-run on your version: the first line reads "Name: <sg>"
-  grep -Eq "^[[:space:]]*Name[[:space:]]*:[[:space:]]*${SG}[[:space:]]*\$" <<<"$SGOUT" \
-    || { printf '%s\n' "$SGOUT"; gd_die "storage group $SG not found on array $T_ID"; }
-  # VERIFY in first dry-run on your version: "Symmetrix ID : <sid>"
-  SIDLINE="$(grep -Ei '^[[:space:]]*Symmetrix ID[[:space:]]*:' <<<"$SGOUT" | head -n1 || true)"
-  if [ -n "$SIDLINE" ]; then
-    [[ "$SIDLINE" =~ $T_ID ]] || { printf '%s\n' "$SIDLINE"; gd_die "the output is not from array $T_ID"; }
+  if [ "${S_nchild:-0}" != "0" ] || [ -n "$S_child" ]; then
+    gd_die "storage group $SG is a parent SG (child SGs: ${S_child:-$S_nchild}); pick the plain GameDay SG, one object only"
   fi
+  [ "${S_vols:-0}" != "0" ] || gd_die "storage group $SG has no volumes, so the trainee would see no symptom; pick the GameDay SG with the lab datastore"
+  [ "${S_io^^}" = NOLIMIT ] && [ "${S_mb^^}" = NOLIMIT ] \
+    || gd_die "storage group $SG already has a host I/O limit ($S_io IOPS, $S_mb MB/s); pick a GameDay SG without one, so restore puts back exactly 'no limit'"
 
-  # Parent SG check.
-  # VERIFY in first dry-run on your version: "Number of Storage Groups : N" and
-  #   "Storage Group Names : child1 (IsChild) ..." on a parent, "... (IsParent)" on a child
-  NSGLINE="$(grep -Ei '^[[:space:]]*Number of Storage Groups[[:space:]]*:' <<<"$SGOUT" | head -n1 || true)"
-  NAMESLINE="$(grep -Ei '^[[:space:]]*Storage Group Names[[:space:]]*:' <<<"$SGOUT" | head -n1 || true)"
-  [ -n "$NSGLINE" ] || { printf '%s\n' "$SGOUT"; gd_die "cannot read 'Number of Storage Groups' for $SG; not changing anything"; }
-  NSG="$(sed -n 's/.*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"$NSGLINE")"
-  [ -n "$NSG" ] || { printf '%s\n' "$NSGLINE"; gd_die "cannot read the number of related storage groups of $SG"; }
-  if [[ "${NAMESLINE,,}" == *ischild* ]]; then
-    printf '%s\n' "$NAMESLINE"
-    gd_die "storage group $SG is a parent SG with child SGs; pick a plain (or child) lab SG, one object only"
+  # Production guard: who can see this SG. A child SG is seen through its parent's masking view.
+  MVS="$(names "$S_mv")"
+  NPAR="$(names "$S_parent" | wc -l | xargs)"
+  [ "$NPAR" -le 1 ] || gd_die "storage group $SG has more than one parent SG ($S_parent); refused"
+  if [ "$NPAR" -eq 1 ]; then
+    PARENT="$(names "$S_parent")"
+    gd_pmax_lab_name "$PARENT" "parent storage group of $SG"
+    gd_pmax_sg_read "$PARENT" PS
+    MVS="$(printf '%s\n%s\n' "$MVS" "$(names "$PS_mv")")"
+    gd_info "storage group $SG is a child of $PARENT. Only $SG is changed, never $PARENT."
   fi
-  if [ "$NSG" -gt 0 ]; then
-    # every related SG must be marked as this SG's parent; anything else is refused
-    REL="$(sed 's/^[^:]*://' <<<"$NAMESLINE")"
-    NPAR="$({ grep -oi 'isparent' <<<"$REL" || true; } | wc -l | xargs)"
-    [ "$NPAR" -eq "$NSG" ] || { printf '%s\n%s\n' "$NSGLINE" "$NAMESLINE"; gd_die "storage group $SG has related SGs that are not marked as its parent; refused (one object only)"; }
-    gd_info "storage group $SG is a child SG of: $(xargs <<<"$REL"). Only $SG is changed, never its parent."
-  fi
-
-  # Host I/O limit check
-  gd_pmax_hostio "$SGOUT" || { printf '%s\n' "$SGOUT"; gd_die "cannot find the Host I/O Limit lines for $SG; not changing anything"; }
-  printf '%s' "$PM_HIOL_LINES" | sed 's/^/  | /'
-  [ "$PM_IOPS" = NOLIMIT ] && [ "$PM_BW" = NOLIMIT ] \
-    || gd_die "storage group $SG already has a host I/O limit (IOPS '$PM_IOPS', MB/s '$PM_BW') or it cannot be read; pick a lab SG without one"
-
-  # VERIFY in first dry-run on your version: "Number of Devices : N"
-  NDEV="$(sed -n 's/^[[:space:]]*Number of Devices[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"$SGOUT" | head -n1)"
-  [ "${NDEV:-1}" != "0" ] || gd_info "note: $SG has no devices, so the trainee will see no symptom"
-  gd_info "storage group $SG exists on $T_ID, has no host I/O limit and is not a parent SG"
+  MVS="$(sed '/^$/d' <<<"$MVS" | sort -u)"
+  NMV="$(sed '/^$/d' <<<"$MVS" | wc -l | xargs)"
+  [ "$NMV" -ge 1 ] || gd_die "storage group $SG is in no masking view: no lab host sees it, and the guard cannot tell whose it is; refused"
+  [ "$NMV" -eq 1 ] || gd_die "storage group $SG is in $NMV masking views ($(xargs <<<"$MVS")): on a production array the GameDay SG must be in the lab test cluster's masking view only; refused"
+  gd_pmax_lab_name "$MVS" "masking view of $SG"
+  gd_info "storage group $SG exists on $T_ID, has $S_vols volumes, no host I/O limit, is not a parent SG, and is seen only through masking view $MVS"
 fi
 
 # ---- save state ---------------------------------------------------------------------
@@ -3152,31 +3267,31 @@ gd_state_put sg "$SG"
 gd_state_put iops-before "NOLIMIT"
 gd_state_put bw-before "NOLIMIT"
 gd_state_put iops-set "$IOPS"
-gd_snapshot sg-before "symsg -sid $T_ID show $SG"
+if [ "$APPLY" -eq 1 ]; then
+  gd_pmax_get "/storagegroup/$SG" > "$GD_STATE/11-pmax-sg-host-io-limit__${TARGET}.sg-before.json" || true
+fi
 
 # ---- change -------------------------------------------------------------------------
 echo "--- Change"
 GD_CHANGING=1
-# VERIFY in first dry-run on your version. symsg may ask "Are you sure (y/[n])?": read what it
-#   shows and answer y. The script sends no -noprompt. Over ssh, if no question shows, set
-#   GD_SSH="ssh -t" for this run.
-gd_change "symsg -sid $T_ID -sg $SG set -iops_max $IOPS"
+# VERIFY in first dry-run on your version: the body of the storage group PUT (the same as the
+#   web system's PowerMax driver); dynamicDistribution "Never" keeps the limit per port
+BODY="{\"editStorageGroupActionParam\":{\"setHostIOLimitsParam\":{\"host_io_limit_io_sec\":\"$IOPS\",\"host_io_limit_mb_sec\":\"NOLIMIT\",\"dynamicDistribution\":\"Never\"}}}"
+gd_pmax_put "/storagegroup/$SG" "$BODY" || gd_die "the PUT on $SG failed; read the error above. State kept: run restore.sh to check and undo."
 GD_CHANGING=0
 
 # ---- after --------------------------------------------------------------------------
 echo "--- After (read-only)"
 if [ "$APPLY" -eq 1 ]; then
-  AFTER="$(gd_read "symsg -sid $T_ID show $SG" | tr -d '\r' || true)"
-  if gd_pmax_hostio "$AFTER"; then
-    printf '%s' "$PM_HIOL_LINES" | sed 's/^/  | /'
-    [ "$PM_IOPS" = "$IOPS" ] && gd_info "host I/O limit of $SG is now $IOPS IOPS" \
-      || gd_info "WARNING: read back IOPS limit '$PM_IOPS', expected $IOPS. Check by hand."
+  gd_pmax_sg_read "$SG" A
+  if [ "$A_io" = "$IOPS" ] && [ "${A_mb^^}" = NOLIMIT ]; then
+    gd_info "host I/O limit of $SG is now $IOPS IOPS, MB/s NOLIMIT"
   else
-    gd_info "WARNING: could not read the host I/O limit back. Check by hand."
+    gd_info "WARNING: read back $A_io IOPS, $A_mb MB/s; expected $IOPS IOPS, NOLIMIT. Check in Unisphere."
   fi
 else
-  gd_read "symsg -sid $T_ID show $SG"
-  echo "  [dry-run] check : the Host I/O Limit IO/Sec line must now show $IOPS"
+  gd_pmax_get "/storagegroup/$SG"
+  echo "  [dry-run] check : hostIOLimit.host_io_limit_io_sec must now be $IOPS, host_io_limit_mb_sec NOLIMIT"
 fi
 
 end_break "$(dirname "${BASH_SOURCE[0]}")/restore.sh --target $TARGET --sg $SG"
@@ -3185,22 +3300,25 @@ chmod +x 'gameday/11-pmax-sg-host-io-limit/break.sh'
 cat > 'gameday/11-pmax-sg-host-io-limit/restore.sh' <<'GDEOF_30'
 #!/usr/bin/env bash
 # GameDay 11-pmax-sg-host-io-limit / restore.sh
-# Environment: PowerMax (Solutions Enabler symcli, local or over ssh)
-# Puts the saved host I/O limit back on the one storage group (NOLIMIT = no limit).
+# Environment: PowerMax (Unisphere for PowerMax REST over curl)
+# Takes the host I/O limit off the one GameDay storage group again (NOLIMIT = no limit),
+# only if it is still the value break.sh set. The PowerMax is a production array: nothing
+# else is touched.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
 usage() {
   cat <<'U'
 Scenario 11-pmax-sg-host-io-limit (restore)
-  Environment: PowerMax (Solutions Enabler symcli, local or over ssh)
-  If the storage group still has the IOPS limit break.sh set, sets it back to the value
-  break.sh saved (NOLIMIT, no host I/O limit) and reads it again. If the trainee already
-  removed the limit, nothing is sent. If someone set another value, nothing is touched
-  and the state stays open. Touches that one storage group only.
+  Environment: PowerMax (Unisphere for PowerMax REST over curl)
+  If the GameDay storage group still has the IOPS limit break.sh set (MB/s NOLIMIT), sets it
+  back to what break.sh saved (NOLIMIT, no host I/O limit) and reads it again:
+    PUT .../storagegroup/NAME setHostIOLimitsParam {io_sec: NOLIMIT, mb_sec: NOLIMIT}
+  If the trainee already removed the limit, nothing is sent. If someone set another value,
+  nothing is touched and the state stays open. Touches that one storage group only.
 
-  Before you run it: Solutions Enabler must see the LAB array where symcli runs. The
-  script never asks for, stores or passes a password.
+  Before you run it: as for break.sh (Unisphere URL in lab-targets.conf, curl and python3,
+  password from GD_PMAX_PASSWORD or asked, never stored).
 
 Required options (the same values as break.sh):
   --sg NAME
@@ -3210,16 +3328,6 @@ U
 }
 
 # ---- local helpers ----------------------------------------------------------------
-rd_cap() {
-  local _o
-  if [ "$APPLY" -eq 1 ]; then
-    _o="$(gd_read "$3")" || gd_die "read-only command failed: $3"
-    _o="$(printf '%s\n' "$_o" | tr -d '\r')"
-  else
-    gd_read "$3"; _o="$2"
-  fi
-  printf -v "$1" '%s' "$_o"
-}
 guard_note() { [ "$APPLY" -eq 1 ] || echo "  [dry-run] guard : $*"; }
 st_get() {
   if [ "$APPLY" -eq 1 ] || [ -f "$(gd_statefile)" ]; then gd_state_get "$1"; else echo "<saved-$1>"; fi
@@ -3242,58 +3350,54 @@ SG="${OPT[sg]}"
 
 gd_target pmax
 gd_pmax_sg "$SG"
-gd_begin "11-pmax-sg-host-io-limit" "Put the saved host I/O limit back on storage group $SG (array $T_ID)" "one storage group, $SG on array $T_ID"
+gd_begin "11-pmax-sg-host-io-limit" "Take the host I/O limit off GameDay storage group $SG again (production array $T_ID)" "one GameDay storage group, $SG on array $T_ID"
 
 st_check sg "$SG"
 st_check sid "$T_ID"
 OLD="$(st_get iops-before)" SET="$(st_get iops-set)"
 if ! is_ph "$OLD"; then
   [ -n "$OLD" ] || OLD=NOLIMIT
-  gd_match "$OLD" '^(NOLIMIT|[0-9]{3,7})$' "saved iops-before"
+  [ "$OLD" = NOLIMIT ] || gd_die "saved iops-before is '$OLD'; break.sh only breaks an SG without a limit. Check $SG by hand."
   [ -n "$SET" ] || gd_die "the state file has no iops-set: break.sh stopped before the change. Check $SG by hand, then move $(gd_statefile) to $GD_STATE/done/."
   gd_match "$SET" '^[0-9]{3,7}$' "saved iops-set"
 fi
 
 # ---- checks (read-only) -------------------------------------------------------------
 echo "--- Checks (read-only)"
-rd_cap SGOUT "<storage-group-details>" "symsg -sid $T_ID show $SG"
-guard_note "change $SG only if its IOPS limit is still the value break.sh set; skip it if the trainee already removed it"
+guard_note "change $SG only if its limit is still what break.sh set (IOPS <saved-iops-set>, MB/s NOLIMIT)"
+guard_note "skip if $SG already has no host I/O limit (the trainee fixed it)"
 guard_note "touch nothing, and keep the state, if the limit is now some other value"
-CUR="$SET"
+CUR="$SET" CURMB=NOLIMIT
 if [ "$APPLY" -eq 1 ]; then
-  # VERIFY in first dry-run on your version: the first line reads "Name: <sg>"
-  grep -Eq "^[[:space:]]*Name[[:space:]]*:[[:space:]]*${SG}[[:space:]]*\$" <<<"$SGOUT" \
-    || { printf '%s\n' "$SGOUT"; gd_die "storage group $SG not found on array $T_ID"; }
-  gd_pmax_hostio "$SGOUT" || { printf '%s\n' "$SGOUT"; gd_die "cannot find the Host I/O Limit lines for $SG; check by hand"; }
-  printf '%s' "$PM_HIOL_LINES" | sed 's/^/  | /'
-  CUR="$PM_IOPS"
-  gd_info "IOPS limit of $SG now: $CUR (break.sh set $SET, saved before: $OLD)"
+  gd_pmax_sg_read "$SG" S
+  CUR="$S_io" CURMB="${S_mb^^}"
+  gd_info "host I/O limit of $SG now: $CUR IOPS, $CURMB MB/s (break.sh set $SET IOPS, saved before: $OLD)"
+else
+  gd_pmax_get "/storagegroup/$SG"
 fi
 
 # ---- change -------------------------------------------------------------------------
 echo "--- Change"
-if [ "$CUR" = "$SET" ]; then
-  [ "$APPLY" -eq 1 ] || echo "  (dry run: <saved-iops-before> is NOLIMIT, what break.sh saved; <saved-iops-set> is the value break set)"
-  # VERIFY in first dry-run on your version: NOLIMIT removes the IOPS limit
-  # (some versions ask "Are you sure (y/[n])?": answer y)
-  gd_change_try "symsg -sid $T_ID -sg $SG set -iops_max $OLD"
-elif [ "$CUR" = "$OLD" ]; then
-  gd_info "storage group $SG already has IOPS limit '$OLD' again (the trainee fixed it). No change sent."
+if [ "${CUR^^}" = NOLIMIT ] && [ "$CURMB" = NOLIMIT ]; then
+  gd_info "storage group $SG has no host I/O limit any more (the trainee fixed it). No change sent."
+elif [ "$CUR" = "$SET" ] && [ "$CURMB" = NOLIMIT ]; then
+  # VERIFY in first dry-run on your version: NOLIMIT in both fields takes the limit off
+  BODY='{"editStorageGroupActionParam":{"setHostIOLimitsParam":{"host_io_limit_io_sec":"NOLIMIT","host_io_limit_mb_sec":"NOLIMIT","dynamicDistribution":"Never"}}}'
+  gd_pmax_put "/storagegroup/$SG" "$BODY" || gd_die "the PUT on $SG failed; read the error above. State kept: fix in Unisphere or run restore.sh again."
 else
-  gd_die "storage group $SG now has IOPS limit '$CUR', not $SET. Someone changed it: touching nothing, state kept. Fix by hand, then run restore.sh again."
+  gd_die "storage group $SG now has $CUR IOPS and $CURMB MB/s, not what break.sh set ($SET IOPS, NOLIMIT). Someone changed it: touching nothing, state kept. Fix by hand, then run restore.sh again."
 fi
 
 # ---- verify -------------------------------------------------------------------------
 echo "--- Verify (read-only)"
 if [ "$APPLY" -eq 1 ]; then
-  AFTER="$(gd_read "symsg -sid $T_ID show $SG" | tr -d '\r' || true)"
-  gd_pmax_hostio "$AFTER" || { printf '%s\n' "$AFTER"; gd_die "cannot read the host I/O limit back; check by hand. State kept."; }
-  printf '%s' "$PM_HIOL_LINES" | sed 's/^/  | /'
-  [ "$PM_IOPS" = "$OLD" ] || gd_die "IOPS limit of $SG reads '$PM_IOPS', expected '$OLD'. State kept: check by hand and run restore.sh again."
-  gd_info "IOPS limit of $SG is '$OLD' again"
+  gd_pmax_sg_read "$SG" A
+  [ "${A_io^^}" = NOLIMIT ] && [ "${A_mb^^}" = NOLIMIT ] \
+    || gd_die "host I/O limit of $SG reads $A_io IOPS, $A_mb MB/s, expected none. State kept: take it off in Unisphere (Storage Groups > $SG > Set Host I/O Limits) and run restore.sh again."
+  gd_info "storage group $SG has no host I/O limit again"
 else
-  gd_read "symsg -sid $T_ID show $SG"
-  echo "  [dry-run] check : the Host I/O Limit lines must show no limit (None / NOLIMIT); else the state stays open"
+  gd_pmax_get "/storagegroup/$SG"
+  echo "  [dry-run] check : hostIOLimit must be absent or NOLIMIT for both io_sec and mb_sec; else the state stays open"
 fi
 echo "Mentor should see: in Unisphere, Storage Groups > $SG > Host I/O Limit not set,"
 echo "  and the latency of the lab datastore on $SG back in line with the other datastores."

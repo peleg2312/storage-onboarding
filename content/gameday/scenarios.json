@@ -14,22 +14,22 @@
     {
       "path": "gameday/scripts/README.md",
       "source_name": "README.md",
-      "bytes": 16373,
-      "sha256": "4011537077de6e4d951fffdfbde6ea2e8c00db015b884ed20cc105aa2ab6c4f4",
+      "bytes": 17804,
+      "sha256": "f6bc084ad6a9093a96f7592784a59b6989d0ab898e64f4b5f56efc89d14d3933",
       "executable": false
     },
     {
       "path": "gameday/scripts/gameday-install.sh",
       "source_name": "gameday-install.sh.txt",
-      "bytes": 160204,
-      "sha256": "34523818825f3da0670956b6c8db01c292f1fa3968c9e21357ce65a535d681ef",
+      "bytes": 167877,
+      "sha256": "f1b5cd5ffc471694ab71c2a187a0e0c2932e4873079931e21e83af23bc136088",
       "executable": true
     },
     {
       "path": "gameday/scripts/lab-targets.example.conf",
       "source_name": "lab-targets.example.conf.txt",
-      "bytes": 1947,
-      "sha256": "d73aeb03d294cb74b3a98a7db94ecd5ba1ca667b8244806031e84335bdc994ab",
+      "bytes": 2340,
+      "sha256": "8ef9bc77bab221c940133e24c4ffadfad858420d8866a954d3917a687c750abd",
       "executable": false
     },
     {
@@ -42,15 +42,15 @@
     {
       "path": "gameday/scripts/lib.sh",
       "source_name": "lib.sh.txt",
-      "bytes": 15348,
-      "sha256": "0ccc9511e00b9f5d47ca063b7d66f0673b6a9dd7dc5c3936baaa9adc16374bc4",
+      "bytes": 21258,
+      "sha256": "25328820a04161f7662367b4137f23f00811c423fec625362907419a9e8b799d",
       "executable": true
     },
     {
       "path": "gameday/scripts/prod-deny.example.conf",
       "source_name": "prod-deny.example.conf.txt",
-      "bytes": 527,
-      "sha256": "c93418abf7081c56bf15c269d76a1bdfca6ef1de9b35885fd917776235e15b82",
+      "bytes": 740,
+      "sha256": "58c24a1d4507f8be8f5a5382a49fe39bfe7a462814c18ce23dd134e37cfe884e",
       "executable": false
     }
   ],
@@ -840,8 +840,8 @@
           "html": "<p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) אחד של ה-lab, ששמו מתאים לתבנית של ה-lab ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף בוחר SG שמחזיק רק את ה-devices של datastore אחד ב-lab (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (<code>symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max N</code>). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק ש-<code>symcfg list -sid &lt;SID&gt;</code> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>שימו לב:</strong> הסקריפט הזה רץ ב-symcli (Solutions Enabler) על ה-jump host של החופף, מול מערך ה-lab בלבד. הצוות עובד ב-Unisphere ולא ב-symcli, ולכן לפני ההרצה הראשונה בודקים שיש Solutions Enabler עם גישה למערך ה-lab. אם אין, התרחיש לא רץ עד שהסקריפט ייכתב מחדש מול Unisphere.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). מורידים את המגבלה רק מה-SG הזה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Unisphere, בפרטי ה-SG, אין Host I/O Limit, ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>\n<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>\n<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>\n<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>\n<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>\n</ul>",
-      "what_the_script_changes": "מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (symsg -sid <SID> -sg gd_lab_sg1 set -iops_max N). ה-SID נלקח תמיד מ-lab-targets.conf, ולפני --apply הסקריפט בודק ש-symcfg list -sid <SID> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) ייעודי ל-GameDay של קלאסטר הבדיקות, ששמו מתאים לתבנית ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף מכין SG כזה שמחזיק רק את ה-devices של datastore אחד של קלאסטר הבדיקות (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (דרך Unisphere REST). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק מול Unisphere שה-SG קיים במערך הזה. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>שימו לב:</strong> הסקריפט מדבר עם Unisphere דרך ה-REST API שלו, בלי Solutions Enabler ובלי symcli. ה-PowerMax הוא מערך ייצור, לא מערך lab, ולכן הסקריפט נוגע רק ב-SG הייעודי ל-GameDay של קלאסטר הבדיקות, ובשום אובייקט אחר במערך.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). מורידים את המגבלה רק מה-SG הזה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Unisphere, בפרטי ה-SG, אין Host I/O Limit, ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>\n<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>\n<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>\n<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>\n<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>\n</ul>",
+      "what_the_script_changes": "מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (דרך Unisphere REST). ה-SID נלקח תמיד מ-lab-targets.conf, ולפני --apply הסקריפט בודק מול Unisphere שה-SG קיים במערך הזה. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.",
       "commands": {
         "break_dry_run": [
           "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300"

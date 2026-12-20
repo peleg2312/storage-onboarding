@@ -9,6 +9,11 @@ notices that the trainee already fixed it and only closes the saved state.
 There are 11 scenarios, in six environments: Cisco MDS, NetApp ONTAP, PowerFlex,
 OpenShift, vCenter and PowerMax.
 
+> **The PowerMax is a production array, not a lab array. It must never be broken.**
+> Scenario 11 touches only one dedicated GameDay storage group of the lab test cluster,
+> through Unisphere for PowerMax REST (no Solutions Enabler), and refuses any SG that a
+> non-lab host could see.
+
 > **The scripts were written without being run on any system.**
 > **Always run a dry run first and compare every command with your version's documentation.**
 > Every vendor command or PowerCLI cmdlet whose syntax may differ between versions is
@@ -33,7 +38,7 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 | 08-ocp-pvc-access-mode | OpenShift (oc) | one new PVC in the GameDay lab namespace | creates a PVC asking a block class for ReadWriteMany (or ReadOnlyMany) with volumeMode Filesystem |
 | 09-vc-vm-disk-iops-limit | vCenter (PowerCLI in pwsh) | one virtual disk of one lab VM | sets "Limit - IOPs" on that disk |
 | 10-vc-vm-leftover-snapshot | vCenter (PowerCLI in pwsh) | one snapshot of one lab VM | takes a snapshot named `gd-...` and leaves it |
-| 11-pmax-sg-host-io-limit | PowerMax (Solutions Enabler symcli) | one lab storage group | sets a host I/O limit of N IOPS on the SG (`symsg -sid SID -sg NAME set -iops_max N`) |
+| 11-pmax-sg-host-io-limit | PowerMax (Unisphere REST, curl; production array) | the one dedicated GameDay storage group of the lab test cluster | sets a host I/O limit of N IOPS on the SG (`PUT .../storagegroup/NAME` with `setHostIOLimitsParam`, MB/s stays `NOLIMIT`) |
 
 Command lines (break, then the matching restore):
 
@@ -104,20 +109,23 @@ Scenario notes:
 - 10 refuses VMs that already have a snapshot, need consolidation, or sit on a datastore under 15% free.
   Restore deletes only the snapshot it made (by VM id, name and snapshot id), never with
   `-RemoveChildren`. Do not leave the snapshot for days: it grows with every write.
-- 11 changes one storage group only: never another SG (not even its parent), a port, a director
-  or anything array-wide. The SID in every command comes from `lab-targets.conf`. `--iops` must be a
-  multiple of 100, at least 100. It refuses an SG whose name does not match the `pmax` line's PATTERN
-  or is on the deny list, an SG that does not exist, an SG that already has a host I/O limit (IOPS or
-  MB/s), and a parent SG with child SGs. A child SG is allowed; only the child is changed. Restore
-  sets `-iops_max NOLIMIT` (what break saved) only if the SG still has the value break set; if the
-  trainee already removed it, nothing is sent; if someone set a third value, it touches nothing and
-  keeps the state. The parsing of `symsg ... show` (Host I/O Limit lines, parent/child lines) is
-  marked VERIFY: run one dry run, then read `symsg -sid SID show NAME` by hand on the chosen SG
-  and compare the line names with what the script expects. The script sends no `-noprompt`: if
-  `symsg ... set` asks "Are you sure", read it and answer `y` (over ssh, if no question shows, run
-  with `GD_SSH="ssh -t"`).
-  Pick a lab SG that holds the devices of one lab datastore only, so the symptom shows on one
-  datastore while the other datastores on the same array stay normal.
+- 11 runs against a **production** PowerMax, so it changes one dedicated GameDay storage group of
+  the lab test cluster and nothing else: never another SG (not even its parent), a port, a director
+  or anything array-wide. It talks to Unisphere for PowerMax REST with curl (no Solutions Enabler,
+  no symcli); python3 reads the JSON answers. The SID in every URL comes from `lab-targets.conf`.
+  `--iops` must be a multiple of 100, at least 100. It refuses an SG whose name does not match the
+  `pmax` line's PATTERN or is on the deny list, an SG that does not exist, has no volumes, already
+  has a host I/O limit (IOPS or MB/s), or is a parent SG with child SGs. Production guard: the SG
+  (together with its parent SG, when it is a child) must be in exactly one masking view, and the
+  masking view name and the parent SG name must match the same PATTERN; an SG in no masking view, in
+  two, or in one with another name is refused. A child SG is allowed; only the child is changed.
+  Restore sets `NOLIMIT` for IOPS and MB/s (what break saved) only if the SG still has the value
+  break set; if the trainee already removed it, nothing is sent; if someone set a third value, it
+  touches nothing and keeps the state. The JSON field names (`maskingview`, `parent_storage_group`,
+  `hostIOLimit`, ...), the REST version and the PUT body are marked VERIFY: run one dry run, then
+  read `GET .../storagegroup/NAME` in your Unisphere's REST API docs or Swagger page and compare.
+  Use the SG that holds the devices of one lab datastore only, so the symptom shows on one lab
+  datastore while everything else on the array stays normal.
 
 ## Several trainees at once
 
@@ -138,12 +146,12 @@ The mentor runs one break per trainee, each with its own scenario and object.
 
 | Layer | What it does |
 |---|---|
-| `lab-targets.conf` | `--target` must name a line here, and its kind (`mds`, `ontap`, `pflex`, `ocp`, `vc`, `pmax`) must match the scenario. List lab systems only. A `vc` line must also carry a regex every VM name must match, and a `pmax` line one every storage group name must match (for example `^gd_lab_`); an `ocp` line may carry one for namespaces. |
+| `lab-targets.conf` | `--target` must name a line here, and its kind (`mds`, `ontap`, `pflex`, `ocp`, `vc`, `pmax`) must match the scenario. List lab systems only. A `vc` line must also carry a regex every VM name must match, and a `pmax` line one every storage group name must match (for example `^gd_lab_`; on the production PowerMax this regex, with the masking view check, is what keeps scenario 11 on the GameDay SG); an `ocp` line may carry one for namespaces. |
 | `prod-deny.conf` | Checked first. A target whose name, address or identity contains any string in this file is refused, whatever `lab-targets.conf` says. VM names, namespace names and storage group names are checked against it too. |
 | Dry run by default | Without `--apply` the script connects to nothing and only prints the plan: reads, guards, changes, verification. For vCenter it prints the `pwsh` command line and the cmdlets; pwsh is not started. |
-| `--apply` | Needs an interactive terminal. Reads the system's own name and refuses if it differs from `lab-targets.conf`: MDS `show switchname`, ONTAP cluster name, PowerFlex cluster name, the API URL `oc` is logged in to, for vCenter `$global:DefaultVIServer.Name` inside the PowerCLI session (and the server must be a vCenter, not an ESXi host), or for PowerMax the 12-digit SID, which must appear in `symcfg list -sid SID`. Then asks you to type the target name. |
+| `--apply` | Needs an interactive terminal. Reads the system's own name and refuses if it differs from `lab-targets.conf`: MDS `show switchname`, ONTAP cluster name, PowerFlex cluster name, the API URL `oc` is logged in to, for vCenter `$global:DefaultVIServer.Name` inside the PowerCLI session (and the server must be a vCenter, not an ESXi host), or for PowerMax the 12-digit SID, which Unisphere must return as `symmetrixId` for `GET .../sloprovisioning/symmetrix/SID`. Then asks you to type the target name. |
 | One object | Each scenario asks for the exact object (one zone member, one port, one LIF, one volume, one subsystem entry, one SDC mapping, one PVC, one VM disk, one VM snapshot, one storage group) and refuses anything wider. Nothing scales a cluster-wide component or touches a whole array, fabric or vCenter. |
-| Guards | Before changing, each script checks the object is what it expects (port mode F, zone contains the member, volume has no QoS, namespace labeled `gameday=true` and not a system or production name, VM powered on and not a template, storage group without a host I/O limit and not a parent SG, ...) and refuses otherwise. |
+| Guards | Before changing, each script checks the object is what it expects (port mode F, zone contains the member, volume has no QoS, namespace labeled `gameday=true` and not a system or production name, VM powered on and not a template, GameDay storage group without a host I/O limit, not a parent SG, in one masking view whose name matches the pattern, ...) and refuses otherwise. |
 | One fault at a time | `break.sh` writes `state/<scenario>__<target>.state` before the change. A second break on the same scenario and target is refused until `restore.sh` has run. Different scenarios on one target can run at once; the same scenario twice at once needs two targets. |
 | `state/` | Saved old values, plus "before" snapshots for the debrief. After restore, the state file moves to `state/done/`. |
 | `gameday.log` | Every read and change made with `--apply` is logged with time, user and target. |
@@ -154,8 +162,9 @@ reaches a remote command line.
 
 No script contains or stores a password. ssh asks you as usual; for PowerFlex run
 `scli --login` yourself first; for OpenShift log in with `oc login` first; for vCenter
-pwsh asks for the lab account each run (`Get-Credential`); for PowerMax symcli uses the
-Solutions Enabler host's own access rights (ssh asks for the password of that host).
+pwsh asks for the lab account each run (`Get-Credential`); for PowerMax the script asks for the
+Unisphere password (or reads `GD_PMAX_PASSWORD`) and hands it to curl on stdin, never on a
+command line; the user is the `user@` part of ADDRESS or `GD_PMAX_USER`.
 
 VMware work goes through vCenter only. No script connects to an ESXi host or uses esxcli.
 
@@ -185,22 +194,26 @@ VMware work goes through vCenter only. No script connects to an ESXi host or use
 6. vCenter: give the lab VMs names that match the PATTERN of the `vc` line (for example
    `gd-lab-app01`), unique in the vCenter.
 7. PowerMax, once:
-   - A Solutions Enabler host (symcli) with a gatekeeper to the **LAB** array. ADDRESS is `local`
-     when you run the scripts on that host, otherwise `user@host` for ssh. `symcfg list -sid SID` there
-     must list the lab array; that is the identity check before every `--apply`.
-   - If you can, a user whose rights are limited to the lab storage groups (Solutions Enabler / Unisphere
-     access controls or a role scoped to the lab SGs), so a mistake cannot reach another SG.
-   - Lab SGs named to match the `pmax` line's PATTERN (for example `gd_lab_sg1`), each holding the devices
-     of one lab datastore, with no host I/O limit, and not parent SGs. Put production SIDs and production
-     SG name prefixes in `prod-deny.conf`.
+   - The PowerMax is **production**. GameDay uses one dedicated storage group of the lab test
+     cluster only (for example `gd_lab_sg1`), holding the devices of one lab datastore, with no host I/O
+     limit, not a parent SG, and in exactly one masking view: the lab test cluster's, named to match the
+     same PATTERN (for example `gd_lab_mv1`). Its parent SG, if it is a child, must match it too.
+   - ADDRESS is the Unisphere URL, `https://[user@]host[:port]`. This machine needs curl and python3
+     and must reach Unisphere. TLS is verified; give a CA file with `GD_PMAX_CACERT` if needed.
+     `GD_PMAX_API` is the REST version in the URL (default `100`). `GET .../symmetrix/SID` must return
+     the SID; that is the identity check before every `--apply`.
+   - If you can, a Unisphere user whose rights are limited to the GameDay storage group (a role scoped
+     to that SG), so a mistake cannot reach anything else on the array.
+   - Put production SG name prefixes in `prod-deny.conf`, but not the SID of this array (the target
+     would be refused).
 8. Run each scenario once as a dry run and compare every printed command with the
    documentation of your versions.
 
 ## Files
 
 - `lib.sh`: shared bash library (targets, deny list, dry run, identity check, state, log,
-  OpenShift namespace guard, vCenter VM name guard, the pwsh runner, PowerMax storage group
-  name guard and Host I/O Limit reader).
+  OpenShift namespace guard, vCenter VM name guard, the pwsh runner, PowerMax Unisphere REST
+  helpers (URL, Basic auth, curl, JSON reader) and the GameDay storage group / masking view name guards).
 - `lib-vc.ps1`: shared PowerCLI helpers (connect, identity check, lab VM lookup, state lines).
 - `NN-name/break.sh`, `NN-name/restore.sh`: one pair per scenario. 09 and 10 also have
   `break.ps1` and `restore.ps1`, started by the .sh files; do not run them by hand.

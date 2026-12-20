@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "chapter_id": "glossary",
-  "count": 137,
+  "count": 140,
   "terms": [
     {
       "term": "Access modes (RWO / RWX / RWOP)",
@@ -218,6 +218,14 @@
       "explanation": "SAN Analytics ב-MDS מודד לכל flow (initiator-target-LUN) את ה-ECT: כמה זמן לוקח ל-exchange להסתיים",
       "chapter_id": "congestion",
       "chapter_label": "MDS 4"
+    },
+    {
+      "term": "Elastic (Elasticsearch)",
+      "term_html": "Elastic (Elasticsearch)",
+      "explanation_html": "מאגר לוגים מרכזי עם חיפוש. אצלנו מחזיק את הלוגים של כל ה-drivers של ה-CSI מכל קלאסטרי OpenShift",
+      "explanation": "מאגר לוגים מרכזי עם חיפוש. אצלנו מחזיק את הלוגים של כל ה-drivers של ה-CSI מכל קלאסטרי OpenShift",
+      "chapter_id": "ocp-trouble",
+      "chapter_label": "OpenShift 6"
     },
     {
       "term": "EM",
@@ -606,10 +614,18 @@
     {
       "term": "OCI / DII",
       "term_html": "OCI / DII",
-      "explanation_html": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
-      "explanation": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
+      "explanation_html": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. קיים אצלנו, פחות בשימוש. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
+      "explanation": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. קיים אצלנו, פחות בשימוש. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
       "chapter_id": "monitoring",
       "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "OpenShift Logging Operator",
+      "term_html": "OpenShift Logging Operator",
+      "explanation_html": "רכיב של OpenShift שאוסף את הלוגים של הפודים בקלאסטר ושולח אותם החוצה. אצלנו שולח את הלוגים של ה-CSI ל-Elastic",
+      "explanation": "רכיב של OpenShift שאוסף את הלוגים של הפודים בקלאסטר ושולח אותם החוצה. אצלנו שולח את הלוגים של ה-CSI ל-Elastic",
+      "chapter_id": "ocp-trouble",
+      "chapter_label": "OpenShift 6"
     },
     {
       "term": "Operator / OLM",
@@ -666,6 +682,14 @@
       "explanation": "פלטפורמת הניהול / PowerFlex Manager",
       "chapter_id": "pfmp",
       "chapter_label": "PFMP"
+    },
+    {
+      "term": "podmon (CSM Resiliency)",
+      "term_html": "podmon (CSM Resiliency)",
+      "explanation_html": "מודול של Dell CSM שמעביר בבטחה פוד עם volume של RWO מנוד שנפל, אחרי בדיקה במערך שאין לנוד קשר או I/O. אצלנו לא מותקן",
+      "explanation": "מודול של Dell CSM שמעביר בבטחה פוד עם volume של RWO מנוד שנפל, אחרי בדיקה במערך שאין לנוד קשר או I/O. אצלנו לא מותקן",
+      "chapter_id": "csi",
+      "chapter_label": "CSI"
     },
     {
       "term": "port-monitor",
@@ -838,8 +862,8 @@
     {
       "term": "SnapVX",
       "term_html": "SnapVX",
-      "explanation_html": "snapshots של PowerMax. אצלנו לא בשימוש ברוב ה-SGs",
-      "explanation": "snapshots של PowerMax. אצלנו לא בשימוש ברוב ה-SGs",
+      "explanation_html": "snapshots של PowerMax. אצלנו לא בשימוש",
+      "explanation": "snapshots של PowerMax. אצלנו לא בשימוש",
       "chapter_id": "powermax",
       "chapter_label": "PowerMax 1"
     },

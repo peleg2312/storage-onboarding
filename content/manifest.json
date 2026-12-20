@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T18:24:45Z",
+  "generated_at": "2026-12-20T18:53:37Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "73ff5b42f71f8c9ea4263878487aeaef7247afe275cb6bb983024f17e539e5ec",
-    "html_bytes": 1981041,
+    "html_sha256": "007e906c27e6b69c1c656b9cbd76ac495f4822797b19ee38005415fdf30f3d9d",
+    "html_bytes": 1993070,
     "scripts_folder": "gds3",
     "scripts_files": 32,
-    "scripts_sha256": "35eb765b810001777c61d3ba0712e16715578f4c04448defb33fad80278efa2c"
+    "scripts_sha256": "c4a63ee4ff48ddb3100f0aff286c55e8b2b91368e2410c0413870436107c0fd7"
   },
   "course": {
     "title": "חפיפת צוות אחסון",
@@ -18,11 +18,11 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 156,
-    "tasks_site_ch_total": 156,
+    "tasks": 155,
+    "tasks_site_ch_total": 155,
     "tasks_by_level": {
       "1": 19,
-      "2": 34,
+      "2": 33,
       "3": 15,
       "4": 42,
       "5": 46
@@ -30,13 +30,13 @@
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 54,
+      "lab": 53,
       "read_only": 44,
       "paper": 17,
       "unspecified": 26
     },
     "tasks_by_mode": {
-      "lab": 54,
+      "lab": 53,
       "readonly": 54,
       "paper": 18,
       "gameday": 11,
@@ -44,12 +44,12 @@
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 156,
+    "tasks_mode_from_site": 155,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
-    "glossary_terms": 137,
+    "glossary_terms": 140,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11685
+    "task_minutes_total_estimate": 11655
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -123,8 +123,8 @@
       "chapters_text": "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter",
       "hours_raw": null,
       "hours_approx": null,
-      "milestone": "חושף host ב-lab בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab",
-      "milestone_html": "חושף host ב-lab בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab"
+      "milestone": "חושף את שני ה-hosts של קלאסטר הבדיקות בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab",
+      "milestone_html": "חושף את שני ה-hosts של קלאסטר הבדיקות בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab"
     },
     {
       "week": 4,
@@ -242,8 +242,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 195,
-    "total_hours_approx": 246,
+    "tasks_hours_approx": 194,
+    "total_hours_approx": 245,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -548,7 +548,7 @@
           "order": 32,
           "title": "PowerMax 3: SnapVX, הגירה והצפנה",
           "minutes": 40,
-          "task_count": 2,
+          "task_count": 1,
           "file": "chapters/32-pmax-data.json"
         },
         {
