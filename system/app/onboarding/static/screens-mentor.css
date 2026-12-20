@@ -264,3 +264,20 @@
 .confirm .in.match{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
 .confirm .btn.danger[disabled]{background:var(--raise);color:var(--soft);border-color:var(--line3);opacity:1}
 @media(max-width:560px){#scpanel>.card{padding:16px}}
+/* the by-week table on a phone: one block per week, topic on its own line, then the bar and the counts */
+@media(max-width:720px){
+  .wtbl thead{display:none}
+  .wtbl,.wtbl tbody{display:block}
+  .wtbl tr{display:grid;grid-template-columns:minmax(28px,auto) minmax(0,1fr) auto auto;grid-template-areas:"w d d d" "w b p t";gap:6px 14px;padding:12px 12px;border-bottom:1px solid var(--line2)}
+  .wtbl td{padding:0;border:0;background:none!important}
+  .wtbl tr.cur{background:var(--acctint)}
+  .wtbl td:nth-child(1){grid-area:w;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+  .wtbl td:nth-child(2){grid-area:d}
+  .wtbl td:nth-child(3){grid-area:b;align-self:center}
+  .wtbl td:nth-child(3) .bar{margin-top:0}
+  .wtbl td:nth-child(4){grid-area:p;font-size:14px}
+  .wtbl td:nth-child(5){grid-area:t;font-size:14px}
+  .wtbl td:nth-child(4)::before{content:"פרקים ";color:var(--soft)}
+  .wtbl td:nth-child(5)::before{content:"משימות ";color:var(--soft)}
+  .wtbl .planw{display:inline-block;font-size:11px;padding:3px 6px}
+}
