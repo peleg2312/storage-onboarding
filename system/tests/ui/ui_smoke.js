@@ -132,7 +132,7 @@ async function click(ctx, sel, root) {
     const form = ta.closest("form");
     form.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
     await sleep(900); await settle(ctx.w);
-    check(ctx, "submission shows pending", /ממתין לבדיקה/.test(ctx.w.document.querySelector("#view").textContent));
+    check(ctx, "submission shows pending", /מחכה לבדיקה/.test(ctx.w.document.querySelector("#view").textContent));
   }
   await visit(ctx, "#/my");
   {
@@ -277,8 +277,8 @@ async function click(ctx, sel, root) {
     ctx.w.location.hash = "#/ch/" + E.locked_chapter; await sleep(80); await settle(ctx.w); await sleep(120);
     const lv = ctx.w.document.querySelector("#view");
     check(ctx, "opening a locked chapter says it is locked and links the exam", /הפרק עדיין נעול/.test(lv.textContent) && !!lv.querySelector('a[href="#/task/' + E.exam + '"]'), lv.textContent.slice(0, 160));
-    const hv = await visit(ctx, "#/", "ומחכים לחופף");
-    check(ctx, "home: gate links the exam", !!hv.querySelector('a[href="#/task/' + E.exam + '"]'));
+    const hv = await visit(ctx, "#/", "נעול עד");
+    check(ctx, "home: the locked topic names the exam that opens it", /נעול עד מבחן/.test(hv.textContent) && hv.querySelectorAll(".trow.lock").length > 0);
     const ev = await visit(ctx, "#/ch/" + E.exam_chapter + "?task=" + E.exam, "זה בוחן");
     check(ctx, "exam task is marked as an exam", !!ev.querySelector("#task-" + E.exam + " .gdk.exam"));
     const toc = ev.querySelector("#toc .locked");

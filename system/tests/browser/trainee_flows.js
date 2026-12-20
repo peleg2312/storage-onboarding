@@ -153,7 +153,14 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     const txt = await page.locator("#view").innerText();
     check("plan: no times shown to the trainee", !noTimes.test(txt), (txt.match(noTimes) || [])[0]);
     check("plan: grouped by topic", /נושאים, \d+ פרקים/.test(txt) && await page.locator(".stagecard").count() >= 14 && !/שלב \d/.test(txt));
-    await page.locator("#view a[href='#/ch/" + SEED.chapter + "']").first().click();
+    check("plan: only the current topic is open", await page.locator(".tplan .thd[aria-expanded=true]").count() === 1);
+    const chl = page.locator("#view a[href='#/ch/" + SEED.chapter + "']").first();
+    if (!await chl.isVisible()) {
+      const thd = page.locator(".tplan > section:has(a[href='#/ch/" + SEED.chapter + "']) .thd");
+      await thd.click();
+      check("plan: a topic opens to its chapters", await chl.isVisible() && (await thd.getAttribute("aria-expanded")) === "true");
+    }
+    await chl.click();
     await page.waitForSelector("#chbody");
     check("plan: a chapter link opens the chapter", (await page.evaluate(() => location.hash)) === "#/ch/" + SEED.chapter);
     const crumbs = await page.locator(".crumbs").innerText();
@@ -178,11 +185,12 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
 
   await step("chapter list and paging", async () => {
     await go(page, "#/ch/" + SEED.chapter);
-    const grp = page.locator("#toc button[aria-expanded]").nth(1);
-    await grp.click();
-    check("chapter: a stage in the list opens", (await grp.getAttribute("aria-expanded")) === "true");
-    await grp.click();
-    check("chapter: and closes", (await grp.getAttribute("aria-expanded")) === "false");
+    /* the side list holds only this topic's chapters, with a way back to all topics */
+    const tocTxt = await page.locator("#toc").innerText();
+    check("chapter: the list shows only the current topic", await page.locator("#toc .tocch a, #toc .tocch .locked").count() < 15 && /כל הנושאים/.test(tocTxt), tocTxt.slice(0, 120));
+    await page.locator("#toc").getByRole("link", { name: "כל הנושאים" }).click(); await page.waitForTimeout(400);
+    check("chapter: 'כל הנושאים' opens the plan", (await page.evaluate(() => location.hash)) === "#/course");
+    await go(page, "#/ch/" + SEED.chapter);
     const nx = page.getByRole("navigation", { name: "מעבר בין פרקים" }).getByRole("link").last();
     const href = await nx.getAttribute("href");
     await nx.click(); await page.waitForTimeout(500);
@@ -241,7 +249,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await card.getByRole("button", { name: "הגשה לחופף" }).click();
     check("submit: confirmation", await toast(page, "ההגשה נשלחה לחופף"));
     await page.waitForTimeout(800);
-    check("submit: task shows waiting for review", /ממתין לבדיקה/.test(await page.locator("#task-" + t3).innerText()));
+    check("submit: task shows waiting for review", /מחכה לבדיקה/.test(await page.locator("#task-" + t3).innerText()));
     await pageOk(page, w, "after submit");
     const subs = await admin("GET", "/api/submissions?status=pending");
     newSub = (subs.items || []).filter(s => s.task_id === t3 && s.trainee && (s.trainee.username === noamU || s.user_id === SEED.ids[noamU])).map(s => s.id).sort((a, b) => b - a)[0];
@@ -338,7 +346,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await card.getByRole("button", { name: "הגשה לחופף" }).click();
     check("resubmit: confirmation", await toast(page, "ההגשה נשלחה לחופף"));
     await page.waitForTimeout(800);
-    check("resubmit: task waits for review again", /ממתין לבדיקה/.test(await page.locator("#task-" + t3).innerText()));
+    check("resubmit: task waits for review again", /מחכה לבדיקה/.test(await page.locator("#task-" + t3).innerText()));
     await page.locator("#task-" + t3).getByRole("button", { name: "הגשת גרסה מעודכנת" }).click();
     check("resubmit: 'updated version' opens the form", await card.getByRole("textbox", { name: /התשובה שלך/ }).isVisible());
   });
@@ -565,11 +573,9 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     const wctx = await browser.newContext({ locale: "he-IL", viewport: { width: 1920, height: 1080 } });
     const wp = await wctx.newPage(); const ww = watch(wp);
     await login(wp, noamU, pw);
-    const side = await wp.evaluate(() => {
-      const m = document.querySelector("#view .tcols > :first-child"), s = document.querySelector("#view .tcols > :last-child");
-      return m && s ? [m.getBoundingClientRect().width, s.getBoundingClientRect().width, m.getBoundingClientRect().top === s.getBoundingClientRect().top] : null;
-    });
-    check("wide: home uses two columns side by side", side && side[2] && side[0] > 900 && side[1] > 300, JSON.stringify(side));
+    const home = await wp.evaluate(() => { const r = document.querySelector("#view .tday").getBoundingClientRect(); return [r.width, Math.round(r.left + r.width / 2)]; });
+    check("wide: home is one comfortable centred column", home[0] <= 1200 && Math.abs(home[1] - 960) < 20, JSON.stringify(home));
+    check("wide: the topics sit in two columns", await wp.evaluate(() => getComputedStyle(document.querySelector(".tstages .stages")).columnCount === "2"));
     await go(wp, "#/ch/" + SEED.chapter);
     const outline = wp.getByRole("complementary", { name: "בפרק הזה" });
     check("wide: the chapter outline column shows", await outline.isVisible());

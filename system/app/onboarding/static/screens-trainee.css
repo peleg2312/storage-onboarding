@@ -4,129 +4,123 @@
    content.css is generated from the course page; the reading rules here bring it into this design. */
 
 /* ======================================================================
-   Home: a dashboard. Main column: the next step, then the topics. Side column: what waits, feedback, numbers.
+   Home: one calm column. Where you are, the one next step, what waits for you (only when something does),
+   then the topics with one plain status word each. Comfortable width, whitespace instead of clutter.
    ====================================================================== */
-.tday{display:flex;flex-direction:column;gap:20px}
-.tcols{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,26vw,440px);gap:20px;align-items:start}
-.tcols>.stack{gap:20px}
-/* narrower than a dashboard: one column, ordered by what to do first */
-@media(max-width:1099px){
-  .tcols{display:flex;flex-direction:column;align-items:stretch;gap:16px}
-  .tcols>.stack{display:contents}
-  .tday .hero.today{order:1}.tday .waiting{order:2}.tday .tgate{order:3}.tday .tstages{order:4}.tday .tfeed{order:5}.tday .tnums{order:6}
-}
-
-/* the next step: a greeting, one highlighted block with one primary action, the progress strip under it */
-.tday .hero.today{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:clamp(20px,2.4vw,32px) clamp(18px,2.6vw,36px) clamp(20px,2.2vw,28px);border-radius:14px}
-.tday .hello h1{margin:0 0 6px;font-size:clamp(28px,2.4vw,36px);line-height:1.15}
-.tday .hello p{margin:0;font-size:17px;line-height:1.6;color:var(--soft);max-width:80ch}
-.tday .now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic t b";gap:6px 20px;align-items:center;
-  padding:22px 24px;border-radius:12px;background:var(--acctint);border:1px solid var(--accline)}
-.tday .nowic{grid-area:ic;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:var(--raise);color:var(--accink);box-shadow:inset 0 0 0 1px var(--accline)}
-.tday .nowic svg{width:26px;height:26px}
-.tday .nowt{grid-area:t;display:flex;flex-direction:column;gap:4px;min-width:0}
-.tday .nowt .k{font-size:15px;font-weight:600;color:var(--accink)}
-.tday .nowt b{font:700 clamp(21px,1.7vw,26px)/1.3 var(--sans);color:var(--ink);text-wrap:balance}
-.tday .nowt .s{font-size:15.5px;color:var(--soft);line-height:1.5}
-.tday .now .btn{grid-area:b;min-height:50px;padding:0 30px;font-size:17px;font-weight:600}
+.wrap.tday{max-width:1180px;display:flex;flex-direction:column;gap:28px;padding-top:clamp(28px,4vh,52px)}
+.tday .hero.today{display:flex;flex-direction:column;align-items:stretch;gap:22px;padding:0;background:none;border:0;box-shadow:none}
+.tday .hello h1{margin:0 0 8px;font-size:clamp(30px,2.6vw,40px);line-height:1.15}
+.tday .hello p{margin:0;font-size:clamp(18px,1.3vw,20px);line-height:1.6;color:var(--soft)}
+.tday .now{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;padding:28px 32px;border-radius:16px;
+  background:var(--raise);border:1px solid var(--line2);box-shadow:var(--lift);border-inline-start:6px solid var(--acc)}
+.tday .nowt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tday .nowt .k{font-size:16px;font-weight:600;color:var(--accink)}
+.tday .nowt b{font:700 clamp(23px,1.9vw,30px)/1.3 var(--sans);color:var(--ink);text-wrap:balance}
+.tday .nowt .s{font-size:17px;color:var(--soft);line-height:1.55;max-width:60ch}
+.tday .now .btn{flex:none;min-height:54px;padding:0 34px;font-size:18px;font-weight:600;border-radius:12px}
 @media(max-width:760px){
-  .tday .now{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "b";padding:18px}
-  .tday .nowic{display:none}
-  .tday .now .btn{justify-self:stretch}
+  .tday .now{flex-direction:column;align-items:stretch;padding:22px 20px}
+  .tday .now .btn{width:100%}
 }
-/* progress per topic: plain bars, the current topic marked (names are in the topic list) */
-.tday .runwrap{border-top:1px solid var(--line2);padding-top:18px}
-.tday .runhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--soft);margin-bottom:6px}
-.tday .runhd>span:first-child{font-weight:600;color:var(--ink)}
-.tday .runhd .pc b{font:700 20px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
-.tday .run{column-gap:10px}
-.tday .run .cab{height:10px;border-radius:5px;background:var(--line2);box-shadow:inset 0 0 0 1px var(--line)}
-.tday .run .cab>i{border-radius:5px}
-.tday .run li+li .cab::before,.tday .run li.cur .cab>i::after{display:none}
-.tday .run li.cur .cab{box-shadow:0 0 0 2px var(--raise),0 0 0 4px var(--accline)}
-.tday .run li.done .cab>i{background:var(--okfill)}
-.tday .run .wl{font-size:14px;color:var(--soft)}
-.tday .run .wl .pc{color:var(--soft)}
-.tday .run li.cur .wl{color:var(--accink)}
-@media(max-width:560px){.tday .runhd{flex-wrap:wrap;row-gap:4px}}
-.tday .runhd>span:first-child{font-weight:500}
-.tday .runhd>span:first-child b{font-weight:700;color:var(--accink)}
-.tday .run{column-gap:6px}
-.tday .run a{padding:6px 0}
-@media(max-width:560px){.tday .run{column-gap:3px}.tday .run .cab{height:8px}}
 
 /* a live drill: a red work order, no clock */
 .tday .tdrill{text-decoration:none;border-radius:12px;padding:16px 20px}
 .tday .tdrill .small{display:block;color:var(--ink)}
 
-/* "מחכה לך": the amber signal */
-.waiting{border-color:color-mix(in srgb,var(--sig) 55%,var(--line));border-top:4px solid var(--sig)}
+/* "מחכה לך": the amber signal, one row per thing with what to do */
+.waiting{border-color:color-mix(in srgb,var(--sig) 55%,var(--line));border-top:4px solid var(--sig);border-radius:14px;padding:20px 24px}
+.waiting .hd{margin-bottom:6px}
+.waiting .hd h2{font-size:20px}
 .waiting .hd h2::before{background:var(--sig);width:10px;height:10px;vertical-align:1px}
-.waiting.calm{border-color:var(--line2);border-top-width:1px}
-.waiting.calm .hd h2::before{background:var(--okfill)}
 .sigcount{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 9px;border-radius:14px;background:var(--sig);color:#1f1400;font:700 15px/1 var(--sans);font-variant-numeric:tabular-nums}
-.waiting .li .pill,.tfeed .li .pill{flex:none}
-.waiting .li .t,.tfeed .li .t{font-size:15.5px}
-.tday .tgate{margin:0;border-radius:12px}
+.waiting .li{padding:14px 8px}
+.waiting .li:last-child{border-bottom:0}
+.waiting .li .t{font-size:17px;font-weight:600}
+.waiting .li .s{font-size:15.5px}
+.waiting .li .act{flex:none;font:600 15px/1 var(--sans);color:var(--accink);border:1px solid var(--accline);border-radius:10px;padding:10px 16px;background:var(--raise)}
+.waiting .li:hover .act{background:var(--acctint)}
 
-/* the stages: one row each, the current one lit; two columns of rows on wide screens */
-.tstages .stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr)}
-@media(min-width:1500px){.tstages .stages{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}}
-.tstages .stages li{border-bottom:1px solid var(--line2)}
-.tstages a.wk{all:unset;box-sizing:border-box;display:grid;grid-template-columns:36px minmax(0,1fr) 170px;gap:14px;align-items:center;
-  padding:14px 10px;margin:0 -10px;border-radius:10px;cursor:pointer;height:100%}
-.tstages a.wk:hover{background:var(--hover)}
-.tstages a.wk:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
-.tstages .no{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font:600 15px/1 var(--sans);font-variant-numeric:tabular-nums;
-  background:var(--bg2);color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
-.tstages .no svg{width:17px;height:17px}
-.tstages .t{display:flex;align-items:center;justify-content:flex-start;gap:10px;font:600 16px/1.35 var(--sans);color:var(--ink)}
-.tstages .d{display:block;font-size:14.5px;line-height:1.5;color:var(--soft);margin-top:2px}
-.tstages .ct{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:13.5px;color:var(--soft);font-variant-numeric:tabular-nums}
-.tstages .ct>span:nth-child(2){text-align:end}
-.tstages .ct .bar{grid-column:1/-1;height:6px}
-.tstages .here{font:600 13px/1 var(--sans);color:var(--onacc);background:var(--acc);border-radius:999px;padding:5px 10px}
-.tstages li.cur a.wk{background:var(--acctint);box-shadow:inset 0 0 0 1px var(--accline)}
-.tstages li.cur .no{background:var(--acc);color:var(--onacc);box-shadow:none}
-.tstages .no:empty{width:14px;height:14px;margin:10px;background:none;box-shadow:inset 0 0 0 2px var(--line3)}
-.tstages li.cur .no:empty{background:var(--acc);box-shadow:0 0 0 4px var(--acctint)}
-.tstages li.done .no{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+/* the topics: one row each. Mark, name, a thin bar, one status word */
+.tstages>.hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
+.tstages>.hd h2{margin:0;font-size:22px}
+.tstages>.hd a{font-size:16px}
+.tstages .stages{list-style:none;margin:0;padding:6px 20px;background:var(--raise);border:1px solid var(--line2);border-radius:16px}
+@media(min-width:1400px){.tstages .stages{columns:2;column-gap:48px;padding:6px 26px}}
+.tstages .stages li{break-inside:avoid;border-bottom:1px solid var(--line2)}
+.tstages .stages li:last-child{border-bottom:0}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(80px,140px) 9.5em;align-items:center;gap:16px;padding:16px 10px;margin:0 -10px;
+  color:var(--ink);text-decoration:none;border-radius:10px}
+a.trow:hover{background:var(--hover)}
+a.trow:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.trow .tmk{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line3);color:var(--soft)}
+.trow .tmk svg{width:14px;height:14px}
+.trow .tn{font:500 17px/1.4 var(--sans)}
+.trow .tbar .bar{height:6px;margin:0;background:var(--line2)}
+.trow .tw{font-size:15px;color:var(--faint);line-height:1.35}
+.trow .tpos{display:block;font-size:14.5px;color:var(--soft);font-weight:400}
+.trow.cur{background:var(--acctint)}
+.trow.cur .tn{font-weight:700}
+.trow.cur .tmk{background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+.trow.cur .tw{color:var(--accink);font-weight:700}
+.trow.done .tmk{background:var(--okfill);box-shadow:none;color:var(--onok)}
+.trow.done .tw{color:var(--ok);font-weight:600}
+.trow.done .tbar .bar>i{background:var(--okfill)}
+.trow.next .tw{color:var(--ink);font-weight:600}
+.trow.lock{color:var(--soft)}
+.trow.lock .tmk{box-shadow:none;background:var(--bg2,var(--bg))}
+.trow.lock .tw{color:var(--soft)}
+.trow.lib .tbar{visibility:hidden}
+.trow.lib .tmk{box-shadow:none}
+/* two columns of rows on wide screens: the name and its status on one line, the bar under them */
+@media(min-width:1400px){
+  .tstages .trow{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"m n w" "m b b";gap:8px 14px;padding:14px 10px}
+  .tstages .trow .tmk{grid-area:m;align-self:start}
+  .tstages .trow .tn{grid-area:n}
+  .tstages .trow .tw{grid-area:w;text-align:end}
+  .tstages .trow .tbar{grid-area:b}
+  .tstages .trow .tpos{display:inline;margin-inline-start:8px}
+}
 @media(max-width:620px){
-  .tstages a.wk{grid-template-columns:34px minmax(0,1fr);row-gap:8px}
-  .tstages .ct{grid-column:2}
+  .tstages .stages{padding:4px 14px}
+  .trow{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"m n w" "m b b";gap:8px 12px;padding:14px 8px;margin:0 -8px}
+  .trow .tmk{grid-area:m;align-self:start;margin-top:2px}
+  .trow .tn{grid-area:n}
+  .trow .tw{grid-area:w;text-align:end}
+  .trow .tbar{grid-area:b}
+  .trow .tpos{font-size:13.5px}
 }
 
-/* numbers */
-.tnums .nums{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0}
-.tnums .nums>div{padding:14px 0;border-top:1px solid var(--line2)}
-.tnums .nums>div:nth-child(-n+2){border-top:0;padding-top:2px}
-.tnums .nums>div:nth-child(even){padding-inline-start:18px;border-inline-start:1px solid var(--line2)}
-.tnums dt{font-size:14px;color:var(--soft);line-height:1.4}
-.tnums dd{margin:4px 0 0;font:700 26px/1.2 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
-.tnums .sig dd{color:var(--sigink)}
-
 /* ======================================================================
-   Course plan: the topics as cards, two or three columns on wide screens
+   Course plan: the same topic rows; a topic opens to its chapters
    ====================================================================== */
+.wrap.tcourse{max-width:1180px}
 .tcourse>.ph{max-width:none}
-.tcourse>.stack{display:block;columns:1;column-gap:20px}
-@media(min-width:1200px){.tcourse>.stack{columns:2}}
-@media(min-width:1800px){.tcourse>.stack{columns:3}}
-.tcourse>.stack>.stagecard{break-inside:avoid;margin:0 0 20px;display:block}
-.tcourse .stagecard>.hd{align-items:flex-end;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line2)}
-.tcourse .stagecard h2{display:flex;flex-direction:column;gap:2px;margin:0}
-.tcourse .stagecard h2 .sn{font:700 21px/1.25 var(--sans);color:var(--ink)}
-.tcourse .stagecard h2 .sd{font:400 14.5px/1.5 var(--sans);color:var(--soft);max-width:70ch}
-.tcourse .stagecard.done h2 .sn::after{content:"";display:inline-block;width:16px;height:16px;margin-inline-start:10px;vertical-align:-1px;background:var(--ok);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
-.tcourse .stagecard h2 .sn{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.tcourse .stagecard .here{font:600 13px/1 var(--sans);color:var(--onacc);background:var(--acc);border-radius:999px;padding:5px 10px}
-.tcourse .stagecard.cur{box-shadow:0 0 0 2px var(--accline)}
-.tcourse .li .t{font-size:15.5px}
-.tcourse .li .s{font-size:14px}
-.tcourse .li .chip{border-radius:999px;font-variant-numeric:tabular-nums;flex:none}
-.tcourse section.card{scroll-margin-top:calc(var(--top) + 16px)}
+.tcourse>.ph p{font-size:17px}
+.tplan{display:flex;flex-direction:column;background:var(--raise);border:1px solid var(--line2);border-radius:16px;padding:6px 20px}
+.tplan>.topic{border-bottom:1px solid var(--line2);scroll-margin-top:calc(var(--top) + 16px)}
+.tplan>.topic:last-child{border-bottom:0}
+.tplan h2{margin:0;font:inherit}
+.tplan .thd{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;border-radius:10px}
+.tplan .thd:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.tplan .thd .trow{flex:1;margin:0;min-width:0}
+.tplan .thd:hover .trow{background:var(--hover)}
+.tplan .thd:hover .trow.cur{background:var(--acctint)}
+.tplan .chev{flex:none;width:10px;height:10px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);margin:0 6px 4px;transition:transform .15s}
+.tplan .thd[aria-expanded=true] .chev{transform:rotate(-135deg);margin-bottom:-4px}
+.tplan .tchs{padding:4px 0 18px;padding-inline-start:48px}
+.tplan .tlock{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-size:15.5px;color:var(--soft)}
+.tplan .li{padding:12px 8px;gap:14px}
+.tplan .li:last-child{border-bottom:0}
+.tplan .li .t{font-size:16.5px;font-weight:500}
+.tplan .li .s{font-size:14px}
+.tplan .li[aria-current]{background:var(--acctint);border-radius:8px}
+.tplan .li[aria-current] .t{font-weight:700}
+.tplan .li.locked{color:var(--soft)}
+.tplan .tcw{flex:none;font-size:14.5px;color:var(--faint)}
+@media(max-width:620px){
+  .tplan{padding:4px 14px}
+  .tplan .tchs{padding-inline-start:4px}
+}
 
 /* ======================================================================
    Reader: the chapter list beside a white reading sheet; on wide screens a third column with the chapter's
@@ -375,8 +369,6 @@
 .feed .li:has(.notice-dot:not(.read)) .t{font-weight:600}
 .notice-dot{background:var(--sig);width:10px;height:10px;margin-top:7px}
 #pwf{padding:26px 26px 22px}
-.tday .run .wl .pc{visibility:hidden}
-.tday .run li.cur .wl .pc{visibility:visible;color:var(--accink)}
 .prose .body .task .tt{font:600 20px/1.35 var(--sans);margin:12px 22px 6px}
 @media(max-width:560px){.prose .body .task .tt{margin:10px 16px 6px;font-size:18.5px}}
 .tsub .thread:not(:has(>.notes)){max-width:960px}
@@ -391,3 +383,43 @@
   .toc.open>.tochd{position:static;flex:none}
   .toc.open>.tocl{flex:1;min-height:0;overflow:auto;padding-bottom:60px}
 }
+
+/* ======================================================================
+   Reader, distilled for the trainee: the side list holds only the current topic; the outline column only on
+   very wide screens, section titles only; one clear "next chapter" at the end.
+   ====================================================================== */
+@media(min-width:1500px){.reader{grid-template-columns:300px minmax(0,1080px)}}
+@media(min-width:1600px){.reader{grid-template-columns:300px minmax(0,1080px) minmax(200px,260px)}}
+@media(max-width:1599px){.chside{display:none}}
+.chside .sh{color:var(--soft);font-weight:500}
+.toctop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 10px 12px;margin-bottom:6px;border-bottom:1px solid var(--line2)}
+.toctn{font:700 17px/1.35 var(--sans);color:var(--ink)}
+.tocall{flex:none;font-size:14.5px}
+.toc .tocch a,.toc .tocch span.locked{font-size:15.5px;min-height:42px}
+.toc .tocch a{color:var(--ink)}
+.tocnext{margin-top:14px;padding:12px 0 0;border-top:1px solid var(--line2)}
+.tocnext small{display:block;padding:0 10px 4px;font-size:13.5px;color:var(--faint)}
+.toc .tocnext a,.toc .tocnext span.locked{font-size:15.5px;font-weight:600}
+.reader .chread{margin:0 0 30px;padding-bottom:20px;border-bottom:1px solid var(--line2)}
+.reader .chtitle+.chread:empty{display:none}
+.reader .chtitle:has(+.body){margin-bottom:30px;padding-bottom:20px;border-bottom:1px solid var(--line2);max-width:none}
+/* the next chapter: the one clear way on */
+.reader .pn>a.nx{background:var(--pri);border-color:var(--pri);color:#fff;position:relative;padding:18px 22px 18px 56px}
+.reader .pn>a.nx small{color:color-mix(in srgb,#fff 80%,transparent);font-size:14px}
+.reader .pn>a.nx b{color:#fff;font-size:18px}
+.reader .pn>a.nx:hover{background:var(--prihov);border-color:var(--prihov)}
+.reader .pn .nxgo{position:absolute;inset-inline-end:20px;top:50%;transform:translateY(-50%);font-size:22px;line-height:1}
+.reader .pn>a:not(.nx){background:none}
+@media(max-width:620px){.reader .pn{grid-template-columns:1fr}.reader .pn .nx{grid-column:1;grid-row:1}}
+
+/* task cards, trainee view: the type in plain words, the state in plain words, no ids or levels */
+.task.mine>.th{padding-top:18px}
+.task.mine .ttype{background:none;box-shadow:none;padding:0;font:500 15px/1.3 var(--sans);color:var(--soft)}
+.task.mine .ttype::before{display:none}
+.task.mine .gdk{font-size:14px}
+.task.mine .mystate{font-size:14px;padding:6px 12px}
+.task.mine .tt{font-size:21px;margin-top:8px}
+/* while the chapter is not marked read, "סיימתי לקרוא" is the main action and the next chapter stays quiet */
+.reader .readbar:not(.done)+.pn>a.nx{background:var(--raise);border-color:var(--accline);color:var(--accink)}
+.reader .readbar:not(.done)+.pn>a.nx :is(b,small){color:inherit}
+.reader .readbar:not(.done)+.pn>a.nx b{color:var(--ink)}
