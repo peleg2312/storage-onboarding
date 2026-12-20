@@ -10814,7 +10814,7 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 <div class="ex" data-h="0.25" data-lv="1" id="ex-k8s-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-1" id="cb-k8s-1"> בוצע</label></div>
 <p class="ext">מחזור חיים בעיניים</p>
-<p>בקלאסטר ה-lab, ב-namespace תרגול משלך (<code>oc new-project &lt;שם&gt;</code>): צור PVC של 8Gi מ-StorageClass של PowerFlex (<code>oc get sc</code>) ופוד פשוט שעושה לו mount. בכל שלב צלם: PVC, PV, VolumeAttachment, events של הפוד, <code>drv_cfg --query_vols</code> בנוד (דרך <code>oc debug node/&lt;node&gt;</code> ואז <code>chroot /host</code>, כמו שלמדת ב-<a href="#powerflex-ops">PowerFlex 5</a>; אם הפקודה לא בנתיב הרגיל, <code>find / -name drv_cfg -type f</code>), <code>findmnt</code> של globalmount ושל ה-publish path. אחר כך מחק את הפוד ואת ה-PVC ותעד את הסדר ההפוך.</p>
+<p>בקלאסטר ה-lab, ב-namespace משלך (<code>oc new-project &lt;שם&gt;</code>), צור PVC של 8Gi מ-StorageClass של PowerFlex (<code>oc get sc</code>) ופוד שעושה לו mount. אחרי כל פעולה צלם: PVC, PV, VolumeAttachment, events של הפוד, <code>drv_cfg --query_vols</code> בנוד (<code>oc debug node/&lt;node&gt;</code>, <code>chroot /host</code>; לא בנתיב? <code>find / -name drv_cfg -type f</code>), ו-<code>findmnt</code> של globalmount ושל ה-publish path. מחק את הפוד ואת ה-PVC ותעד את הסדר ההפוך.</p>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
@@ -10955,15 +10955,14 @@ volumeDevices:
 <div class="ex" data-h="1" data-lv="4" id="ex-ocp-storage-4" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-storage-4" id="cb-ocp-storage-4"> בוצע</label></div>
 <p class="ext">מקום שנעלם: חקירה בקלאסטר אמיתי</p>
-<p>בקריאה בלבד, על קלאסטר אחד ומערכת PowerFlex אחת שהוא משתמש בה. המטרה: להשוות כמה מקום הקלאסטר "חושב" שהוא תופס מול מה שבאמת קיים במערך, ולהסביר את הפער.</p>
+<p>בקריאה בלבד: השווה כמה מקום קלאסטר אחד "חושב" שהוא תופס ב-PowerFlex מול מה שקיים במערך, והסבר את הפער.</p>
 <ol>
-<li>כל ה-PVs של PowerFlex בקלאסטר: <code>oc get pv -o custom-columns=NAME:.metadata.name,SIZE:.spec.capacity.storage,STATUS:.status.phase,DRIVER:.spec.csi.driver,HANDLE:.spec.csi.volumeHandle | grep vxflexos</code>. סכום את הגדלים ופרק לפי STATUS.</li>
-<li>מה-volumeHandle (<code>systemID-volumeID</code>) קח את ה-volume IDs.</li>
-<li>מצא באיזה prefix ה-CSI נותן שמות ל-volumes במערך. זה ארגומנט בשם <code>--volume-name-prefix</code> של ה-provisioner (ה-sidecar שיוצר volumes), שרץ ב-namespace של ה-CSI של PowerFlex, אצלנו <code>vxflexos</code>: <code>oc get deploy -n vxflexos -o yaml | grep volume-name-prefix</code>. אם הוא לא מוגדר, ברירת המחדל היא <code>pvc</code>.</li>
-<li>במערך: <code>scli --query_all_volumes</code>. מצא את ה-volumes עם ה-prefix, והשווה מול רשימת ה-IDs מהקלאסטר.</li>
-<li>בדוק גם: PVs ב-Released (ה-PVC שלהם נמחק, אבל עם reclaim Retain ה-PV וה-volume במערך נשארים), <code>oc get volumesnapshotcontent</code> מול snapshots במערך, ו-PVCs של StatefulSets שכבר לא קיימים (שם בתבנית <code>&lt;template&gt;-&lt;sts&gt;-&lt;n&gt;</code> בלי StatefulSet).</li>
+<li><code>oc get pv -o custom-columns=NAME:.metadata.name,SIZE:.spec.capacity.storage,STATUS:.status.phase,DRIVER:.spec.csi.driver,HANDLE:.spec.csi.volumeHandle | grep vxflexos</code>. סכום גדלים לפי STATUS, וקח את ה-volume IDs מה-volumeHandle (<code>systemID-volumeID</code>).</li>
+<li>ה-prefix של שמות ה-volumes במערך: <code>oc get deploy -n vxflexos -o yaml | grep volume-name-prefix</code> (ברירת מחדל <code>pvc</code>).</li>
+<li><code>scli --query_all_volumes</code>: השווה את ה-volumes עם ה-prefix לרשימת ה-IDs.</li>
+<li>בדוק גם PVs ב-Released, <code>oc get volumesnapshotcontent</code> מול snapshots במערך, ו-PVCs של StatefulSets שנמחקו (<code>&lt;template&gt;-&lt;sts&gt;-&lt;n&gt;</code>).</li>
 </ol>
-<p>תוצר: טבלה קצרה של הפער לפי סיבה (כמה volumes, כמה GB) והצעה מה לנקות. <strong>לא מוחקים כלום</strong>: ההחלטה עוברת לחופף.</p>
+<p>תוצר: טבלת הפער לפי סיבה (volumes, GB) והצעה מה לנקות. <strong>לא מוחקים כלום</strong>: ההחלטה של החופף.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11428,15 +11427,15 @@ oc get nodes --show-labels | grep vxflexos
 <div class="ex" data-h="0.5" data-lv="2" id="ex-csi-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="csi-1" id="cb-csi-1"> בוצע</label></div>
 <p class="ext">ההתקנה שלנו, ולמה היא כך</p>
-<p>בקריאה בלבד, בכל קלאסטר שיש לך אליו גישה. לא רק להעתיק ערכים: לכל ערך כתוב מה הוא עושה ולמה לדעתך בחרו בו.</p>
+<p>בקריאה בלבד, בכל קלאסטר נגיש. לכל ערך כתוב מה הוא עושה ולמה לדעתך בחרו בו.</p>
 <ol>
-<li><code>oc get csm -A -o yaml</code>: גרסת ה-driver, מספר ה-replicas של ה-controller, אילו modules מופעלים (<code>enabled: true</code>), וכל משתני <code>X_CSI_*</code> עם הערכים שלהם.</li>
-<li>ה-containers וה-images: <code>oc get pod &lt;controller-pod&gt; -n vxflexos -o jsonpath='{range .spec.containers[*]}{.name}{"  "}{.image}{"\n"}{end}'</code>, ואותו דבר ל-node pod, כולל <code>.spec.initContainers[*]</code>. מאיזה registry נמשך כל image? כולם מה-mirror הפנימי?</li>
-<li>הארגומנטים של ה-sidecars ב-controller (<code>oc get pod &lt;controller-pod&gt; -n vxflexos -o yaml</code>, תחת <code>args</code>): <code>--worker-threads</code>, <code>--timeout</code>, <code>--volume-name-prefix</code>, <code>--v</code>. מה הערכים, ומה המשמעות שלהם בקלאסטר עמוס?</li>
-<li><code>oc get lease -n vxflexos -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity</code>: לכל sidecar, איזה pod מחזיק את ה-lease. כולם באותו pod?</li>
+<li><code>oc get csm -A -o yaml</code>: גרסת driver, replicas של ה-controller, modules עם <code>enabled: true</code>, ומשתני <code>X_CSI_*</code>.</li>
+<li><code>oc get pod &lt;controller-pod&gt; -n vxflexos -o jsonpath='{range .spec.containers[*]}{.name}{"  "}{.image}{"\n"}{end}'</code>, וגם ל-node pod עם <code>.spec.initContainers[*]</code>. כל ה-images מה-mirror הפנימי?</li>
+<li>ב-<code>args</code> של ה-sidecars (<code>oc get pod &lt;controller-pod&gt; -n vxflexos -o yaml</code>): <code>--worker-threads</code>, <code>--timeout</code>, <code>--volume-name-prefix</code>, <code>--v</code>. מה משמעותם בקלאסטר עמוס?</li>
+<li><code>oc get lease -n vxflexos -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity</code>: מי מחזיק את ה-lease של כל sidecar?</li>
 <li>כל StorageClass של <code>csi-vxflexos.dellemc.com</code> (<code>oc get sc -o yaml</code>): pool, protection domain, systemID, fstype, binding mode, reclaim policy, הגדלה.</li>
 </ol>
-<p>תוצר: עמוד אחד לכל קלאסטר. סמן הבדלים בין הקלאסטרים, ולכל הבדל כתוב אם הוא נראה מכוון או כמו שכחה.</p>
+<p>תוצר: עמוד לכל קלאסטר, עם ההבדלים ביניהם: מכוון או שכחה?</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11451,14 +11450,14 @@ oc get nodes --show-labels | grep vxflexos
 <div class="ex" data-h="0.5" data-lv="2" id="ex-csi-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-2" id="cb-csi-2"> בוצע</label></div>
 <p class="ext">שדרוג ב-lab</p>
-<p>בקלאסטר ה-lab, עם החופף: שדרג את ה-CSI בגרסה אחת קדימה, offline. החופף מביא את ה-offline bundle של גרסת היעד (שהורד בצד עם האינטרנט) ומאשר שהגרסה תואמת ל-OCP של ה-lab. אתה עושה push של ה-images ל-registry הפנימי ומעדכן את ה-CR.</p>
+<p>ב-lab, עם החופף: שדרג את ה-CSI בגרסה אחת קדימה, offline. החופף מביא את ה-bundle ומאשר תאימות; אתה דוחף images ל-registry הפנימי ומעדכן את ה-CR.</p>
 <ul>
-<li>לפני: שמור את ה-CR הנוכחי (<code>oc get csm -n vxflexos -o yaml</code>), את רשימת ה-PVs, ה-VolumeAttachments וה-nodeIDs ב-CSINode. השאר פוד עם PVC שכותב כל הזמן.</li>
-<li>במהלך: מתי עלה ה-controller החדש, וכמה זמן לקח ה-rollout של ה-node pods, נוד אחר נוד.</li>
-<li>בכל נוד: ה-init container <code>sdc</code> הצליח (<code>oc logs &lt;node-pod&gt; -c sdc</code>), וה-nodeID ב-CSINode לא השתנה.</li>
-<li>אחרי: הפוד שכתב כל הזמן לא נעצר, ו-PVC חדש עולה על נוד שכבר התעדכן.</li>
+<li>לפני: שמור את ה-CR (<code>oc get csm -n vxflexos -o yaml</code>), PVs, VolumeAttachments ו-nodeIDs ב-CSINode. השאר פוד שכותב ל-PVC כל הזמן.</li>
+<li>במהלך: מתי עלה ה-controller, ואיך התקדמו ה-node pods נוד אחר נוד.</li>
+<li>בכל נוד: <code>oc logs &lt;node-pod&gt; -c sdc</code> הצליח, וה-nodeID ב-CSINode לא השתנה.</li>
+<li>אחרי: הפוד הכותב לא נעצר, ו-PVC חדש עולה על נוד מעודכן.</li>
 </ul>
-<p>תוצר: לוג של השדרוג עם שעות, ותוכנית חזרה לגרסה הקודמת.</p>
+<p>תוצר: לוג השדרוג עם שעות, ותוכנית חזרה.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11474,7 +11473,7 @@ oc get nodes --show-labels | grep vxflexos
 <div class="ex" data-h="0.5" data-lv="2" id="ex-csi-6" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-6" id="cb-csi-6"> בוצע</label></div>
 <p class="ext">בתוך הנוד</p>
-<p>על נוד אחד בקלאסטר ה-lab, ב-<code>oc debug node</code>: מצא את <code>scini</code>, את ה-devices, את השמות ב-by-id, את <code>drv_cfg</code> ואת ה-GUID. השווה את ה-GUID ל-nodeID ב-<code>CSINode</code> של הנוד ול-SDC ב-PowerFlex (ב-<code>scli --query_all_sdc</code> או ב-PowerFlex Manager). האם שם ה-SDC ב-PowerFlex הוא שם הנוד? לכל volume ב-by-id, מצא את ה-PV שלו לפי ה-volumeHandle.</p>
+<p>על נוד ב-lab, ב-<code>oc debug node</code>: מצא את <code>scini</code>, ה-devices, השמות ב-by-id, <code>drv_cfg</code> וה-GUID. השווה את ה-GUID ל-nodeID ב-<code>CSINode</code> ול-SDC ב-PowerFlex (<code>scli --query_all_sdc</code>). שם ה-SDC הוא שם הנוד? לכל volume ב-by-id מצא את ה-PV לפי ה-volumeHandle.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11488,15 +11487,15 @@ oc get nodes --show-labels | grep vxflexos
 <div class="ex" data-h="1" data-lv="4" id="ex-csi-9" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-9" id="cb-csi-9"> בוצע</label></div>
 <p class="ext">node pod מתאתחל: מה ממשיך לעבוד</p>
-<p>בקלאסטר ה-lab, ב-namespace של תרגול. המטרה: לבדוק בעצמך את מה שהפרק טוען, ש-volumes שכבר mounted ממשיכים לעבוד כשה-node pod של ה-CSI למטה, ולראות מה כן נעצר.</p>
+<p>ב-lab: בדוק ש-volumes שכבר mounted עובדים כשה-node pod של ה-CSI למטה, ומה כן נעצר.</p>
 <ol>
-<li>צור PVC קטן מ-StorageClass של PowerFlex, ופוד שכותב אליו שורה עם השעה כל שנייה: <code>while true; do date &gt;&gt; /data/clock.txt; sleep 1; done</code>. רשום על איזה נוד הוא רץ.</li>
-<li>הכן (בלי ליצור עדיין) פוד שני עם PVC חדש משלו, עם <code>nodeSelector</code> לאותו נוד.</li>
-<li>מחק את ה-node pod של ה-CSI באותו נוד (<code>oc delete pod -n vxflexos &lt;node-pod&gt;</code>), ומיד צור את הפוד השני.</li>
-<li>עקוב: <code>oc get pod -n vxflexos -o wide -w</code>, ה-events של הפוד השני, ו-<code>findmnt | grep csi-vxflexos</code> בנוד.</li>
-<li>כשה-node pod חוזר: מתי הפוד השני עלה? יש חור בשעות ב-<code>clock.txt</code> של הפוד הראשון?</li>
+<li>PVC קטן של PowerFlex ופוד שכותב אליו כל שנייה: <code>while true; do date &gt;&gt; /data/clock.txt; sleep 1; done</code>. רשום את הנוד.</li>
+<li>הכן (בלי ליצור) פוד שני עם PVC חדש ו-<code>nodeSelector</code> לאותו נוד.</li>
+<li>מחק את ה-node pod בנוד (<code>oc delete pod -n vxflexos &lt;node-pod&gt;</code>) וצור מיד את הפוד השני.</li>
+<li>עקוב: <code>oc get pod -n vxflexos -o wide -w</code>, events של הפוד השני, <code>findmnt | grep csi-vxflexos</code> בנוד.</li>
+<li>כשה-node pod חוזר: מתי עלה הפוד השני? יש חור ב-<code>clock.txt</code>?</li>
 </ol>
-<p>כתוב מה ראית ולמה, ואיך זה משנה את הדרך שבה עושים restart ל-node pod בייצור. בסוף מוחקים את שני הפודים ואת ה-PVCs.</p>
+<p>כתוב מה ראית ולמה, ואיך זה משנה restart ל-node pod בייצור. בסוף מחק את הפודים וה-PVCs.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11779,15 +11778,15 @@ spec:
 <div class="ex" data-h="0.5" data-lv="2" id="ex-trident-2" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="trident-2" id="cb-trident-2"> בוצע</label></div>
 <p class="ext">PVC של NetApp עד ה-namespace ועד הנתיבים</p>
-<p>בקריאה בלבד, על PVC קיים של <code>ontap-san</code> ב-NVMe/TCP, בקלאסטר ייצור. המטרה: לעבור את כל השכבות, ובכל מעבר להשתמש במזהה שמחבר בין השכבות ולא ב"שם שנראה דומה". בנוד רק <code>oc debug node/&lt;node&gt; -- chroot /host</code> עם פקודות שמציגות; ב-ONTAP רק <code>show</code>.</p>
+<p>בקריאה בלבד, על PVC קיים של <code>ontap-san</code> (NVMe/TCP) בייצור: עבור את כל השכבות לפי המזהה שמחבר ביניהן, לא לפי שם דומה. בנוד רק <code>oc debug node/&lt;node&gt; -- chroot /host</code> עם פקודות תצוגה; ב-ONTAP רק <code>show</code>.</p>
 <ol>
-<li>OpenShift: <code>oc get pvc &lt;pvc&gt; -n &lt;ns&gt; -o jsonpath='{.spec.volumeName}'</code>, ואז <code>oc get pv &lt;pv&gt; -o yaml</code>: ה-<code>volumeHandle</code> וה-<code>volumeAttributes</code> (backend, protocol, ו-<code>internalName</code> אם מופיע). את הנוד מוצאים ב-<code>oc get volumeattachment | grep &lt;pv&gt;</code>, ואז <code>oc get volumeattachment &lt;va&gt; -o yaml</code>: ב-<code>status.attachmentMetadata</code> חפש את השדות ש-Trident שם על NVMe (שמזכירים subsystem, namespace או כתובות של LIFs) ורשום מה מופיע אצלנו.</li>
-<li>Trident: <code>tridentctl get volume &lt;pv&gt; -n trident -o yaml</code>: ה-<code>internalName</code> וה-backend. ב-<code>oc get tbc -n trident -o yaml</code> ודא שה-backend הזה הוא <code>sanType: nvme</code>.</li>
-<li>ONTAP, ה-namespace: <code>vserver nvme namespace show -vserver &lt;svm&gt; -path /vol/&lt;internalName&gt;/* -instance</code>: ה-path, הגודל, המצב וה-UUID של ה-namespace. על איזה node הוא יושב: <code>volume show -vserver &lt;svm&gt; -volume &lt;internalName&gt; -fields aggregate</code>, ואז <code>storage aggregate show -aggregate &lt;aggr&gt; -fields node</code>.</li>
-<li>ONTAP, ההרשאה והחיבורים: <code>vserver nvme subsystem map show -vserver &lt;svm&gt; -path &lt;path&gt;</code> (לאיזה subsystem ממופה ה-namespace), <code>vserver nvme subsystem host show -vserver &lt;svm&gt; -subsystem &lt;ss&gt;</code> (אילו host NQNs רשומים בו), ו-<code>vserver nvme subsystem controller show -vserver &lt;svm&gt; -subsystem &lt;ss&gt;</code> (אילו controllers מחוברים, מאיזה NQN ודרך איזה LIF). הכתובות של ה-LIFs: <code>vserver nvme show-interface -vserver &lt;svm&gt;</code>.</li>
-<li>הנוד: <code>cat /etc/nvme/hostnqn</code> (השווה ל-host NQN ב-subsystem), <code>nvme list</code>, ואם קיימת בגרסת nvme-cli בנוד גם <code>nvme netapp ontapdevices -o column</code>. מצא את ה-device של ה-namespace לפי ה-UUID ולא לפי הגודל. אחר כך <code>nvme list-subsys</code>: כמה נתיבים יש ל-subsystem, מה ה-<code>traddr</code> וה-<code>trsvcid</code> של כל אחד, ומה מצב ה-ANA שלו? דרך איזה ממשק בנוד יוצאת התעבורה ל-LIF: <code>ip route get &lt;IP של LIF&gt;</code>.</li>
+<li>OpenShift: <code>oc get pvc &lt;pvc&gt; -n &lt;ns&gt; -o jsonpath='{.spec.volumeName}'</code>, <code>oc get pv &lt;pv&gt; -o yaml</code> (<code>volumeHandle</code>, <code>volumeAttributes</code>, <code>internalName</code>), <code>oc get volumeattachment | grep &lt;pv&gt;</code> ו-<code>oc get volumeattachment &lt;va&gt; -o yaml</code>: מה יש ב-<code>status.attachmentMetadata</code>?</li>
+<li>Trident: <code>tridentctl get volume &lt;pv&gt; -n trident -o yaml</code> (<code>internalName</code>, backend), ו-<code>oc get tbc -n trident -o yaml</code> עם <code>sanType: nvme</code>.</li>
+<li>ONTAP: <code>vserver nvme namespace show -vserver &lt;svm&gt; -path /vol/&lt;internalName&gt;/* -instance</code> (path, גודל, מצב, UUID); ה-node: <code>volume show -vserver &lt;svm&gt; -volume &lt;internalName&gt; -fields aggregate</code> ו-<code>storage aggregate show -aggregate &lt;aggr&gt; -fields node</code>.</li>
+<li>ONTAP, הרשאה: <code>vserver nvme subsystem map show -vserver &lt;svm&gt; -path &lt;path&gt;</code>, <code>vserver nvme subsystem host show -vserver &lt;svm&gt; -subsystem &lt;ss&gt;</code>, <code>vserver nvme subsystem controller show -vserver &lt;svm&gt; -subsystem &lt;ss&gt;</code> (איזה NQN, דרך איזה LIF), ו-<code>vserver nvme show-interface -vserver &lt;svm&gt;</code>.</li>
+<li>הנוד: <code>cat /etc/nvme/hostnqn</code>, <code>nvme list</code>, ואם קיים <code>nvme netapp ontapdevices -o column</code>; מצא את ה-device לפי UUID. <code>nvme list-subsys</code>: נתיבים, <code>traddr</code>, <code>trsvcid</code>, מצב ANA. <code>ip route get &lt;IP של LIF&gt;</code>: דרך איזה ממשק?</li>
 </ol>
-<p>תוצר: שרשרת אחת מה-PVC עד הנתיבים, עם המזהה שמחבר כל שתי שכבות.</p>
+<p>תוצר: שרשרת מה-PVC עד הנתיבים, עם המזהה בין כל שתי שכבות.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11804,16 +11803,16 @@ spec:
 </div><div class="ex" data-h="0.5" data-lv="2" id="ex-ocp-platform-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-platform-1" id="cb-ocp-platform-1"> בוצע</label></div>
 <p class="ext">מה ה-MCO כתב לנודים שלנו</p>
-<p>בקלאסטר אמיתי, בקריאה בלבד. החלק של "סיור בקלאסטר" (נודים, גרסה) כבר נעשה ב-<a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a>. כאן המטרה עמוקה יותר: להבין מה בדיוק כתוב בנודים שלנו בנושא אחסון, ומאיזה MachineConfig זה הגיע.</p>
+<p>בקריאה בלבד: מה כתוב בנודים שלנו בנושא אחסון, ומאיזה MachineConfig.</p>
 <ol>
-<li><code>oc get mcp</code>: לכל pool רשום כמה נודים יש בו, מה ה-rendered config הנוכחי (עמודת <code>CONFIG</code>), והאם הוא UPDATED. יש pools מעבר ל-<code>master</code> ו-<code>worker</code>? אילו נודים בהם (<code>oc get nodes -l node-role.kubernetes.io/&lt;pool&gt;</code>)?</li>
-<li><code>oc get mcp worker -o jsonpath='{.status.configuration.source[*].name}'</code>: אילו MachineConfigs מרכיבים את ה-rendered של ה-workers. סמן את אלה שה-MCO יצר בעצמו ואת אלה שצוות הוסיף.</li>
-<li>מצא את ה-MCs שנוגעים באחסון (למשל קובץ תחת <code>/etc/modules-load.d/</code> שטוען את <code>nvme_tcp</code>, מודול הקרנל של NVMe/TCP שבו Trident עובד אצלנו; <code>multipath.conf</code>; kernel arguments). לכל אחד: <code>oc get mc &lt;name&gt; -o yaml</code>, איזה קובץ הוא כותב ובאיזה pool, ופענח את התוכן (ה-<code>source</code> מקודד ב-base64 או ב-URL encoding).</li>
-<li>אמת על נוד אחד שהקובץ באמת שם ושהנוד על ה-config הנכון: <code>oc debug node/&lt;node&gt; -- chroot /host ls /etc/modules-load.d/</code> (וכל קובץ אחר שמצאת ב-MCs), <code>oc debug node/&lt;node&gt; -- chroot /host lsmod</code> ובפלט חפש <code>nvme_tcp</code>, ו-<code>oc get node &lt;node&gt; -o yaml | grep -E "currentConfig|desiredConfig"</code>.</li>
-<li>ה-host NQN (<a href="#ontap-nvme">NetApp 6</a>): <code>oc debug node/&lt;node&gt; -- chroot /host cat /etc/nvme/hostnqn</code> על שלושה workers. הוא שונה בכל נוד? האם יש MC שכותב את הקובץ הזה?</li>
-<li>מתי נוצר ה-rendered הנוכחי (<code>oc get mc --sort-by=.metadata.creationTimestamp | tail -5</code>), ומה גרם לו: שדרוג OCP או MC שצוות הוסיף?</li>
+<li><code>oc get mcp</code>: לכל pool נודים, <code>CONFIG</code> ו-UPDATED. יש pools מעבר ל-<code>master</code> ו-<code>worker</code>? מי בהם (<code>oc get nodes -l node-role.kubernetes.io/&lt;pool&gt;</code>)?</li>
+<li><code>oc get mcp worker -o jsonpath='{.status.configuration.source[*].name}'</code>: אילו MCs ה-MCO יצר ואילו צוות הוסיף?</li>
+<li>MCs של אחסון (<code>/etc/modules-load.d/</code> שטוען <code>nvme_tcp</code>, מודול הקרנל של NVMe/TCP; <code>multipath.conf</code>; kernel arguments): <code>oc get mc &lt;name&gt; -o yaml</code>, איזה קובץ, לאיזה pool, ופענוח ה-<code>source</code> (base64 או URL encoding).</li>
+<li>על נוד: <code>oc debug node/&lt;node&gt; -- chroot /host ls /etc/modules-load.d/</code>, <code>oc debug node/&lt;node&gt; -- chroot /host lsmod</code> (<code>nvme_tcp</code>), <code>oc get node &lt;node&gt; -o yaml | grep -E "currentConfig|desiredConfig"</code>.</li>
+<li>host NQN (<a href="#ontap-nvme">NetApp 6</a>) בשלושה workers: <code>oc debug node/&lt;node&gt; -- chroot /host cat /etc/nvme/hostnqn</code>. שונה בכל נוד? MC כותב אותו?</li>
+<li><code>oc get mc --sort-by=.metadata.creationTimestamp | tail -5</code>: מה יצר את ה-rendered הנוכחי, שדרוג OCP או MC של צוות?</li>
 </ol>
-<p>תוצר: רשימת ה-MCs של האחסון, מה כל אחד כותב ולאיזה pool, ותשובה לשאלה: אם יתווסף מחר worker ל-pool מותאם, האם הוא יקבל את הגדרות האחסון (למשל טעינת <code>nvme_tcp</code>)?</p>
+<p>תוצר: MCs של אחסון (מה כותבים, לאיזה pool), ותשובה: worker חדש ב-pool מותאם יקבל את הגדרות האחסון (למשל <code>nvme_tcp</code>)?</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11908,14 +11907,14 @@ oc logs -n vxflexos &lt;controller-leader&gt; -c driver | grep -i -E &quot;error
 <div class="ex" data-h="1.25" data-lv="4" id="ex-ocp-trouble-6" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-trouble-6" id="cb-ocp-trouble-6"> בוצע</label></div>
 <p class="ext">בדיקת בריאות ל-VolumeAttachments</p>
-<p>בקריאה בלבד, בקלאסטר אמיתי. המטרה: לחפש את הסימנים המוקדמים של תקלה 3 (המחיקה ההמונית) לפני שהם הופכים ל-latency.</p>
+<p>בקריאה בלבד: חפש בקלאסטר סימנים מוקדמים של תקלה 3 (המחיקה ההמונית).</p>
 <ol>
 <li><code>oc get volumeattachment -o custom-columns=NAME:.metadata.name,DRIVER:.spec.attacher,PV:.spec.source.persistentVolumeName,NODE:.spec.nodeName,ATTACHED:.status.attached,DELETING:.metadata.deletionTimestamp</code></li>
-<li>לכל VolumeAttachment בדוק: ה-PV עדיין קיים? הנוד קיים ו-Ready? יש <code>deletionTimestamp</code> ישן? <code>ATTACHED</code> הוא false? יש הודעה ב-<code>.status.attachError</code> או ב-<code>.status.detachError</code>?</li>
-<li>PVs ב-Released או Failed, ו-PVs עם deletionTimestamp: <code>oc get pv</code>.</li>
-<li>לכל אובייקט חשוד: מה ה-attacher אומר עליו (<code>oc logs &lt;pod שמחזיק את ה-lease&gt; -n vxflexos -c attacher | grep &lt;pv&gt;</code>; ל-Trident, הלוג של trident-controller), ומה המצב במערך: ה-volume קיים? ממופה לנוד? (ב-PowerFlex: ה-volume ממופה ל-SDC של הנוד. ב-NetApp עם Trident: ה-namespace ממופה ל-subsystem שה-host NQN של הנוד רשום בו, ב-<code>vserver nvme subsystem map show</code> וב-<code>vserver nvme subsystem host show</code>.)</li>
+<li>לכל VA: ה-PV והנוד קיימים (Ready)? <code>deletionTimestamp</code> ישן? <code>ATTACHED</code> false? הודעה ב-<code>.status.attachError</code> או <code>.status.detachError</code>?</li>
+<li><code>oc get pv</code>: Released, Failed, או deletionTimestamp.</li>
+<li>לכל חשוד: <code>oc logs &lt;pod שמחזיק את ה-lease&gt; -n vxflexos -c attacher | grep &lt;pv&gt;</code> (ב-Trident: לוג trident-controller), ובמערך: ה-volume קיים וממופה לנוד? (PowerFlex: ל-SDC של הנוד. Trident: <code>vserver nvme subsystem map show</code> ו-<code>vserver nvme subsystem host show</code>.)</li>
 </ol>
-<p>תוצר: רשימה של כל אובייקט חשוד, עם הראיה והצעה מה לעשות. לא משנים ולא מוחקים כלום. אם לא נמצא כלום, הפוך את הבדיקות לסקריפט קריאה קצר שהצוות יוכל להריץ באופן קבוע, וכתוב מה הוא היה מדפיס אם הייתה בעיה.</p>
+<p>תוצר: החשודים עם ראיה והצעה, בלי לשנות כלום. לא נמצא כלום? כתוב סקריפט קריאה קבוע ומה הוא היה מדפיס בבעיה.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -11994,15 +11993,15 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 <div class="ex" data-h="1" data-lv="2" id="ex-ocp-platform-6" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-platform-6" id="cb-ocp-platform-6"> בוצע</label></div>
 <p class="ext">מי מחליט מתי ה-operators של האחסון משתדרגים</p>
-<p>בקריאה בלבד, בכל קלאסטר שיש לך אליו גישה. המטרה: לדעת בוודאות אם ה-CSI של Dell או Trident יכולים להשתדרג "לבד", ומה מחכה לאישור.</p>
+<p>בקריאה בלבד: האם ה-CSI של Dell או Trident משתדרגים לבד, ומה מחכה לאישור?</p>
 <ol>
-<li><code>oc get sub -A | grep -i -E "dell|csm|trident"</code>, ואז <code>oc get sub &lt;name&gt; -n &lt;ns&gt; -o yaml</code>: לכל operator של אחסון רשום את ה-channel, ה-source (איזה CatalogSource) ואת <code>installPlanApproval</code>.</li>
-<li><code>oc get csv -n &lt;ns&gt;</code>: הגרסה המותקנת וה-PHASE שלה.</li>
-<li><code>oc get installplan -n &lt;ns&gt;</code>: יש InstallPlan עם <code>APPROVED=false</code>? לאיזו גרסה, ואילו CSVs הוא כולל?</li>
-<li><code>oc get catalogsource -n openshift-marketplace</code> ו-<code>oc get packagemanifest -n openshift-marketplace | grep -i -E "dell|trident"</code>: מאיזה image נבנה הקטלוג ב-mirror, ואילו גרסאות זמינות בו (<code>oc get packagemanifest &lt;name&gt; -n openshift-marketplace -o jsonpath='{.status.channels[*].currentCSV}'</code>).</li>
-<li>אם operator של אחסון מותקן בלי Subscription (לא דרך OLM), מצא איך הוא הותקן ואיך משדרגים אותו.</li>
+<li><code>oc get sub -A | grep -i -E "dell|csm|trident"</code> ו-<code>oc get sub &lt;name&gt; -n &lt;ns&gt; -o yaml</code>: channel, source, <code>installPlanApproval</code>.</li>
+<li><code>oc get csv -n &lt;ns&gt;</code>: גרסה ו-PHASE.</li>
+<li><code>oc get installplan -n &lt;ns&gt;</code>: יש <code>APPROVED=false</code>? לאיזו גרסה?</li>
+<li><code>oc get catalogsource -n openshift-marketplace</code>, <code>oc get packagemanifest -n openshift-marketplace | grep -i -E "dell|trident"</code> ו-<code>oc get packagemanifest &lt;name&gt; -n openshift-marketplace -o jsonpath='{.status.channels[*].currentCSV}'</code>: מאיזה image הקטלוג, ואילו גרסאות בו?</li>
+<li>operator בלי Subscription: איך הותקן ואיך משדרגים?</li>
 </ol>
-<p>כתוב תשובה לשאלה: אם מחר מעדכנים את ה-catalog ב-mirror לגרסה חדשה, מה יקרה ל-CSI בכל קלאסטר, ומה בדיוק צריך לקרות כדי שהוא ישתדרג?</p>
+<p>ענה: אם מחר מעדכנים את ה-catalog ב-mirror, מה יקרה ל-CSI בכל קלאסטר, ומה צריך כדי שישתדרג?</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12016,12 +12015,12 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 </div><div class="ex" data-h="3" data-lv="5" id="ex-ocp-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-1" id="cb-ocp-lab-1"> בוצע</label></div>
 <p class="ext">התקנת ה-CSM operator בלי אינטרנט</p>
-<p><strong>לפני שמתחילים:</strong> בדוק אם כבר יש driver של Dell בקלאסטר ה-lab (<code>oc get csidriver</code>, <code>oc get csm -A</code>) ואילו PVs עוד עליו (<code>oc get pv | grep csi-vxflexos</code>). אם יש, קבל אישור מהחופף להסיר אותו, כי נחפפים אחרים אולי עובדים עליו, והסר בעצמך: ה-PVCs שעליו, ה-ContainerStorageModule, ה-Subscription וה-CSV, וה-namespace <code>vxflexos</code>. ודא ב-<code>scli --query_all_volumes</code> שלא נשארו volumes שלו. הצד שמחובר לאינטרנט אינו אצלך: את ה-mirror מהצד הזה מריץ מי שאחראי על זה, לפי הקובץ שאתה מכין.</p>
-<p><strong>המטרה:</strong> operator של Dell CSM מותקן מקטלוג ממורר, באישור ידני של עדכונים, ובאותה שיטה שבה הוא מותקן בייצור.</p>
+<p><strong>לפני שמתחילים:</strong> יש כבר driver של Dell ב-lab (<code>oc get csidriver</code>, <code>oc get csm -A</code>, <code>oc get pv | grep csi-vxflexos</code>)? באישור החופף הסר אותו: PVCs, ContainerStorageModule, Subscription, CSV וה-namespace <code>vxflexos</code>, וודא ב-<code>scli --query_all_volumes</code> שלא נשארו volumes. את ה-mirror בצד המחובר לאינטרנט מריץ האחראי, לפי הקובץ שתכין.</p>
+<p><strong>המטרה:</strong> Dell CSM operator מקטלוג ממורר, עם אישור ידני לעדכונים, כמו בייצור.</p>
 <ol>
-<li><strong>איך זה בנוי בייצור (קריאה בלבד):</strong> את ה-<code>source</code>, ה-<code>channel</code>, ה-<code>installPlanApproval</code> וה-namespace של ה-operator של Dell כבר אספת במשימה "מי מחליט מתי ה-operators של האחסון משתדרגים" בפרק הזה (אם עוד לא, עשה אותה עכשיו). <code>oc get operatorgroup -n &lt;ns&gt; -o yaml</code>. אם אין Subscription בכלל, ה-operator הותקן מ-manifests ולא דרך OLM: רשום את זה, וההתקנה ב-lab תהיה באותה דרך (ה-offline bundle מ-<a href="#csi">OpenShift 4</a>).</li>
-<li><strong>גרסאות:</strong> לפי ה-support matrix, איזו גרסת operator ואיזו גרסת driver נתמכות ב-OpenShift 4.22 ובגרסת ה-PowerFlex של ה-lab. רשום את המקור (מסמך וגרסה).</li>
-<li><strong>מה צריך למרר:</strong> הכן <code>ImageSetConfiguration</code> לכלי oc-mirror: ה-operator מהקטלוג של Red Hat למוצרים מוסמכים (certified), ובנפרד, תחת <code>additionalImages</code>, כל image שה-driver צריך ושלא מגיע עם ה-operator: ה-driver, ה-SDC וכל ה-sidecars. את רשימת ה-images של אותה גרסה לוקחים מהתיעוד של הגרסה או מה-pods בייצור אם הגרסה זהה.</li>
+<li><strong>בייצור (קריאה בלבד):</strong> <code>source</code>, <code>channel</code>, <code>installPlanApproval</code> ו-namespace (מהמשימה "מי מחליט מתי ה-operators של האחסון משתדרגים"), ו-<code>oc get operatorgroup -n &lt;ns&gt; -o yaml</code>. אין Subscription? התקן גם ב-lab מ-manifests (ה-offline bundle מ-<a href="#csi">OpenShift 4</a>).</li>
+<li><strong>גרסאות:</strong> operator ו-driver שנתמכים ב-OpenShift 4.22 ובגרסת ה-PowerFlex של ה-lab, לפי ה-support matrix. רשום את המקור.</li>
+<li><strong>מה למרר:</strong> <code>ImageSetConfiguration</code>: ה-operator מהקטלוג ה-certified, ותחת <code>additionalImages</code> ה-driver, ה-SDC וכל ה-sidecars של הגרסה.</li>
 </ol>
 <pre dir="ltr"><code>kind: ImageSetConfiguration
 apiVersion: mirror.openshift.io/v2alpha1
@@ -12037,11 +12036,11 @@ mirror:
   - name: &lt;image של ה-SDC&gt;
   - name: &lt;כל sidecar, אחד אחד&gt;</code></pre>
 <ol start="4">
-<li><strong>מהדיסק ל-registry הפנימי</strong> (בצד הסגור, אחרי שהחומר הועבר): <code>oc-mirror -c isc.yaml --from file://&lt;dir&gt; docker://&lt;registry-פנימי&gt; --v2</code> (ב-oc-mirror של 4.22 בדוק ב-<code>oc-mirror --help</code> אם עוד צריך <code>--v2</code>). הכלי כותב לתיקייה <code>working-dir/cluster-resources/</code> קבצי CatalogSource, IDMS ו-ITMS. עבור על כל קובץ לפני <code>oc apply</code>: מה הוא ממפה ולאן.</li>
-<li><strong>ההתקנה:</strong> <code>oc get packagemanifests -n openshift-marketplace | grep -i dell</code> (הקטלוג הממורר רואה את החבילה?), ואז Subscription עם <code>installPlanApproval: Manual</code> וה-<code>source</code> של ה-CatalogSource שנוצר. אשר את ה-InstallPlan: <code>oc patch installplan &lt;name&gt; -n &lt;ns&gt; --type merge -p '{"spec":{"approved":true}}'</code>.</li>
-<li><strong>בדיקה:</strong> ה-CSV ב-<code>Succeeded</code>, ה-pod של ה-operator ב-Running, ה-CRD קיים (<code>oc get crd | grep storage.dell.com</code>), וכל image של ה-operator נמשך מה-registry הפנימי (<code>oc get pod -n &lt;ns&gt; -o jsonpath='{..image}'</code>, ו-<code>oc describe pod</code> שמראה מאיפה נמשך).</li>
+<li><strong>ל-registry הפנימי</strong> (בצד הסגור): <code>oc-mirror -c isc.yaml --from file://&lt;dir&gt; docker://&lt;registry-פנימי&gt; --v2</code> (בדוק ב-<code>oc-mirror --help</code> אם צריך <code>--v2</code>). לפני <code>oc apply</code> לקבצים ב-<code>working-dir/cluster-resources/</code>: מה כל אחד ממפה ולאן?</li>
+<li><strong>התקנה:</strong> <code>oc get packagemanifests -n openshift-marketplace | grep -i dell</code>, Subscription עם <code>installPlanApproval: Manual</code> וה-<code>source</code> החדש, ואישור: <code>oc patch installplan &lt;name&gt; -n &lt;ns&gt; --type merge -p '{"spec":{"approved":true}}'</code>.</li>
+<li><strong>בדיקה:</strong> CSV ב-<code>Succeeded</code>, ה-operator Running, <code>oc get crd | grep storage.dell.com</code>, וכל image מה-registry הפנימי (<code>oc get pod -n &lt;ns&gt; -o jsonpath='{..image}'</code>, <code>oc describe pod</code>).</li>
 </ol>
-<p><strong>תוצר:</strong> עמוד אחד: איך זה מותקן בייצור, הגרסאות ומקור הבדיקה מול 4.22, ה-ImageSetConfiguration, רשימת ה-images שמוררו, ומה כל קובץ ב-cluster-resources עשה.</p>
+<p><strong>תוצר:</strong> עמוד: ההתקנה בייצור, גרסאות ומקור, ה-ImageSetConfiguration, ה-images, ומה עשה כל קובץ ב-cluster-resources.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12057,16 +12056,16 @@ mirror:
 <div class="ex" data-h="2" data-lv="5" id="ex-ocp-lab-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-2" id="cb-ocp-lab-2"> בוצע</label></div>
 <p class="ext">Secret ו-ContainerStorageModule: ה-driver עולה</p>
-<p><strong>המטרה:</strong> ה-driver של PowerFlex רץ בקלאסטר ה-lab, כל worker רשום, וכל SDC מופיע ב-PowerFlex בשם הנוד שלו.</p>
+<p><strong>המטרה:</strong> ה-driver של PowerFlex רץ ב-lab, כל worker רשום, וכל SDC ב-PowerFlex בשם הנוד שלו.</p>
 <ol>
-<li>צור namespace בשם <code>vxflexos</code>.</li>
-<li><strong>Secret:</strong> כתוב <code>config.yaml</code> לפי המבנה ב-<a href="#csi">OpenShift 4</a> (systemID, endpoint של PFMP, mdm, משתמש ייעודי ל-CSI שקיים ב-PowerFlex של ה-lab), וצור ממנו secret: <code>oc create secret generic vxflexos-config -n vxflexos --from-file=config=config.yaml</code>. את הקובץ מוחקים מהדיסק אחר כך. מאיפה לקחת את ה-systemID: <code>scli --query_cluster</code> או PowerFlex Manager.</li>
-<li><strong>ה-CR:</strong> לא כותבים מאפס. הדוגמה של אותה גרסה נמצאת ב-CSV: <code>oc get csv &lt;csv&gt; -n &lt;ns&gt; -o jsonpath='{.metadata.annotations.alm-examples}'</code>. קח את הדוגמה של PowerFlex, ושנה רק מה שצריך: <code>configVersion</code> לגרסה שבחרת, 2 replicas ל-controller, <code>X_CSI_SDC_ENABLED: "true"</code>, <code>X_CSI_RENAME_SDC_ENABLED: "true"</code>, images מה-registry הפנימי אם אין ITMS שמכסה אותם. לכל שדה שאתה לא בטוח בו: <code>oc explain csm.spec.driver</code> (ומשם עמוק יותר).</li>
-<li><strong>מעקב אחרי ה-rollout:</strong> <code>oc get pods -n vxflexos -o wide -w</code>. רשום מתי עלה ה-controller, ומתי כל node pod סיים את ה-init. לכל נוד: <code>oc logs -n vxflexos &lt;node-pod&gt; -c sdc</code>: מאיפה הגיע מודול scini (cache, הורדה או קומפילציה), ולאיזה MDMs הוא התחבר.</li>
-<li><strong>בדיקות:</strong> <code>oc get csm -n vxflexos</code> ב-<code>Succeeded</code>; <code>oc get ds -n vxflexos</code> עם READY = מספר ה-workers; לכל worker יש nodeID ב-CSINode; <code>oc get nodes -L csi-vxflexos.dellemc.com/&lt;systemID&gt;</code> מראה את ה-label בכל worker.</li>
-<li><strong>בצד PowerFlex:</strong> <code>scli --query_all_sdc</code>: כל worker מופיע, בשם הנוד, מחובר, וה-GUID זהה ל-nodeID שלו ב-CSINode.</li>
+<li>צור namespace <code>vxflexos</code>.</li>
+<li><strong>Secret:</strong> <code>config.yaml</code> לפי <a href="#csi">OpenShift 4</a> (systemID מ-<code>scli --query_cluster</code>, endpoint של PFMP, mdm, משתמש CSI ייעודי), ואז <code>oc create secret generic vxflexos-config -n vxflexos --from-file=config=config.yaml</code>. מחק את הקובץ.</li>
+<li><strong>ה-CR:</strong> דוגמת PowerFlex מ-<code>oc get csv &lt;csv&gt; -n &lt;ns&gt; -o jsonpath='{.metadata.annotations.alm-examples}'</code>. שנה רק <code>configVersion</code>, 2 replicas ל-controller, <code>X_CSI_SDC_ENABLED: "true"</code>, <code>X_CSI_RENAME_SDC_ENABLED: "true"</code>, ו-images פנימיים אם אין ITMS. שדה לא ברור: <code>oc explain csm.spec.driver</code>.</li>
+<li><strong>rollout:</strong> <code>oc get pods -n vxflexos -o wide -w</code>. לכל נוד <code>oc logs -n vxflexos &lt;node-pod&gt; -c sdc</code>: מאיפה הגיע scini (cache, הורדה, קומפילציה) ולאילו MDMs התחבר.</li>
+<li><strong>בדיקות:</strong> <code>oc get csm -n vxflexos</code> ב-<code>Succeeded</code>; <code>oc get ds -n vxflexos</code> עם READY = מספר ה-workers; nodeID ב-CSINode לכל worker; label ב-<code>oc get nodes -L csi-vxflexos.dellemc.com/&lt;systemID&gt;</code>.</li>
+<li><strong>PowerFlex:</strong> <code>scli --query_all_sdc</code>: כל worker מחובר, בשם הנוד, וה-GUID = nodeID ב-CSINode.</li>
 </ol>
-<p><strong>תוצר:</strong> טבלה: נוד, nodeID ב-CSINode, שם ה-SDC, ה-GUID ב-PowerFlex, מקור מודול scini, זמן עד Ready. וה-CR הסופי (בלי ה-secret).</p>
+<p><strong>תוצר:</strong> טבלה: נוד, nodeID, שם SDC, GUID, מקור scini, זמן עד Ready; וה-CR הסופי (בלי ה-secret).</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12083,18 +12082,18 @@ mirror:
 <div class="ex" data-h="1.75" data-lv="5" id="ex-ocp-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-3" id="cb-ocp-lab-3"> בוצע</label></div>
 <p class="ext">StorageClass, PVC ופוד: VolumeAttachment מקרוב</p>
-<p>ב-<a href="#k8s">OpenShift 2</a> עברת מחזור חיים של PVC. כאן המיקוד הוא ה-VolumeAttachment והמיפוי במערך, על התקנה שבנית בעצמך.</p>
+<p>המיקוד: ה-VolumeAttachment והמיפוי במערך.</p>
 <ol>
-<li>צור StorageClass בשם <code>pflex-lab-xfs</code> לפי הדוגמה ב-<a href="#csi">OpenShift 4</a>: pool ו-protection domain של ה-lab, <code>WaitForFirstConsumer</code>, <code>allowVolumeExpansion: true</code>, xfs.</li>
-<li>ב-namespace <code>csi-lab</code>: PVC בשם <code>lab-pvc-1</code> של 5Gi. מה המצב שלו לפני שיש פוד, ואיזה event מסביר את זה?</li>
-<li>פוד בשם <code>lab-writer</code> שכותב שורה עם השעה כל שנייה לקובץ ב-volume. רשום על איזה נוד הוא רץ.</li>
-<li><strong>ה-VolumeAttachment:</strong> <code>oc get volumeattachment -o wide | grep &lt;pv&gt;</code> ו-<code>oc get volumeattachment &lt;name&gt; -o yaml</code>. רשום: שם ה-VA (איך הוא נבנה?), <code>spec.attacher</code>, <code>spec.nodeName</code>, <code>spec.source.persistentVolumeName</code>, <code>status.attached</code>, ה-finalizers, ומתי נוצר ביחס לפוד.</li>
-<li><strong>עד המערך:</strong> ה-volumeHandle של ה-PV (<code>oc get pv &lt;pv&gt; -o jsonpath='{.spec.csi.volumeHandle}'</code>), ממנו ה-volume ID, ואז <code>scli --query_volume --volume_id &lt;id&gt;</code>: גודל, pool, ולאיזה SDC ממופה. התאם את ה-SDC ל-nodeID של הנוד ב-CSINode. מה הגודל במערך, ולמה הוא לא 5?</li>
-<li><strong>ניתוק:</strong> מחק את הפוד. עקוב בשני חלונות: <code>oc get volumeattachment -w</code>, ובמקביל <code>scli --query_volume</code> כל כמה שניות. באיזה סדר קרו: הפוד נעלם, ה-VA נמחק, ה-volume יצא מהמיפוי? כמה זמן כל שלב?</li>
-<li><strong>מעבר נוד:</strong> צור את אותו פוד שוב עם <code>nodeSelector</code> לנוד אחר. ה-VA החדש: לאיזה נוד, ולאיזה SDC המיפוי עכשיו? הקובץ עם השעות שרד?</li>
-<li><strong>Deployment:</strong> הפוך את הפוד ל-Deployment עם replica אחת, ומחק את הפוד שלו. אם הפוד החדש עלה על אותו נוד: האם ה-VA נמחק ונוצר מחדש? ומה ב-PowerFlex?</li>
+<li>StorageClass <code>pflex-lab-xfs</code> לפי <a href="#csi">OpenShift 4</a>: pool ו-protection domain של ה-lab, <code>WaitForFirstConsumer</code>, <code>allowVolumeExpansion: true</code>, xfs.</li>
+<li>ב-namespace <code>csi-lab</code>: PVC <code>lab-pvc-1</code> של 5Gi. מה מצבו לפני שיש פוד, ולמה (event)?</li>
+<li>פוד <code>lab-writer</code> שכותב את השעה כל שנייה לקובץ ב-volume. רשום את הנוד.</li>
+<li><strong>VA:</strong> <code>oc get volumeattachment -o wide | grep &lt;pv&gt;</code>, <code>oc get volumeattachment &lt;name&gt; -o yaml</code>: איך נבנה השם, <code>spec.attacher</code>, <code>spec.nodeName</code>, <code>spec.source.persistentVolumeName</code>, <code>status.attached</code>, finalizers, ומתי נוצר ביחס לפוד.</li>
+<li><strong>המערך:</strong> <code>oc get pv &lt;pv&gt; -o jsonpath='{.spec.csi.volumeHandle}'</code>, ואז <code>scli --query_volume --volume_id &lt;id&gt;</code>: גודל, pool, SDC ממופה (מול nodeID ב-CSINode). למה הגודל לא 5?</li>
+<li><strong>ניתוק:</strong> מחק את הפוד ועקוב ב-<code>oc get volumeattachment -w</code> ובמקביל ב-<code>scli --query_volume</code>. באיזה סדר נעלמו הפוד, ה-VA והמיפוי?</li>
+<li><strong>מעבר נוד:</strong> הפוד שוב, עם <code>nodeSelector</code> לנוד אחר. לאיזה נוד ה-VA ולאיזה SDC המיפוי? הקובץ שרד?</li>
+<li><strong>Deployment:</strong> הפוך את הפוד ל-Deployment עם replica אחת ומחק את הפוד. עלה על אותו נוד? ה-VA נוצר מחדש? ומה ב-PowerFlex?</li>
 </ol>
-<p><strong>תוצר:</strong> ציר זמן של כל שלב עם השעה, והשרשרת: PVC ← PV ← volumeHandle ← volume ב-PowerFlex ← SDC ← nodeID ← נוד. משאירים את ה-PVC ואת ה-Deployment למשימות הבאות.</p>
+<p><strong>תוצר:</strong> ציר זמן, והשרשרת PVC ← PV ← volumeHandle ← volume ב-PowerFlex ← SDC ← nodeID ← נוד. ה-PVC וה-Deployment נשארים למשימות הבאות.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12112,9 +12111,9 @@ mirror:
 <div class="ex" data-h="1.5" data-lv="5" id="ex-ocp-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-4" id="cb-ocp-lab-4"> בוצע</label></div>
 <p class="ext">Snapshot ו-restore עם VolumeSnapshotClass</p>
-<p><strong>המטרה:</strong> snapshot של <code>lab-pvc-1</code>, שחזור ממנו ל-PVC חדש, והבנה של מה נוצר ב-PowerFlex בכל שלב. המושגים ב-<a href="#ocp-storage">OpenShift 3</a>, וה-vTree ב-<a href="#pflex-services">PowerFlex 3</a>.</p>
+<p><strong>המטרה:</strong> snapshot של <code>lab-pvc-1</code>, שחזור ל-PVC חדש, ומה נוצר ב-PowerFlex בכל פעולה (<a href="#ocp-storage">OpenShift 3</a>, vTree ב-<a href="#pflex-services">PowerFlex 3</a>).</p>
 <ol>
-<li>כתוב לתוך ה-volume קובץ ידוע וחשב לו checksum (<code>sha256sum</code> מתוך הפוד). רשום את התוצאה.</li>
+<li>כתוב ל-volume קובץ ידוע ורשום <code>sha256sum</code> שלו מתוך הפוד.</li>
 <li>צור VolumeSnapshotClass:</li>
 </ol>
 <pre dir="ltr"><code>apiVersion: snapshot.storage.k8s.io/v1
@@ -12124,15 +12123,15 @@ metadata:
 driver: csi-vxflexos.dellemc.com
 deletionPolicy: Delete</code></pre>
 <ol start="3">
-<li>צור VolumeSnapshot בשם <code>lab-snap-1</code> מ-<code>lab-pvc-1</code>. עקוב עד <code>READYTOUSE=true</code> (<code>oc get volumesnapshot -n csi-lab</code>). מה ה-RESTORESIZE?</li>
-<li>מצא את ה-VolumeSnapshotContent שלו ואת <code>status.snapshotHandle</code>. מצא את ה-snapshot ב-PowerFlex (<code>scli --query_volume</code> לפי ה-ID): מאיזה volume הוא נוצר, ובאיזה vTree?</li>
-<li>שנה את הקובץ בפוד המקורי (כדי שיהיה ברור ממה השחזור).</li>
-<li>צור PVC בשם <code>lab-pvc-restore</code> עם <code>dataSource</code> שמצביע על <code>lab-snap-1</code> (<code>kind: VolumeSnapshot</code>, <code>apiGroup: snapshot.storage.k8s.io</code>), ופוד שעושה לו mount <strong>על נוד אחר</strong> מהפוד המקורי. בדוק את ה-checksum.</li>
-<li>עכשיו העבר את פוד השחזור לאותו נוד שבו רץ הפוד המקורי. מה קרה? אם ה-mount נכשל, מה כתוב ב-events ובלוג של ה-driver ב-node pod, ולמה?</li>
-<li>ב-PowerFlex: ה-volume של <code>lab-pvc-restore</code> הוא volume עצמאי, או שייך ל-vTree של המקור?</li>
-<li><strong>ניקוי:</strong> החלט באיזה סדר מוחקים את <code>lab-pvc-restore</code>, את <code>lab-snap-1</code> ואת ה-VolumeSnapshotContent, ולמה. מחק, ובדוק ב-PowerFlex שלא נשאר snapshot יתום. את <code>lab-pvc-1</code> משאירים.</li>
+<li>VolumeSnapshot <code>lab-snap-1</code> מ-<code>lab-pvc-1</code>, עד <code>READYTOUSE=true</code> (<code>oc get volumesnapshot -n csi-lab</code>). מה ה-RESTORESIZE?</li>
+<li>ה-VolumeSnapshotContent ו-<code>status.snapshotHandle</code>; ב-PowerFlex (<code>scli --query_volume</code>): מאיזה volume, באיזה vTree?</li>
+<li>שנה את הקובץ בפוד המקורי.</li>
+<li>PVC <code>lab-pvc-restore</code> עם <code>dataSource</code> ל-<code>lab-snap-1</code> (<code>kind: VolumeSnapshot</code>, <code>apiGroup: snapshot.storage.k8s.io</code>), ופוד שעושה לו mount <strong>על נוד אחר</strong>. בדוק checksum.</li>
+<li>העבר את פוד השחזור לנוד של המקורי. מה קרה? mount נכשל? מה ב-events ובלוג ה-driver ב-node pod, ולמה?</li>
+<li>ב-PowerFlex: ה-volume של <code>lab-pvc-restore</code> עצמאי, או ב-vTree של המקור?</li>
+<li><strong>ניקוי:</strong> באיזה סדר מוחקים את <code>lab-pvc-restore</code>, <code>lab-snap-1</code> וה-VolumeSnapshotContent, ולמה? מחק, ובדוק שאין snapshot יתום ב-PowerFlex. <code>lab-pvc-1</code> נשאר.</li>
 </ol>
-<p><strong>תוצר:</strong> לכל אובייקט ב-OpenShift, האובייקט המקביל ב-PowerFlex (ID ו-vTree), שני ה-checksums, ומה קרה ב-mount על אותו נוד.</p>
+<p><strong>תוצר:</strong> לכל אובייקט ב-OpenShift המקביל ב-PowerFlex (ID, vTree), שני ה-checksums, ומה קרה ב-mount על אותו נוד.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12148,15 +12147,15 @@ deletionPolicy: Delete</code></pre>
 <div class="ex" data-h="1" data-lv="4" id="ex-ocp-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-5" id="cb-ocp-lab-5"> בוצע</label></div>
 <p class="ext">הגדלה כשהפוד רץ</p>
-<p>ב-<a href="#ocp-storage">OpenShift 3</a> ראית שהגדלת PVC נעשית בשני שלבים: ה-volume גדל במערך, ואז ה-file system גדל בנוד. כאן מגדילים כשהאפליקציה כותבת, כמו שיקרה בייצור.</p>
+<p>מגדילים PVC בזמן שהאפליקציה כותבת.</p>
 <ol>
-<li>ה-Deployment ממשימה 3 רץ וכותב ל-<code>lab-pvc-1</code>. רשום: <code>df -h</code> בתוך הפוד, <code>oc get pvc lab-pvc-1 -n csi-lab</code> (REQUEST ו-CAPACITY), גודל ה-PV, והגודל ב-<code>scli --query_volume</code>.</li>
-<li>הגדל ל-20Gi: <code>oc patch pvc lab-pvc-1 -n csi-lab -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'</code>.</li>
-<li>עקוב: <code>oc describe pvc lab-pvc-1 -n csi-lab</code> (events ו-conditions), ולוג ה-resizer מה-pod שמחזיק את ה-lease שלו. רשום כל event עם השעה.</li>
-<li>אחרי שזה נגמר: אותם ארבעה מספרים שוב. הייתה הפסקה בכתיבה של הפוד?</li>
+<li>ה-Deployment ממשימה 3 כותב ל-<code>lab-pvc-1</code>. רשום: <code>df -h</code> בפוד, <code>oc get pvc lab-pvc-1 -n csi-lab</code> (REQUEST, CAPACITY), גודל ה-PV, וב-<code>scli --query_volume</code>.</li>
+<li><code>oc patch pvc lab-pvc-1 -n csi-lab -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'</code>.</li>
+<li>עקוב: <code>oc describe pvc lab-pvc-1 -n csi-lab</code> ולוג ה-resizer מה-pod שמחזיק את ה-lease. רשום כל event עם שעה.</li>
+<li>בסוף: אותם ארבעה מספרים. הכתיבה נעצרה?</li>
 <li>נסה להקטין ל-10Gi. מה התשובה, ומי החזיר אותה?</li>
 </ol>
-<p><strong>תוצר:</strong> טבלה של ארבעת המספרים לפני ואחרי, ורשימת ה-events לפי סדר, עם הרכיב שעשה כל שלב.</p>
+<p><strong>תוצר:</strong> המספרים לפני ואחרי, וה-events לפי סדר עם הרכיב שביצע כל אחד.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12171,15 +12170,14 @@ deletionPolicy: Delete</code></pre>
 <div class="ex" data-h="1.75" data-lv="4" id="ex-ocp-lab-6" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-6" id="cb-ocp-lab-6"> בוצע</label></div>
 <p class="ext">שלוש תקלות בהתקנה שבנית</p>
-<p>אתה שובר את ההתקנה שלך בשלוש דרכים, אחת אחרי השנייה, ומתקן כל אחת לפני הבאה. לפני כל שבירה כתוב מה אתה צופה: מה ימשיך לעבוד, איזה event יופיע ועל איזה אובייקט, ובאיזה pod ו-container תהיה השורה שמוכיחה את השורש.</p>
+<p>שבור את ההתקנה בשלוש דרכים, ותקן כל אחת לפני הבאה. לפני כל שבירה כתוב צפי: מה ימשיך לעבוד, איזה event ועל איזה אובייקט, ובאיזה pod ו-container תהיה שורת השורש.</p>
 <ul>
-<li><strong>תקלה א:</strong> שנה ב-secret <code>vxflexos-config</code> את הסיסמה לסיסמה שגויה (ב-PowerFlex לא נוגעים), וצור PVC חדש עם פוד. הבקשה שהיית מקבל: "PVC חדש לא נוצר, אבל הפודים הקיימים עובדים". אם ה-PVC בכל זאת נוצר, בדוק אם ה-driver קורא מחדש את ה-secret בעצמו.</li>
-<li><strong>תקלה ב:</strong> צור StorageClass נוספת בשם <code>pflex-lab-fast</code> עם שם storage pool שלא קיים, ו-PVC עם פוד עליה. הבקשה: "ה-PVC שלנו ב-Pending כבר חצי שעה".</li>
-<li><strong>תקלה ג:</strong> צור VolumeSnapshotClass בשם <code>pflex-lab-snap2</code> עם שם driver שגוי, ו-VolumeSnapshot של <code>lab-pvc-1</code> שמשתמש בה. הבקשה: "ה-snapshot שלנו לא מגיע ל-ready".</li>
+<li><strong>תקלה א:</strong> סיסמה שגויה ב-secret <code>vxflexos-config</code> (לא ב-PowerFlex), ו-PVC חדש עם פוד. הבקשה: "PVC חדש לא נוצר, אבל הפודים הקיימים עובדים". נוצר בכל זאת? בדוק אם ה-driver קורא את ה-secret מחדש.</li>
+<li><strong>תקלה ב:</strong> StorageClass <code>pflex-lab-fast</code> עם storage pool שלא קיים, ו-PVC עם פוד עליה. הבקשה: "ה-PVC שלנו ב-Pending כבר חצי שעה".</li>
+<li><strong>תקלה ג:</strong> VolumeSnapshotClass <code>pflex-lab-snap2</code> עם driver שגוי, ו-VolumeSnapshot של <code>lab-pvc-1</code> עליה. הבקשה: "ה-snapshot שלנו לא מגיע ל-ready".</li>
 </ul>
-<p><strong>המשימה (לכל תקלה):</strong> השווה לצפי שלך: השלב שנתקע, השורה המדויקת (event או לוג) שמוכיחה את השורש, והמקום הנכון לתיקון. תקן, ודא שהתיקון עבד, וכתוב מה היית שולח לצוות האפליקציה.</p>
-<p><strong>בסוף:</strong> הסיסמה הנכונה חוזרת ל-secret, ה-SC וה-VolumeSnapshotClass השגויים והאובייקטים שנוצרו מהם נמחקים, וההתקנה חוזרת למצב שבו הייתה, למשימות הבאות.</p>
-<p><strong>בכל תקלה, לפני התיקון:</strong> בדוק קודם אם היא רוחבית (כמה נודים או כמה PVCs נפגעו באותו זמן) או של אובייקט אחד, ואסוף את הראיות: ה-events, שורות הלוג מה-container הנכון, ו-<code>oc adm inspect ns/vxflexos</code>. רק אחרי זה מתקנים.</p>
+<p><strong>לכל תקלה:</strong> רוחבית או אובייקט אחד? אסוף ראיות (events, לוג מה-container הנכון, <code>oc adm inspect ns/vxflexos</code>), השווה לצפי: איפה נתקע, איזו שורה מוכיחה, איפה מתקנים. תקן, ודא, וכתוב מה היית שולח לצוות האפליקציה.</p>
+<p><strong>בסוף:</strong> סיסמה נכונה ב-secret, ומחיקת ה-SC, ה-VolumeSnapshotClass השגויים ומה שנוצר מהם.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12194,20 +12192,20 @@ deletionPolicy: Delete</code></pre>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-ocp-lab-8" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-lab-8" id="cb-ocp-lab-8"> בוצע</label></div>
 <p class="ext">הסיפור של PVC אחד, מהלוגים</p>
-<p>בקריאה בלבד, בייצור. בחר PVC של PowerFlex שנוצר בשעות האחרונות ויש עליו פוד (<code>oc get pvc -A --sort-by=.metadata.creationTimestamp | tail</code>). המטרה: לשחזר מהלוגים כמה זמן לקח כל שלב, ומי ביצע אותו.</p>
+<p>בקריאה בלבד, בייצור: בחר PVC חדש של PowerFlex עם פוד (<code>oc get pvc -A --sort-by=.metadata.creationTimestamp | tail</code>), ושחזר מהלוגים כמה זמן לקחה כל פעולה ומי ביצע אותה.</p>
 <ol>
-<li>אסוף זמנים מ-Kubernetes: יצירת ה-PVC, ה-PV, ה-VolumeAttachment, והפוד (<code>.metadata.creationTimestamp</code>), וה-events של הפוד.</li>
-<li>אסוף שורות לוג עם <code>--timestamps</code>, כל אחת מה-pod הנכון:
+<li><code>.metadata.creationTimestamp</code> של ה-PVC, ה-PV, ה-VolumeAttachment והפוד, וה-events של הפוד.</li>
+<li>לוגים עם <code>--timestamps</code>:
 <ul>
-<li>ה-provisioner וה-driver מה-controller pod שמחזיק את ה-lease של ה-provisioner: <code>oc logs -n vxflexos &lt;pod&gt; -c provisioner --timestamps --since=6h | grep &lt;pv&gt;</code></li>
-<li>ה-attacher וה-driver מה-pod שמחזיק את ה-lease של ה-attacher.</li>
-<li>ה-driver מה-node pod של הנוד שהפוד רץ עליו (NodeStage, NodePublish).</li>
+<li>provisioner ו-driver מה-controller pod שמחזיק את ה-lease של ה-provisioner: <code>oc logs -n vxflexos &lt;pod&gt; -c provisioner --timestamps --since=6h | grep &lt;pv&gt;</code></li>
+<li>attacher ו-driver מה-pod שמחזיק את ה-lease של ה-attacher.</li>
+<li>driver מה-node pod של הנוד (NodeStage, NodePublish).</li>
 </ul>
-אם ה-container רק התאתחל, קח את השורות עם <code>oc logs --previous</code>. אם ה-pod כבר התחלף והלוג אבד, בחר PVC אחר שנוצר אחרי שה-pod הנוכחי עלה.</li>
-<li>בנה ציר זמן אחד: CreateVolume, ControllerPublish, NodeStage, NodePublish, הפוד Running. כמה זמן לקח כל שלב?</li>
-<li>איזה שלב הכי ארוך? האם זה מתאים לאחוזון 95 של <code>storage_operation_duration_seconds</code> לאותו סוג פעולה ב-Prometheus?</li>
+container שהתאתחל: <code>oc logs --previous</code>. הלוג אבד? בחר PVC חדש יותר.</li>
+<li>ציר זמן: CreateVolume, ControllerPublish, NodeStage, NodePublish, פוד Running.</li>
+<li>מה הכי ארוך? מתאים לאחוזון 95 של <code>storage_operation_duration_seconds</code> ב-Prometheus?</li>
 </ol>
-<p><strong>תוצר:</strong> ציר הזמן, עם שורת לוג אחת לכל שלב (בלי סיסמאות ובלי tokens), ומשפט על השלב הארוך ולמה.</p>
+<p><strong>תוצר:</strong> ציר הזמן עם שורת לוג לכל פעולה (בלי סיסמאות ו-tokens), ומשפט על הארוכה ולמה.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12222,15 +12220,15 @@ deletionPolicy: Delete</code></pre>
 <div class="ex" data-h="1" data-lv="3" id="ex-ocp-lab-9" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-lab-9" id="cb-ocp-lab-9"> בוצע</label></div>
 <p class="ext">ניטור CSI: Prometheus, ואם יש, CSM Observability</p>
-<p>בקריאה בלבד, בקונסולה של קלאסטר ייצור (Observe &gt; Metrics ו-Observe &gt; Alerting).</p>
+<p>בקריאה בלבד, בקונסולת ייצור (Observe &gt; Metrics, Observe &gt; Alerting).</p>
 <ol>
-<li>הרץ את השאילתה של חמשת ה-PVCs המלאים ביותר. לכל אחד: namespace, אחוז מלא, ו-storage class. האם יש התראת <code>KubePersistentVolumeFillingUp</code> פתוחה על אחד מהם?</li>
-<li>בחר PVC אחד במצב Block (אם יש, למשל של VM ב-OpenShift Virtualization) ובדוק אם הוא מופיע ב-<code>kubelet_volume_stats_capacity_bytes</code>. למה כן או לא?</li>
-<li>הרץ את <code>storage_operation_duration_seconds_count</code> בלי סינון, ורשום אילו ערכים יש ל-<code>operation_name</code> ול-<code>volume_plugin</code> אצלנו. אחר כך הרץ את שאילתת הכשלונות. יש פעולה שנכשלת באופן קבוע?</li>
-<li><strong>אם CSM Observability מותקן:</strong> מצא volume אחד עם PVC ידוע, והצג ב-Prometheus (או בדאשבורד של Grafana, אם יש) את ה-latency וה-IOPS שלו בשעה האחרונה. השווה לאותו volume ב-PowerFlex Manager באותו חלון זמן. אם המספרים שונים, הסבר למה.</li>
-<li><strong>אם לא מותקן:</strong> עשה את אותה השוואה ידנית, מ-PowerFlex Manager, דרך ה-volumeHandle של ה-PVC. כתוב כמה זמן לקח לך לקשר בין PVC ל-volume, ואיזה מידע היה חסר.</li>
+<li>חמשת ה-PVCs המלאים ביותר: namespace, אחוז, storage class. יש <code>KubePersistentVolumeFillingUp</code> פתוחה?</li>
+<li>PVC במצב Block (למשל VM ב-OpenShift Virtualization) מופיע ב-<code>kubelet_volume_stats_capacity_bytes</code>? למה?</li>
+<li><code>storage_operation_duration_seconds_count</code>: אילו <code>operation_name</code> ו-<code>volume_plugin</code> יש? ובשאילתת הכשלונות: מה נכשל קבוע?</li>
+<li><strong>עם CSM Observability:</strong> latency ו-IOPS של volume עם PVC ידוע בשעה האחרונה (Prometheus או Grafana), מול PowerFlex Manager. הסבר הבדלים.</li>
+<li><strong>בלי:</strong> אותה השוואה ידנית דרך ה-volumeHandle. מה היה חסר?</li>
 </ol>
-<p><strong>תוצר:</strong> השאילתות שהרצת והתוצאות, ופסקה: מה הניטור הנוכחי שלנו רואה ומה הוא לא רואה ב-CSI.</p>
+<p><strong>תוצר:</strong> השאילתות והתוצאות, ופסקה: מה הניטור שלנו רואה ב-CSI ומה לא.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -12244,19 +12242,19 @@ deletionPolicy: Delete</code></pre>
 <div class="ex" data-h="2" data-lv="5" id="ex-ocp-lab-10" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-10" id="cb-ocp-lab-10"> בוצע</label></div>
 <p class="ext">מקצה לקצה ב-PowerFlex: volume אחד בשני נודים, ב-Block וב-RWX</p>
-<p>משימה שמחברת את <a href="#ocp-storage">OpenShift 3</a> (raw block ו-RWX), <a href="#csi">OpenShift 4</a> (מה יושב בנוד) ו-<a href="#powerflex-ops">PowerFlex 5</a> (scli וה-SDC). היא נשענת על ההתקנה שבנית במשימות 1 עד 3, ב-namespace <code>csi-lab</code> ועם ה-StorageClass <code>pflex-lab-xfs</code>. במשימה 3 עקבת אחרי PVC רגיל (Filesystem, RWO, נוד אחד). כאן ה-volume הוא device גולמי שממופה לשני נודים בבת אחת, כמו הדיסק של VM ב-OpenShift Virtualization בזמן live migration, והמטרה היא ללכת איתו מהפוד ועד ה-SDS.</p>
-<p><strong>לפני שמתחילים:</strong> בחר שני workers שה-SDC שלהם מחובר ל-PowerFlex של ה-lab (<code>scli --query_all_sdc</code>, כמו במשימה 2). image עם shell ו-<code>dd</code>: אותו image מה-registry הפנימי שבו השתמשת ל-<code>lab-writer</code> במשימה 3. כדי לכתוב ל-device גולמי הפוד צריך לרוץ כ-root: צור ב-<code>csi-lab</code> service account בשם <code>blk-sa</code>, תן לו את ה-SCC <code>privileged</code> (<code>oc adm policy add-scc-to-user privileged -z blk-sa -n csi-lab</code>, ב-lab בלבד), והשתמש בו בשני הפודים.</p>
+<p>volume אחד כ-device גולמי (Block, RWX) שממופה לשני נודים בבת אחת, כמו דיסק של VM ב-live migration. עקוב אחריו מהפוד ועד ה-SDS, ב-<code>csi-lab</code> עם <code>pflex-lab-xfs</code>.</p>
+<p><strong>הכנה:</strong> שני workers שה-SDC שלהם מחובר (<code>scli --query_all_sdc</code>); ה-image של <code>lab-writer</code> (יש בו shell ו-<code>dd</code>). כתיבה ל-device גולמי דורשת root: service account <code>blk-sa</code> עם SCC <code>privileged</code> (<code>oc adm policy add-scc-to-user privileged -z blk-sa -n csi-lab</code>, ב-lab בלבד) לשני הפודים.</p>
 <ol>
-<li><strong>ה-PVC:</strong> צור PVC בשם <code>lab-blk-rwx</code> של 8Gi מ-<code>pflex-lab-xfs</code>, עם <code>volumeMode: Block</code> ו-<code>accessModes: [ReadWriteMany]</code>. מה המצב שלו לפני שיש פוד? האם ה-<code>fstype</code> של ה-StorageClass משנה משהו ל-PVC כזה?</li>
-<li><strong>פוד ראשון:</strong> פוד בשם <code>blk-a</code> עם <code>volumeDevices</code> (<code>devicePath: /dev/xvda</code>), <code>nodeSelector</code> לנוד הראשון, ופקודה שרק מחכה (<code>sleep infinity</code>). אחרי שהוא Running: ה-PV (<code>volumeMode</code>, <code>accessModes</code>, <code>volumeHandle</code>), ה-VolumeAttachment, ו-<code>scli --query_volume --volume_id &lt;id&gt;</code>: לאיזה SDC ה-volume ממופה?</li>
-<li><strong>מהפוד לנוד:</strong> בתוך הפוד <code>ls -l /dev/xvda</code>: איזה סוג קובץ, ומה ה-major וה-minor? בנוד (<code>oc debug node/&lt;node&gt;</code>, <code>chroot /host</code>): <code>ls -l /dev/scini*</code> ו-<code>ls -l /dev/disk/by-id/ | grep emc-vol</code>. איזה <code>/dev/scini*</code> הוא אותו device, ואיך אתה יודע? עכשיו <code>findmnt | grep &lt;pv&gt;</code> ו-<code>find /var/lib/kubelet -path '*volumeDevices*' | grep &lt;pv&gt;</code>: יש globalmount עם xfs כמו במשימה 3? מה יש במקומו?</li>
-<li><strong>פוד שני:</strong> פוד <code>blk-b</code> עם אותו PVC ו-<code>nodeSelector</code> לנוד השני. הוא עלה, או קיבל Multi-Attach error כמו במשימה 3? כמה VolumeAttachments יש עכשיו ל-PV, ולאילו נודים? ב-<code>scli --query_volume</code>: לכמה SDCs ה-volume ממופה? התאם כל SDC ל-nodeID של הנוד שלו ב-CSINode.</li>
-<li><strong>device אחד, שני כותבים:</strong> ב-<code>blk-b</code> קרא את הבלוק הראשון פעם אחת: <code>dd if=/dev/xvda bs=512 count=1 2&gt;/dev/null | head -c 40</code>. ב-<code>blk-a</code> כתוב לבלוק הראשון: <code>echo "lab-rwx-$(date +%T)" | dd of=/dev/xvda bs=512 count=1 conv=notrunc,fsync</code>. עכשיו ב-<code>blk-b</code> קרא שוב, פעם בלי ופעם עם <code>iflag=direct</code>. מה ראית בכל קריאה, ולמה?</li>
-<li><strong>עד ה-SDS:</strong> מה-<code>scli --query_volume</code>: באיזה protection domain וב-storage pool. <code>scli --query_storage_pool --protection_domain_name &lt;pd&gt; --storage_pool_name &lt;sp&gt;</code> ו-<code>scli --query_all_sds</code>: אילו SDSים מחזיקים את הנתונים של ה-volume הזה? <code>scli --query_sdc --sdc_ip &lt;ip&gt;</code> לכל אחד משני הנודים: מאיזו כתובת ה-SDC מחובר, ובאיזו רשת היא (השווה ל-IPs של הנוד, <code>ip -br addr</code> בנוד)? אם SDS אחד ב-pool היה נופל עכשיו, מה היה קורה לכתיבה ב-<code>blk-a</code>?</li>
-<li><strong>ניתוק חלקי:</strong> מחק את <code>blk-b</code>. מה קרה לשני ה-VolumeAttachments, ולמיפוי ב-<code>scli --query_volume</code>? <code>blk-a</code> המשיך לעבוד?</li>
-<li><strong>ניקוי:</strong> מחק את <code>blk-a</code> ואת ה-PVC, והסר את ה-SCC (<code>oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code>) ואת <code>blk-sa</code>. ודא ב-<code>scli --query_all_volumes</code> שה-volume נמחק ושלא נשאר מיפוי.</li>
+<li><strong>PVC:</strong> <code>lab-blk-rwx</code>, 8Gi, <code>volumeMode: Block</code>, <code>accessModes: [ReadWriteMany]</code>. מצבו לפני פוד? ה-<code>fstype</code> של ה-StorageClass משנה משהו?</li>
+<li><strong>פוד ראשון:</strong> <code>blk-a</code> עם <code>volumeDevices</code> (<code>devicePath: /dev/xvda</code>), <code>nodeSelector</code> לנוד הראשון, <code>sleep infinity</code>. רשום את ה-PV (<code>volumeMode</code>, <code>accessModes</code>, <code>volumeHandle</code>), ה-VA, ו-<code>scli --query_volume --volume_id &lt;id&gt;</code>: לאיזה SDC ממופה?</li>
+<li><strong>מהפוד לנוד:</strong> בפוד <code>ls -l /dev/xvda</code> (סוג, major, minor). בנוד (<code>oc debug node/&lt;node&gt;</code>, <code>chroot /host</code>): <code>ls -l /dev/scini*</code>, <code>ls -l /dev/disk/by-id/ | grep emc-vol</code>: איזה <code>/dev/scini*</code> זה, ואיך אתה יודע? <code>findmnt | grep &lt;pv&gt;</code>, <code>find /var/lib/kubelet -path '*volumeDevices*' | grep &lt;pv&gt;</code>: יש globalmount עם xfs כמו במשימה 3? מה במקומו?</li>
+<li><strong>פוד שני:</strong> <code>blk-b</code>, אותו PVC, נוד שני. עלה, או Multi-Attach error? כמה VAs ולאילו נודים? לכמה SDCs ממופה (<code>scli --query_volume</code>)? התאם כל SDC ל-nodeID ב-CSINode.</li>
+<li><strong>שני כותבים:</strong> ב-<code>blk-b</code>: <code>dd if=/dev/xvda bs=512 count=1 2&gt;/dev/null | head -c 40</code>. ב-<code>blk-a</code>: <code>echo "lab-rwx-$(date +%T)" | dd of=/dev/xvda bs=512 count=1 conv=notrunc,fsync</code>. ב-<code>blk-b</code> קרא שוב, בלי ועם <code>iflag=direct</code>. מה ראית, ולמה?</li>
+<li><strong>עד ה-SDS:</strong> protection domain ו-storage pool מ-<code>scli --query_volume</code>; <code>scli --query_storage_pool --protection_domain_name &lt;pd&gt; --storage_pool_name &lt;sp&gt;</code> ו-<code>scli --query_all_sds</code>: אילו SDSים מחזיקים את הנתונים? <code>scli --query_sdc --sdc_ip &lt;ip&gt;</code> לכל נוד: מאיזו כתובת ובאיזו רשת (מול <code>ip -br addr</code>)? מה קורה לכתיבה ב-<code>blk-a</code> אם SDS אחד נופל?</li>
+<li><strong>ניתוק חלקי:</strong> מחק את <code>blk-b</code>. מה קרה ל-VAs ולמיפוי? <code>blk-a</code> ממשיך?</li>
+<li><strong>ניקוי:</strong> מחק את <code>blk-a</code> ואת ה-PVC, הסר את ה-SCC (<code>oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code>) ואת <code>blk-sa</code>, וודא ב-<code>scli --query_all_volumes</code> שה-volume והמיפוי נמחקו.</li>
 </ol>
-<p><strong>תוצר:</strong> שרשרת אחת: devicePath בפוד ← major:minor ← <code>/dev/scini*</code> בכל נוד ← <code>emc-vol-&lt;SystemID&gt;-&lt;VolumeID&gt;</code> ← volumeHandle ← שני VolumeAttachments ← nodeID בכל CSINode ← שני SDCs ב-PowerFlex ← storage pool ← SDSים, ובכל חוליה המזהה שמחבר אותה לבאה. ומשפט אחד: מתי מותר לתת לצוות אפליקציה PVC של RWX Block, ומתי לא.</p>
+<p><strong>תוצר:</strong> שרשרת: devicePath בפוד ← major:minor ← <code>/dev/scini*</code> בכל נוד ← <code>emc-vol-&lt;SystemID&gt;-&lt;VolumeID&gt;</code> ← volumeHandle ← שני VAs ← nodeID בכל CSINode ← שני SDCs ← storage pool ← SDSים, עם המזהה בכל חוליה. ומשפט: מתי מותר לתת לצוות אפליקציה PVC של RWX Block, ומתי לא.</p>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
@@ -13789,14 +13787,14 @@ show port-monitor active</code></pre>
 <div class="ex" data-h="0.5" data-lv="2" id="ex-journey-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="journey-1" id="cb-journey-1"> בוצע</label></div>
 <p class="ext">ציד אוצרות: VM אחד עד ה-device ב-PowerMax, נתיב אחרי נתיב</p>
-<p>בחר עם החופף VM שכל הדיסקים שלו על PowerMax, ושיש לו גם דיסק על datastore וגם RDM (אם אין כזה, VM עם דיסקים על שני datastores). הכל בקריאה בלבד: vCenter, פקודות show ב-MDS, ו-Unisphere או symcli.</p>
+<p>בחר עם החופף VM על PowerMax עם דיסק על datastore וגם RDM (אם אין, דיסקים על שני datastores). קריאה בלבד: vCenter, show ב-MDS, Unisphere או symcli.</p>
 <ol>
-<li><strong>vCenter, ה-VM:</strong> ב-Edit Settings, לכל Hard disk: על איזה datastore הוא, או ה-Physical LUN אם זה RDM. ל-datastore, ה-NAA נמצא ב-Datastore &gt; Configure &gt; Device Backing. מכל NAA פענח את ה-SID ואת מספר ה-device (<a href="#powermax">PowerMax 1</a>).</li>
-<li><strong>vCenter, ה-host שה-VM רץ עליו:</strong> Host &gt; Configure &gt; Storage Devices, בחר את ה-device, לשונית Paths. לכל נתיב רשום Runtime Name (<code>vmhbaN:C0:Tx:Ly</code>), Target (ה-WWNN וה-WWPN של פורט המערך) ו-Status. ב-Storage Adapters רשום את ה-WWPN של כל vmhba.</li>
-<li><strong>MDS, בשני ה-fabrics:</strong> לכל WWPN של vmhba: <code>show flogi database</code> (על איזה port-channel של FI הוא נכנס) ו-<code>show zone member pwwn &lt;wwpn&gt; vsan &lt;v&gt;</code>. לכל WWPN של target: <code>show fcns database detail vsan &lt;v&gt;</code>, ובשדה symbolic-port-name חפש את ה-SID ואת ה-director:port.</li>
-<li><strong>Unisphere:</strong> ה-SG של ה-device, ה-masking view, ה-IG וה-PG. איזה HLU (מספר ה-LUN שה-host רואה) קיבל ה-device ב-view?</li>
+<li><strong>vCenter, ה-VM:</strong> ב-Edit Settings, לכל Hard disk: datastore, או Physical LUN ב-RDM. NAA של datastore: Datastore &gt; Configure &gt; Device Backing. פענח SID ומספר device (<a href="#powermax">PowerMax 1</a>).</li>
+<li><strong>vCenter, ה-host:</strong> Configure &gt; Storage Devices &gt; Paths: לכל נתיב Runtime Name (<code>vmhbaN:C0:Tx:Ly</code>), Target (WWNN ו-WWPN של פורט המערך), Status. ב-Storage Adapters: WWPN של כל vmhba.</li>
+<li><strong>MDS, בשני ה-fabrics:</strong> לכל WWPN של vmhba: <code>show flogi database</code> (port-channel של FI) ו-<code>show zone member pwwn &lt;wwpn&gt; vsan &lt;v&gt;</code>. לכל target: <code>show fcns database detail vsan &lt;v&gt;</code>, ב-symbolic-port-name ה-SID וה-director:port.</li>
+<li><strong>Unisphere:</strong> SG, masking view, IG ו-PG. איזה HLU (מספר ה-LUN שה-host רואה) קיבל ה-device?</li>
 </ol>
-<p><strong>תוצר:</strong> טבלה, שורה לכל נתיב: vmhba, WWPN של ה-initiator, fabric, port-channel ב-MDS, zone, WWPN של ה-target, director:port, HLU, Status. מתחת לטבלה ענה: מספר הנתיבים תואם את החישוב (vHBAs כפול פורטי ה-PG שכל vHBA רואה ב-fabric שלו)? המספר שאחרי ה-L ב-Runtime Name שווה ל-HLU? יש פורט ב-PG שאין אליו נתיב, ולמה?</p>
+<p><strong>תוצר:</strong> טבלה, שורה לכל נתיב: vmhba, WWPN initiator, fabric, port-channel, zone, WWPN target, director:port, HLU, Status. וענה: מספר הנתיבים = vHBAs כפול פורטי PG שכל vHBA רואה ב-fabric שלו? המספר אחרי L ב-Runtime Name = HLU? יש פורט ב-PG בלי נתיב, ולמה?</p>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>פענוח נכון של כל NAA: <code>naa.60000970</code>, אחריו 12 ספרות SID, ואחריו 12 תווי hex שהם ה-ASCII של מספר ה-device.</li><li>WWPNs של פורטי FA מתחילים ב-<code>50:00:09:7</code> (ה-OUI של EMC). WWPN של vHBA ב-UCS מגיע מה-WWPN pool של UCS (אצלנו בדרך כלל <code>20:00:00:25:b5:...</code>).</li><li>ב-MDS ה-host מופיע ב-FLOGI על ה-port-channel של ה-FI (NPV), לא על פורט פיזי. כל vmhba מופיע ב-fabric אחד בלבד.</li><li>symbolic-port-name של פורט PowerMax נראה בערך כמו <code>SYMMETRIX::&lt;SID&gt;::SAF- 1d::FC::...</code>. המערך רושם אותו ב-name server, וממנו יודעים איזה director:port נמצא באיזה fabric בלי לפתוח את Unisphere.</li><li>ה-L ב-Runtime Name הוא ה-HLU מה-masking view (עמודת Host LUN ב-<code>symaccess -sid X show view &lt;mv&gt;</code>; שם הוא מוצג ב-hex, וב-vCenter בעשרוני, ולכן מעל 9 המספרים נראים שונים). device יכול לקבל HLU שונה ב-views שונים; זה תקין כל עוד אין התנגשות.</li><li>כל הנתיבים התקינים Active (I/O), כי PowerMax הוא symmetric active/active. נתיב חסר: לבדוק ב-<code>symaccess -sid X list logins</code> אם ה-initiator logged in לפורט, ואם ה-zone מכיל את שני הצדדים.</li><li>מי שמביא fabric אחד או נתיב אחד לא סיים את המשימה.</li></ul></details>
 </div>
 
@@ -14133,7 +14131,7 @@ show port-monitor active</code></pre>
 <div class="ex" data-h="0.75" data-lv="3" id="ex-connect-2" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="connect-2" id="cb-connect-2"> בוצע</label></div>
 <p class="ext">WWPN אחד, חמש מערכות</p>
-<p>בחר בעצמך ב-vCenter host ESXi אחד בייצור שעובד מול מערך אחד (PowerMax או ONTAP), וקח WWPN אחד שלו מ-Storage Adapters. מצא את ה-WWPN ב-UCS, ב-MDS (A או B, לפי ה-fabric שלו), במערך שה-host ממופה אליו ובקופה ראשית (PWWN To ESX ב-Herzi Tools). תעד כמה זמן לקח לך. אחר כך בקש מה-AI (עם ה-MCPs) לעשות את אותו דבר מאותו WWPN, והשווה: מה הוא מצא, מה פספס, מה טעה.</p>
+<p>קח WWPN של host ESXi בייצור שעובד מול מערך אחד (PowerMax או ONTAP), מ-Storage Adapters. מצא אותו ב-UCS, ב-MDS (לפי ה-fabric), במערך ובקופה ראשית (PWWN To ESX ב-Herzi Tools), ותעד כמה זמן לקח. אחר כך בקש מה-AI (עם ה-MCPs) את אותו דבר, והשווה: מה מצא, מה פספס, מה טעה.</p>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
@@ -14608,12 +14606,12 @@ volumeBindingMode: Immediate
 <p class="ext">חצי מהנתיבים של host נעלמו</p>
 <p><strong>סביבה:</strong> Cisco MDS, דרך ה-CLI ב-ssh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> vCenter מתריע על host של lab: אובדן redundancy של נתיבים ל-datastores. ב-Host &gt; Configure &gt; Storage Devices, בלשונית Paths, חצי מהנתיבים Dead או חסרים. ה-VMs עובדים.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>בדקו ב-vCenter, ב-Host &gt; Configure &gt; Storage Adapters, דרך איזה HBA (vmhba) עוברים הנתיבים החסרים. כולם מאותו fabric?</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>אם ה-HBA של אותו fabric מחובר לסוויץ' ועשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שה-HBA יראה את הפורט של המערך?</p>
+<p>אם ה-HBA עשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שיראה את הפורט של המערך?</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוואה של ה-zone של ה-host הזה ל-zone של host שכן.</p>
@@ -14656,7 +14654,7 @@ end
 <p class="ext">הנתיבים דרך HBA אחד נעלמו</p>
 <p><strong>סביבה:</strong> Cisco MDS, דרך ה-CLI ב-ssh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ב-host אחד של lab נעלמו כל הנתיבים שעוברים דרך HBA אחד. ה-HBA השני עובד." ב-vCenter, בלשונית Paths של ה-devices, הנתיבים דרך ה-HBA הזה Dead.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>האם כל הנתיבים החסרים עוברים דרך אותו vmhba? אם כן, חפשו משהו שקרה לכבל או לפורט בקצה השני שלו.</p>
 </details>
@@ -14700,7 +14698,7 @@ end
 <p class="ext">פחות נתיבים ל-NetApp</p>
 <p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ל-hosts של lab שמחוברים ל-NetApp יש פחות נתיבים, ו-vCenter מראה פחות נתיבים Active (I/O) מבדרך כלל. אין השבתה."</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>כמה נתיבים חסרים, ולאיזה target? ב-vCenter, בלשונית Paths, רואים את ה-WWPN של ה-target בכל נתיב.</p>
 </details>
@@ -14740,7 +14738,7 @@ network interface show -vserver lab_svm1 -data-protocol fcp
 <p class="ext">VM איטי, והמערך לא עמוס</p>
 <p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי VM ב-lab: "ה-VM איטי מאז הבוקר. לא שינינו כלום." ב-vCenter, ב-VM &gt; Monitor &gt; Performance, ה-latency של הדיסק גבוה וה-IOPS עומד כמעט על קו ישר. אם ה-VM מופיע ב-SANset, רואים שם latency גבוה על ה-LUN ב-NetApp בזמן שה-node לא עמוס.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>IOPS שעומד על מספר עגול, עם latency גבוה ומערך רגוע, הוא סימן למגבלה ולא לעומס.</p>
 </details>
@@ -14781,12 +14779,12 @@ qos policy-group show -policy-group gd_throttle
 <p class="ext">datastore על NVMe נעלם מ-host אחד</p>
 <p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ב-host אחד של lab ה-datastore שעל NVMe/FC לא זמין. בשאר ה-hosts בקלאסטר הוא כן." ב-vCenter, ב-Host &gt; Configure &gt; Storage Devices, ה-device של ה-namespace חסר ב-host הזה.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>ב-NVMe אין igroup עם WWPN. איך המערך יודע לאיזה host מותר לראות namespace?</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>השוו את רשימת ה-hosts של ה-subsystem ל-NQN של ה-host. את ה-NQN הנכון מוצאים ב-subsystem אחר שאותו host מחובר אליו, או ברישום של הצוות. השוו תו אחרי תו.</p>
+<p>השוו תו אחרי תו את ה-hosts של ה-subsystem ל-NQN של ה-host (את ה-NQN הנכון מוצאים ב-subsystem אחר שה-host מחובר אליו, או ברישום של הצוות).</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p><code>vserver nvme subsystem host show -vserver lab_svm1 -subsystem lab_sub1</code>, <code>vserver nvme subsystem controller show -vserver lab_svm1</code>, <code>vserver nvme subsystem map show -vserver lab_svm1</code>.</p>
@@ -14824,7 +14822,7 @@ vserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-n
 <p class="ext">volume אחד איטי מ-host אחד</p>
 <p><strong>סביבה:</strong> PowerFlex, דרך scli (ה-CLI של PowerFlex) או ה-GUI.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות אפליקציה ב-OpenShift: "pod אחד שלנו, עם PVC של PowerFlex, איטי מאוד. pods אחרים על אותו מערך בסדר, וגם ה-node לא עמוס."</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>אם רק volume אחד איטי והמערכת בריאה, חפשו משהו שמוגדר על ה-volume הזה או על המיפוי שלו.</p>
 </details>
@@ -14832,7 +14830,7 @@ vserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-n
 <p>ב-PowerFlex אפשר להגדיר מגבלה למיפוי של volume ל-SDC מסוים. בדקו את המיפוי עצמו, ב-GUI או ב-scli.</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
-<p>מוצאים את ה-volume: <code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code>. ה-volumeHandle בנוי מ-system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume במערך (בדוגמה <code>lab_vol1</code>). אחר כך <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>
+<p><code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code> נותן system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
@@ -14875,7 +14873,7 @@ scli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_i
 <p class="ext">PVC תקוע ב-Pending</p>
 <p><strong>סביבה:</strong> OpenShift, דרך <code>oc</code> או ה-console.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות אפליקציה: "פתחנו PVC בשם gd-app-data ב-namespace gd-lab, והוא תקוע ב-Pending כבר רבע שעה. ה-StorageClass עובד אצל אחרים."</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>מה ה-events של ה-PVC אומרים? ב-console: Storage &gt; PersistentVolumeClaims, או <code>oc describe pvc</code>.</p>
 </details>
@@ -14918,7 +14916,7 @@ oc -n gd-lab create -f gd-app-data.yaml
 <p class="ext">PVC משותף שלא נוצר</p>
 <p><strong>סביבה:</strong> OpenShift, דרך <code>oc</code> או ה-console.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות אפליקציה: "ביקשנו volume משותף בשם gd-shared-data ב-namespace gd-lab, לכמה pods. הוא לא נוצר, ועם אותו StorageClass PVCs רגילים נוצרים לנו בלי בעיה."</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>מה ה-events של ה-PVC אומרים, ומי כתב אותם? שימו לב לשם של ה-provisioner.</p>
 </details>
@@ -14981,9 +14979,9 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <p class="ext">VM איטי, והמערך אומר שהוא רגוע</p>
 <p><strong>סביבה:</strong> vCenter, דרך PowerCLI ב-pwsh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי <code>gd-lab-app01</code>: "האפליקציה איטית מאז הבוקר. צוות האחסון אומר שהמערך רגוע." ב-VM &gt; Monitor &gt; Performance, ה-IOPS של דיסק אחד עומד על קו ישר.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
-<p>אם המערך רגוע וה-VM לא מצליח לעבור מספר קבוע של IOPS, חפשו הגדרה על ה-VM עצמו.</p>
+<p>מערך רגוע ו-VM שלא עובר מספר קבוע של IOPS: חפשו הגדרה על ה-VM עצמו.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
 <p>בדקו את ההגדרות של כל דיסק בנפרד, לא רק של ה-VM.</p>
@@ -15018,7 +15016,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <p class="ext">datastore שמתמלא לאט</p>
 <p><strong>סביבה:</strong> vCenter, דרך PowerCLI ב-pwsh.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות הגיבוי שואל למה ה-datastore של <code>gd-lab-db01</code> מתמלא לאט. מישהו זוכר "גיבוי ידני" מלפני כמה ימים. ה-VM עובד.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
 <p>בדקו את ה-VM עצמו לפני שבודקים את המערך.</p>
 </details>
@@ -15057,12 +15055,12 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <p class="ext">datastore אחד איטי, והשכנים שלו בסדר</p>
 <p><strong>סביבה:</strong> PowerMax, דרך Unisphere או symcli (ה-CLI של Solutions Enabler). הנחפף מתחיל מ-vCenter ומ-vROps.</p>
 <p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי <code>gd-lab-app02</code>: "האפליקציה איטית מאז הצהריים." ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.</p>
-<p><strong>המשימה:</strong> החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.</p>
+<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
 <details class="hint"><summary>רמז 1</summary>
-<p>אם רק datastore אחד איטי, והשכנים שלו על אותו מערך ועל אותם hosts בסדר, הבעיה כנראה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>
+<p>אם רק datastore אחד איטי והשכנים שלו בסדר, הבעיה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>מ-Datastore &gt; Configure &gt; Device Backing לוקחים את ה-NAA, ומוצאים ב-PowerMax את ה-device ואת ה-SG שהוא חבר בו. בביצועים של ה-SG ב-Unisphere: ה-IOPS עולה ונעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>
+<p>מה-NAA (Datastore &gt; Configure &gt; Device Backing) מוצאים ב-PowerMax את ה-device ואת ה-SG שלו. בביצועי ה-SG ב-Unisphere: ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits. או: <code>symsg -sid &lt;SID&gt; show &lt;SG&gt;</code> והשורות Host I/O Limit.</p>
