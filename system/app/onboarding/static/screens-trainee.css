@@ -1,1 +1,350 @@
-/* trainee screens: 2026-12 redesign layer. Loaded after app.css. Tokens and rules: system/DESIGN.md */
+/* trainee screens: 2026-12 redesign layer. Loaded after app.css. Tokens and rules: system/DESIGN.md
+   Read mode: white reading sheets on the stone ground, 17px/1.8 text at ~68ch, Frank Ruhl Libre for titles only.
+   The yellow signal (--sig) means "waiting for you" and nothing else. No times on the trainee side.
+   content.css is generated from the course page; the reading rules here bring it into this design. */
+
+/* ======================================================================
+   Home: the day view
+   ====================================================================== */
+.tday{display:flex;flex-direction:column;gap:20px;max-width:1240px}
+.tday .hero.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);grid-template-areas:"hello now" "run run";
+  gap:26px 48px;align-items:center;padding:clamp(22px,3vw,36px) clamp(20px,3.2vw,40px) clamp(20px,2.6vw,30px);border-radius:16px}
+.tday .hello{grid-area:hello}
+.tday .hello h1{margin:0 0 8px;font-size:clamp(32px,3.4vw,44px);line-height:1.1}
+.tday .hello p{margin:0;font-size:16.5px;color:var(--soft);max-width:52ch}
+/* what to do now: one sheet inside the sheet, one primary action */
+.tday .now{grid-area:now;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic t" "ic b";gap:4px 16px;align-items:start;
+  padding:18px 20px;border-radius:12px;background:var(--bg);border:1px solid var(--line2)}
+.tday .nowic{grid-area:ic;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--acctint);color:var(--accink);box-shadow:inset 0 0 0 1px var(--accline)}
+.tday .nowic svg{width:22px;height:22px}
+.tday .nowt{grid-area:t;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tday .nowt .k{font-size:13.5px;font-weight:500;color:var(--accink)}
+.tday .nowt b{font:600 19px/1.35 var(--sans);color:var(--ink);text-wrap:balance}
+.tday .nowt .s{font-size:14px;color:var(--soft);line-height:1.45}
+.tday .now .btn{grid-area:b;justify-self:start;margin-top:12px;min-height:44px;padding:0 22px}
+/* the fibre run, full width under both */
+.tday .runwrap{grid-area:run;border-top:1px solid var(--line2);padding-top:20px}
+.tday .runhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--soft);margin-bottom:4px}
+.tday .runhd>span:first-child{font-weight:600;color:var(--ink);font-size:15px}
+.tday .runhd .pc b{font:600 18px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.tday .run{column-gap:20px}
+.tday .run .cab{height:10px;border-radius:5px}
+.tday .run .cab>i{border-radius:5px}
+.tday .run li+li .cab::before{top:-3px;height:16px;width:11px}
+.tday .run li.cur .cab>i::after{width:14px;height:14px;margin-top:-7px}
+.tday .run .wl{font-size:14px}
+@media(max-width:1000px){
+  .tday .hero.today{grid-template-columns:minmax(0,1fr);grid-template-areas:"hello" "now" "run";gap:20px}
+}
+@media(max-width:560px){
+  .tday .hero.today{padding:20px 16px 18px}
+  .tday .now{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "b";padding:16px}
+  .tday .nowic{display:none}
+  .tday .now .btn{justify-self:stretch}
+  .tday .runhd>span:first-child{display:none}
+}
+
+/* a live drill: a red work order, no clock */
+.tday .tdrill{text-decoration:none;border-inline-start-width:1px;border-radius:12px;padding:14px 18px}
+.tday .tdrill .small{display:block;color:var(--ink)}
+
+/* two columns: what waits and the stages / feedback and numbers */
+.tcols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media(max-width:1000px){.tcols{grid-template-columns:minmax(0,1fr)}}
+
+/* "מחכה לך": the yellow signal */
+.waiting{border-color:color-mix(in srgb,var(--sig) 60%,var(--line));box-shadow:var(--lift)}
+.waiting .hd h2::before{background:var(--sig);width:10px;height:10px;vertical-align:1px}
+.waiting.calm{border-color:var(--line2)}
+.waiting.calm .hd h2::before{background:var(--line3)}
+.sigcount{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--sig);color:#2a1d00;font:600 14px/1 var(--sans);font-variant-numeric:tabular-nums}
+.waiting .li .pill{flex:none}
+.tday .tgate{margin:0;border-radius:12px}
+
+/* the stages: one row each, the current one lit */
+.tstages .stages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tstages .stages li{border-bottom:1px solid var(--line2)}
+.tstages .stages li:last-child{border-bottom:0}
+.tstages a.wk{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) 190px;gap:14px;align-items:center;
+  padding:12px 10px;margin:0 -10px;border-radius:10px;cursor:pointer}
+.tstages a.wk:hover{background:var(--hover)}
+.tstages a.wk:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.tstages .no{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:600 14px/1 var(--sans);font-variant-numeric:tabular-nums;
+  background:var(--bg2);color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.tstages .no svg{width:16px;height:16px}
+.tstages .t{display:flex;align-items:center;gap:10px;font:600 15.5px/1.35 var(--sans);color:var(--ink)}
+.tstages .d{display:block;font-size:14px;line-height:1.5;color:var(--soft);margin-top:2px}
+.tstages .ct{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.tstages .ct>span:nth-child(2){text-align:end}
+.tstages .ct .bar{grid-column:1/-1;height:5px}
+.tstages .here{font:500 12.5px/1 var(--sans);color:var(--accink);background:var(--acctint);border-radius:999px;padding:4px 9px}
+.tstages li.cur a.wk{background:color-mix(in srgb,var(--acctint) 55%,transparent)}
+.tstages li.cur .no{background:var(--acc);color:var(--onacc);box-shadow:none}
+.tstages li.done .no{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+@media(max-width:620px){
+  .tstages a.wk{grid-template-columns:32px minmax(0,1fr);row-gap:8px}
+  .tstages .ct{grid-column:2}
+}
+
+/* feedback and numbers on the side */
+.tfeed .li .pill{flex:none}
+.tnums .nums{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0}
+.tnums .nums>div{padding:12px 0;border-top:1px solid var(--line2)}
+.tnums .nums>div:nth-child(-n+2){border-top:0;padding-top:2px}
+.tnums .nums>div:nth-child(even){padding-inline-start:16px;border-inline-start:1px solid var(--line2)}
+.tnums dt{font-size:13.5px;color:var(--soft);line-height:1.4}
+.tnums dd{margin:2px 0 0;font:600 24px/1.2 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tnums .sig dd{color:var(--sigink)}
+
+/* ======================================================================
+   Course plan
+   ====================================================================== */
+.tcourse{max-width:1000px}
+.tcourse .stagecard>.hd{align-items:flex-end;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line2)}
+.tcourse .stagecard h2{display:flex;flex-direction:column;gap:2px;margin:0}
+.tcourse .stagecard h2 .sn{font:700 22px/1.2 var(--disp);color:var(--ink)}
+.tcourse .stagecard h2 .sd{font:400 14.5px/1.5 var(--sans);color:var(--soft);max-width:70ch}
+.tcourse .stagecard.done h2 .sn::after{content:"";display:inline-block;width:16px;height:16px;margin-inline-start:10px;vertical-align:-1px;background:var(--ok);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.tcourse .li .t{font-size:15.5px}
+.tcourse .li .chip{border-radius:999px;font-variant-numeric:tabular-nums}
+.tcourse section.card{scroll-margin-top:calc(var(--top) + 16px)}
+
+/* ======================================================================
+   Reader: a white sheet on the stone ground, the chapter list beside it
+   ====================================================================== */
+.reader{gap:clamp(20px,3vw,44px);max-width:1360px}
+@media(min-width:961px){.reader{grid-template-columns:300px minmax(0,1fr)}}
+.toc{border-inline-end:0;padding-top:28px}
+.toc .wkh{font-size:14px;color:var(--ink)}
+.toc .wkh .wkd{color:var(--soft)}
+.toc a,.toc span.locked{font-size:14.5px;color:var(--soft)}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line2),var(--lift)}
+.toc a[aria-current]::before{display:none}
+.toc a .tc{color:var(--faint);font-variant-numeric:tabular-nums}
+.ck.y{background:var(--acc);border-color:var(--acc)}
+
+.reader>article.prose{max-width:860px;margin:24px 0 64px;padding:32px clamp(22px,4.4vw,60px) 40px;background:var(--raise);
+  border:1px solid var(--line2);border-radius:16px;box-shadow:var(--lift)}
+.reader .crumbs{font-size:13.5px}
+.reader .chtitle{font-family:var(--disp);font-weight:700;font-size:clamp(32px,3.6vw,44px);line-height:1.12;margin:18px 0 12px;letter-spacing:-.005em;max-width:24ch}
+.reader .chmeta{font-size:14px;gap:6px 16px;margin-bottom:30px;padding-bottom:20px;border-bottom-color:var(--line2)}
+.reader .chmeta>span:not(.pill)+span:not(.pill)::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--line3);margin-inline-end:16px;vertical-align:3px}
+
+/* long reading: 17px, 1.8 leading, at most ~68 characters a line */
+.prose .body{font-size:17px;line-height:1.8;color:var(--ink)}
+.prose .body p,.prose .body li{line-height:1.8}
+.prose .body>:is(p,ul,ol,h2,h3,h4,blockquote),.prose .body>section>:is(p,ul,ol,h2,h3,h4,blockquote){max-width:68ch}
+.prose .body p{margin:0 0 1.05em}
+.prose .body li{margin:.3em 0}
+.prose .body h2{font:600 clamp(22px,2.1vw,25px)/1.3 var(--sans);letter-spacing:-.005em;border-top:0;padding-top:0;margin:2.3em 0 .65em}
+.prose .body h3{font:600 19px/1.35 var(--sans);margin:1.9em 0 .5em}
+.prose .body h4{font:600 17px/1.4 var(--sans);margin:1.6em 0 .4em;color:var(--ink)}
+.prose .body hr{border-top-color:var(--line2);margin:2.4em 0}
+.prose .body blockquote{border-inline-start:2px solid var(--line3);padding:0 18px;color:var(--soft)}
+.prose .body strong,.prose .body b{font-weight:600}
+.prose .body a{text-decoration-color:color-mix(in srgb,var(--accink) 45%,transparent)}
+.prose .body a:hover{text-decoration-color:currentColor}
+
+/* tables: hairlines, a quiet header, numbers lined up */
+.prose .scroll{border:1px solid var(--line2);border-radius:12px;margin:22px 0;background:var(--raise)}
+.prose .body table{font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
+.prose .body th{font:600 13.5px/1.4 var(--sans);color:var(--soft);background:var(--bg);padding:10px 14px;border-bottom:1px solid var(--line)}
+:root .prose .scroll>table>thead th{background:var(--bg);box-shadow:inset 0 -1px 0 var(--line)}
+.prose .body td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+.prose .body tbody tr:nth-child(even){background:none}
+.prose .body tbody tr:hover{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.prose .body tbody tr:last-child td{border-bottom:0}
+
+/* code: dark panel in both themes, the copy button quiet until needed */
+.prose .code{margin:22px 0}
+:root .prose .code pre{border-radius:12px;font-size:14px;line-height:1.7;padding:42px 20px 18px}
+:root .prose :is(p,li,td) code{background:var(--bg);border-color:var(--line2);padding:1px 6px;font-size:.86em}
+
+/* callouts: full hairline border and a tint, the label carries the meaning (no bar down one side) */
+.prose .box{border:1px solid transparent;border-inline-start-width:1px;border-radius:12px;padding:6px 20px 10px;margin:24px 0;max-width:72ch}
+.prose .box.note{border-color:color-mix(in srgb,var(--acc) 32%,transparent);border-inline-start-color:color-mix(in srgb,var(--acc) 32%,transparent)}
+.prose .box.warn{border-color:color-mix(in srgb,var(--warn) 32%,transparent);border-inline-start-color:color-mix(in srgb,var(--warn) 32%,transparent)}
+.prose .box.link{border:1px dashed var(--line3)}
+.prose .boxh{font:600 14.5px/1.4 var(--sans);margin:12px 0 2px;display:flex;align-items:center;gap:8px}
+.prose .box.note .boxh::before,.prose .box.warn .boxh::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--acc)}
+.prose .box.warn .boxh::before{background:var(--warnfill)}
+.prose .box p{margin:.5em 0}
+
+/* hints: a closed drawer with a full border; opening one is recorded for the mentor */
+.prose details.hint,.task details.hint{border:1px solid var(--line2);border-radius:10px;padding:0 14px;margin:12px 0;background:var(--raise)}
+.task details.hint{margin:12px 22px}
+.prose details.hint>summary{min-height:44px;color:var(--soft);font-weight:500;font-size:15.5px}
+.prose details.hint[open]{border-color:var(--accline);background:color-mix(in srgb,var(--acctint) 35%,var(--raise));padding-bottom:10px}
+.prose details.hint[open]>summary{color:var(--accink)}
+.prose details.hint>summary:hover{background:none;color:var(--ink)}
+
+/* the "done reading" bar and the pager */
+.reader .readbar{margin-top:56px;border-radius:12px;background:var(--bg);border-color:var(--line2);padding:20px 22px}
+.reader .readbar.done{background:var(--okbg)}
+.reader .pn>a,.reader .pn>.nx{border-color:var(--line2);background:var(--bg);border-radius:12px}
+.reader .pn>a:hover{background:var(--hover);border-color:var(--line3)}
+.reader .pn b{font-size:15.5px;line-height:1.4}
+
+/* ---------- task cards: a work order with its type and state ---------- */
+.task{--rail:transparent;box-shadow:none;border:1px solid var(--line);border-radius:14px;max-width:72ch;margin:36px 0;background:var(--raise)}
+[dir=rtl] .task{box-shadow:none}
+.task>.th{padding:16px 22px 0;gap:8px}
+.task .tt{font:600 20px/1.35 var(--sans);margin:12px 22px 6px;text-wrap:balance}
+.task .tb{padding:0 22px;font-size:16.5px}
+.task .tb p,.task .tb li{line-height:1.75}
+.task>.alert{margin:12px 22px 0}
+.task .tf{background:var(--bg);border-top-color:var(--line2);padding:18px 22px 20px;margin-top:18px}
+/* state: the card's border and the footer carry it */
+.task.st-approved{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.task.st-approved .tf{background:color-mix(in srgb,var(--okbg) 70%,var(--raise))}
+.task.st-needs_work{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
+.task.st-submitted{border-color:color-mix(in srgb,var(--info) 30%,var(--line))}
+.task.st-in_progress{border-color:var(--accline)}
+.task .th .mono{font-size:12px}
+/* the type of work */
+.ttype{display:inline-flex;align-items:center;gap:7px;font:600 13px/1 var(--sans);border-radius:6px;padding:6px 10px;white-space:nowrap;
+  color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.ttype::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor;flex:none}
+.ttype.lab{color:var(--accink);background:var(--acctint);box-shadow:inset 0 0 0 1px var(--accline)}
+.ttype.read{color:var(--soft)}
+.ttype.read::before{border-radius:50%}
+.ttype.paper{color:var(--info);background:var(--infobg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--info) 25%,transparent)}
+.ttype.exam{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line3)}
+.ttype.gd{color:var(--bad);background:var(--badbg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 25%,transparent)}
+.task .lvl{font-size:12.5px;padding:5px 8px}
+.task .gdk{border-radius:6px}
+.task .fixbox{border-radius:10px}
+.task .tf .form textarea.in{background:var(--raise)}
+.task .hist{font-size:13.5px}
+@media(max-width:560px){
+  .task{border-radius:12px;margin:28px 0}
+  .task>.th{padding:14px 16px 0}.task .tt{margin:10px 16px 6px;font-size:18.5px}.task .tb{padding:0 16px}.task .tf{padding:16px}
+  .task>.alert{margin:12px 16px 0}.task details.hint{margin:12px 16px}
+}
+
+/* phone: the sheet goes edge to edge */
+@media(max-width:960px){
+  .reader>article.prose{margin:12px 0 40px}
+}
+@media(max-width:560px){
+  .reader{padding:0}
+  .reader>article.prose{border-radius:0;border-inline:0;padding:20px 16px 32px;margin:0 0 24px}
+  .prose .body{font-size:17px}
+  .reader .chtitle{font-size:30px}
+}
+
+/* ======================================================================
+   My submissions
+   ====================================================================== */
+.tmy .card .hd h2{font-size:18px}
+.tmy .li .t{font-size:15.5px}
+.tmy .li .pill{flex:none}
+
+/* ======================================================================
+   Submission thread: a conversation about the answer, marked passages with their notes
+   ====================================================================== */
+.tsub{max-width:1180px}
+.tsub>.ph,.tsub>.crumbs,.tsub>.alert,.tsub>.versions{max-width:780px}
+.tsub .ph h1{max-width:28ch}
+.tsub .thread{gap:14px}
+/* the answer is the document being discussed: a reading sheet */
+.tsub .msg.answer{box-shadow:var(--lift);border-color:var(--line2);border-radius:14px;padding:18px 24px 20px}
+.tsub .msg.answer .mb{font-size:16.5px;line-height:1.85}
+.tsub .msg .mh{font-size:13.5px}
+.tsub .msg .mh b{font-size:15px}
+/* the conversation: the mentor speaks from the start side, the trainee's own lines sit on the end side */
+.tsub .msg:not(.answer){border-radius:14px;max-width:min(640px,88%)}
+.tsub .msg.staff{background:var(--raise);border-color:var(--line2);align-self:flex-start}
+.tsub .msg:not(.answer):not(.staff){background:var(--acctint);border-color:var(--accline);align-self:flex-end}
+.tsub .msg.review_needs_work{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.tsub .msg.review_approved{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+/* marked passages: a soft highlight in the signal colour, numbered */
+.tsub mark.nm{background:color-mix(in srgb,var(--sig) 22%,transparent);border-bottom-color:var(--sig)}
+.tsub mark.nm:hover{background:color-mix(in srgb,var(--sig) 34%,transparent)}
+.tsub mark.nm[data-n]::after{background:var(--sig);color:#2a1d00}
+.tsub mark.nm.done{background:color-mix(in srgb,var(--ok) 10%,transparent);border-bottom-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.tsub mark.nm.done[data-n]::after{background:var(--ok);color:var(--onok)}
+/* the notes: margin cards, numbered like the marks */
+.tsub .notes .nh{font:600 15px/1.4 var(--sans);color:var(--soft);margin:0 0 2px}
+.tsub .note{border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
+.tsub .note.done{opacity:1}
+.tsub .note .nt{background:none;border-bottom:1px solid var(--line2);padding:12px 16px 10px}
+.tsub .note .num{background:var(--sig);color:#2a1d00;width:24px;height:24px;border-radius:12px}
+.tsub .note.done .num{background:var(--ok);color:var(--onok)}
+.tsub .note .q{font-size:14px;color:var(--soft)}
+.tsub .note .nb{padding:12px 16px 14px}
+.tsub .note .mb{font-size:15.5px;line-height:1.7}
+.tsub .note .reply{border-inline-start:0;margin:2px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.tsub .note.done .nt .q{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--soft) 50%,transparent)}
+.tsub .cform{max-width:780px;border-color:var(--line2)}
+/* wide screens: the notes stand beside the answer, like margin notes on a page */
+@media(min-width:1100px){
+  /* the notes span every row of the conversation plus one flexible row, which takes their extra height */
+  .tsub .thread:has(>.notes){display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:repeat(var(--rows,1),auto) 1fr;column-gap:28px;align-items:start}
+  .tsub .thread:has(>.notes)>*{grid-column:1}
+  .tsub .thread:has(>.notes)>.notes{grid-column:2;grid-row:1/span var(--span,2);position:sticky;top:calc(var(--top) + 16px)}
+  .tsub .thread:has(>.notes)>.msg:not(.answer){max-width:88%}
+  .tsub .thread:has(>.notes)>.msg.staff{justify-self:start}
+  .tsub .thread:has(>.notes)>.msg:not(.answer):not(.staff){justify-self:end}
+}
+
+/* ======================================================================
+   GameDay drill (trainee): the symptom and how to work, no clock
+   ====================================================================== */
+.tdrillp .symptom{background:var(--raise);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-inline-start-width:1px;border-radius:14px;padding:22px 26px 10px;box-shadow:var(--lift)}
+.tdrillp .symptom h2,.tdrillp .how h2{font:600 18px/1.35 var(--sans);margin:0 0 10px}
+.tdrillp .symptom h2{color:var(--bad)}
+.tdrillp .symptom p{font-size:16.5px;line-height:1.8;max-width:68ch}
+.tdrillp .how{margin-top:16px}
+.tdrillp .howto{margin:0 0 18px;padding-inline-start:22px;line-height:1.75}
+.tdrillp .howto li{margin:.25em 0}
+
+/* ======================================================================
+   Login: the petrol shell as a panel, the fibre run along its foot
+   ====================================================================== */
+.login .art{background:var(--shell);color:var(--shellink)}
+:root[data-theme=dark] .login .art{background:var(--shell)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .login .art{background:var(--shell)}}
+.login .art h1{font-weight:700;font-size:clamp(36px,4.4vw,58px);line-height:1.08;color:#f2f7f8;max-width:12ch}
+.login .art p{color:var(--shellsoft);font-size:18px}
+.login .art ul{color:var(--shellink)}
+.login .art li::before{background:var(--acc)}
+/* the run: ten segments with couplers, the first stretch lit */
+.login .art::after{height:96px;opacity:1;
+  background:
+    linear-gradient(90deg,transparent 6%,var(--acc) 6%,var(--acc) 38%,transparent 38%) 0 46px/100% 4px no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 calc(10% - 8px),rgb(255 255 255/.28) calc(10% - 8px) 10%) 0 40px/100% 16px no-repeat,
+    linear-gradient(rgb(255 255 255/.12),rgb(255 255 255/.12)) 0 46px/100% 4px no-repeat}
+.login .pane{background:var(--bg)}
+.login form{width:min(400px,100%);background:var(--raise);border:1px solid var(--line2);border-radius:16px;padding:32px 30px;box-shadow:var(--lift)}
+.login h2{font-size:30px}
+.login .btn.pri{min-height:46px;font-size:16px}
+@media(max-width:820px){
+  .login .art{padding:28px 22px 64px}
+  .login .art h1{font-size:34px}
+  .login .art p{font-size:16px}
+  .login .pane{padding:20px 14px 40px;align-items:start}
+  .login form{padding:24px 20px}
+}
+
+/* ======================================================================
+   Notifications and password (shared pages, calmer sheets)
+   ====================================================================== */
+.feed .li{padding-block:14px}
+.feed .li .t{font-weight:400;line-height:1.55}
+.feed .li:has(.notice-dot:not(.read)) .t{font-weight:600}
+.notice-dot{background:var(--sig);width:10px;height:10px;margin-top:7px}
+#pwf{padding:26px 26px 22px}
+.tstages .t{justify-content:flex-start}
+.tday .run .wl .pc{visibility:hidden}
+.tday .run li.cur .wl .pc{visibility:visible;color:var(--accink)}
+.prose .body .task .tt{font:600 20px/1.35 var(--sans);margin:12px 22px 6px}
+@media(max-width:560px){.prose .body .task .tt{margin:10px 16px 6px;font-size:18.5px}}
+.tsub .thread:not(:has(>.notes)){max-width:780px}
+@media(min-width:1100px){
+  .tsub:has(.thread>.notes)>:is(.ph,.crumbs,.alert,.versions,.cform){max-width:calc(100% - 388px)}
+}
+.tdrillp .symptom h2,.tdrillp .how h2{border-top:0;padding-top:0;margin-top:0}

@@ -226,6 +226,7 @@ ADDED_COLUMNS = [
     ("comments", "resolved_at", "REAL"),      # a note marked as handled
     ("comments", "resolved_by", "INTEGER REFERENCES users(id)"),
     ("files", "comment_id", "INTEGER REFERENCES comments(id)"),    # a file the mentor sent back with a note
+    ("tasks", "mode", "TEXT"),                # readonly, lab, paper, exam, gameday, sanset: shown on the task card
 ]
 
 SEEN_TABLE = """CREATE TABLE IF NOT EXISTS sub_seen (

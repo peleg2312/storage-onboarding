@@ -232,11 +232,11 @@ def store(c, content):
         c.execute("INSERT INTO chapters(id,ord,part,title,week,minutes,html) VALUES(?,?,?,?,?,?,?)",
                   (ch["id"], ch["ord"], ch["part"], ch["title"], ch["week"], ch["minutes"], ch["html"]))
     for t in content["tasks"]:
-        c.execute("""INSERT INTO tasks(id,chapter_id,ord,level,title,kind,body_html,hints,mentor_html,scenario)
-                     VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        c.execute("""INSERT INTO tasks(id,chapter_id,ord,level,title,kind,body_html,hints,mentor_html,scenario,mode)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                   (t["id"], t["chapter_id"], t["ord"], t["level"], t["title"],
                    exam_kind(t), t["body_html"],
-                   json.dumps(t["hints"], ensure_ascii=False), t["mentor_html"], t["scenario"]))
+                   json.dumps(t["hints"], ensure_ascii=False), t["mentor_html"], t["scenario"], t.get("mode")))
     for w in content["weeks"]:
         c.execute("INSERT INTO weeks(ord,label,descr) VALUES(?,?,?)", (w["ord"], w["label"], w["descr"]))
 

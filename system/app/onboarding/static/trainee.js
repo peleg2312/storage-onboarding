@@ -65,13 +65,13 @@
     return Promise.all([outline(user), user ? App.get("/api/manager/trainee/" + user) : Promise.resolve(null)]).then(function (r) {
       var d = r[0], tr = r[1];
       var reads = d.reads || [], st = d.status || {};
-      var html = '<div class="wrap"><div class="ph"><div><p class="eyebrow">' + (tr ? "ההתקדמות של " + esc(tr.user.display_name) : "תוכנית החפיפה") + "</p><h1>" +
-        (tr ? "תוכנית החפיפה" : (H.isStaff() ? H.weeksWord((d.weeks || []).length) : (d.weeks || []).length + " שלבים") + ", " + d.chapters.filter(function (c) { return c.week; }).length + " פרקים") + "</h1><p>" +
+      var html = '<div class="wrap tcourse"><div class="ph"><div><h1>' +
+        (tr ? "ההתקדמות של " + esc(tr.user.display_name) : (H.isStaff() ? H.weeksWord((d.weeks || []).length) : (d.weeks || []).length + " שלבים") + ", " + d.chapters.filter(function (c) { return c.week; }).length + " פרקים") + "</h1><p>" +
         (tr ? "הפרקים שהנחפף סימן כנקראו, שבוע אחרי שבוע. בתוך פרק רואים ליד כל משימה את הסטטוס, ההגשות והרמזים שנפתחו." : (H.isStaff() ? "כל שבוע" : "כל שלב") + " בנוי מפרקים לקריאה וממשימות. מתחילים " + (H.isStaff() ? "מהשבוע" : "מהשלב") + " הנוכחי וממשיכים לפי הסדר.") + "</p></div>" +
         (tr ? '<a class="btn" href="#/trainee/' + tr.user.id + '">חזרה לכרטיס של ' + esc(tr.user.display_name) + "</a>" : "") + "</div><div class='stack'>";
       groups(d).forEach(function (g) {
         var n = g.chapters.length, rd = g.chapters.filter(function (c) { return reads.indexOf(c.id) >= 0; }).length;
-        html += '<section class="card" id="wk-' + g.key + '"><div class="hd"><div><p class="eyebrow">' + esc(g.label) + "</p><h2>" + esc(g.descr) + "</h2></div>" +
+        html += '<section class="card stagecard' + (g.week && n && rd === n ? " done" : "") + '" id="wk-' + g.key + '"><div class="hd"><h2><span class="sn">' + esc(g.label) + '</span><span class="sd">' + esc(g.descr) + "</span></h2>" +
           (d.reads && g.week ? '<div class="hdprog"><div class="row between small muted"><span>נקראו</span><span>' + rd + "/" + n + "</span></div>" + H.bar(H.pct(rd, n)) + "</div>" : "") +
           '</div><div class="list">' + g.chapters.map(function (c) {
             var r = reads.indexOf(c.id) >= 0, lk = d.locked && d.locked[c.id];
@@ -198,10 +198,13 @@
   }
 
   /* ---------- task card ---------- */
+  /* what kind of work the task is: read and explain, hands-on in the lab, or written on paper */
+  var MODE = {readonly: ["read", "קריאה והסבר"], lab: ["lab", "מעבדה"], paper: ["paper", "עבודה כתובה"], exam: ["exam", "בוחן, חלק רשות"], gameday: ["gd", "GameDay"], sanset: ["gd", "GameDay · SANset"]};
+  function typeTag(mode) { var m = MODE[mode]; return m ? '<span class="ttype ' + m[0] + '">' + m[1] + "</span>" : ""; }
   function taskCard(t, staff, user) {
     var st = t.status || null;
     var html = '<section class="task st-' + (st || "none") + (t.kind !== "task" ? " gd" : "") + '" id="task-' + esc(t.id) + '" aria-labelledby="tt-' + esc(t.id) + '">' +
-      '<div class="th">' + H.lvl(t.level) + (KIND[t.kind] || "") + '<span class="grow"></span>' + ((!staff || user) ? H.taskPill(st) : "") +
+      '<div class="th">' + (KIND[t.kind] || typeTag(t.mode)) + H.lvl(t.level) + '<span class="grow"></span>' + ((!staff || user) ? H.taskPill(st) : "") +
       '<span class="tiny muted mono" title="מזהה המשימה">' + esc(t.id) + "</span></div>" +
       '<h3 class="tt" id="tt-' + esc(t.id) + '">' + esc(t.title) + "</h3>" +
       '<div class="tb">' + t.body_html + "</div>" +
@@ -312,52 +315,68 @@
     });
   }
 
-  /* ---------- trainee home ---------- */
+  /* ---------- trainee home: the day view ----------
+     One sheet that says what to do now (one primary action) and how far the fibre is lit, then what waits for the
+     trainee (the yellow signal), then the stages and the recent feedback. No times anywhere. */
   App.route("/", function (v) {
     if (App.me.user.role !== "trainee") return App.mentorHome(v);
     return Promise.all([App.get("/api/my"), App.get("/api/inbox").catch(function () { return {fixes: [], replies: []}; })]).then(function (r) {
       var d = r[0], box = r[1], p = d.progress, u = App.me.user, first = u.display_name.split(" ")[0];
       var wk = p.weeks.filter(function (w) { return w.week === p.current_week; })[0];
-      var next = d.next;
-      var cta = next ? (next.task ? '<a class="btn pri" href="#/task/' + esc(next.task.id) + '">למשימה הבאה: ' + esc(next.task.title) + "</a>" :
-        '<a class="btn pri" href="#/ch/' + esc(next.id) + '">' + (p.flag === "not_started" ? "להתחיל: " : "להמשיך לקרוא: ") + esc(next.title) + "</a>") : '<a class="btn pri" href="#/course">לתוכנית החפיפה</a>';
+      var next = d.next, fresh = p.flag === "not_started";
+      var now = next ? (next.task ? {k: "המשימה הבאה", t: next.task.title, s: next.title, href: "#/task/" + esc(next.task.id), b: "למשימה הבאה", ic: "pen"} :
+        {k: fresh ? "מתחילים כאן" : "ממשיכים לקרוא", t: next.title, s: "", href: "#/ch/" + esc(next.id), b: fresh ? "להתחיל לקרוא" : "להמשיך לקרוא", ic: "book"}) :
+        {k: "סיימת את כל התוכנית", t: "כל הפרקים פתוחים לקריאה חוזרת", s: "", href: "#/course", b: "לתוכנית החפיפה", ic: "book"};
       var lead = p.flag === "done" ? "סיימת את כל התוכנית. כל הכבוד." :
-        p.flag === "not_started" ? "מתחילים מהפרק הראשון. בסוף רוב הפרקים יש משימה, והחופף רואה מה הגשת." :
-        wk ? "עכשיו בשלב " + wk.week + ": " + wk.descr + "." : "";
-      var html = '<div class="wrap"><div class="stack">' +
-        '<section class="hero"><div><h1>שלום ' + esc(first) + "</h1><p>" + esc(lead) + '</p><div class="row">' + cta +
-        '<a class="btn" href="#/course">כל התוכנית</a></div></div>' +
-        '<div class="sum"><b>' + p.pct + '%</b><span>מהתוכנית הושלמו</span></div>' + weekRun(p) + "</section>";
-      if (d.gate) {
-        var g = d.gate, gl = g.locked_chapters === 1 ? "פרק אחד נעול" : g.locked_chapters + " פרקים נעולים";
-        html += '<div class="alert ' + (g.status === "needs_work" ? "warn" : "info") + '">' + lockIcon() + '<div class="grow"><b>' + gl + " עד " + (g.parts > 1 ? esc(g.chapter_title) : "הבוחן: " + esc(g.title)) + "</b><div class=\"small\">" +
-          (g.parts > 1 ? "יש בו " + g.parts + " חלקים שהחופף צריך לאשר. " + (g.status === "submitted" ? "כל החלקים הוגשו ומחכים לחופף." : "החלק הבא: " + esc(g.title) + ".") + " " : "") +
-          (g.status === "submitted" ? (g.parts > 1 ? "אחרי האישור הפרקים נפתחים." : "הבוחן הוגש ומחכה לחופף. אחרי האישור הפרקים נפתחים.") : g.status === "needs_work" ? "החופף החזיר את החלק הזה לתיקון. אחרי תיקון ואישור הפרקים נפתחים." : "מגישים, ואחרי שהחופף מאשר נפתחים הפרקים הבאים.") +
-          '</div></div><a class="btn sm" href="#/task/' + esc(g.task_id) + '">לבוחן</a></div>';
-      }
+        fresh ? "מתחילים מהפרק הראשון. בסוף רוב הפרקים יש משימה, והחופף רואה מה הגשת." :
+        wk ? "שלב " + wk.week + " מתוך " + p.weeks.length + ": " + wk.descr + "." : "";
+      var html = '<div class="wrap tday"><section class="hero today" aria-labelledby="hi">' +
+        '<div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1><p>" + esc(lead) + "</p></div>" +
+        '<div class="now"><span class="nowic" aria-hidden="true">' + H.icon(now.ic) + '</span><div class="nowt"><span class="k">' + esc(now.k) + '</span><b>' + esc(now.t) + "</b>" +
+        (now.s ? '<span class="s">' + esc(now.s) + "</span>" : "") + '</div><a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div>" +
+        '<div class="runwrap"><div class="runhd"><span>המסלול</span><span class="pc"><b>' + p.pct + "%</b> מהתוכנית הושלמו</span></div>" + weekRun(p) + "</div></section>";
+
+      /* a live GameDay drill: the symptom waits; no clock on the trainee side */
       d.drills.forEach(function (dr) {
-        html += '<a class="fault" href="#/drill/' + dr.id + '" style="text-decoration:none"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small" style="display:block">התחיל ' + H.ago(dr.started_at) + ". לוחצים כדי לראות את התסמין.</span></span><span class=\"btn sm danger\" aria-hidden=\"true\">לתרגיל</span></a>";
+        html += '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
       });
-      html += waitingCard(box);
-      html += '<section><div class="sechd"><h2>השלבים</h2></div><div class="weeks">' +
-        p.weeks.map(function (w) {
-          return '<a class="wk' + (w.week === p.current_week ? " cur" : "") + (w.complete ? " done" : "") + '" href="#/course?week=' + w.week + '"><span class="t"><span>שלב ' + w.week + '</span></span><span class="d">' + esc(w.descr) + "</span>" + H.bar(w.pct, w.complete ? "mint" : "") +
-            '<span class="tiny muted">' + w.read + "/" + w.chapters + " פרקים · " + w.approved + "/" + w.tasks + " משימות" + (w.week === p.current_week ? '<span class="sr"> (השלב הנוכחי)</span>' : "") + "</span></a>";
-        }).join("") + "</div></section>" +
-        '<div class="grid g2"><section class="card"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
+
+      var side = '<section class="card tfeed"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
         (d.feedback.length ? '<div class="list">' + d.feedback.map(function (s) {
-          return '<a class="li" href="#/sub/' + s.id + '">' + H.subPillFor(s.status, s.kind === "exam") + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.ago(s.reviewed_at) + "</span></span></a>";
+          return '<a class="li" href="#/sub/' + s.id + '"><span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.ago(s.reviewed_at) + "</span></span>" + H.subPillFor(s.status, s.kind === "exam") + "</a>";
         }).join("") + "</div>" : H.emptyState("עוד אין משוב", "אחרי שמגישים משימה, המשוב של החופף יופיע כאן.")) + "</section>" +
-        '<section class="card"><div class="hd"><h2>במספרים</h2></div><div class="grid g2">' +
-        stat(p.counts.read + "/" + p.counts.chapters, "פרקים נקראו") + stat(p.counts.approved + "/" + p.counts.tasks, "משימות אושרו") +
-        stat(p.counts.submitted, "הגשות ממתינות לבדיקה") + stat(p.counts.needs_work, "משימות לתיקון", p.counts.needs_work ? "alert" : "") + "</div></section></div>";
-      v.innerHTML = html + "</div></div>";
+        '<section class="card tnums" aria-labelledby="nums-h"><div class="hd"><h2 id="nums-h">במספרים</h2></div><dl class="nums">' +
+        num(p.counts.read + "/" + p.counts.chapters, "פרקים נקראו") + num(p.counts.approved + "/" + p.counts.tasks, "משימות אושרו") +
+        num(p.counts.submitted, "הגשות אצל החופף") + num(p.counts.needs_work, "משימות לתיקון", p.counts.needs_work ? "sig" : "") + "</dl></section>";
+
+      html += '<div class="tcols"><div class="stack">' + (waitingCard(box) || '<section class="card waiting calm"><div class="hd"><h2>מחכה לך</h2></div><p class="small muted" style="margin:0">אין כרגע הערות או תשובות שמחכות לך. ממשיכים בתוכנית.</p></section>') +
+        gateRow(d.gate) +
+        '<section class="card tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">השלבים</h2><a href="#/course">כל התוכנית</a></div><ol class="stages">' +
+        p.weeks.map(function (w) {
+          var cur = w.week === p.current_week;
+          return '<li class="' + (cur ? "cur" : "") + (w.complete ? " done" : "") + '"><a class="wk" href="#/course?week=' + w.week + '"' + (cur ? ' aria-current="step"' : "") + '>' +
+            '<span class="no" aria-hidden="true">' + (w.complete ? H.icon("check") : w.week) + '</span><span class="grow"><span class="t">שלב ' + w.week + (cur ? '<span class="here">כאן עכשיו</span>' : "") + '</span><span class="d">' + esc(w.descr) + "</span></span>" +
+            '<span class="ct"><span>' + w.read + "/" + w.chapters + " פרקים</span><span>" + w.approved + "/" + w.tasks + " משימות</span>" + H.bar(w.pct, "thin") + "</span></a></li>";
+        }).join("") + "</ol></section></div>" +
+        '<div class="stack">' + side + "</div></div>";
+      v.innerHTML = html + "</div>";
     });
   }, {nav: "home"});
+  /* the exam that keeps the next chapters closed */
+  function gateRow(g) {
+    if (!g) return "";
+    var gl = g.locked_chapters === 1 ? "פרק אחד נעול" : g.locked_chapters + " פרקים נעולים";
+    return '<div class="alert ' + (g.status === "needs_work" ? "warn" : "info") + ' tgate">' + lockIcon() + '<div class="grow"><b>' + gl + " עד " + (g.parts > 1 ? esc(g.chapter_title) : "הבוחן: " + esc(g.title)) + '</b><div class="small">' +
+      (g.parts > 1 ? "יש בו " + g.parts + " חלקים שהחופף צריך לאשר. " + (g.status === "submitted" ? "כל החלקים הוגשו ומחכים לחופף." : "החלק הבא: " + esc(g.title) + ".") + " " : "") +
+      (g.status === "submitted" ? (g.parts > 1 ? "אחרי האישור הפרקים נפתחים." : "הבוחן הוגש ומחכה לחופף. אחרי האישור הפרקים נפתחים.") : g.status === "needs_work" ? "החופף החזיר את החלק הזה לתיקון. אחרי תיקון ואישור הפרקים נפתחים." : "מגישים, ואחרי שהחופף מאשר נפתחים הפרקים הבאים.") +
+      '</div></div><a class="btn sm" href="#/task/' + esc(g.task_id) + '">לבוחן</a></div>';
+  }
+  function num(val, label, cls) { return '<div class="' + (cls || "") + '"><dt>' + esc(label) + "</dt><dd>" + esc(val) + "</dd></div>"; }
   /* what waits for the trainee: answers to fix (with the notes still open) and new replies from the mentor */
   function waitingCard(box) {
     if (!box.fixes.length && !box.replies.length) return "";
-    return '<section class="card waiting"><div class="hd"><h2>מחכה לך</h2></div><div class="list">' +
+    var n = box.fixes.length + box.replies.length;
+    return '<section class="card waiting"><div class="hd"><h2>מחכה לך</h2><span class="sigcount">' + n + '<span class="sr"> פריטים</span></span></div><div class="list">' +
       box.fixes.map(function (f) {
         return '<a class="li" href="#/sub/' + f.id + '">' + H.pill("bad", f.kind === "exam" ? "לא עבר" : "לתיקון") + '<span class="grow"><span class="t">' + esc(f.title || f.task_id) + '</span><span class="s">' +
           (f.open_notes ? H.plural(f.open_notes, "הערה אחת על התשובה", "הערות על התשובה") + ". " : "") + "קוראים את ההערות ומגישים גרסה מתוקנת.</span></span></a>";
@@ -368,7 +387,7 @@
   }
   App.waitingCard = waitingCard;
 
-  /* the weeks as one fibre run: a cable segment per week, lit as far as the trainee got */
+  /* the stages as one fibre run: a cable segment per stage, lit as far as the trainee got */
   function weekRun(p) {
     return '<ol class="run" style="--n:' + p.weeks.length + '" aria-label="ההתקדמות לפי שלב">' + p.weeks.map(function (w) {
       var cur = w.week === p.current_week;
@@ -391,7 +410,7 @@
       d.items.forEach(function (s) { if (!latest[s.task_id] || s.id > latest[s.task_id]) latest[s.task_id] = s.id; });
       d.items.forEach(function (s) { s.group = latest[s.task_id] === s.id ? s.status : "older"; });
       var groupsDef = [["pending", "ממתינות לבדיקה"], ["approved", "אושרו"], ["older", "גרסאות קודמות"]];
-      var html = '<div class="wrap narrow"><div class="ph"><div><h1>ההגשות שלי</h1><p>כל מה ששלחת לחופף, עם ההערות והמשוב עליו.</p></div></div>' + waitingCard(box);
+      var html = '<div class="wrap narrow tmy"><div class="ph"><div><h1>ההגשות שלי</h1><p>כל מה ששלחת לחופף, עם ההערות והמשוב עליו.</p></div></div>' + waitingCard(box);
       var waiting = {};
       box.fixes.forEach(function (f) { waiting[f.id] = 1; }); box.replies.forEach(function (f) { waiting[f.id] = 1; });
       d.items.forEach(function (s) { if (s.group === "needs_work" && !waiting[s.id]) s.group = "fixed_none"; });
@@ -415,7 +434,7 @@
     return App.get("/api/submissions/" + p.id).then(function (s) {
       var exam = s.task.kind === "exam", latest = !s.versions || s.versions[s.versions.length - 1].id === s.id;
       var fix = s.status === "needs_work" && latest;
-      v.innerHTML = '<div class="wrap narrow"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/my">ההגשות שלי</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + '</span></div>' +
+      v.innerHTML = '<div class="wrap tsub"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/my">ההגשות שלי</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + '</span></div>' +
         '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + H.subPillFor(s.status, exam) + (s.reviewer ? '<span class="small muted">נבדק על ידי ' + esc(s.reviewer) + " · " + H.fmtDate(s.reviewed_at) + "</span>" : "") + "</p></div>" +
         '<a class="btn" href="#/task/' + esc(s.task.id) + '">למשימה בפרק</a></div>' +
         (fix ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow"><b>' + (exam ? "הבוחן לא עבר הפעם." : "החופף ביקש תיקון.") + "</b> " +
@@ -425,6 +444,8 @@
         App.subThread(s) +
         '<form class="card form cform" style="margin-top:16px"><label class="f">הודעה לחופף<span class="h">שאלה, הבהרה או עדכון. כדי לענות על הערה מסוימת לוחצים "תשובה" ליד ההערה.</span><textarea class="in" rows="3" dir="auto"></textarea></label>' +
         '<label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div><div><button class="btn pri" type="submit">שליחה</button></div></form></div>';
+      /* wide screens put the notes beside the answer: they span the rows of the conversation */
+      var th = v.querySelector(".thread"); if (th) { var nr = Math.max(1, th.children.length - 1); th.style.setProperty("--rows", nr); th.style.setProperty("--span", nr + 1); }
       /* after a reply, a "handled" switch or a message, stay at the same place on the page */
       var back = null;
       v.firstElementChild.addEventListener("click", function (e) {
@@ -438,27 +459,20 @@
     });
   }, {nav: "subs"});
 
-  /* ---------- drill (trainee view) ---------- */
+  /* ---------- drill (trainee view) ----------
+     The symptom and how to work. No clock: the trainee never sees times or durations. */
   App.route("/drill/:id", function (v, p) {
     if (H.isStaff()) return App.drillStaff(v, p);
     return App.get("/api/drills/" + p.id).then(function (d) {
       var live = d.state === "live";
-      v.innerHTML = '<div class="wrap narrow"><div class="ph"><div><p class="eyebrow">תרגיל GameDay</p><h1>' + esc(d.title) + '</h1><p class="row">' +
-        (live ? H.pill("bad", "התקלה פעילה עכשיו") : H.pill("ok", "התרגיל הסתיים")) + "</p></div>" +
-        '<div style="text-align:end"><div class="timer" id="timer" role="timer" aria-label="' + (live ? "זמן מאז שהתקלה התחילה" : "משך התרגיל") + '">00:00</div><div class="small muted">' + (live ? "מאז שהתקלה התחילה" : "משך התרגיל") + "</div></div></div>" +
-        '<div class="card stack"><div class="symptom prose"><h3 style="margin-top:12px">מה רואים</h3>' + H.symptomHtml(d.body_html) + "</div>" +
-        '<div class="alert info"><div class="grow"><b>איך עובדים:</b> חוקרים לפי הסדר: שכבה, מערכת, אובייקט. מתעדים כל פקודה ומה ראית, ומגישים את הניתוח במשימה. לא משנים הגדרות במעבדה בלי לתאם עם החופף.</div></div>' +
-        '<div class="row"><a class="btn pri" href="#/task/' + esc(d.task_id) + '">להגשת הניתוח</a>' + (d.submission ? H.subPill(d.submission.status) : "") + "</div></div></div>";
+      v.innerHTML = '<div class="wrap narrow tdrillp"><div class="ph"><div><h1>' + esc(d.title) + '</h1><p class="row">' +
+        (live ? H.pill("bad", "התקלה פעילה עכשיו") : H.pill("ok", "התרגיל הסתיים")) + '<span class="small muted">תרגיל GameDay</span></p></div></div>' +
+        '<section class="card symptom prose" aria-labelledby="sym-h"><h2 id="sym-h">מה רואים</h2>' + H.symptomHtml(d.body_html) + "</section>" +
+        '<section class="card how" aria-labelledby="how-h"><h2 id="how-h">איך עובדים</h2><ol class="howto"><li>חוקרים לפי הסדר: שכבה, מערכת, אובייקט.</li><li>מתעדים כל פקודה ומה ראית.</li>' +
+        "<li>לא משנים הגדרות במעבדה בלי לתאם עם החופף.</li><li>מגישים את הניתוח במשימה: מה הסיבה, מה הוכיח אותה ומה תיקנת.</li></ol>" +
+        '<div class="row"><a class="btn pri" href="#/task/' + esc(d.task_id) + '">להגשת הניתוח</a>' + (d.submission ? H.subPill(d.submission.status) : "") + "</div></section></div>";
       H.enhanceContent(v);
       App.readNotes("#/drill/" + d.id);
-      var start = d.started_at, end = live ? null : (d.ended_at || Date.now() / 1000), still = App.stillHere;
-      function tick() {
-        var el = $("#timer"); if (!el || !start || (still && !still())) return;
-        var s = Math.max(0, Math.floor((end || Date.now() / 1000) - start));
-        el.textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-        if (!end) setTimeout(tick, 1000);
-      }
-      tick();
     });
   }, {nav: "home"});
 })();

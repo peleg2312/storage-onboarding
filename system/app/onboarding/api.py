@@ -273,7 +273,8 @@ def outline(req):
 def task_view(t, user, for_uid=None):
     staff = is_manager(user)
     v = {"id": t["id"], "chapter_id": t["chapter_id"], "level": t["level"], "title": t["title"], "kind": t["kind"],
-         "body_html": t["body_html"], "hints": json.loads(t["hints"] or "[]")}
+         "body_html": t["body_html"], "hints": json.loads(t["hints"] or "[]"),
+         "mode": t["mode"] if "mode" in t.keys() else None}
     if staff:
         v["mentor_html"] = t["mentor_html"]
         v["scenario"] = t["scenario"]  # the scenario key names the fault: a spoiler for a trainee

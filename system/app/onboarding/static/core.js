@@ -16,13 +16,15 @@ function fmtDate(ts, withTime) {
   var d = new Date(ts * 1000);
   var s = d.getDate() + " ב" + HE_MONTHS[d.getMonth()];
   if (d.getFullYear() !== new Date().getFullYear()) s += " " + d.getFullYear();
-  if (withTime !== false) s += ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  /* a trainee sees dates, never clock times */
+  if (withTime === true || (withTime !== false && !isTrainee())) s += ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   return s;
 }
 function ago(ts) {
   if (!ts) return "עוד לא";
   var s = Math.max(0, Date.now() / 1000 - ts);
   if (s < 60) return "עכשיו";
+  if (isTrainee() && s < 86400) return new Date(ts * 1000).getDate() === new Date().getDate() ? "היום" : "אתמול";
   if (s < 3600) { var m = Math.floor(s / 60); return m === 1 ? "לפני דקה" : "לפני " + m + " דקות"; }
   if (s < 86400) { var h = Math.floor(s / 3600); return h === 1 ? "לפני שעה" : h === 2 ? "לפני שעתיים" : "לפני " + h + " שעות"; }
   var d = Math.floor(s / 86400);
@@ -216,6 +218,7 @@ function bindTabs(root, onChange) {
 }
 /* two roles: the manager (role admin), who is also the one and only חופף, and the trainees */
 function roleName(r) { return {admin: "מנהל", trainee: "נחפף"}[r] || r; }
+function isTrainee() { return !!(App.me && App.me.user.role === "trainee"); }
 function isStaff() { return App.me && App.me.user.role === "admin"; }
 function isAdmin() { return App.me && App.me.user.role === "admin"; }
 
