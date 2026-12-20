@@ -76,7 +76,7 @@ const STEPS = [
     tab: "zoning",
     title: "הדרך: zoning ב-MDS-A וב-MDS-B",
     narration:
-      "כדי שה-host יגיע למערך צריך zone. ה-FI במצב NPV לא עושה zoning: הוא רק מעביר את ה-login של ה-vHBA ל-MDS. ב-MDS-A יוצרים zone ל-vmhba-A עם פורטי המערך ב-fabric A, מפעילים את ה-zoneset ועושים zone commit. מאמתים, ורק אז fabric B. את כל זה עושים מאפס על host החפיפה, שמתחיל בלי zones.",
+      "כדי שה-host יגיע למערך צריך zone. ה-FI במצב NPV לא עושה zoning: הוא רק מעביר את ה-login של ה-vHBA ל-MDS. ב-MDS-A יוצרים zone ל-vmhba-A עם פורטי המערך ב-fabric A, מפעילים את ה-zoneset ועושים zone commit. מאמתים, ורק אז fabric B. את כל זה עושים מאפס על שני ה-hosts של קלאסטר הבדיקות, שמתחילים בלי zones.",
     focus: ["fabric", "esx", "cmd", "panel", "sec_ntap", "sec_pmax"],
     reveal: ALL,
     camera: { preset: "fc", zoom: 1.0 },
