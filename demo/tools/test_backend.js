@@ -76,14 +76,16 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   });
 
   var EXAMS = sh.content.tasks.filter(function (t) { return t.kind === "exam"; }).map(function (t) { return t.id; });
-  /* the trainee submits each exam in course order and the manager approves it */
+  /* in course order, the trainee asks to be tested on each exam and the manager passes them (upto counts exam parts) */
   async function passExams(who, upto) {
-    var ids = (await as(who, "GET", "/api/my")).json.exams.map(function (e) { return e.id; }).slice(0, upto || 99);
-    for (var i = 0; i < ids.length; i++) {
-      var r = await as(who, "POST", "/api/submissions", {task_id: ids[i], body: "מוכן לבוחן"});
-      if (r.status !== 200) throw new Error("exam " + ids[i] + ": " + JSON.stringify(r.json));
-      r = await as("admin", "POST", "/api/submissions/" + r.json.id + "/review", {decision: "approved", comment: "עבר", score: 5});
-      if (r.status !== 200) throw new Error("approve " + ids[i]);
+    var chs = [];
+    (await as(who, "GET", "/api/my")).json.exams.slice(0, upto || 99).forEach(function (e) { if (chs.indexOf(e.chapter_id) < 0) chs.push(e.chapter_id); });
+    var uid = (await as("admin", "GET", "/api/users")).json.items.filter(function (u) { return u.username === who; })[0].id;
+    for (var i = 0; i < chs.length; i++) {
+      var r = await as(who, "POST", "/api/my/exam/" + chs[i] + "/request", {note: "מוכן למבחן"});
+      if (r.status !== 200) throw new Error("exam " + chs[i] + ": " + JSON.stringify(r.json));
+      r = await as("admin", "POST", "/api/manager/exam/" + uid + "/" + chs[i], {decision: "passed"});
+      if (r.status !== 200) throw new Error("pass " + chs[i]);
     }
   }
   function chOf(tid) { return sh.content.tasks.filter(function (t) { return t.id === tid; })[0].chapter_id; }
@@ -99,22 +101,24 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r.json.trainees.forEach(function (t) { by[t.user.username] = t; });
     eq(Object.keys(by).sort(), ["noam", "omer", "uri", "yael"], "four trainees");
     eq(by.noam.exams, {passed: 2, total: 10, waiting: 0}, "noam passed the two MDS parts");
-    eq(by.yael.exams, {passed: 0, total: 10, waiting: 2}, "yael's two MDS parts wait");
+    eq(by.yael.exams, {passed: 0, total: 10, waiting: 1}, "yael asked to be tested on MDS");
     eq(by.uri.exams, {passed: 0, total: 10, waiting: 0}, "uri has sent none");
     eq([by.noam.flag, by.yael.flag, by.uri.flag, by.omer.flag], ["on_track", "on_track", "behind", "on_track"], "flags");
     ok(!("mentor" in by.noam) && !("mentor_id" in by.noam.user), "no mentor in the overview");
     r = await call("GET", "/api/manager/queue");
-    eq(r.json.items.map(function (x) { return [x.trainee, x.task_id, x.kind]; }),
-       [["יעל אברהם", "mds-exam-1", "exam"], ["יעל אברהם", "mds-exam-2", "exam"],
-        ["עומר ביטון", "performance-1", "task"], ["נועם כהן", "vmware-4", "task"]], "queue: yael's two exam parts, then two tasks, oldest first");
+    eq(r.json.items.map(function (x) { return [x.trainee, x.task_id, x.kind, x.href.split("/")[1]]; }),
+       [["יעל אברהם", null, "exam", "exam"], ["עומר ביטון", "performance-1", "task", "review"], ["נועם כהן", "vmware-4", "task", "review"]],
+       "queue: yael's exam request (one item), then two tasks, oldest first");
+    eq([r.json.items[0].chapter_id, r.json.items[0].href], ["mds-exam", "#/exam/" + userId("yael") + "/mds-exam"], "the exam item opens the exam screen");
     ok(r.json.items.every(function (x) { return !("mine" in x) && !("mentor_id" in x); }), "no mine/mentor_id in the queue");
-    eq((await call("GET", "/api/me")).json.pending, 4, "the manager's pending count");
+    eq((await call("GET", "/api/me")).json.pending, 3, "the manager's pending count");
     r = await call("GET", "/api/manager/trainee/" + userId("noam"));
     eq(r.json.exams.map(function (e) { return [e.id, e.status, e.passed]; }).slice(0, 4),
        [["mds-exam-1", "approved", true], ["mds-exam-2", "approved", true], ["pmax-exam-1", null, false], ["pmax-exam-2", null, false]], "noam's exams");
     eq(r.json.exams.map(function (e) { return e.locks > 0; }).slice(0, 4), [false, false, true, false], "the first exam part not passed holds the chapters after it");
     eq(r.json.locked_chapters, r.json.exams.reduce(function (n, e) { return n + e.locks; }, 0), "locked_chapters is their sum");
-    ok(r.json.submissions.some(function (x) { return x.kind === "exam" && x.status === "approved"; }), "trainee page lists the exam submissions with their kind");
+    eq(r.json.exam_topics.map(function (e) { return [e.chapter_id, e.status, e.attempts]; }).slice(0, 2), [["mds-exam", "passed", 2], ["pmax-exam", "ready", 0]], "trainee page: one exam per topic, with the attempts");
+    ok(!r.json.submissions.some(function (x) { return x.kind === "exam"; }), "no exam answers among the submissions");
     ok(!("mentor" in r.json), "no mentor on the trainee page");
 
     r = await as("noam", "GET", "/api/my");
@@ -129,7 +133,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     ok(!("mentor" in r.json), "no mentor on /api/my");
     r = await as("yael", "GET", "/api/my");
     eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts, r.json.gate.chapter_title], ["mds-exam-1", "submitted", 2, "מבחן MDS"], "yael waits on the MDS exam, both parts sent");
-    eq(r.json.next && r.json.next.task.id, "mds-exam-3", "while it waits, her next is the exam's optional part (an ordinary task in that chapter)");
+    eq(r.json.next, null, "while it waits, nothing else is next (the optional part is the examiner's)");
     r = await as("uri", "GET", "/api/my");
     eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts], ["mds-exam-1", null, 2], "uri stopped before the MDS exam");
     eq(r.json.fixes.map(function (f) { return f.task_id; }), ["mds-lab-5"], "uri has one answer to fix");
@@ -172,18 +176,18 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     var q = (await as("admin", "GET", "/api/manager/queue")).json;
     eq(q.replies.map(function (r) { return [r.trainee, r.task_id, r.unread]; }), [["אורי דוד", "mds-lab-5", 1]], "the manager's replies: uri's answer to a note");
     me = (await call("GET", "/api/me")).json;
-    eq([me.pending, me.replies, me.gameday_apply], [4, 1, true], "the manager's /api/me counts");
+    eq([me.pending, me.replies, me.gameday_apply], [3, 1, true], "the manager's /api/me counts");
     ok(!("waiting" in me), "the manager has no trainee count");
     var ib = (await call("GET", "/api/inbox")).json;
-    eq([ib.to_check.length, ib.replies.length], [4, 1], "the manager's inbox: to check and replies");
+    eq([ib.to_check.length, ib.replies.length], [3, 1], "the manager's inbox: to check and replies");
     var opened = (await call("GET", "/api/submissions/" + q.replies[0].id)).json;
     eq(opened.unread, 1, "the reply is unread before opening");
     ok(opened.seen_before > 0, "seen_before: the last visit");
     eq((await call("GET", "/api/manager/queue")).json.replies, [], "opening the submission clears the reply");
-    var hist = (await call("GET", "/api/manager/trainee/" + userId("noam"))).json.submissions.filter(function (x) { return x.task_id === "mds-exam-1"; });
-    eq(hist.map(function (x) { return x.status; }), ["approved", "needs_work"], "noam's practical part: failed once, then passed");
-    var fail = (await call("GET", "/api/submissions/" + hist[1].id)).json;
-    eq([fail.versions.length, fail.versions[0].id, fail.comments.filter(function (c) { return c.quote; }).length], [2, hist[1].id, 1], "the failed try: two versions, a marked note");
+    var nx = (await call("GET", "/api/manager/exam/" + userId("noam") + "/mds-exam")).json;
+    eq(nx.requests.map(function (x) { return x.status; }), ["passed", "again"], "noam's MDS exam: back to the material once, then passed");
+    eq([nx.requests[1].items.length, nx.requests[1].items[0].chapter_id, nx.requests[1].items[1].chapter_id], [3, "mds", null], "the list he went over: a line that names a chapter links to it");
+    ok(nx.guide.length === 3 && nx.guide.every(function (g) { return g.body_html.length > 50; }) && nx.guide.map(function (g) { return g.required; }).join() === "true,true,false", "the guide: every part's questions, the optional part marked");
     var cap = (await call("GET", "/api/submissions?user=" + userId("noam") + "&task=capacity-1")).json.items;
     eq(cap.map(function (x) { return x.status; }), ["approved", "needs_work"], "noam fixed capacity-1 after the notes");
     eq([cap[1].open_notes, cap[1].comments.filter(function (c) { return c.parent_id; }).length], [1, 1], "one note handled, one answered");
@@ -196,7 +200,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   });
 
   await section("exam gating", async function () {
-    var PMAX_LOCK = "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"מבחן PowerMax\". החלק הבא להגשה: \"חלק 1: מעשי ב-lab\".";
+    var PMAX_LOCK = "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"מבחן PowerMax\". חוזרים על החומר ומבקשים מהחופף לבחון אותך.";
     // noam passed MDS: VMware and PowerMax open, the chapters after the PowerMax exam stay locked
     var r = await as("noam", "GET", "/api/chapter/pmax-family");
     eq(r.status, 200, "a chapter the passed exam opened");
@@ -233,66 +237,52 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     ok(r.status === 200 && !("locked_for_trainee" in r.json) && r.json.next.locked === false, "the manager's own view has no locks");
     eq((await call("GET", "/api/outline?user=" + userId("noam"))).json.locked.cases.exam_id, "pmax-exam-1", "outline for a trainee, as the manager");
 
-    // yael's two parts wait: the chapters open only when the last one is approved
-    var MDS_WAIT = function (n) { return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את " + n + " החלקים של \"מבחן MDS\". כל החלקים הוגשו ומחכים לחופף."; };
+    // yael asked: the chapters stay locked until the manager passes her; back to the material first, with a list
+    var MDS_WAIT = "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"מבחן MDS\". הבקשה למבחן כבר אצל החופף.";
     var q = (await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; });
-    eq(q.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2"], "yael's parts in the queue");
-    eq((await as("yael", "GET", "/api/chapter/vmware")).json.error, MDS_WAIT(2), "yael: locked while the parts wait");
-    r = await as("admin", "POST", "/api/submissions/" + q[0].id + "/review", {decision: "approved", comment: "עברה", score: 5});
-    eq(r.status, 200, "the manager approves the first part");
-    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את החלק הזה של הבוחן: מבחן מעשי: host חדש מאפס, עם תקלה. נשארו עוד חלק אחד שהחופף צריך לאשר.",
-       "the notice of an approved part with a part still waiting (the real app's text)");
-    r = await call("GET", "/api/chapter/vmware");
-    eq([r.status, r.json.error, r.json.exam && r.json.exam.id], [403, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"מבחן בעל פה\".", "mds-exam-2"], "one part left: the one-part sentence");
-    eq((await call("GET", "/api/my")).json.gate.parts, 1, "the gate counts the parts left");
-    await as("admin", "POST", "/api/submissions/" + q[1].id + "/review", {decision: "approved", comment: "עברה"});
-    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: מבחן בעל פה. הפרקים שאחריו נפתחו.",
-       "the last part: the exam is passed");
-    eq((await call("GET", "/api/chapter/vmware")).status, 200, "all parts approved: open");
+    eq(q.map(function (x) { return [x.trainee, x.chapter_id, x.note.length > 0]; }), [["יעל אברהם", "mds-exam", true]], "yael's request in the queue, with her note");
+    eq((await as("yael", "GET", "/api/chapter/vmware")).json.error, MDS_WAIT, "yael: locked while her request waits");
+    var ex = (await call("GET", "/api/chapter/mds-exam")).json;
+    eq([ex.exam.status, ex.exam.topic, ex.exam.review.length > 3, ex.exam.parts.length], ["waiting", "Cisco MDS ו-Fabric", true, 3], "the exam card's state for yael");
+    ok(ex.tasks.filter(function (t) { return t.mode === "exam"; }).every(function (t) { return t.body_html.indexOf("מבקשים מהחופף") >= 0 && !t.hints.length; }), "no exam question reaches the trainee");
+    eq((await call("POST", "/api/my/exam/mds-exam/request", {})).status, 400, "one request at a time");
+    var YX = "/api/manager/exam/" + userId("yael") + "/mds-exam";
+    eq((await as("admin", "POST", YX, {decision: "again", items: []})).status, 400, "back to the material needs a list");
+    r = await call("POST", YX, {decision: "again", items: "MDS 3: העבודה בפועל\n\n- smart zoning", comment: "כמעט"});
+    eq([r.status, r.json.exam.status, r.json.exam.items.map(function (i) { return i.chapter_id; })], [200, "again", ["mds", null]], "back to the material: the list, a chapter linked");
+    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "מבחן MDS: החופף ביקש לחזור על החומר (2 נושאים), ואחר כך לבקש מבחן שוב.", "yael told what to go over (the real app's text)");
+    eq((await call("GET", "/api/chapter/vmware")).json.error, "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"מבחן MDS\". החופף ביקש לחזור על החומר, ואחר כך מבקשים מבחן שוב.", "still locked");
+    eq((await call("GET", "/api/inbox")).json.exams.map(function (e) { return [e.chapter_id, e.items]; }), [["mds-exam", 2]], "her inbox: the exam to go back to");
+    eq((await call("GET", "/api/my")).json.gate.status, "needs_work", "the gate shows it");
+    eq((await call("POST", "/api/my/exam/mds-exam/request", {note: "חזרתי"})).status, 200, "she asks again");
+    r = await as("admin", "POST", YX, {decision: "passed"});
+    eq([r.status, r.json.exam.status, r.json.exam.requests.length], [200, "passed", 2], "passed, the attempts kept");
+    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את מבחן MDS. הנושא הבא נפתח.", "passed: the next topic opens");
+    eq((await call("GET", "/api/chapter/vmware")).status, 200, "open");
     r = await call("GET", "/api/my");
     eq([r.json.gate.task_id, r.json.gate.parts], ["pmax-exam-1", 2], "yael's next gate");
+    var acts = (await as("admin", "GET", "/api/activity")).json.items.map(function (a) { return a.kind; });
+    ok(acts.indexOf("exam_passed") >= 0 && acts.indexOf("exam_again") >= 0 && acts.indexOf("exam_request") >= 0, "the activity feed has the exam events");
 
-    // uri: the gate names the first part not sent; a returned part keeps the chapters locked; an older attempt does not open them
-    var lockU = function () { return call("GET", "/api/chapter/vmware").then(function (x) { return x.json.error; }); };
-    var NEXT = function (t) { return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"מבחן MDS\". החלק הבא להגשה: \"" + t + "\"."; };
+    // uri has not asked: no answers to send; the manager may also decide without a request
     B.loginAs("uri");
-    eq(await lockU(), NEXT("מבחן מעשי: host חדש מאפס, עם תקלה"), "uri: the first part to send");
-    r = await call("POST", "/api/submissions", {task_id: "mds-exam-1", body: "המעשי עם דנה."});
-    eq(r.status, 200, "uri submits the first part");
-    var s1 = r.json.id;
-    eq(await lockU(), NEXT("מבחן בעל פה"), "the next part to send");
-    r = await as("admin", "GET", "/api/notifications");
-    eq(r.json.items[0].text, "בוחן להגשה מאורי דוד: מבחן מעשי: host חדש מאפס, עם תקלה", "the manager hears of an exam submission");
-    r = await call("POST", "/api/submissions/" + s1 + "/review", {decision: "needs_work", comment: "לא אימת ב-active לפני שעבר ל-B. נחזור על זה."});
-    eq(r.status, 200, "part returned");
-    eq((await as("uri", "GET", "/api/notifications")).json.items[0].text, "הבוחן לא עבר הפעם: מבחן מעשי: host חדש מאפס, עם תקלה. ההערות של החופף מחכות לך, ואחרי התיקון מגישים שוב.",
-       "uri told the part did not pass (the real app's text)");
-    r = await call("GET", "/api/my");
-    eq([r.json.gate.task_id, r.json.gate.status], ["mds-exam-1", "needs_work"], "gate shows the return");
-    eq(await lockU(), NEXT("מבחן מעשי: host חדש מאפס, עם תקלה"), "the returned part is next to send again");
-    var s2 = (await call("POST", "/api/submissions", {task_id: "mds-exam-1", body: "חזרתי על האימות."})).json.id;
-    await call("POST", "/api/submissions", {task_id: "mds-exam-2", body: "בעל פה."});
-    eq(await lockU(), "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"מבחן MDS\". כל החלקים הוגשו ומחכים לחופף.", "all sent");
-    r = await as("admin", "POST", "/api/submissions/" + s1 + "/review", {decision: "approved", comment: "בדיעבד"});
-    eq(r.status, 200, "approving the older attempt");
-    eq((await as("uri", "GET", "/api/notifications")).json.items[0].text, "הבוחן אושר: מבחן מעשי: host חדש מאפס, עם תקלה", "an older attempt: plain approval notice");
-    var mine = (await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.trainee === "אורי דוד" && x.kind === "exam"; });
-    eq(mine.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2"], "uri's two parts wait");
-    for (var i = 0; i < mine.length; i++) await call("POST", "/api/submissions/" + mine[i].id + "/review", {decision: "approved", comment: "עבר"});
-    eq((await as("uri", "GET", "/api/chapter/vmware")).status, 200, "the latest attempts approved: open");
-
+    eq((await call("GET", "/api/chapter/vmware")).json.error, "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"מבחן MDS\". חוזרים על החומר ומבקשים מהחופף לבחון אותך.", "uri: review and ask");
+    eq((await call("POST", "/api/submissions", {task_id: "mds-exam-1", body: "x"})).status, 400, "no answers to an exam");
+    eq((await call("POST", "/api/my/task/mds-exam-1/hint/0")).status, 400, "no exam hints");
+    eq((await call("GET", "/api/search?q=FLOGI")).json.tasks.filter(function (t) { return /-exam-/.test(t.id); }), [], "search does not reach the exam's questions");
+    r = await call("POST", "/api/my/exam/mds-exam/request", {note: ""});
+    eq(r.status, 200, "uri asks");
+    eq((await as("admin", "GET", "/api/notifications")).json.items[0].text, "בקשה למבחן מאורי דוד: מבחן MDS", "the manager hears of the request");
+    await as("admin", "POST", "/api/manager/exam/" + userId("uri") + "/mds-exam", {decision: "passed"});
+    eq((await as("uri", "GET", "/api/chapter/vmware")).status, 200, "passed: open");
+    r = await as("admin", "POST", "/api/manager/exam/" + userId("uri") + "/pmax-exam", {decision: "passed"});
+    eq([r.status, r.json.exam.requests.length], [200, 1], "passed without a request: kept as an attempt");
     // an optional part (up to the examiner) never gates: the PowerMax exam opens NetApp without part 3
-    var pm = (await as("uri", "GET", "/api/my")).json;
-    eq([pm.gate.task_id, pm.gate.parts], ["pmax-exam-1", 2], "uri's next gate: two PowerMax parts");
-    for (var p of ["pmax-exam-1", "pmax-exam-2"]) {
-      r = await as("uri", "POST", "/api/submissions", {task_id: p, body: "הגשתי."});
-      await as("admin", "POST", "/api/submissions/" + r.json.id + "/review", {decision: "approved", comment: "עבר"});
-    }
     eq((await as("uri", "GET", "/api/chapter/ontap-family")).status, 200, "NetApp opens without the optional third part");
     eq((await call("GET", "/api/my")).json.gate.task_id, "ontap-exam-1", "and the gate moves on");
-    r = await call("POST", "/api/submissions", {task_id: "pmax-exam-3", body: "חקירה."});
-    eq(r.status, 200, "the optional part can still be sent");
-    eq((await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.task_id === "pmax-exam-3"; })[0].kind, "task", "as an ordinary task");
+    eq((await call("POST", "/api/submissions", {task_id: "pmax-exam-3", body: "חקירה."})).status, 400, "the optional part is the examiner's too");
+    eq((await as("admin", "GET", "/api/manager/exam/" + userId("uri") + "/intro")).status, 404, "no exam in an ordinary chapter");
+    eq((await as("uri", "GET", "/api/manager/exam/" + userId("uri") + "/mds-exam")).status, 403, "the exam screen is the manager's");
 
     // a GameDay drill the manager started opens its task while it is live
     var mds = (await as("admin", "GET", "/api/gameday")).json.targets.filter(function (t) { return t.kind === "mds"; })[0].id;
@@ -321,23 +311,18 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq([my.gate.task_id, my.gate.chapter_id, my.gate.parts, my.gate.status], ["ocp-exam-1", "ocp-exam", 2, null], "the gate: the OpenShift exam");
     // databases and kafka sit after ocp-exam on the page (ord 62, 63 > 61) but in week 8, before it in the plan
     for (var c of ["databases", "kafka", "ocp-lab"]) eq((await call("GET", "/api/chapter/" + c)).status, 200, c + " (week 8) opens before the OpenShift exam (week 9)");
-    var OCP = "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". החלק הבא להגשה: \"" + my.gate.title + "\".";
+    var OCP = "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"" + my.gate.chapter_title + "\". חוזרים על החומר ומבקשים מהחופף לבחון אותך.";
     for (c of ["journey", "connect", "cases", "gameday", "capstone"]) eq((await call("GET", "/api/chapter/" + c)).json.error, OCP, c + " (after the OpenShift exam) is locked");
     eq((await call("GET", "/api/chapter/ocp-exam")).status, 200, "the exam chapter itself is open");
     var ol = (await call("GET", "/api/outline")).json;
     eq(Object.keys(ol.locked).sort(), ["capstone", "cases", "connect", "gameday", "journey", "lab"], "exactly the chapters after it in the plan");
     eq(my.gate.locked_chapters, 6, "the gate counts them");
-    r = await call("POST", "/api/submissions", {task_id: "ocp-exam-1", body: "המעשי."});
+    r = await call("POST", "/api/my/exam/ocp-exam/request", {note: "מוכן"});
     eq((await call("GET", "/api/chapter/journey")).json.error,
-       "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". החלק הבא להגשה: \"" + ex[9].title + "\".", "one part sent: the next part to send");
-    var r2 = await call("POST", "/api/submissions", {task_id: "ocp-exam-2", body: "בעל פה."});
-    eq((await call("GET", "/api/chapter/journey")).json.error,
-       "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". כל החלקים הוגשו ומחכים לחופף.", "both sent: waiting");
+       "הפרק עדיין נעול. הוא נפתח אחרי שעוברים עם החופף את \"" + my.gate.chapter_title + "\". הבקשה למבחן כבר אצל החופף.", "asked: waiting");
     eq((await call("GET", "/api/my")).json.gate.status, "submitted", "the gate waits for the manager");
-    await as("admin", "POST", "/api/submissions/" + r.json.id + "/review", {decision: "approved", comment: "עבר"});
-    eq((await as("dor", "GET", "/api/chapter/journey")).json.error, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"" + ex[9].title + "\".", "one part left: the one-part sentence");
-    await as("admin", "POST", "/api/submissions/" + r2.json.id + "/review", {decision: "approved", comment: "עבר"});
-    eq((await as("dor", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: " + ex[9].title + ". הפרקים שאחריו נפתחו.", "passed: the chapters after it open");
+    await as("admin", "POST", "/api/manager/exam/" + r.json.exam.requests[0].user_id + "/ocp-exam", {decision: "passed"});
+    eq((await as("dor", "GET", "/api/notifications")).json.items[0].text, "עברת את " + my.gate.chapter_title + ". הנושא הבא נפתח.", "passed: the chapters after it open");
     eq((await call("GET", "/api/outline")).json.locked, {}, "nothing locked");
     eq((await call("GET", "/api/my")).json.gate, null, "no gate");
   });
@@ -794,12 +779,12 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     st.v = 5; st.targets = st.targets.filter(function (t) { return t.kind !== "pmax"; });   // a demo from before submissions with marked notes
     old.setItem("onb-demo-state-v1", JSON.stringify(st));
     var B4 = sh.boot(old);
-    eq(B4.version, 6, "state version 6");
+    eq(B4.version, 7, "state version 7");
     eq(B4.demoUsers().map(function (u) { return u.role; }).indexOf("mentor"), -1, "reseeded without mentors");
     B4.loginAs("admin");
     var r = await B4.handle("GET", "/api/admin/targets");
     eq(r.json.items.map(function (t) { return t.name; }).sort(), ["lab-mds-a", "lab-ocp", "lab-ontap", "lab-pflex", "lab-pmax", "lab-vcenter"], "reseeded with the PowerMax target");
-    eq((await B4.handle("GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; }).length, 2, "and the course's exam parts");
+    eq((await B4.handle("GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; }).length, 1, "and the seeded exam request");
   });
 
   await section("drills", async function () {
@@ -881,7 +866,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     var r = await as("admin", "GET", "/api/gameday");
     eq(r.json.faults.length, 0, "no open faults after reset");
     r = await call("GET", "/api/manager/queue");
-    eq(r.json.items.length, 4, "seeded queue (yael's two exam parts, noam, omer)");
+    eq(r.json.items.length, 3, "seeded queue (yael's exam request, noam, omer)");
     eq((await as("noam", "GET", "/api/chapter/cases")).status, 403, "locks back after reset");
     r = await as("admin", "GET", "/api/admin/targets");
     eq(r.json.items.length, 6, "6 targets");

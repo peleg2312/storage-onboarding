@@ -208,24 +208,22 @@ await go("#/ch/vmware");
 t = await text();
 check(/נעול/.test(t), "yael: VMware is locked while her MDS exam waits");
 await asRole("admin");
-const yq = await page.evaluate(() => DemoBackend.handle("GET", "/api/manager/queue", "").then((r) => r.json.items.filter((x) => x.kind === "exam").map((x) => x.id)));
-check(yq.length === 2, "the manager sees yael's two exam parts");
-for (const id of yq) {
-  await go("#/review/" + id);
-  t = await text();
-  check(/זה בוחן/.test(t), "the review page says it is an exam");
-  await page.click("#rv [data-d=approved]");
-  check(/עבר את הבוחן/.test(await page.locator("#rv [type=submit]").innerText()), "the button says pass");
-  await page.click("#rv [type=submit]");
-  await settle();
-  check(/עבר את הבוחן/.test(await toast()), "exam part passed");
-}
+const yq = await page.evaluate(() => DemoBackend.handle("GET", "/api/manager/queue", "").then((r) => r.json.items.filter((x) => x.kind === "exam").map((x) => x.href)));
+check(yq.length === 1, "the manager sees yael's exam request as one item");
+await go(yq[0]);
+t = await text();
+check(/המדריך לבחינה/.test(t), "the exam screen shows the guide");
+await page.click("#exd [data-d=passed]");
+check(/עבר/.test(await page.locator("#exd [type=submit]").innerText()), "the button says pass");
+await page.click("#exd [type=submit]");
+await settle();
+check(/עבר/.test(await toast()), "exam passed");
 await asRole("trainee", "yael");
 await go("#/ch/vmware");
 t = await text();
 check(!/הפרק עדיין נעול/.test(t) && /vCenter|VMware/.test(t), "after the pass, VMware opens for yael");
 const notes = await page.evaluate(() => DemoBackend.handle("GET", "/api/notifications", "").then((r) => r.json.items[0].text));
-check(/עברת את הבוחן/.test(notes), "yael is told she passed (" + notes + ")");
+check(/הנושא הבא נפתח/.test(notes), "yael is told she passed (" + notes + ")");
 await shot("08-yael-unlocked");
 
 // ---------- lesson in its own file ----------

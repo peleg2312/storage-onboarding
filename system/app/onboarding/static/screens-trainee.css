@@ -515,3 +515,45 @@ a.tcard.trow:hover{background:var(--raise);border-color:var(--line3);box-shadow:
 @media(max-width:960px){
   .reader.mine .chbar .cbc{flex:none;margin-inline-start:auto;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-2px)}
 }
+
+/* ======================================================================
+   The exam of a topic (trainee): no questions, one card. Review the material, ask the mentor to test you;
+   then waiting / back to the material (the mentor's list, each line a link where it names a chapter) / passed.
+   ====================================================================== */
+.prose .body .excard{font-size:16.5px}
+.excard{max-width:88ch;margin:8px 0 36px;padding:24px 26px;border-radius:16px;background:var(--raise);border:1px solid var(--line2);
+  border-inline-start:6px solid var(--acc);box-shadow:var(--lift);scroll-margin-top:calc(var(--top) + 16px)}
+.excard.st-passed{border-inline-start-color:var(--ok)}
+.excard.st-again{border-inline-start-color:var(--bad)}
+.excard.st-waiting{border-inline-start-color:var(--warn)}
+.excard .exhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.excard h2{margin:12px 0 6px;font:700 clamp(22px,1.8vw,28px)/1.3 var(--sans);border:0;padding:0}
+.excard h3{margin:0 0 8px;font:600 17px/1.4 var(--sans)}
+.excard .exlead{margin:0 0 16px;color:var(--soft);line-height:1.7}
+.excard .exstate{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;margin:0 0 16px}
+.excard .exstate>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:220px}
+.excard .exstate b{font-size:17px}
+.excard .exstate span{color:var(--soft);line-height:1.6}
+.excard .exstate.ok{background:var(--okbg);color:var(--ok)}
+.excard .exstate.ok b{color:var(--ink)}
+.excard .exstate.warn{background:var(--warnbg)}
+.excard .exstate.bad{background:var(--badbg)}
+.excard .exnote{display:block;margin-top:6px;color:var(--ink);font-style:normal}
+.excard .exback{padding:16px 18px;border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-radius:12px;margin:0 0 16px}
+.excard .exitems{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px;line-height:1.6}
+.excard .exitems a{font-weight:600}
+.excard .excomment{margin:12px 0 0;color:var(--soft);white-space:pre-wrap}
+.excard .exrev{margin:0 0 16px}
+.excard .exch{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.excard .exch li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.excard .exch a{font-weight:600;text-decoration:none}
+.excard .exch a:hover{text-decoration:underline}
+.excard .exask{margin:0;padding-top:16px;border-top:1px solid var(--line)}
+.excard .exask .btn{min-height:50px;padding:0 28px;font-size:17px;font-weight:600}
+.excard .exhist{margin-top:14px}
+.excard .exhist summary{cursor:pointer;color:var(--soft)}
+.excard .exhist ol{margin:10px 0 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:10px}
+.excard .exhist .exitems{margin-top:6px}
+@media(max-width:760px){.excard{padding:18px 16px}.excard .exask .btn{width:100%}}
+.prose .excard h2{margin:12px 0 6px}
+.prose .excard h3{margin:0 0 8px}

@@ -29,6 +29,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 - `web.py` routing and headers (strict CSP; lessons get their own sandbox CSP), `api.py` all `/api/*` routes (`@route(method, path, roles=...)`, errors are `{"error": "<Hebrew>"}`), `db.py` schema and migrations (`ADDED_COLUMNS` adds columns on start), `security.py` sessions and CSRF (`X-ONB` header), `importer.py` site HTML → content JSON, `sanitize.py` HTML allow-list, `gameday/` scenario runners.
 - Frontend: vanilla JS, no build step. `core.js` (router `App.route`, helpers `App.h`, the submission thread with marked notes), `trainee.js`, `mentor.js`, `gameday.js`, `admin.js`, `app.css` (tokens for light and dark), `content.css`. Fonts are vendored IBM Plex Sans Hebrew and Plex Mono (`static/fonts/`, OFL).
 - Content: tasks have `kind` (task, exam, gameday_hands, gameday_theory) and `mode` (readonly, lab, paper, exam, gameday, sanset). An exam is `mode: "exam"`; a part titled optional ("אופציונלי", "רשות", "לפי החלטת הבוחן") does not gate. **Exam gating** follows plan order `(week, ord)`: a chapter stays locked for a trainee until the manager passes every required exam part before it.
+- Exams (one per topic, `exam_requests` table): the trainee never sees exam questions or hints (the API sends a fixed text, refuses answers and hints on exam parts). The exam chapter shows one card: review the topic's chapters, then "אני מוכן, לבקש מבחן" (`POST /api/my/exam/:cid/request`, one request for all parts; required parts become `submitted`). The request is one item in the review queue (`href` `#/exam/:uid/:cid`); the mentor's exam screen (`GET /api/manager/exam/:uid/:cid`) shows every part's body + mentor notes as the guide, and one decision (`POST` same path): `passed` (required parts `approved`, the next topic opens) or `again` with a required list, one item per line (a line naming a chapter links to it); the trainee sees the list and asks again. Every attempt is kept.
 - Submissions and review: one submission per attempt (versions kept); the mentor marks a part of the answer and comments on it (`comments.quote/anchor_start/anchor_end`), replies one level deep (`parent_id`), notes can be marked handled, files go both ways (`files.comment_id`), exams read pass / fail. `/api/inbox` and `/api/me` counts show what waits for each side.
 - The trainee never sees times: the plan is shown by topic (a chapter's `part`, topics in chapter order; `/api/my`, `/api/outline` and `/api/manager/overview` carry `parts` / `current_part`), no stages, hours, reading minutes or "behind schedule". Weeks stay internal (exam gating) and manager-only.
 
@@ -38,16 +39,16 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 # run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
 cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
 
-# unit and API tests (192)
+# unit and API tests (194)
 cd system && python3 -m unittest discover -s tests
 
 # UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server
 python3 tests/e2e_seed.py http://127.0.0.1:8080 '<admin password>' > /tmp/e2e.json
-node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 222 checks; reseed a fresh server before each run
+node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 250 checks; reseed a fresh server before each run
 
 # real-browser flows (playwright-core + Chrome; CHROME_PATH, default /usr/bin/google-chrome). Reseed a fresh server before each
-node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 215 checks
-node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 280 checks
+node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 233 checks
+node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 294 checks
 # course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 84 checks
 
 # site HTML → seed (the seed must equal this)
@@ -57,7 +58,7 @@ cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o 
 cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-system-1.2.3.tar.gz
 
 # browser-only demo (a static page, no server)
-cd demo && python3 tools/build.py && node tools/test_backend.js   # 530 checks; build -> demo/dist/
+cd demo && python3 tools/build.py && node tools/test_backend.js   # 534 checks; build -> demo/dist/
 # demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 91 checks
 ```
 

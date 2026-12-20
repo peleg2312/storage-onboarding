@@ -9,6 +9,11 @@ import unittest
 
 import helpers
 
+
+def helpers_exam_body():
+    from onboarding import api
+    return api.EXAM_BODY
+
 DATA = helpers.fresh_data_dir()
 
 from onboarding import importer  # noqa: E402
@@ -85,8 +90,8 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(self.locked(), {"pmax": "mds-exam", "netapp": "mds-exam", "ocp": "mds-exam"})
         for cid in ("intro", "mds", "glossary"):
             self.assertEqual(self.t.get("/api/chapter/" + cid)[0], 200, cid)
-        self.assert_locked("pmax", "בוחן MDS")
-        self.assert_locked("netapp", "בוחן MDS")
+        self.assert_locked("pmax", '"MDS"')
+        self.assert_locked("netapp", '"MDS"')
         st, b = self.t.get("/api/chapter/pmax")
         self.assertEqual(b["exam"], {"id": "mds-exam", "title": "בוחן MDS", "chapter_id": "mds"})
         self.assertNotIn("LOCKED_PMAX_BODY", json.dumps(b, ensure_ascii=False))
@@ -146,39 +151,84 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual((mds["read"], mds["approved"], mds["complete"]), (1, 1, False))
         self.assertTrue(my["progress"]["parts"][0]["complete"])
 
-    def test_30_pending_and_returned_exam_stays_locked(self):
-        sid = self.submit("mds-exam", "my exam answers")
-        self.assertEqual(self.locked()["pmax"], "mds-exam", "submitted is not passed")
-        self.assert_locked("pmax", "בוחן MDS")
+    def ask(self, cid, note="", status=200):
+        st, b = self.t.post("/api/my/exam/%s/request" % cid, {"note": note})
+        self.assertEqual(st, status, b)
+        return b
+
+    def decide(self, cid, decision, items=None, status=200, uid=None):
+        st, b = self.admin.post("/api/manager/exam/%d/%s" % (uid or self.tid, cid), {"decision": decision, "items": items or []})
+        self.assertEqual(st, status, b)
+        return b
+
+    def test_25_exam_questions_stay_with_the_mentor(self):
+        st, ch = self.t.get("/api/chapter/mds")
+        ex = next(t for t in ch["tasks"] if t["id"] == "mds-exam")
+        self.assertNotIn("EXAM_Q", json.dumps(ch, ensure_ascii=False))
+        self.assertEqual((ex["hints"], ex["body_html"]), ([], helpers_exam_body()))
+        self.assertEqual(ch["exam"]["status"], "ready")
+        self.assertEqual(ch["exam"]["topic"], "Cisco MDS")
+        self.assertEqual([p["id"] for p in ch["exam"]["parts"]], ["mds-exam"])
+        self.assertEqual(self.t.get("/api/task/mds-exam")[1]["body_html"], helpers_exam_body())
+        self.assertEqual(self.t.get("/api/search?q=EXAM_Q")[1]["tasks"], [], "search does not reach the questions")
+        self.assertEqual(self.t.post("/api/my/task/mds-exam/hint/0")[0], 400)
+        st, b = self.t.post("/api/submissions", {"task_id": "mds-exam", "body": "x"})
+        self.assertEqual(st, 400, b)
+        self.assertIn("מבקשים מהחופף", b["error"])
+        # the mentor's guide: the questions and the answers of every part
+        st, g = self.admin.get("/api/manager/exam/%d/mds" % self.tid)
+        self.assertEqual(st, 200, g)
+        self.assertIn("EXAM_Q", g["guide"][0]["body_html"])
+        self.assertEqual(g["guide"][0]["mentor_html"], "<p>שאלות לבוחן</p>")
+        self.assertEqual(self.admin.get("/api/manager/exam/%d/intro" % self.tid)[0], 404, "no exam in that chapter")
+        self.assertEqual(self.t.get("/api/manager/exam/%d/mds" % self.tid)[0], 403)
+
+    def test_30_request_waits_and_back_to_the_material_stays_locked(self):
+        r = self.ask("mds", "מוכן ביום ראשון")
+        self.assertEqual(r["exam"]["status"], "waiting")
+        self.ask("mds", status=400)  # one request at a time
+        self.assertEqual(self.locked()["pmax"], "mds-exam", "asked is not passed")
+        self.assert_locked("pmax", "MDS")
         st, q = self.admin.get("/api/manager/queue")
-        item = next(i for i in q["items"] if i["id"] == sid)
-        self.assertEqual(item["kind"], "exam")
+        item = next(i for i in q["items"] if i.get("exam_request") == r["id"])
+        self.assertEqual((item["kind"], item["href"], item["note"]), ("exam", "#/exam/%d/mds" % self.tid, "מוכן ביום ראשון"))
+        self.assertEqual(sum(1 for i in q["items"] if i["kind"] == "exam" and i["user_id"] == self.tid), 1, "one item per exam")
         st, n = self.admin.get("/api/notifications")
-        self.assertTrue(n["items"][0]["text"].startswith("בוחן להגשה"), n["items"][0])
+        self.assertTrue(n["items"][0]["text"].startswith("בקשה למבחן"), n["items"][0])
         st, my = self.t.get("/api/my")
         self.assertEqual(my["gate"]["status"], "submitted")
         self.assertIsNone(my["next"])
-        self.review(sid, "needs_work", "חסר הסבר על zoneset activate")
-        self.assertEqual(self.locked()["pmax"], "mds-exam", "returned for fixes stays locked")
-        self.assert_locked("pmax", "בוחן MDS")
-        type(self).returned = sid
+        self.decide("mds", "again", status=400)  # back to the material needs a list
+        b = self.decide("mds", "again", "zoning: לקרוא שוב את MDS\n\n- device-alias מול fcalias")
+        self.assertEqual([(i["text"], i["chapter_id"]) for i in b["exam"]["items"]],
+                         [("zoning: לקרוא שוב את MDS", "mds"), ("device-alias מול fcalias", None)])
+        self.assertEqual(self.locked()["pmax"], "mds-exam", "back to the material stays locked")
+        st, ch = self.t.get("/api/chapter/mds")
+        self.assertEqual((ch["exam"]["status"], len(ch["exam"]["items"]), len(ch["exam"]["requests"])), ("again", 2, 1))
+        self.assertIn("לחזור על החומר", self.t.get("/api/notifications")[1]["items"][0]["text"])
+        self.assertEqual(len(self.t.get("/api/inbox")[1]["exams"]), 1)
+        self.assertGreaterEqual(self.t.get("/api/me")[1]["waiting"], 1)
+        self.assertEqual(self.t.get("/api/my")[1]["gate"]["status"], "needs_work")
+        self.assertFalse([i for i in self.admin.get("/api/manager/queue")[1]["items"] if i["kind"] == "exam"])
 
-    def test_40_approval_opens_up_to_the_next_exam(self):
-        sid = self.submit("mds-exam", "fixed answers")
-        # approving the older, returned attempt does not pass the exam: only the latest attempt counts
-        self.review(self.returned, "approved")
-        self.assertIn("pmax", self.locked())
-        self.review(sid, "approved")
+    def test_40_passing_opens_up_to_the_next_exam(self):
+        self.ask("mds", "חזרתי על הכל")
+        b = self.decide("mds", "passed")
+        self.assertEqual((b["exam"]["status"], b["exam"]["items"], len(b["exam"]["requests"])), ("passed", [], 2))
+        self.ask("mds", status=400)
         self.assertEqual(self.locked(), {"netapp": "pmax-exam", "ocp": "pmax-exam"})
         st, ch = self.t.get("/api/chapter/pmax")
         self.assertEqual(st, 200)
         self.assertEqual([t["id"] for t in ch["tasks"]], ["pmax-1", "pmax-exam"])
         self.assertEqual(self.t.post("/api/my/task/pmax-1/hint/0")[0], 200)
-        self.assert_locked("netapp", "בוחן PowerMax")
+        self.assert_locked("netapp", "PowerMax")
         st, n = self.t.get("/api/notifications")
-        self.assertIn("עברת את הבוחן", n["items"][0]["text"])
+        self.assertIn("הנושא הבא נפתח", n["items"][0]["text"])
         st, my = self.t.get("/api/my")
         self.assertEqual(my["gate"]["task_id"], "pmax-exam")
+        acts = [a["kind"] for a in self.admin.get("/api/activity")[1]["items"]]
+        self.assertIn("exam_passed", acts)
+        self.assertIn("exam_again", acts)
 
     def test_50_manager_sees_each_trainees_exams(self):
         st, tr = self.admin.get("/api/manager/trainee/%d" % self.tid)
@@ -186,6 +236,8 @@ class ExamGatingTest(unittest.TestCase):
         ex = {e["id"]: e for e in tr["exams"]}
         self.assertEqual((ex["mds-exam"]["status"], ex["mds-exam"]["passed"], ex["mds-exam"]["locks"]), ("approved", True, 0))
         self.assertEqual((ex["pmax-exam"]["status"], ex["pmax-exam"]["passed"], ex["pmax-exam"]["locks"]), (None, False, 2))
+        self.assertEqual([(e["chapter_id"], e["status"], e["attempts"], e["locks"]) for e in tr["exam_topics"]],
+                         [("mds", "passed", 2, 0), ("pmax", "ready", 0, 2)])
         self.assertEqual(tr["locked_chapters"], 2)
         st, ov = self.admin.get("/api/manager/overview")
         me = next(x for x in ov["trainees"] if x["user"]["id"] == self.tid)
@@ -197,6 +249,7 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(ch["locked_for_trainee"]["exam_id"], "pmax-exam")
         st, ch = self.admin.get("/api/chapter/pmax?user=%d" % self.tid)
         self.assertNotIn("locked_for_trainee", ch)
+        self.assertEqual(ch["exam"]["status"], "ready")
         # the exam's mentor notes stay with the manager
         st, t = self.t.get("/api/task/mds-exam")
         self.assertNotIn("mentor_html", t)
@@ -215,9 +268,9 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(self.t.get("/api/chapter/ocp")[0], 403)
 
     def test_70_second_exam_opens_the_rest(self):
-        sid = self.submit("pmax-exam")
-        self.review(sid, "approved")
+        self.decide("pmax", "passed")  # tested without a request in the system: still kept as an attempt
         self.assertEqual(self.locked(), {})
+        self.assertEqual(len(self.t.get("/api/chapter/pmax")[1]["exam"]["requests"]), 1)
         for cid in LATER:
             self.assertEqual(self.t.get("/api/chapter/" + cid)[0], 200, cid)
         st, res = self.t.get("/api/search?q=SECRETWORD")
@@ -229,8 +282,7 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(me["exams"]["passed"], 2)
 
     def test_80_returning_a_passed_exam_locks_again(self):
-        st, subs = self.admin.get("/api/submissions?user=%d&task=pmax-exam" % self.tid)
-        self.review(subs["items"][0]["id"], "needs_work", "בדיקה חוזרת: חסר")
+        self.decide("pmax", "again", ["בדיקה חוזרת: masking view"])
         self.assertEqual(self.locked(), {"netapp": "pmax-exam", "ocp": "pmax-exam"})
 
     def test_90_locks_are_per_trainee(self):
@@ -296,3 +348,27 @@ class ExamPartsTest(unittest.TestCase):
         chapters = {t.split("-exam-")[0] for t in req}
         self.assertEqual(chapters, {"mds", "pmax", "ontap", "pflex", "ocp"})
         self.assertNotIn("pflex-exam-3", req)
+
+
+class ExamRequestMigrationTest(unittest.TestCase):
+    def test_an_older_database_gains_the_exam_requests_table(self):
+        import sqlite3
+        import tempfile
+        from onboarding import db
+        path = os.path.join(tempfile.mkdtemp(), "old.db")
+        con = sqlite3.connect(path)
+        con.executescript(db.SCHEMA)
+        con.execute("DROP TABLE IF EXISTS exam_requests")
+        con.execute("INSERT INTO meta(key,value) VALUES('schema_version','2')")
+        con.commit()
+        con.close()
+        keep = db._path
+        try:
+            db.init(path)
+            con = sqlite3.connect(path)
+            cols = {r[1] for r in con.execute("PRAGMA table_info(exam_requests)")}
+            self.assertTrue({"user_id", "chapter_id", "note", "status", "items", "comment", "decided_at", "decided_by"} <= cols)
+            self.assertEqual(con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0], str(db.SCHEMA_VERSION))
+            con.close()
+        finally:
+            db._path = keep

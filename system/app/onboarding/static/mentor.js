@@ -33,7 +33,7 @@
         '<div class="row"><button type="button" class="btn pri" id="addt">הוספת נחפף</button></div></div>' +
         '<div class="grid g4 readout duty" role="group" aria-label="מה מחכה לך">' +
         tile(o.queue, "הגשות לבדיקה", q.length ? "הישנה ביותר: " + H.ago(q[0].created_at) : "הכל נבדק", "#/reviews", o.queue ? "sig" : "") +
-        tile(exams, "בחנים לבדיקה", exams ? "\"עבר\" פותח לנחפף את הפרקים הבאים" : "אין בוחן שמחכה", "#/reviews", exams ? "sig" : "") +
+        tile(exams, "בקשות למבחן", exams ? "\"עבר\" פותח לנחפף את הנושא הבא" : "אין מבחן שמחכה", "#/reviews", exams ? "sig" : "") +
         tile(rep.length, "תגובות חדשות", rep.length ? "נחפפים ענו על הערות" : "אין תגובות שלא נקראו", "#/reviews", rep.length ? "sig" : "") +
         tile(behind, "צריכים תשומת לב", "מאחרים, בלי פעילות 3 ימים, מחכים לבדיקה או בתרגיל", behind ? "attn" : null, behind ? "alert" : "") + "</div>" +
         (o.faults ? '<a class="alert bad mfault" href="#/gameday">' + WARN + '<span class="grow"><b>' + (o.faults === 1 ? "תקלה פתוחה אחת במעבדה" : o.faults + " תקלות פתוחות במעבדה") + "</b> · צריך לשחזר לפני סגירת התרגיל.</span><span class=\"go\">ל-GameDay</span></a>" : "") +
@@ -79,7 +79,7 @@
   }
   function card(t) {
     var u = t.user, ex = t.exams || {}, c = t.counts;
-    var marks = H.flagPill(H.progFlag(t)) + (t.pending ? '<span class="sigtag">' + t.pending + " לבדיקה</span>" : "") + (ex.waiting ? '<span class="gdk exam">' + (ex.waiting === 1 ? "בוחן מחכה" : ex.waiting + " בחנים מחכים") + "</span>" : "") +
+    var marks = H.flagPill(H.progFlag(t)) + (t.pending ? '<span class="sigtag">' + t.pending + " לבדיקה</span>" : "") + (ex.waiting ? '<span class="gdk exam">' + (ex.waiting === 1 ? "מבקש מבחן" : ex.waiting + " מבחנים מחכים") + "</span>" : "") +
       (t.live_drills ? H.pill("bad", "בתרגיל") : "");
     var gap = t.current_week && t.expected_week && t.current_week < t.expected_week;
     var stage = t.flag === "done" ? "<b>סיים</b>" : t.current_week ? "<b>" + esc(t.current_part || "") + "</b>" : "<b>לא התחיל</b>";
@@ -89,20 +89,22 @@
       '<span class="tc-run" data-h="התקדמות">' + fibre(t) + '<span class="tc-pct">' + (t.pct || 0) + "%</span></span>" +
       '<span class="tc-marks" data-h="מצב">' + marks + "</span>" +
       '<span class="nums" data-h="נעשה"><span><b>' + c.read + "</b>/" + c.chapters + " פרקים</span><span><b>" + c.approved + "</b>/" + c.tasks + " אושרו</span>" +
-      (c.needs_work ? '<span class="nw"><b>' + c.needs_work + "</b> לתיקון</span>" : "") + (ex.total ? "<span><b>" + ex.passed + "/" + ex.total + "</b> בחנים</span>" : "") + "</span>" +
+      (c.needs_work ? '<span class="nw"><b>' + c.needs_work + "</b> לתיקון</span>" : "") + (ex.total ? "<span><b>" + ex.passed + "/" + ex.total + "</b> חלקי מבחן</span>" : "") + "</span>" +
       '<span class="when" data-h="פעילות">' + (t.last_activity ? "פעיל " + H.ago(t.last_activity) : "בלי פעילות") + "</span></a>";
   }
   function age(ts) { return Date.now() / 1000 - ts > 2 * 86400; }
   function queueItem(s) {
-    return '<a class="li' + (s.kind === "exam" ? " isexam" : "") + '" href="#/review/' + s.id + '">' + H.avatar(s.trainee, true) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + esc(s.trainee) +
+    return '<a class="li' + (s.kind === "exam" ? " isexam" : "") + '" href="' + esc(qHref(s)) + '">' + H.avatar(s.trainee, true) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + esc(s.trainee) +
       ' · <span class="' + (age(s.created_at) ? "old" : "") + '">' + H.ago(s.created_at) + "</span>" + (s.files ? " · " + (s.files === 1 ? "קובץ אחד" : s.files + " קבצים") : "") + "</span></span>" + (s.kind === "exam" ? examPill() : H.lvl(s.level || 1)) + "</a>";
   }
   function replyItem(r) {
     return '<a class="li" href="#/review/' + r.id + '">' + H.avatar(r.trainee, true) + '<span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" +
       '<span class="sigtag">חדש</span></a>';
   }
-  function examPill() { return '<span class="gdk exam">בוחן</span>';
+  function examPill() { return '<span class="gdk exam">מבחן</span>';
   }
+  /* a queue item: a submission (#/review/id) or an exam request (#/exam/trainee/chapter) */
+  function qHref(s) { return s.href || "#/review/" + s.id; }
 
   /* ---------- trainee card ---------- */
   App.route("/trainee/:id", function (v, p) {
@@ -110,6 +112,7 @@
       var u = d.user, pr = d.progress;
       App.rememberTrainee(u.id, u.display_name);
       var waiting = d.submissions.filter(function (s) { return s.status === "pending"; });
+      var exWait = (d.exam_topics || []).filter(function (e) { return e.pending; });
       var subLi = function (s) {
         return '<a class="li" href="#/review/' + s.id + '">' + (s.kind === "exam" ? examPill() : H.lvl(s.level || 1)) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.fmtDate(s.created_at) + (s.score ? " · ציון " + s.score + " מתוך 5" : "") + "</span></span>" + H.subPillFor(s.status, s.kind === "exam") + "</a>";
       };
@@ -124,7 +127,9 @@
         App.stat(pr.current_week ? "שבוע " + pr.current_week : pr.flag === "done" ? "סיים" : "לא התחיל", "איפה עומד") + App.stat(pr.expected_week ? "שבוע " + pr.expected_week : "לא נקבע", "לפי התוכנית") +
         App.stat(pr.counts.approved + "/" + pr.counts.tasks, "משימות אושרו") + App.stat(pr.counts.read + "/" + pr.counts.chapters, "פרקים נקראו") + "</div></section>" +
         '<div class="grid side"><div class="stack">' +
-        (waiting.length ? '<section class="card twait"><div class="hd"><h2>מחכה לבדיקה שלך <span class="sigtag">' + waiting.length + '</span></h2></div><div class="list">' + waiting.map(subLi).join("") + "</div></section>" : "") +
+        (waiting.length + exWait.length ? '<section class="card twait"><div class="hd"><h2>מחכה לבדיקה שלך <span class="sigtag">' + (waiting.length + exWait.length) + '</span></h2></div><div class="list">' +
+          exWait.map(function (e) { return '<a class="li" href="#/exam/' + u.id + "/" + esc(e.chapter_id) + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">בקשה למבחן' + (e.last ? " · " + H.fmtDate(e.last.created_at) : "") + "</span></span>" + H.pill("warn", "ביקש מבחן") + "</a>"; }).join("") +
+          waiting.map(subLi).join("") + "</div></section>" : "") +
         '<section class="card"><div class="tabs" role="tablist" aria-label="פעילות הנחפף">' + tab("subs", "הגשות", d.submissions.length, true) + tab("reads", "קריאה", d.reads.length) + tab("hints", "רמזים שנפתחו", d.hints.length) + tab("drills", "תרגילים", d.drills.length) + "</div>" +
         '<div data-pane="subs">' + (d.submissions.length ? '<div class="list">' + d.submissions.map(subLi).join("") + "</div>" : H.emptyState("עוד אין הגשות", "")) + "</div>" +
         '<div data-pane="reads" hidden>' + (d.reads.length ? '<div class="list">' + d.reads.map(function (x) { return '<a class="li" href="#/ch/' + esc(x.chapter_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title) + '</span></span><span class="when">' + H.ago(x.read_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("עוד לא סימן פרקים כנקראו", "")) + "</div>" +
@@ -152,14 +157,16 @@
     });
   }, {nav: "home", roles: STAFF});
   /* the exams (בחנים) this trainee must pass; each one not yet approved keeps the chapters after it closed */
+  var EXAM_PILL = {passed: ["ok", "עבר"], waiting: ["warn", "ביקש מבחן"], again: ["bad", "חוזר על החומר"], ready: ["", "עוד לא ביקש"]};
   function examsCard(d, u) {
-    if (!d.exams || !d.exams.length) return "";
-    var passed = d.exams.filter(function (e) { return e.passed; }).length;
-    return '<section class="card mexams"><div class="hd"><h2>בחנים</h2><span class="small muted">' + passed + " מתוך " + d.exams.length + " עברו" +
-      (d.locked_chapters ? " · " + d.locked_chapters + " פרקים עדיין נעולים לנחפף" : "") + '</span></div><div class="list">' + d.exams.map(function (e) {
-        var pill = e.passed ? H.pill("ok", "עבר") : e.status === "submitted" ? H.pill("warn", "מחכה לבדיקה") : e.status === "needs_work" ? H.pill("bad", "הוחזר לתיקון") : H.pill("", "עוד לא הוגש");
-        return '<a class="li" href="#/task/' + esc(e.id) + "?user=" + u.id + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">' + esc(e.chapter_title || "") +
-          (!e.passed && e.locks ? " · נועל " + (e.locks === 1 ? "פרק אחד" : e.locks + " פרקים") : "") + "</span></span>" + pill + "</a>";
+    var ts = d.exam_topics || [];
+    if (!ts.length) return "";
+    var passed = ts.filter(function (e) { return e.status === "passed"; }).length;
+    return '<section class="card mexams"><div class="hd"><h2>מבחנים</h2><span class="small muted">' + passed + " מתוך " + ts.length + " עברו" +
+      (d.locked_chapters ? " · " + d.locked_chapters + " פרקים עדיין נעולים לנחפף" : "") + '</span></div><div class="list">' + ts.map(function (e) {
+        var x = EXAM_PILL[e.status] || EXAM_PILL.ready;
+        return '<a class="li" href="#/exam/' + u.id + "/" + esc(e.chapter_id) + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">' + esc(e.topic || "") +
+          (e.attempts ? " · " + H.plural(e.attempts, "ניסיון אחד", "ניסיונות") : "") + (e.status !== "passed" && e.locks ? " · נועל " + (e.locks === 1 ? "פרק אחד" : e.locks + " פרקים") : "") + "</span></span>" + H.pill(x[0], x[1]) + "</a>";
       }).join("") + "</div></section>";
   }
   function tab(id, label, n, sel) { return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + !!sel + '">' + label + '<span class="count">' + n + "</span></button>"; }
@@ -191,7 +198,7 @@
           return '<a class="li" href="#/review/' + r.id + '">' + H.avatar(r.trainee, true) + '<span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" + H.subPillFor(r.status, r.kind === "exam") + "</a>";
         }).join("") + "</div></section>" : '<section class="card mrep none"><div class="hd"><h2>תגובות חדשות מנחפפים</h2></div>' + H.emptyState("אין תגובות שלא נקראו", "כשנחפף עונה על הערה, זה מופיע כאן.") + "</section>";
       v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את התשובה לשאלה ואת מה שהנחפף ענה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
-        (exams ? " בחנים מסומנים, ו\"עבר\" פותח לנחפף את הפרקים הבאים." : "") + "</p></div></div>" +
+        (exams ? " בקשה למבחן היא פריט אחד לכל נחפף ונושא: בוחנים, ומסמנים \"עבר\" (הנושא הבא נפתח) או מה לחזור עליו." : "") + "</p></div></div>" +
         '<div class="mrvgrid"><div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="sigtag">' + all.length + '</span></h2><span class="small muted">מהישנה לחדשה</span></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div>" +
         repHtml + "</div></div>";
     });
@@ -299,7 +306,7 @@
   App.route("/review/:id", function (v, p) {
     return App.get("/api/submissions/" + p.id).then(function (s) {
       return Promise.all([App.get("/api/task/" + encodeURIComponent(s.task.id) + "?user=" + s.user_id).catch(function () { return null; }), App.get("/api/manager/queue")]).then(function (r) {
-        var t = r[0], q = r[1].items.filter(function (x) { return x.id !== s.id; });
+        var t = r[0], q = r[1].items.filter(function (x) { return x.exam_request || x.id !== s.id; });
         var exam = (t && t.kind === "exam") || s.task.kind === "exam";
         var latest = !t || !t.submissions || !t.submissions.length || t.submissions[0].id === s.id;
         var CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -309,7 +316,7 @@
         var html = '<div class="wrap mreview"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/reviews">לבדיקה</a><span aria-hidden="true">›</span><a href="#/trainee/' + s.trainee.id + '">' + esc(s.trainee.display_name) + '</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + "</span></div>" +
           '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + (exam ? examPill() : H.lvl(s.task.level || 1)) + H.subPillFor(s.status, exam) + '<span class="small muted">' + esc(s.trainee.display_name) + " · הוגש " + H.fmtDate(s.created_at) + "</span>" +
           (s.reviewer ? '<span class="small muted">נבדק על ידי ' + esc(s.reviewer) + "</span>" : "") + "</p></div>" +
-          (q.length ? '<a class="btn" href="#/review/' + q[0].id + '">להגשה הבאה (' + (q.length === 1 ? "עוד אחת ממתינה" : "עוד " + q.length + " ממתינות") + ")</a>" : "") + "</div>" +
+          (q.length ? '<a class="btn" href="' + esc(qHref(q[0])) + '">להגשה הבאה (' + (q.length === 1 ? "עוד אחת ממתינה" : "עוד " + q.length + " ממתינות") + ")</a>" : "") + "</div>" +
           (!latest ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow">יש הגשה חדשה יותר של המשימה הזו. ההחלטה כאן לא תשנה את הסטטוס של המשימה.</div><a class="btn sm" href="#/review/' + t.submissions[0].id + '">לגרסה החדשה</a></div>' : "") +
           '<div class="rvgrid"><div class="stack rvmain">' + App.subThread(s, {annotate: true}) +
           '<form class="card form cform"><label class="f">הערה כללית לנחפף, בלי החלטה<span class="h">ההגשה נשארת ממתינה לבדיקה. להערה על קטע מסוים מסמנים אותו בתשובה.</span><textarea class="in" rows="2" dir="auto" placeholder="שאלה או הבהרה לנחפף"></textarea></label>' +
@@ -359,9 +366,80 @@
           H.busy(sb, true);
           App.post("/api/submissions/" + s.id + "/review", {decision: decision, comment: form.elements.comment.value, score: score, files: rvFiles()}).then(function () {
             H.toast(decision === "approved" ? (exam ? "נשמר: עבר את הבוחן" : "ההגשה אושרה") : (exam ? "נשמר: לא עבר. הנחפף יקבל את ההערות" : "ההגשה הוחזרה לתיקון")); App.refreshMe().catch(function () {});
-            App.go(q.length ? "#/review/" + q[0].id : "#/reviews");
+            App.go(q.length ? qHref(q[0]) : "#/reviews");
           }, function (x) { H.busy(sb, false); H.fail(x); });
         });
+      });
+    });
+  }, {nav: "reviews", roles: STAFF});
+
+  /* ---------- the exam of one trainee on one topic ----------
+     The mentor's guide (every part's questions and answers, the optional part marked), the trainee's request and the
+     attempts so far, and one decision: passed (the required parts are approved, the next topic opens) or back to the
+     material with a list, one item per line, that the trainee sees (a line that names a chapter becomes its link). */
+  App.route("/exam/:uid/:cid", function (v, p) {
+    return Promise.all([App.get("/api/manager/exam/" + p.uid + "/" + encodeURIComponent(p.cid)), App.get("/api/manager/queue")]).then(function (r) {
+      var ex = r[0], u = ex.trainee, last = ex.requests[0], pend = ex.pending ? last : null;
+      var q = r[1].items.filter(function (x) { return !(x.exam_request && x.user_id === u.id && x.chapter_id === ex.chapter_id); });
+      App.rememberTrainee(u.id, u.display_name);
+      var CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      var BK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+      var x = EXAM_PILL[ex.status] || EXAM_PILL.ready;
+      var guide = ex.guide.map(function (g, i) {
+        return '<section class="card exguide" id="part-' + esc(g.id) + '"><div class="exgh"><span class="exn">' + (i + 1) + "</span><h2>" + esc(g.title) + "</h2>" + (g.required ? "" : '<span class="pill nodot">רשות, לפי החלטת הבוחן</span>') + "</div>" +
+          '<div class="exgq"><h3>השאלות</h3><div class="prose">' + g.body_html + "</div>" +
+          (g.hints.length ? '<details class="exgh2"><summary>רמזים (' + g.hints.length + ")</summary>" + g.hints.map(function (h) { return '<div class="ahint"><b>' + esc(h.label || "רמז") + '</b><div class="prose">' + (h.html || "") + "</div></div>"; }).join("") + "</details>" : "") + "</div>" +
+          '<div class="exga"><h3>תשובות ומה לבדוק</h3>' + (g.mentor_html ? '<div class="mentorbox prose">' + H.mentorNotes(g.mentor_html) + "</div>" : '<p class="muted">עוד אין תשובה כתובה לחלק הזה.</p>') + "</div></section>";
+      }).join("");
+      var hist = ex.requests.filter(function (rq) { return rq.status !== "pending"; });
+      var html = '<div class="wrap mexam"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/reviews">לבדיקה</a><span aria-hidden="true">›</span><a href="#/trainee/' + u.id + '">' + esc(u.display_name) + '</a><span aria-hidden="true">›</span><span>' + esc(ex.title) + "</span></div>" +
+        '<div class="ph"><div><h1>' + esc(ex.title) + " · " + esc(u.display_name) + '</h1><p class="row">' + examPill() + H.pill(x[0], x[1]) + '<span class="small muted">' + esc(ex.topic || "") +
+        (pend ? " · ביקש " + H.fmtDate(pend.created_at) : "") + (hist.length ? " · " + H.plural(hist.length, "ניסיון קודם אחד", "ניסיונות קודמים") : "") + "</span></p></div>" +
+        (q.length ? '<a class="btn" href="' + esc(qHref(q[0])) + '">לפריט הבא (' + (q.length === 1 ? "עוד אחד ממתין" : "עוד " + q.length + " ממתינים") + ")</a>" : "") + "</div>" +
+        '<div class="rvgrid"><div class="stack rvmain">' +
+        (pend ? '<section class="card exreq"><h2>הבקשה של ' + esc(u.display_name) + "</h2>" + (pend.note ? '<p dir="auto">' + esc(pend.note) + "</p>" : '<p class="muted">בלי הודעה.</p>') + "</section>" : "") +
+        '<p class="small muted exhint">המדריך לבחינה: השאלות והתשובות של כל החלקים. הנחפף לא רואה אותן, הוא רק חוזר על החומר ומבקש מבחן.</p>' + guide +
+        "</div><aside class=\"rvside\">" +
+        '<form class="card form" id="exd"><h2 id="exdt">ההחלטה</h2>' +
+        (last && last.status !== "pending" ? '<div class="verdict ' + (last.status === "passed" ? "ok" : "warn") + '">' + (last.status === "passed" ? CK : BK) + "<span><b>" + (last.status === "passed" ? "עבר" : "חוזר על החומר") + '</b><span class="small">ההחלטה האחרונה, ' + H.fmtDate(last.decided_at) + ". החלטה חדשה תישמר כניסיון נוסף ותישלח לנחפף.</span></span></div>" : "") +
+        (!pend && ex.status !== "passed" ? '<p class="small muted rvp">' + esc(u.display_name) + " עוד לא ביקש מבחן" + (ex.status === "again" ? " שוב" : "") + ". אפשר לסמן החלטה גם בלי בקשה, למשל אחרי מבחן שנקבע בעל פה.</p>" : "") +
+        '<div class="seg full dec" role="group" aria-labelledby="exdt"><button type="button" data-d="passed" aria-pressed="false">' + CK + "עבר, לפתוח את הנושא הבא</button>" +
+        '<button type="button" data-d="again" aria-pressed="false" class="fail">' + BK + "לחזור על החומר</button></div>" +
+        '<div id="exitems" hidden><label class="f">מה לחזור עליו<span class="h" id="exih">שורה לכל נושא. חובה. שם של פרק בשורה הופך לקישור אצל הנחפף.</span><textarea class="in" name="items" rows="6" dir="auto" placeholder="למשל: zoning ב-enhanced mode"></textarea></label>' +
+        (ex.review.length ? '<div class="exchips" role="group" aria-label="הוספת פרק לרשימה"><span class="small muted">הוספת פרק:</span>' + ex.review.map(function (c) { return '<button type="button" class="chip" data-add="' + esc(c.title) + '">' + esc(c.title) + "</button>"; }).join("") + "</div>" : "") + "</div>" +
+        '<label class="f">הערה לנחפף (לא חובה)<textarea class="in" name="comment" rows="3" dir="auto"></textarea></label>' +
+        '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form>' +
+        (hist.length ? '<section class="card exhistm"><h2>ניסיונות</h2><ol class="list">' + hist.map(function (rq) {
+          return '<li class="li"><span class="grow">' + H.pill(rq.status === "passed" ? "ok" : "bad", rq.status === "passed" ? "עבר" : "חזר לחומר") + ' <span class="small muted">' + H.fmtDate(rq.decided_at) + (rq.decided_by_name ? " · " + esc(rq.decided_by_name) : "") + "</span>" +
+            (rq.items.length ? App.examItems(rq.items) : "") + (rq.comment ? '<span class="small" dir="auto">' + esc(rq.comment) + "</span>" : "") + "</span></li>";
+        }).join("") + "</ol></section>" : "") +
+        (ex.review.length ? '<section class="card"><h2>החומר של הנושא</h2><ul class="exreadl">' + ex.review.map(function (c) {
+          return '<li><a href="#/ch/' + esc(c.id) + "?user=" + u.id + '">' + esc(c.title) + "</a>" + (c.read ? H.pill("ok", "נקרא") : H.pill("", "לא סומן")) + "</li>"; }).join("") + "</ul></section>" : "") +
+        "</aside></div></div>";
+      v.innerHTML = html;
+      H.enhanceContent(v.querySelector(".rvmain"));
+      var form = $("#exd", v), decision = null, sb = form.querySelector("[type=submit]"), box = $("#exitems", v), ta = form.elements.items;
+      $$("[data-d]", form).forEach(function (b) {
+        b.addEventListener("click", function () {
+          decision = b.dataset.d; $$("[data-d]", form).forEach(function (y) { y.setAttribute("aria-pressed", y === b); });
+          box.hidden = decision !== "again";
+          sb.disabled = false; sb.textContent = decision === "passed" ? "סימון: עבר, לפתוח את הנושא הבא" : "שליחה: לחזור על החומר";
+          sb.className = "btn " + (decision === "passed" ? "mint" : "pri");
+          if (decision === "again") ta.focus();
+        });
+      });
+      $$("[data-add]", form).forEach(function (b) {
+        b.addEventListener("click", function () { ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, "") + "\n" : "") + b.dataset.add; ta.focus(); });
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault(); if (!decision) return;
+        var items = ta.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        if (decision === "again" && !items.length) { ta.focus(); return H.toast("כותבים לנחפף מה לחזור עליו, שורה לכל נושא", true); }
+        H.busy(sb, true);
+        App.post("/api/manager/exam/" + u.id + "/" + encodeURIComponent(ex.chapter_id), {decision: decision, items: decision === "again" ? items : [], comment: form.elements.comment.value}).then(function () {
+          H.toast(decision === "passed" ? "נשמר: עבר. הנושא הבא נפתח לנחפף" : "נשלח לנחפף: לחזור על החומר"); App.refreshMe().catch(function () {});
+          App.go(q.length ? qHref(q[0]) : "#/reviews");
+        }, function (y) { H.busy(sb, false); H.fail(y); });
       });
     });
   }, {nav: "reviews", roles: STAFF});

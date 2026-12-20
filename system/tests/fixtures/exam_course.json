@@ -93,8 +93,8 @@
    "level": 2,
    "title": "בוחן MDS",
    "kind": "exam",
-   "body_html": "<p>do it</p>",
-   "hints": [],
+   "body_html": "<p>EXAM_Q: zoning, device-alias</p>",
+   "hints": [{"label": "רמז", "html": "<p>EXAM_HINT</p>"}],
    "mentor_html": "<p>שאלות לבוחן</p>",
    "scenario": null
   },

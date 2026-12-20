@@ -1,5 +1,5 @@
 """Fill a running server with a realistic demo: the manager (the one חופף), three trainees, submissions,
-a review, an exam (one passed, one waiting), a lab target, a drill and a dry run. Used by the UI smoke test.
+a review, the exams (yael passed all, noam asked to be tested on the first), a lab target, a drill and a dry run. Used by the UI smoke test.
 
     python3 tests/e2e_seed.py http://127.0.0.1:8099 ADMIN_PASSWORD > /tmp/e2e.json
 
@@ -110,15 +110,13 @@ admin.call("POST", "/api/submissions/%d/review" % s2["id"], {"decision": "needs_
 trainees["yael"].call("POST", "/api/submissions/%d/comments" % s2["id"], {"body": "הבנתי, אבדוק את מצב כל נתיב.", "parent_id": n1["id"]})
 trainees["yael"].call("POST", "/api/submissions/%d/comments" % s2["id"], {"body": "מוסיפה עכשיו."})
 
-# the exam: yael passed it (all of them), noam's is waiting for the manager, omer hasn't sent it
-for ex in exams:  # yael passed every exam, so the whole course is open to her
-    ey = trainees["yael"].call("POST", "/api/submissions", {"task_id": ex["id"], "body": "תשובות לבוחן."})
-    admin.call("POST", "/api/submissions/%d/review" % ey["id"], {"decision": "approved", "comment": "עברת.", "score": 5})
-# noam sent every part of the first exam chapter (practical, oral, ...); all wait for the manager
-noam_exam = [trainees["noam"].call("POST", "/api/submissions", {"task_id": ex["id"], "body": "התשובות שלי לבוחן."})["id"]
-             for ex in exams if ex["chapter_id"] == exam["chapter_id"]]
-out["exam_sub"] = noam_exam[0]
-out["exam_subs"] = noam_exam
+# the exams: yael passed them all (the mentor marked each one passed), so the whole course is open to her;
+# noam asked to be tested on the first one and waits for the mentor; omer hasn't asked
+for cid in sorted({ex["chapter_id"] for ex in exams}, key=lambda c: ch_ord[c]):
+    admin.call("POST", "/api/manager/exam/%d/%s" % (ids["yael"], cid), {"decision": "passed"})
+er = trainees["noam"].call("POST", "/api/my/exam/%s/request" % exam["chapter_id"], {"note": "חזרתי על כל הפרקים. נוח לי ביום ראשון."})
+out["exam_request"] = er["id"]
+out["exam_href"] = "#/exam/%d/%s" % (ids["noam"], exam["chapter_id"])
 out["subs"] = [s1["id"], s2["id"]]
 out["tasks"] = [t1, t2, t3]
 out["chapter"] = ch_ids[0]
