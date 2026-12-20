@@ -1,0 +1,87 @@
+# Storage team onboarding
+
+The onboarding course for Peleg's storage team, and the offline web system that runs it. Peleg is a storage and infrastructure engineer (PowerMax, NetApp ONTAP, PowerFlex, Cisco MDS, VMware through vCenter, OpenShift with CSI PowerFlex). His work network is **air-gapped**: the system must install and run with no internet. No CDN, no external fonts, no runtime downloads, no pip/npm at install time.
+
+All user-facing text is **Hebrew, right to left**. Code, comments and docs are in English.
+
+## The two sides
+
+- **חופף** (mentor) = the one manager. Role `admin`, default login `admin` / `123` (Peleg chose it; changing it is optional, recommended on a shared network). Creates the trainee accounts. Reviews every submission and exam, runs GameDay, manages content and lab targets. There is no separate mentor role and no second manager.
+- **נחפף** (trainee). Reads chapters stage by stage, opens hints, submits answers and files per task, gets feedback, fixes and resubmits, takes exams.
+
+Keep it simple: Peleg asked for "a little bit simpler, more stupid".
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `system/` | the web system. `app/onboarding/` is the Python package; `static/` the SPA; `seed/content.json` the built-in course; `static/lessons/` the 3D lessons; `deploy/openshift/` manifests; `Containerfile`; `tools/make_bundle.sh`; `tests/` |
+| `site/index.html` | the course website (a single big Hebrew HTML page, also published on claude.ai). **Course content is authored here.** `site/lessons/` and `site/gameday/` go with it |
+| `content/` | structured export of the site by `content/export.py` (chapters, tasks, glossary, GameDay scenarios and bash scripts, `all-tasks.md`) |
+| `visual-lessons/` | the 8 interactive 3D lessons (`*.html`, self-contained), their sources in `src/`, screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
+| `demo/` | the browser-only demo (fake backend in `src/backend.js` over localStorage), built by `demo/tools/build.py` from `system/` |
+
+## System architecture
+
+- Python 3.9+ **standard library only**: `http.server` (ThreadingHTTPServer), `sqlite3` (WAL), pbkdf2 passwords. One process, data in `ONB_DATA_DIR` (SQLite + uploaded files).
+- `web.py` routing and headers (strict CSP; lessons get their own sandbox CSP), `api.py` all `/api/*` routes (`@route(method, path, roles=...)`, errors are `{"error": "<Hebrew>"}`), `db.py` schema and migrations (`ADDED_COLUMNS` adds columns on start), `security.py` sessions and CSRF (`X-ONB` header), `importer.py` site HTML → content JSON, `sanitize.py` HTML allow-list, `gameday/` scenario runners.
+- Frontend: vanilla JS, no build step. `core.js` (router `App.route`, helpers `App.h`, the submission thread with marked notes), `trainee.js`, `mentor.js`, `gameday.js`, `admin.js`, `app.css` (tokens for light and dark), `content.css`. Fonts are vendored IBM Plex Sans Hebrew and Plex Mono (`static/fonts/`, OFL).
+- Content: tasks have `kind` (task, exam, gameday_hands, gameday_theory) and `mode` (readonly, lab, paper, exam, gameday, sanset). An exam is `mode: "exam"`; a part titled optional ("אופציונלי", "רשות", "לפי החלטת הבוחן") does not gate. **Exam gating** follows plan order `(week, ord)`: a chapter stays locked for a trainee until the manager passes every required exam part before it.
+- Submissions and review: one submission per attempt (versions kept); the mentor marks a part of the answer and comments on it (`comments.quote/anchor_start/anchor_end`), replies one level deep (`parent_id`), notes can be marked handled, files go both ways (`files.comment_id`), exams read pass / fail. `/api/inbox` and `/api/me` counts show what waits for each side.
+- The trainee never sees times: plan is shown as stages ("שלב N"), no hours, reading minutes or "behind schedule". The manager still sees weeks and hours.
+
+## Commands
+
+```bash
+# run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
+cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
+
+# unit and API tests (189)
+cd system && python3 -m unittest discover -s tests
+
+# UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server
+python3 tests/e2e_seed.py http://127.0.0.1:8080 '<admin password>' > /tmp/e2e.json
+node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 222 checks; reseed a fresh server before each run
+
+# site HTML → seed (the seed must equal this)
+cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o app/onboarding/seed/content.json
+
+# offline install package (source + manifests + README; checked with sha256sum -c)
+cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-system-1.2.3.tar.gz
+
+# demo for claude.ai
+cd demo && python3 tools/build.py && node tools/test_backend.js
+```
+
+Real-browser checks: use the Playwright plugin against the local server, light and dark, desktop and phone width.
+
+## Working rules
+
+- Never run anything against real systems. GameDay runners are tested with fakes only (`tests/fakelab.py`). Lab targets, the allow list and credentials (OpenShift secrets) are the admin's. GameDay acts on one specific object (a volume, a port, a zone, a VM, a PVC), never a whole vCenter or array; manager only, dry run first, typed confirmation, a matching restore, audit log. No ESXi shell or esxcli: VMware only through vCenter APIs.
+- Keep the system dependency-free. If something would need a library, write the small part needed instead.
+- When content changes, edit `site/index.html`, regenerate the seed, keep `content/` in step with `export.py`, run all tests.
+- Peleg wants work done efficiently: one package build at the end, short reports, parallel agents where it helps, and real review until nothing significant is left.
+- Ask Peleg before removing any task he hasn't marked "no".
+
+## Peleg's rules for the course (from his own words)
+
+- Use "חופף" for the mentor and "נחפף" for the trainee.
+- The trainee sees no times or time frames: the plan is 10 stages ("שלב N"); no hours, reading minutes or exam time limits in trainee text; SANset GameDay groups are "סט 1–4". Hours stay in `data-h` and mentor-only parts.
+- The team can't run commands on ESXi or esxcli; vCenter UI and vROps only. No PSA content.
+- MDS: no checkpoint / pending-diff / copy run start when exposing a new host.
+- PowerMax and NetApp are fully separate parts. No term is used before it's explained. Clear Hebrew.
+- No tasks on databases or Kafka. Cut repetitive or low-value tasks.
+- GameDay: a practical part with scripts that break one specific object (never a whole vCenter or PowerMax) and restore it, including a PowerMax scenario; a theoretical part that runs SANset game day cases.
+- No NVMe over TCP in the NetApp part (NVMe/FC stays). Production Trident is NVMe/TCP, there is no Trident lab, so Trident tasks are read-only, and its TCP terms are explained in the Trident chapter.
+- Every task may rely only on its own chapter and earlier chapters in stage order; lab and exam chapters may use their whole part.
+- Each task lives in the chapter of its own subject (for example zone tasks in MDS). No paper task that duplicates a lab task.
+- Remove only theoretical fault investigations (made-up fault, no real outputs); keep other theory such as design, calculations and term research.
+- Term-research tasks are one line ("research each term and explain it to the mentor: what it is and where we see it") plus the list of term names.
+- No silly tasks that just ask people things (e.g. "TiB or TB"), no table filling or generic theory ("build a RAM table", "cache table"). Practical, deep research and learning questions on NetApp, PowerMax, PowerFlex, MDS, vCenter.
+- The trainee does the setup himself; the mentor prepares things only in exams, GameDay, case files, one-line approvals and end checks.
+- Hands-on missions right after each part (MDS zone / fcalias / device-alias; NetApp SVM / FC LIF / vol / LUN / igroup / mapping; PowerMax SG and host mapping; PowerFlex 4.6.2 install via PFMP; PowerFlex CSI on OpenShift; vCenter datastore / RDM; VolumeAttachment), investigation in monitoring tools (vROps, OCUM, OCI, SANset, Unisphere charts, Grafana), end-to-end path tasks, and a mentor exam to pass after each main subject: MDS, PowerMax, PowerFlex, NetApp, OpenShift. vRO: mention only, no practical.
+- The lab: end-to-end paths NetApp → MDS → UCS FI → ESXi, and the same with PowerMax. Linux is a VM on that ESXi (NetApp via MDS, no Linux FC HBA). Lab OpenShift uses PowerFlex CSI only (no FC workers). A dedicated unzoned lab host "host החפיפה" = esx03.
+- "NAA" means only the LUN identifier (NetApp `naa.600a0980…`, PowerMax `naa.60000970…`). The first hex digit of a WWN is "סוג ה-WWN", never NAA.
+- The UI must be professional and very readable for many hours a day.
+
+Peleg marks tasks on the claude.ai page "כל המשימות בחפיפה" (relevant / half / not relevant, plus quality and a note); those marks live on claude.ai, not in this repo.
