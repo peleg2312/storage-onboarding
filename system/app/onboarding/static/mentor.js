@@ -1,0 +1,290 @@
+/* Manager pages (the one חופף): trainees overview, trainee card, review queue, review, trainee accounts. */
+"use strict";
+(function () {
+  var H = App.h, esc = H.esc, $ = H.$, $$ = H.$$;
+  var STAFF = ["admin"];
+
+  function weekStrip(t) {
+    var done = t.weeks.filter(function (w) { return w.complete; }).length;
+    return '<div class="weekstrip" role="img" aria-label="' + done + " מתוך " + t.weeks.length + ' שבועות הושלמו">' + t.weeks.map(function (w) {
+      return '<i class="' + (w.complete ? "done" : "") + (w.week === t.expected_week ? " exp" : "") + '" title="שבוע ' + w.week + ": " + w.pct + '%' + (w.week === t.expected_week ? " (השבוע לפי התוכנית)" : "") + '"><u style="width:' + (w.complete ? 0 : w.pct) + '%"></u></i>';
+    }).join("") + "</div>";
+  }
+
+  /* ---------- home ---------- */
+  App.mentorHome = function (v) {
+    return Promise.all([App.get("/api/manager/overview"), App.get("/api/manager/queue"), App.get("/api/activity")]).then(function (r) {
+      var o = r[0], q = r[1].items, act = r[2].items, me = App.me.user;
+      o.trainees.forEach(function (t) { App.rememberTrainee(t.user.id, t.user.display_name); });
+      /* one rule for the tile and for the filter, so the count on the tile is the count in the list */
+      function attn(t) { var f = H.progFlag(t); return f === "behind" || f === "idle" || t.pending || t.live_drills; }
+      var behind = o.trainees.filter(attn).length;
+      var filter = null; try { filter = sessionStorage.getItem("onb-filter"); } catch (e) {}
+      if (["all", "attn"].indexOf(filter) < 0) filter = "all";
+      var html = '<div class="wrap"><div class="ph"><div><p class="eyebrow">שלום ' + esc(me.display_name.split(" ")[0]) + "</p><h1>הנחפפים</h1><p>מי מתקדם, מי צריך עזרה ומה מחכה לבדיקה.</p></div>" +
+        '<div class="row"><button type="button" class="btn pri" id="addt">הוספת נחפף</button></div></div>' +
+        '<div class="grid g4 readout" style="margin-bottom:24px">' +
+        tile(o.trainees.length, "נחפפים פעילים", "", "#/users") +
+        tile(o.queue, "הגשות לבדיקה", q.length ? "הישנה ביותר: " + H.ago(q[0].created_at) : "הכל נבדק", "#/reviews", o.queue ? "due" : "") +
+        tile(behind, "צריכים תשומת לב", "מאחרים, בלי פעילות 3 ימים, מחכים לבדיקה או בתרגיל", behind ? "attn" : null, behind ? "alert" : "") +
+        tile(o.faults, "תקלות פתוחות במעבדה", o.faults ? "צריך לשחזר לפני סגירת התרגיל" : "המעבדה נקייה", "#/gameday", o.faults ? "alert" : "") + "</div>" +
+        '<div class="grid side"><section><div class="row between" style="margin-bottom:12px"><div class="seg" role="group" aria-label="סינון נחפפים">' +
+        segBtn("all", "כולם", filter) + segBtn("attn", "צריכים תשומת לב", filter) + '</div><span class="small muted" id="cnt" aria-live="polite"></span></div><div class="tcards" id="tcards"></div></section>' +
+        '<aside class="stack"><section class="card"><div class="hd"><h2>ממתין לבדיקה</h2><a href="#/reviews">הכל</a></div>' +
+        (q.length ? '<div class="list">' + q.slice(0, 6).map(queueItem).join("") + "</div>" : H.emptyState("אין הגשות פתוחות", "כל ההגשות נבדקו.")) + "</section>" +
+        '<section class="card"><div class="hd"><h2>מה קרה לאחרונה</h2></div>' + (act.length ? '<div class="list feed">' + act.slice(0, 12).map(function (a) {
+          return '<a class="li" href="' + esc(a.link) + '"><span class="grow"><span class="t" style="font-weight:500"><b>' + esc(a.who) + "</b> · " + esc(a.text) + '</span></span><span class="when">' + H.ago(a.at) + "</span></a>";
+        }).join("") + "</div>" : H.emptyState("עוד אין פעילות", "קריאות, הגשות ומשובים יופיעו כאן.")) + "</section></aside></div></div>";
+      v.innerHTML = html;
+      function draw(f) {
+        try { sessionStorage.setItem("onb-filter", f); } catch (e) {}
+        $$(".seg button", v).forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.f === f); });
+        var list = o.trainees.filter(function (t) {
+          return f === "all" || (f === "attn" && attn(t));
+        });
+        $("#cnt").textContent = list.length + " מתוך " + o.trainees.length;
+        $("#tcards").innerHTML = list.length ? list.map(card).join("") : '<div class="card" style="grid-column:1/-1">' + (o.trainees.length ?
+          H.emptyState("אין נחפפים בסינון הזה", "") : H.emptyState("עוד אין נחפפים", "מוסיפים נחפף עם שם משתמש וסיסמה, ומעבירים לו אותם.")) + "</div>";
+      }
+      $$(".seg button", v).forEach(function (b) { b.addEventListener("click", function () { draw(b.dataset.f); }); });
+      var at = $("[data-attn]", v);
+      if (at) at.addEventListener("click", function () { draw("attn"); $("#tcards").scrollIntoView({behavior: "smooth", block: "start"}); var sb = $('.seg [data-f="attn"]', v); if (sb) sb.focus(); });
+      draw(filter);
+      $("#addt").addEventListener("click", function () { App.userDialog("trainee"); });
+    });
+  };
+  function segBtn(f, label, cur) { return '<button type="button" data-f="' + f + '" aria-pressed="' + (f === cur) + '">' + label + "</button>"; }
+  function tile(v, l, s, href, cls) {
+    /* href "attn" makes the tile a button that filters the list below */
+    var tag = href === "attn" ? "button" : href ? "a" : "div";
+    return "<" + tag + ' class="stat ' + (cls || "") + '"' + (href === "attn" ? ' type="button" data-attn' : href ? ' href="' + href + '"' : "") + '><span class="v">' + esc(v) + '</span><span class="l">' + esc(l) + '</span><span class="s">' + esc(s || "") + "</span></" + tag + ">";
+  }
+  function card(t) {
+    var u = t.user;
+    return '<a class="tcard" href="#/trainee/' + u.id + '"><div class="top2">' + H.avatar(u.display_name, true) + '<div style="flex:1"><span class="nm">' + esc(u.display_name) + '</span><span class="sub">' +
+      (t.flag === "done" ? "סיים את התוכנית" : !t.last_activity ? (u.start_date ? (t.expected_week > 1 ? "היה אמור להתחיל ב-" : t.expected_week ? "התחלה: " : "התחלה מתוכננת: ") + H.fmtDate(new Date(u.start_date + "T00:00:00").getTime() / 1000, false) : "") : t.current_week ? "בשבוע " + t.current_week + (t.expected_week && t.expected_week !== t.current_week ? " (לפי התוכנית: שבוע " + t.expected_week + ")" : "") : "") +
+      "</span></div>" + H.ring(t.pct, "", "sm") + "</div>" + weekStrip(t) +
+      '<div class="row between">' + H.flagPill(H.progFlag(t)) + (t.live_drills ? H.pill("bad", "בתרגיל") : "") + (t.pending ? H.pill("warn", t.pending + " לבדיקה") : "") +
+      '<span class="small muted" style="margin-inline-start:auto">' + (t.last_activity ? "פעיל " + H.ago(t.last_activity) : "בלי פעילות") + "</span></div>" +
+      '<div class="nums"><span><b>' + t.counts.read + "</b>פרקים נקראו</span><span><b>" + t.counts.approved + "</b>משימות אושרו</span><span><b>" + t.counts.needs_work + "</b>לתיקון</span>" +
+      (t.exams && t.exams.total ? '<span style="margin-inline-start:auto;text-align:end">בחנים<b style="font-size:14px">' + t.exams.passed + "/" + t.exams.total + "</b></span>" : "") + "</div></a>";
+  }
+  function queueItem(s) {
+    return '<a class="li" href="#/review/' + s.id + '">' + H.avatar(s.trainee, true) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + esc(s.trainee) +
+      " · " + H.ago(s.created_at) + (s.files ? " · " + (s.files === 1 ? "קובץ אחד" : s.files + " קבצים") : "") + "</span></span>" + (s.kind === "exam" ? examPill() : H.lvl(s.level || 1)) + "</a>";
+  }
+  function examPill() { return '<span class="gdk exam">בוחן</span>';
+  }
+
+  /* ---------- trainee card ---------- */
+  App.route("/trainee/:id", function (v, p) {
+    return App.get("/api/manager/trainee/" + p.id).then(function (d) {
+      var u = d.user, pr = d.progress;
+      App.rememberTrainee(u.id, u.display_name);
+      var html = '<div class="wrap"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/">הנחפפים</a><span aria-hidden="true">›</span><span>' + esc(u.display_name) + "</span></div>" +
+        '<div class="card" style="margin:12px 0 18px"><div class="row" style="gap:18px;align-items:center">' + H.avatar(u.display_name, true, true) +
+        '<div style="flex:1;min-width:220px"><h1 style="margin:0;font-size:28px">' + esc(u.display_name) + '</h1><div class="row small muted" style="margin-top:4px"><span class="mono">' + esc(u.username) + "</span>" +
+        H.flagPill(H.progFlag(pr)) + "<span>כניסה אחרונה: " + H.ago(u.last_seen) + "</span><span>פעילות אחרונה: " + H.ago(pr.last_activity) + "</span></div></div>" +
+        H.ring(pr.pct, "התקדמות") + '</div><hr class="sep"><div class="grid g4 readout">' +
+        App.stat(pr.current_week ? "שבוע " + pr.current_week : pr.flag === "done" ? "סיים" : "לא התחיל", "איפה עומד") + App.stat(pr.expected_week ? "שבוע " + pr.expected_week : "לא נקבע", "לפי התוכנית") +
+        App.stat(pr.counts.approved + "/" + pr.counts.tasks, "משימות אושרו") + App.stat(pr.counts.read + "/" + pr.counts.chapters, "פרקים נקראו") + "</div>" +
+        '<hr class="sep"><div class="row"><a class="btn" href="#/course?user=' + u.id + '">התוכנית של הנחפף</a><button type="button" class="btn" id="mkdrill">תרגיל GameDay חדש</button>' +
+        '<button type="button" class="btn ghost" id="reset">סיסמה חדשה</button></div></div>' +
+        '<div class="grid side"><div class="stack"><section class="card"><div class="hd"><h2>לפי שבוע</h2></div><div class="tblwrap" style="box-shadow:none"><table class="tbl"><thead><tr><th scope="col">שבוע</th><th scope="col">נושא</th><th scope="col" style="width:28%">התקדמות</th><th scope="col" class="num">פרקים</th><th scope="col" class="num">משימות</th></tr></thead><tbody>' +
+        pr.weeks.map(function (w) {
+          return "<tr" + (w.week === pr.current_week ? ' class="cur"' : "") + "><td><b>" + w.week + "</b>" + (w.week === pr.expected_week ? ' <span class="pill warn nodot">לפי התוכנית</span>' : "") + "</td><td>" + esc(w.descr) +
+            "</td><td>" + H.bar(w.pct, w.complete ? "mint" : "") + '</td><td class="num">' + w.read + "/" + w.chapters + '</td><td class="num">' + w.approved + "/" + w.tasks +
+            (w.submitted ? ' <span class="tiny muted">(' + (w.submitted === 1 ? "אחת ממתינה" : w.submitted + " ממתינות") + " לבדיקה)</span>" : "") + "</td></tr>";
+        }).join("") + "</tbody></table></div></section>" + examsCard(d, u) +
+        '<section class="card"><div class="tabs" role="tablist" aria-label="פעילות הנחפף">' + tab("subs", "הגשות", d.submissions.length, true) + tab("reads", "קריאה", d.reads.length) + tab("hints", "רמזים שנפתחו", d.hints.length) + tab("drills", "תרגילים", d.drills.length) + "</div>" +
+        '<div data-pane="subs">' + (d.submissions.length ? '<div class="list">' + d.submissions.map(function (s) {
+          return '<a class="li" href="#/review/' + s.id + '">' + (s.kind === "exam" ? examPill() : H.lvl(s.level || 1)) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.fmtDate(s.created_at) + (s.score ? " · ציון " + s.score + " מתוך 5" : "") + "</span></span>" + H.subPillFor(s.status, s.kind === "exam") + "</a>";
+        }).join("") + "</div>" : H.emptyState("עוד אין הגשות", "")) + "</div>" +
+        '<div data-pane="reads" hidden>' + (d.reads.length ? '<div class="list">' + d.reads.map(function (x) { return '<a class="li" href="#/ch/' + esc(x.chapter_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title) + '</span></span><span class="when">' + H.ago(x.read_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("עוד לא סימן פרקים כנקראו", "")) + "</div>" +
+        '<div data-pane="hints" hidden>' + (d.hints.length ? '<div class="list">' + d.hints.map(function (x) { return '<a class="li" href="#/task/' + esc(x.task_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">רמז מספר ' + (x.hint_no + 1) + '</span></span><span class="when">' + H.ago(x.opened_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("לא נפתחו רמזים", "")) + "</div>" +
+        '<div data-pane="drills" hidden>' + (d.drills.length ? '<div class="list">' + d.drills.map(function (x) { return '<a class="li" href="#/drill/' + x.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">' + H.fmtDate(x.created_at) + "</span></span>" + App.drillPill(x.state) + "</a>"; }).join("") + "</div>" : H.emptyState("עוד לא היו תרגילים", "")) + "</div></section></div>" +
+        '<aside class="stack"><form class="card form" id="tform"><h2 style="margin:0">פרטי החפיפה</h2>' +
+        '<label class="f">תאריך התחלה<span class="h">לפיו מחושב באיזה שבוע הנחפף אמור להיות</span><input class="in" type="date" name="start_date" value="' + esc(u.start_date || "") + '"></label>' +
+        '<label class="f">הערות של החופף<span class="h">הנחפף לא רואה את זה</span><textarea class="in" name="note" rows="5" dir="auto" placeholder="חוזקות, מה לחזק, מה סוכם">' + esc(u.note || "") + "</textarea></label>" +
+        '<div><button class="btn pri" type="submit">שמירה</button></div></form></aside></div></div>';
+      v.innerHTML = html;
+      H.bindTabs(v);
+      $("#tform").addEventListener("submit", function (e) {
+        e.preventDefault(); var f = e.target, b = f.querySelector("button"); H.busy(b, true);
+        App.patch("/api/manager/trainee/" + u.id, {start_date: f.elements.start_date.value || null, note: f.elements.note.value})
+          .then(function () { H.toast("פרטי החפיפה נשמרו"); App.render(); }, function (x) { H.busy(b, false); H.fail(x); });
+      });
+      $("#reset").addEventListener("click", function () { App.resetPassword(u); });
+      $("#mkdrill").addEventListener("click", function () { App.drillDialog(u.id); });
+    });
+  }, {nav: "home", roles: STAFF});
+  /* the exams (בחנים) this trainee must pass; each one not yet approved keeps the chapters after it closed */
+  function examsCard(d, u) {
+    if (!d.exams || !d.exams.length) return "";
+    var passed = d.exams.filter(function (e) { return e.passed; }).length;
+    return '<section class="card"><div class="hd"><h2>בחנים</h2><span class="small muted">' + passed + " מתוך " + d.exams.length + " עברו" +
+      (d.locked_chapters ? " · " + d.locked_chapters + " פרקים עדיין נעולים לנחפף" : "") + '</span></div><div class="list">' + d.exams.map(function (e) {
+        var pill = e.passed ? H.pill("ok", "עבר") : e.status === "submitted" ? H.pill("warn", "מחכה לבדיקה") : e.status === "needs_work" ? H.pill("bad", "הוחזר לתיקון") : H.pill("", "עוד לא הוגש");
+        return '<a class="li" href="#/task/' + esc(e.id) + "?user=" + u.id + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">' + esc(e.chapter_title || "") +
+          (!e.passed && e.locks ? " · נועל " + (e.locks === 1 ? "פרק אחד" : e.locks + " פרקים") : "") + "</span></span>" + pill + "</a>";
+      }).join("") + "</div></section>";
+  }
+  function tab(id, label, n, sel) { return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + !!sel + '">' + label + '<span class="count">' + n + "</span></button>"; }
+
+  /* a simple suggestion the manager can keep or overwrite: four digits */
+  App.suggestPassword = function () {
+    var n = 0; try { var a = new Uint32Array(1); crypto.getRandomValues(a); n = a[0]; } catch (e) { n = Math.floor(Math.random() * 1e9); }
+    return String(1000 + n % 9000);
+  };
+  App.resetPassword = function (u) {
+    var md = H.modal('<h2>סיסמה חדשה ל' + esc(u.display_name) + '</h2><form class="form" id="rpf">' +
+      '<label class="f">סיסמה<span class="h">לפחות 3 תווים. הסיסמה הישנה תפסיק לעבוד והנחפף ינותק מכל המכשירים.</span><input class="in ltr" name="password" required minlength="3" autocomplete="off" value="' + App.suggestPassword() + '"></label>' +
+      '<div class="alert bad" id="rperr" hidden></div><div class="acts"><button class="btn" type="button" data-close>ביטול</button><button class="btn pri" type="submit">שמירה</button></div></form>');
+    var f = md.el.querySelector("#rpf");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var b = f.querySelector("button.pri"), pw = f.elements.password.value; H.busy(b, true);
+      App.post("/api/users/" + u.id + "/password", {password: pw}).then(function () {
+        md.close(); H.showSecret("הסיסמה החדשה של " + u.display_name, "מעכשיו נכנסים עם שם המשתמש " + u.username + " והסיסמה:", pw);
+      }, function (x) { H.busy(b, false); var er = md.el.querySelector("#rperr"); er.hidden = false; er.textContent = x.message || "השמירה נכשלה"; });
+    });
+  };
+
+  /* ---------- review queue ---------- */
+  App.route("/reviews", function (v) {
+    return App.get("/api/manager/queue").then(function (d) {
+      var all = d.items, exams = all.filter(function (s) { return s.kind === "exam"; }).length;
+      var rep = d.replies || [];
+      v.innerHTML = '<div class="wrap narrow"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את הנקודות לחופף ואת התשובה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
+        (exams ? " בחנים מסומנים, ו\"עבר\" פותח לנחפף את הפרקים הבאים." : "") + "</p></div></div>" +
+        (rep.length ? '<section class="card" style="margin-bottom:16px"><div class="hd"><h2>תגובות חדשות מנחפפים <span class="muted" style="font-weight:500">(' + rep.length + ')</span></h2></div><div class="list">' + rep.map(function (r) {
+          return '<a class="li" href="#/review/' + r.id + '"><span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" + H.subPillFor(r.status, r.kind === "exam") + "</a>";
+        }).join("") + "</div></section>" : "") +
+        '<div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="muted" style="font-weight:500">(' + all.length + ')</span></h2></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div></div>";
+    });
+  }, {nav: "reviews", roles: STAFF});
+
+  /* ---------- review one submission ---------- */
+  App.route("/review/:id", function (v, p) {
+    return App.get("/api/submissions/" + p.id).then(function (s) {
+      return Promise.all([App.get("/api/task/" + encodeURIComponent(s.task.id) + "?user=" + s.user_id).catch(function () { return null; }), App.get("/api/manager/queue")]).then(function (r) {
+        var t = r[0], q = r[1].items.filter(function (x) { return x.id !== s.id; });
+        var exam = (t && t.kind === "exam") || s.task.kind === "exam";
+        var latest = !t || !t.submissions || !t.submissions.length || t.submissions[0].id === s.id;
+        var html = '<div class="wrap"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/reviews">לבדיקה</a><span aria-hidden="true">›</span><a href="#/trainee/' + s.trainee.id + '">' + esc(s.trainee.display_name) + '</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + "</span></div>" +
+          '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + H.subPillFor(s.status, exam) + (exam ? examPill() : H.lvl(s.task.level || 1)) + '<span class="small muted">' + esc(s.trainee.display_name) + " · הוגש " + H.fmtDate(s.created_at) + "</span>" +
+          (s.reviewer ? '<span class="small muted">נבדק על ידי ' + esc(s.reviewer) + "</span>" : "") + "</p></div>" +
+          (q.length ? '<a class="btn" href="#/review/' + q[0].id + '">להגשה הבאה (' + (q.length === 1 ? "עוד אחת ממתינה" : "עוד " + q.length + " ממתינות") + ")</a>" : "") + "</div>" +
+          (!latest ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow">יש הגשה חדשה יותר של המשימה הזו. ההחלטה כאן לא תשנה את הסטטוס של המשימה.</div><a class="btn sm" href="#/review/' + t.submissions[0].id + '">לגרסה החדשה</a></div>' : "") +
+          '<div class="grid side"><div class="stack">' + App.subThread(s, {annotate: true}) +
+          '<form class="card form cform"><label class="f">הערה כללית לנחפף, בלי החלטה<span class="h">ההגשה נשארת ממתינה לבדיקה. להערה על קטע מסוים מסמנים אותו בתשובה.</span><textarea class="in" rows="3" dir="auto" placeholder="שאלה או הבהרה לנחפף"></textarea></label>' +
+          '<label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ לנחפף (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div><div><button class="btn" type="submit">שליחת הערה</button></div></form>' +
+          (t ? '<details class="card taskview"><summary>המשימה כפי שהנחפף ראה אותה</summary><div class="prose">' + t.body_html + "</div></details>" : "") +
+          "</div><aside class=\"stack\">" + (t && t.mentor_html ? '<div class="mentorbox prose" style="padding-top:2px"><h3>נקודות לחופף</h3>' + H.mentorNotes(t.mentor_html) + "</div>" : "") +
+          (t && t.hints_opened && t.hints_opened.length ? '<div class="alert warn"><div class="grow">הנחפף פתח ' + t.hints_opened.length + " מתוך " + t.hints.length + " רמזים במשימה הזו.</div></div>" : "") +
+          '<form class="card form sticky" id="rv"><h2 style="margin:0" id="rvt">ההחלטה</h2>' +
+          (exam ? '<p class="small muted" style="margin:0">זה בוחן. "עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
+          (s.open_notes ? '<p class="small" style="margin:0">' + H.plural(s.open_notes, "הערה אחת על התשובה עדיין פתוחה", "הערות על התשובה עדיין פתוחות") + ". הן נשלחות לנחפף עם ההחלטה.</p>" : "") +
+          (s.status !== "pending" ? '<p class="small muted" style="margin:0">ההגשה כבר נבדקה. החלטה חדשה תחליף את הקודמת ותישלח לנחפף.</p>' : "") +
+          '<div class="seg full" role="group" aria-labelledby="rvt"><button type="button" data-d="approved" aria-pressed="false">' + (exam ? "עבר" : "לאשר") + '</button><button type="button" data-d="needs_work" aria-pressed="false">' + (exam ? "לא עבר" : "להחזיר לתיקון") + '</button></div>' +
+          '<label class="f">משוב לנחפף<span class="h" id="rvh">' + (exam ? "מה היה טוב ומה חסר. חובה כשהבוחן לא עבר." : "מה היה טוב ומה לשפר. חובה כשמחזירים לתיקון.") + '</span><textarea class="in" name="comment" rows="6" dir="auto"></textarea></label>' +
+          '<label class="drop small">' + H.icon("clip") + '<span>קובץ מתוקן או דוגמה (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div>' +
+          '<div class="f"><span id="rvs">ציון (לא חובה)</span><div class="stars" role="group" aria-labelledby="rvs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-s="' + n + '" aria-label="ציון ' + n + ' מתוך 5" aria-pressed="' + (s.score === n) + '">' + n + "</button>"; }).join("") + "</div></div>" +
+          '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form></aside></div></div>';
+        v.innerHTML = html;
+        H.enhanceContent(v);
+        App.commentForm(v, s.id, App.render);
+        App.bindThread(v, s, {annotate: true});
+        App.readNotes("#/review/" + s.id);
+        var form = $("#rv"), decision = null, score = s.score || null, sb = form.querySelector("[type=submit]"), rvFiles = App.attachFiles(form);
+        $$("[data-d]", form).forEach(function (b) {
+          b.addEventListener("click", function () {
+            decision = b.dataset.d; $$("[data-d]", form).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+            sb.disabled = false; sb.textContent = decision === "approved" ? (exam ? "סימון: עבר את הבוחן" : "אישור ההגשה") : (exam ? "סימון: לא עבר" : "החזרה לתיקון");
+            sb.className = "btn " + (decision === "approved" ? "mint" : "pri");
+          });
+        });
+        $$("[data-s]", form).forEach(function (b) {
+          b.addEventListener("click", function () { score = score === +b.dataset.s ? null : +b.dataset.s; $$("[data-s]", form).forEach(function (x) { x.setAttribute("aria-pressed", +x.dataset.s === score); }); });
+        });
+        form.addEventListener("submit", function (e) {
+          e.preventDefault(); if (!decision) return;
+          if (decision === "needs_work" && !form.elements.comment.value.trim()) { form.elements.comment.focus(); return H.toast(exam ? "כשהבוחן לא עבר, כותבים לנחפף מה חסר" : "כשמחזירים לתיקון, כותבים לנחפף מה לתקן", true); }
+          H.busy(sb, true);
+          App.post("/api/submissions/" + s.id + "/review", {decision: decision, comment: form.elements.comment.value, score: score, files: rvFiles()}).then(function () {
+            H.toast(decision === "approved" ? (exam ? "נשמר: עבר את הבוחן" : "ההגשה אושרה") : (exam ? "נשמר: לא עבר. הנחפף יקבל את ההערות" : "ההגשה הוחזרה לתיקון")); App.refreshMe().catch(function () {});
+            App.go(q.length ? "#/review/" + q[0].id : "#/reviews");
+          }, function (x) { H.busy(sb, false); H.fail(x); });
+        });
+      });
+    });
+  }, {nav: "reviews", roles: STAFF});
+
+  /* ---------- accounts: the manager and the trainees ---------- */
+  function accounts(v) {
+    return App.get("/api/users").then(function (r) {
+      var me = App.me.user, trainees = r.items.filter(function (u) { return u.role === "trainee"; });
+      var top = App.adminHead ? App.adminHead("accounts", "הנחפפים נכנסים עם שם המשתמש והסיסמה שקובעים להם כאן.") :
+        '<div class="wrap"><div class="ph"><div><h1>חשבונות</h1></div></div>';
+      v.innerHTML = top + '<div class="row between" style="margin:16px 0 12px"><h2 style="margin:0">נחפפים</h2><button type="button" class="btn pri" data-add>הוספת נחפף</button></div>' +
+        (trainees.length ? '<div class="tblwrap"><table class="tbl rsp"><thead><tr><th scope="col">שם</th><th scope="col">התחלה</th><th scope="col">כניסה אחרונה</th><th scope="col">מצב</th><th scope="col"><span class="sr">פעולות</span></th></tr></thead><tbody>' +
+        trainees.map(function (u) {
+          return "<tr><td class=\"wide\"><div class=\"row\" style=\"flex-wrap:nowrap\">" + H.avatar(u.display_name, true) + '<div><b><a href="#/trainee/' + u.id + '">' + esc(u.display_name) + "</a>" +
+            '</b><div class="tiny muted mono">' + esc(u.username) + '</div></div></div></td><td class="nowrap">' + (u.start_date ? H.fmtDate(new Date(u.start_date + "T00:00:00").getTime() / 1000, false) : "") +
+            '</td><td class="small muted">' + (u.last_seen ? H.ago(u.last_seen) : "עוד לא נכנס") + "</td><td>" + (u.active ? H.pill("ok", "פעיל") : H.pill("", "מושבת")) +
+            '</td><td class="num"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button type="button" class="btn sm ghost" data-reset="' + u.id + '" aria-label="סיסמה חדשה ל' + esc(u.display_name) + '">סיסמה חדשה</button>' +
+            '<button type="button" class="btn sm ghost" data-edit="' + u.id + '" aria-label="עריכת ' + esc(u.display_name) + '">עריכה</button></div></td></tr>';
+        }).join("") + "</tbody></table></div>" : '<div class="card">' + H.emptyState("עוד אין נחפפים", "מוסיפים נחפף עם שם משתמש וסיסמה, ומעבירים לו אותם.") + "</div>") +
+        '<h2 style="margin:26px 0 12px">החשבון שלך</h2><div class="card row between"><div class="row" style="flex-wrap:nowrap">' + H.avatar(me.display_name, false) +
+        "<div><b>" + esc(me.display_name) + '</b><div class="tiny muted mono">' + esc(me.username) + '</div></div></div><div class="row"><span class="small muted">' + H.roleName("admin") + ", והחופף של כל הנחפפים</span>" +
+        '<button type="button" class="btn sm ghost" id="editme">שינוי שם</button><a class="btn sm" href="#/password">החלפת סיסמה</a></div></div></div>';
+      $("[data-add]", v).addEventListener("click", function () { App.userDialog(); });
+      $("#editme").addEventListener("click", function () { editUser(me, true); });
+      function find(id) { return trainees.filter(function (u) { return u.id === +id; })[0]; }
+      $$("[data-reset]", v).forEach(function (b) { b.addEventListener("click", function () { App.resetPassword(find(b.dataset.reset)); }); });
+      $$("[data-edit]", v).forEach(function (b) { b.addEventListener("click", function () { editUser(find(b.dataset.edit)); }); });
+    });
+  }
+  App.route("/admin/accounts", accounts, {nav: "admin", roles: STAFF});
+  App.route("/users", accounts, {nav: "admin", roles: STAFF});
+
+  /* a new trainee: the manager types the password himself (a simple suggestion is filled in) */
+  App.userDialog = function () {
+    var md = H.modal('<h2>נחפף חדש</h2><form class="form" id="uf">' +
+      '<label class="f">שם מלא<input class="in" name="display_name" required maxlength="80" placeholder="ישראל ישראלי"></label>' +
+      '<label class="f">שם משתמש<span class="h">לכניסה למערכת: 2 עד 40 תווים באנגלית, ספרות, נקודה, מקף או קו תחתון</span><input class="in ltr" name="username" autocomplete="off" spellcheck="false" required pattern="[A-Za-z0-9._\\-]{2,40}" placeholder="israel.i"></label>' +
+      '<label class="f">סיסמה<span class="h">לפחות 3 תווים. אפשר להשאיר את ההצעה או לכתוב אחרת.</span><input class="in ltr" name="password" autocomplete="off" spellcheck="false" required minlength="3" value="' + App.suggestPassword() + '"></label>' +
+      '<label class="f">תאריך התחלה<input class="in" type="date" name="start_date" value="' + H.isoDate() + '"></label>' +
+      '<div class="alert bad" id="uerr" hidden></div><div class="acts"><button type="button" class="btn" data-close>ביטול</button><button class="btn pri" type="submit">יצירה</button></div></form>');
+    var f = md.el.querySelector("#uf");
+    f.elements.display_name.addEventListener("blur", function () {
+      if (f.elements.username.value) return;
+      var latin = f.elements.display_name.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+      if (latin.length >= 2) f.elements.username.value = latin;
+    });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var b = f.querySelector("[type=submit]"); H.busy(b, true);
+      var nm = f.elements.display_name.value, un = f.elements.username.value, pw = f.elements.password.value;
+      App.post("/api/users", {display_name: nm, username: un, role: "trainee", password: pw, start_date: f.elements.start_date.value || null}).then(function () {
+        md.close(); H.showSecret("נוצר החשבון של " + nm, "שם המשתמש: " + un + ". הסיסמה:", pw); App.render();
+      }, function (x) { H.busy(b, false); var er = md.el.querySelector("#uerr"); er.textContent = x.message; er.hidden = false; });
+    });
+  };
+
+  function editUser(u, self) {
+    var md = H.modal("<h2>עריכת " + esc(u.display_name) + '</h2><form class="form" id="ef"><label class="f">שם מלא<input class="in" name="display_name" value="' + esc(u.display_name) + '" required maxlength="80"></label>' +
+      (self ? "" : '<label class="f">תאריך התחלה<input class="in" type="date" name="start_date" value="' + esc(u.start_date || "") + '"></label>' +
+        '<label class="check"><input type="checkbox" name="active"' + (u.active ? " checked" : "") + "> חשבון פעיל</label>" +
+        '<p class="small muted" style="margin:0">השבתה מנתקת את הנחפף מכל המכשירים. ההגשות וההיסטוריה נשמרות.</p>') +
+      '<div class="alert bad" id="eerr" hidden></div><div class="acts"><button type="button" class="btn" data-close>ביטול</button><button class="btn pri" type="submit">שמירה</button></div></form>');
+    var f = md.el.querySelector("#ef");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var b = f.querySelector("[type=submit]"); H.busy(b, true);
+      var body = {display_name: f.elements.display_name.value};
+      if (!self) { body.active = f.elements.active.checked; body.start_date = f.elements.start_date.value || null; }
+      App.patch("/api/users/" + u.id, body).then(function () {
+        md.close(); H.toast("השינויים נשמרו");
+        if (self) App.refreshMe().then(function () { App.render(); }, function () { App.render(); }); else App.render();
+      }, function (x) { H.busy(b, false); var er = md.el.querySelector("#eerr"); er.textContent = x.message; er.hidden = false; });
+    });
+  }
+})();

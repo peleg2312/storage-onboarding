@@ -1,0 +1,172 @@
+{
+ "format": "onboarding-content/1",
+ "weeks": [
+  {
+   "ord": 1,
+   "label": "שבוע 1",
+   "descr": "יסודות ו-MDS"
+  },
+  {
+   "ord": 2,
+   "label": "שבוע 2",
+   "descr": "PowerMax ו-NetApp"
+  },
+  {
+   "ord": 3,
+   "label": "שבוע 3",
+   "descr": "OpenShift"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "intro",
+   "ord": 0,
+   "part": "פתיחה",
+   "title": "פתיחה",
+   "week": 1,
+   "minutes": 5,
+   "html": "<p>ברוכים הבאים</p>"
+  },
+  {
+   "id": "mds",
+   "ord": 1,
+   "part": "Cisco MDS",
+   "title": "MDS",
+   "week": 1,
+   "minutes": 5,
+   "html": "<p>zoning</p><div data-task=\"mds-1\"></div><div data-task=\"mds-exam\"></div>"
+  },
+  {
+   "id": "pmax",
+   "ord": 2,
+   "part": "PowerMax",
+   "title": "PowerMax",
+   "week": 2,
+   "minutes": 5,
+   "html": "<p>storage groups LOCKED_PMAX_BODY</p><div data-task=\"pmax-1\"></div><div data-task=\"pmax-exam\"></div>"
+  },
+  {
+   "id": "netapp",
+   "ord": 3,
+   "part": "NetApp ONTAP",
+   "title": "NetApp",
+   "week": 2,
+   "minutes": 5,
+   "html": "<p>SVM and SECRETWORD_NETAPP</p><div data-task=\"netapp-1\"></div>"
+  },
+  {
+   "id": "ocp",
+   "ord": 4,
+   "part": "OpenShift",
+   "title": "OpenShift",
+   "week": 3,
+   "minutes": 5,
+   "html": "<p>PVC</p><div data-task=\"ocp-1\"></div><div data-task=\"gd-t\"></div>"
+  },
+  {
+   "id": "glossary",
+   "ord": 5,
+   "part": "ספרייה",
+   "title": "מילון מונחים",
+   "week": null,
+   "minutes": 5,
+   "html": "<p>LUN, WWPN, SECRETWORD_LIB</p>"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "mds-1",
+   "chapter_id": "mds",
+   "ord": 1,
+   "level": 2,
+   "title": "zone חדש",
+   "kind": "task",
+   "body_html": "<p>do it</p>",
+   "hints": [],
+   "mentor_html": "",
+   "scenario": null
+  },
+  {
+   "id": "mds-exam",
+   "chapter_id": "mds",
+   "ord": 2,
+   "level": 2,
+   "title": "בוחן MDS",
+   "kind": "exam",
+   "body_html": "<p>do it</p>",
+   "hints": [],
+   "mentor_html": "<p>שאלות לבוחן</p>",
+   "scenario": null
+  },
+  {
+   "id": "pmax-1",
+   "chapter_id": "pmax",
+   "ord": 1,
+   "level": 2,
+   "title": "storage group",
+   "kind": "task",
+   "body_html": "<p>do it</p>",
+   "hints": [
+    {
+     "label": "רמז 1",
+     "html": "<p>symsg</p>"
+    }
+   ],
+   "mentor_html": "",
+   "scenario": null
+  },
+  {
+   "id": "pmax-exam",
+   "chapter_id": "pmax",
+   "ord": 2,
+   "level": 2,
+   "title": "בוחן PowerMax",
+   "kind": "exam",
+   "body_html": "<p>do it</p>",
+   "hints": [],
+   "mentor_html": "",
+   "scenario": null
+  },
+  {
+   "id": "netapp-1",
+   "chapter_id": "netapp",
+   "ord": 1,
+   "level": 2,
+   "title": "SVM חדש SECRETWORD_TASK",
+   "kind": "task",
+   "body_html": "<p>do it</p>",
+   "hints": [
+    {
+     "label": "רמז 1",
+     "html": "<p>vserver create</p>"
+    }
+   ],
+   "mentor_html": "",
+   "scenario": null
+  },
+  {
+   "id": "ocp-1",
+   "chapter_id": "ocp",
+   "ord": 1,
+   "level": 2,
+   "title": "PVC",
+   "kind": "task",
+   "body_html": "<p>do it</p>",
+   "hints": [],
+   "mentor_html": "",
+   "scenario": null
+  },
+  {
+   "id": "gd-t",
+   "chapter_id": "ocp",
+   "ord": 2,
+   "level": 2,
+   "title": "תרגיל עיוני",
+   "kind": "gameday_theory",
+   "body_html": "<p>do it</p>",
+   "hints": [],
+   "mentor_html": "",
+   "scenario": null
+  }
+ ]
+}

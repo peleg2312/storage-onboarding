@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: onboarding-data
+  labels: {app: onboarding}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+  # Leave out to use the cluster's default StorageClass, or set one.
+  # Block storage (PowerFlex/PowerMax CSI, ONTAP SAN) is simplest: the volume gets the
+  # pod's fsGroup and the random UID can write. For NFS (ONTAP NAS) see the README.
+  # storageClassName: powerflex-sc

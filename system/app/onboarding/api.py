@@ -1,0 +1,1541 @@
+"""JSON API. Two roles: admin (the manager, who is also the one and only חופף: everything) and trainee (own work only)."""
+import base64
+import datetime
+import hashlib
+import json
+import os
+import re
+import secrets
+import time
+
+from . import config, db, importer, security
+from .gameday import drivers as gd_drivers
+from .gameday import runner as gd_runner
+from .gameday import scenarios as gd_scenarios
+from .gameday.scenarios import Refused
+from .web import HttpError, Raw, route
+
+MANAGER = ("admin",)
+TASK_STATUSES = ("in_progress", "submitted", "needs_work", "approved")
+MAX_FILES = 5
+
+
+# ---------- helpers ----------
+
+def need(cond, msg, status=400):
+    if not cond:
+        raise HttpError(status, msg)
+
+
+def s(v, maxlen=200):
+    return (v if isinstance(v, str) else "").strip()[:maxlen]
+
+
+def text_field(v, what):
+    """A free-text body field: missing is empty, anything but a string is a 400."""
+    need(v is None or isinstance(v, str), "%s צריך להיות טקסט" % what)
+    return (v or "").strip()
+
+
+def int_id(v, what="מזהה"):
+    """A row id from JSON or the URL: a positive whole number (not true/false, not 1.5)."""
+    if isinstance(v, bool):
+        v = None
+    if isinstance(v, str) and v.strip().isdigit() and v.strip().isascii():
+        v = int(v.strip())
+    need(isinstance(v, int) and 0 < v < 2 ** 62, "%s לא תקין" % what)
+    return v
+
+
+def public_user(u, manager=False):
+    """A user as the API shows it. The manager's note about a trainee goes to the manager only."""
+    keys = ("id", "username", "display_name", "role", "start_date", "note", "active", "created_at", "last_seen")
+    return {k: u[k] for k in keys if k in u and (manager or k != "note")}
+
+
+def is_manager(user):
+    return user["role"] == "admin"
+
+
+def get_user(uid):
+    u = db.q1("SELECT * FROM users WHERE id=?", (uid,))
+    need(u, "אין משתמש כזה", 404)
+    return u
+
+
+def get_trainee(uid):
+    u = get_user(uid)
+    need(u["role"] == "trainee", "המשתמש אינו נחפף", 404)
+    return u
+
+
+def manager_ids():
+    """Who hears about a trainee's work: the manager (every active admin account, normally one)."""
+    return [r["id"] for r in db.q("SELECT id FROM users WHERE role='admin' AND active=1")]
+
+
+def new_password(v):
+    """A password the manager typed (for a new trainee or a reset)."""
+    need(isinstance(v, str), "צריך להקליד סיסמה")
+    prob = security.password_problem(v)
+    need(not prob, prob or "")
+    return v
+
+
+def today():
+    return datetime.date.today()
+
+
+def parse_date(v):
+    if not v:
+        return None
+    try:
+        return datetime.date.fromisoformat(v).isoformat()
+    except (TypeError, ValueError):
+        raise HttpError(400, "תאריך לא תקין (YYYY-MM-DD)")
+
+
+# ---------- auth ----------
+
+@route("POST", "/api/login", auth=False)
+def login(req):
+    b = req.json()
+    username, password = s(b.get("username"), 64), b.get("password") or ""
+    if security.throttle.blocked("u:" + username.lower(), "ip:" + req.ip):
+        raise HttpError(429, "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.")
+    u = db.q1("SELECT * FROM users WHERE username=? AND active=1", (username,))
+    if not u:
+        security.check_password(password, security.dummy_hash())  # same time as a real check
+    if not u or not security.check_password(password, u["pw_hash"]):
+        security.throttle.fail("u:" + username.lower(), "ip:" + req.ip)
+        with db.tx() as c:
+            db.audit(c, None, "login.fail", {"username": username}, req.ip)
+        raise HttpError(401, "שם משתמש או סיסמה שגויים")
+    security.throttle.ok("u:" + username.lower())
+    with db.tx() as c:
+        token = security.new_session(c, u["id"], config.SESSION_HOURS)
+        c.execute("UPDATE users SET last_seen=? WHERE id=?", (time.time(), u["id"]))
+        db.audit(c, u, "login", {}, req.ip)
+    req.cookie(token, config.SESSION_HOURS * 3600)
+    return {"user": public_user(u, is_manager(u))}
+
+
+@route("POST", "/api/logout")
+def logout(req):
+    with db.tx() as c:
+        security.drop_session(c, req.token())
+    req.cookie("", 0)
+    return {"ok": True}
+
+
+@route("GET", "/api/me")
+def me(req):
+    u = req.user
+    unread = db.q1("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL", (u["id"],))["n"]
+    out = {"user": public_user(u, is_manager(u)), "unread": unread, "title": config.APP_TITLE,
+           "content": db.get_setting("content_info", {})}
+    if not is_manager(u):
+        out["waiting"] = len(inbox(req)["fixes"]) + len(reply_rows(u))
+    if is_manager(u):
+        out["pending"] = len(queue_rows())
+        out["replies"] = len(reply_rows(u))
+        out["gameday_apply"] = gd_runner.apply_enabled()
+    return out
+
+
+@route("POST", "/api/me/password")
+def change_password(req):
+    b = req.json()
+    cur, new = b.get("current") or "", b.get("new") or ""
+    need(isinstance(cur, str) and isinstance(new, str), "סיסמה צריכה להיות טקסט")
+    u = req.user
+    key = "pw:%d" % u["id"]  # a stolen session must not become a way to guess the password
+    if security.throttle.blocked(key):
+        raise HttpError(429, "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.")
+    if not security.check_password(cur, u["pw_hash"]):
+        security.throttle.fail(key)
+        raise HttpError(400, "הסיסמה הנוכחית שגויה")
+    security.throttle.ok(key)
+    prob = security.password_problem(new)
+    need(not prob, prob or "")
+    need(new != cur, "הסיסמה החדשה צריכה להיות שונה מהנוכחית")
+    with db.tx() as c:
+        c.execute("UPDATE users SET pw_hash=?, must_change=0 WHERE id=?", (security.hash_password(new), u["id"]))
+        c.execute("DELETE FROM sessions WHERE user_id=? AND token_hash<>?", (u["id"], security._th(req.token())))
+        db.audit(c, u, "password.change", {}, req.ip)
+    return {"ok": True}
+
+
+# ---------- exams: a chapter after an exam stays locked until the manager approves the exam ----------
+
+def exams_for(uid):
+    """Every exam task in course order, with this trainee's status on it."""
+    rows = db.q("""SELECT t.id, t.title, t.chapter_id, c.ord AS chapter_ord, c.week AS chapter_week, c.title AS chapter_title
+                   FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE t.kind='exam'
+                   ORDER BY COALESCE(c.week, 9999), c.ord, t.ord""")
+    if rows:
+        st = {r["task_id"]: r["status"] for r in db.q(
+            "SELECT task_id,status FROM task_status WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(rows)),
+            [uid] + [r["id"] for r in rows])}
+        for r in rows:
+            r["status"] = st.get(r["id"])
+            r["passed"] = r["status"] == "approved"
+    return rows
+
+
+def chapter_locks(uid, exams=None):
+    """{chapter_id: exam} for the chapters this trainee may not open yet.
+    Rule: a chapter of the weekly plan that comes after an exam's chapter (course order) is locked while that
+    exam is not approved for the trainee. An exam chapter may hold several parts (practical, oral, ...); the
+    lock names the earliest exam chapter that still holds the trainee back, and its first part that still
+    needs sending (or, once all are sent, its first part waiting for the manager). Library chapters (no week)
+    are reference material and never lock."""
+    exams = exams_for(uid) if exams is None else exams
+    pending = [e for e in exams if not e["passed"]]
+    if not pending:
+        return {}
+    out = {}
+    # plan order is week first, then the chapter's place on the page (a chapter may sit late on the page but in an early week)
+    key = lambda week, ord_: (week if week is not None else 9999, ord_)
+    for ch in db.q("SELECT id, ord, week FROM chapters WHERE week IS NOT NULL ORDER BY week, ord"):
+        before = [e for e in pending if key(e["chapter_week"], e["chapter_ord"]) < key(ch["week"], ch["ord"])]
+        if not before:
+            continue
+        parts = [e for e in before if e["chapter_id"] == before[0]["chapter_id"]]
+        gate = next((e for e in parts if e["status"] not in ("submitted", "approved")), parts[0])
+        out[ch["id"]] = {"exam_id": gate["id"], "exam_title": gate["title"], "exam_chapter": gate["chapter_id"],
+                         "exam_chapter_title": gate["chapter_title"], "exam_parts": len(parts),
+                         "exam_status": gate["status"]}
+    return out
+
+
+def lock_message(lock):
+    if lock.get("exam_parts", 1) > 1:
+        msg = "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את %d החלקים של \"%s\". " % (lock["exam_parts"], lock["exam_chapter_title"])
+        if lock["exam_status"] == "submitted":
+            return msg + "כל החלקים הוגשו ומחכים לחופף."
+        return msg + "החלק הבא להגשה: \"%s\"." % lock["exam_title"]
+    return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"%s\"." % lock["exam_title"]
+
+
+def drill_opens(uid, chapter_id, task_id=None):
+    """A GameDay drill the manager started for this trainee opens its task (and the chapter it sits in),
+    whatever the exams say: the manager chose to run it."""
+    if task_id:
+        return bool(db.q1("SELECT 1 FROM drills WHERE trainee_id=? AND task_id=? AND started_at IS NOT NULL AND state<>'closed'",
+                          (uid, task_id)))
+    return bool(db.q1("""SELECT 1 FROM drills d JOIN tasks t ON t.id=d.task_id WHERE d.trainee_id=? AND t.chapter_id=?
+                         AND d.started_at IS NOT NULL AND d.state<>'closed'""", (uid, chapter_id)))
+
+
+def need_open(user, chapter_id, task_id=None):
+    """403 when a trainee reaches into a chapter that an exam still locks."""
+    if is_manager(user):
+        return
+    lock = chapter_locks(user["id"]).get(chapter_id)
+    if lock and not drill_opens(user["id"], chapter_id, task_id):
+        raise HttpError(403, lock_message(lock), {"locked": True, "exam": {"id": lock["exam_id"], "title": lock["exam_title"],
+                                                                            "chapter_id": lock["exam_chapter"]}})
+
+
+def exam_summary(exams):
+    return [{"id": e["id"], "title": e["title"], "chapter_id": e["chapter_id"], "chapter_title": e["chapter_title"],
+             "status": e["status"], "passed": e["passed"]} for e in exams]
+
+
+# ---------- content ----------
+
+def outline_data():
+    weeks = db.q("SELECT * FROM weeks ORDER BY ord")
+    chapters = db.q("""SELECT c.id, c.ord, c.part, c.title, c.week, c.minutes,
+                       (SELECT COUNT(*) FROM tasks t WHERE t.chapter_id=c.id) AS tasks
+                       FROM chapters c ORDER BY c.ord""")
+    return weeks, chapters
+
+
+@route("GET", "/api/outline")
+def outline(req):
+    weeks, chapters = outline_data()
+    out = {"weeks": weeks, "chapters": chapters}
+    uid = req.user["id"]
+    if req.user["role"] == "trainee" or req.query.get("user"):
+        if req.query.get("user"):
+            need(is_manager(req.user), "אין הרשאה", 403)
+            uid = int(req.query["user"])
+        out["reads"] = [r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))]
+        out["status"] = {r["task_id"]: r["status"] for r in db.q("SELECT task_id,status FROM task_status WHERE user_id=?", (uid,))}
+        exams = exams_for(uid)
+        out["locked"] = chapter_locks(uid, exams)
+        out["exams"] = exam_summary(exams)
+    return out
+
+
+def task_view(t, user, for_uid=None):
+    staff = is_manager(user)
+    v = {"id": t["id"], "chapter_id": t["chapter_id"], "level": t["level"], "title": t["title"], "kind": t["kind"],
+         "body_html": t["body_html"], "hints": json.loads(t["hints"] or "[]")}
+    if staff:
+        v["mentor_html"] = t["mentor_html"]
+        v["scenario"] = t["scenario"]  # the scenario key names the fault: a spoiler for a trainee
+    uid = for_uid or (user["id"] if not staff else None)
+    if uid:
+        st = db.q1("SELECT status FROM task_status WHERE user_id=? AND task_id=?", (uid, t["id"]))
+        v["status"] = st["status"] if st else None
+        v["hints_opened"] = [r["hint_no"] for r in db.q("SELECT hint_no FROM hint_opens WHERE user_id=? AND task_id=?", (uid, t["id"]))]
+        v["submissions"] = db.q("""SELECT id,status,created_at,reviewed_at FROM submissions
+                                   WHERE user_id=? AND task_id=? ORDER BY id DESC""", (uid, t["id"]))
+    if not staff:
+        # a trainee gets a hint's text only once they open it, so "hints opened" stays honest
+        opened = set(v.get("hints_opened") or [])
+        v["hints"] = [{"label": h.get("label"), "html": h.get("html") if i in opened else None}
+                      for i, h in enumerate(v["hints"])]
+    return v
+
+
+@route("GET", "/api/chapter/:cid")
+def chapter(req, cid):
+    c = db.q1("SELECT * FROM chapters WHERE id=?", (cid,))
+    need(c, "אין פרק כזה", 404)
+    for_uid = None
+    if req.query.get("user") and is_manager(req.user):
+        for_uid = get_trainee(int(req.query["user"]))["id"]
+    uid = for_uid or (req.user["id"] if req.user["role"] == "trainee" else None)
+    locks = chapter_locks(uid) if uid else {}
+    if not is_manager(req.user) and cid in locks:
+        need_open(req.user, cid)
+    tasks = [task_view(t, req.user, for_uid) for t in db.q("SELECT * FROM tasks WHERE chapter_id=? ORDER BY ord", (cid,))]
+    # previous and next follow the plan order (week, then ord), the way the trainee moves through the course
+    plan = db.q("SELECT id,title FROM chapters ORDER BY COALESCE(week, 9999), ord")
+    at = next(i for i, x in enumerate(plan) if x["id"] == cid)
+    prev = dict(plan[at - 1]) if at > 0 else None
+    nxt = dict(plan[at + 1]) if at + 1 < len(plan) else None
+    for x in (prev, nxt):
+        if x:
+            x["locked"] = x["id"] in locks
+    read = bool(uid and db.q1("SELECT 1 FROM chapter_reads WHERE user_id=? AND chapter_id=?", (uid, cid)))
+    out = {"chapter": c, "tasks": tasks, "prev": prev, "next": nxt, "read": read}
+    if for_uid and cid in locks:
+        out["locked_for_trainee"] = locks[cid]  # the manager sees the chapter, and that the trainee can't yet
+    return out
+
+
+@route("GET", "/api/task/:tid")
+def task(req, tid):
+    t = db.q1("SELECT * FROM tasks WHERE id=?", (tid,))
+    need(t, "אין משימה כזו", 404)
+    need_open(req.user, t["chapter_id"], t["id"])
+    for_uid = None
+    if req.query.get("user") and is_manager(req.user):
+        for_uid = get_trainee(int(req.query["user"]))["id"]
+    v = task_view(t, req.user, for_uid)
+    v["chapter_title"] = db.q1("SELECT title FROM chapters WHERE id=?", (t["chapter_id"],))["title"]
+    return v
+
+
+@route("GET", "/api/search")
+def search(req):
+    term = s(req.query.get("q"), 80)
+    need(len(term) >= 2, "צריך לפחות 2 תווים")
+    like = "%" + term.replace("%", "").replace("_", "") + "%"
+    # a trainee's search never reaches into chapters an exam still locks: not their text, not their tasks
+    hidden = sorted(chapter_locks(req.user["id"])) if req.user["role"] == "trainee" else []
+    skip = (" AND id NOT IN (%s)" % ",".join("?" * len(hidden))) if hidden else ""
+    chs = db.q("SELECT id,title,part,html FROM chapters WHERE (title LIKE ? OR html LIKE ?)" + skip + " ORDER BY ord LIMIT 40",
+               [like, like] + hidden)
+    out = []
+    from .sanitize import text as html_text
+    for c in chs:
+        plain = html_text(c["html"])
+        i = plain.lower().find(term.lower())
+        snippet = plain[max(0, i - 60): i + 100] if i >= 0 else ""
+        out.append({"id": c["id"], "title": c["title"], "part": c["part"], "snippet": snippet})
+    tskip = (" AND chapter_id NOT IN (%s)" % ",".join("?" * len(hidden))) if hidden else ""
+    tasks = db.q("SELECT id,chapter_id,title FROM tasks WHERE (title LIKE ? OR body_html LIKE ?)" + tskip + " LIMIT 20",
+                 [like, like] + hidden)
+    return {"chapters": out, "tasks": tasks}
+
+
+# ---------- trainee actions ----------
+
+def set_status(c, uid, tid, status, only_if_absent=False):
+    cur = db.q1("SELECT status FROM task_status WHERE user_id=? AND task_id=?", (uid, tid))
+    if cur and only_if_absent:
+        return
+    c.execute("""INSERT INTO task_status(user_id,task_id,status,updated_at) VALUES(?,?,?,?)
+                 ON CONFLICT(user_id,task_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at""",
+              (uid, tid, status, time.time()))
+
+
+@route("POST", "/api/my/read/:cid", roles=("trainee",))
+def mark_read(req, cid):
+    need(db.q1("SELECT 1 FROM chapters WHERE id=?", (cid,)), "אין פרק כזה", 404)
+    need_open(req.user, cid)
+    done = req.json().get("read", True)
+    with db.tx() as c:
+        if done:
+            c.execute("INSERT OR IGNORE INTO chapter_reads(user_id,chapter_id,read_at) VALUES(?,?,?)", (req.user["id"], cid, time.time()))
+        else:
+            c.execute("DELETE FROM chapter_reads WHERE user_id=? AND chapter_id=?", (req.user["id"], cid))
+    return {"ok": True, "read": bool(done)}
+
+
+@route("POST", "/api/my/task/:tid/start", roles=("trainee",))
+def start_task(req, tid):
+    t = db.q1("SELECT chapter_id FROM tasks WHERE id=?", (tid,))
+    need(t, "אין משימה כזו", 404)
+    need_open(req.user, t["chapter_id"], tid)
+    with db.tx() as c:
+        set_status(c, req.user["id"], tid, "in_progress", only_if_absent=True)
+    return {"ok": True}
+
+
+@route("POST", "/api/my/task/:tid/hint/:n", roles=("trainee",))
+def open_hint(req, tid, n):
+    t = db.q1("SELECT hints,chapter_id FROM tasks WHERE id=?", (tid,))
+    need(t, "אין משימה כזו", 404)
+    need_open(req.user, t["chapter_id"], tid)
+    n = int(n) if n.isdigit() else -1
+    hints = json.loads(t["hints"] or "[]")
+    need(0 <= n < len(hints), "אין רמז כזה")
+    with db.tx() as c:
+        c.execute("INSERT OR IGNORE INTO hint_opens(user_id,task_id,hint_no,opened_at) VALUES(?,?,?,?)", (req.user["id"], tid, n, time.time()))
+        set_status(c, req.user["id"], tid, "in_progress", only_if_absent=True)
+    return {"ok": True, "html": hints[n].get("html") or ""}
+
+
+SAFE_NAME = re.compile(r"[^\w.\- ()\u0590-\u05FF]+")
+
+
+MIME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,63}$")
+
+
+def _check_files(files):
+    """Validate and decode every attachment before anything is written. Returns [(name, mime, bytes)]."""
+    need(isinstance(files, list) and len(files) <= MAX_FILES, "אפשר לצרף עד %d קבצים" % MAX_FILES)
+    out = []
+    for f in files:
+        need(isinstance(f, dict), "קובץ מצורף לא תקין")
+        name = SAFE_NAME.sub("_", s(f.get("name"), 120)).strip(" .") or "file"
+        raw = f.get("data")
+        need(isinstance(raw, str) and raw, "הקובץ %s ריק" % name)
+        try:
+            data = base64.b64decode(raw, validate=True)
+        except (ValueError, TypeError):
+            raise HttpError(400, "קובץ פגום: %s" % name)
+        need(len(data) <= config.MAX_UPLOAD_MB * 1024 * 1024, "הקובץ %s גדול מ-%d MB" % (name, config.MAX_UPLOAD_MB))
+        need(len(data) > 0, "הקובץ %s ריק" % name)
+        mime = s(f.get("mime"), 100).lower()
+        if not MIME.match(mime):
+            mime = "application/octet-stream"
+        out.append((name, mime, data))
+    return out
+
+
+def _save_files(c, sub_id, files, written, comment_id=None):
+    """Write checked files; every path written is added to `written` so a failed transaction can remove them."""
+    os.makedirs(config.files_dir(), exist_ok=True)
+    for name, mime, data in files:
+        path = "%d_%s" % (sub_id, secrets.token_hex(8))
+        full = os.path.join(config.files_dir(), path)
+        written.append(full)
+        with open(full, "wb") as fh:
+            fh.write(data)
+        c.execute("INSERT INTO files(submission_id,name,mime,size,path,comment_id) VALUES(?,?,?,?,?,?)",
+                  (sub_id, name, mime, len(data), path, comment_id))
+
+
+@route("POST", "/api/submissions", roles=("trainee",))
+def submit(req):
+    b = req.json()
+    tid = s(b.get("task_id"), 80)
+    t = db.q1("SELECT id,title,kind,chapter_id FROM tasks WHERE id=?", (tid,))
+    need(t, "אין משימה כזו", 404)
+    need_open(req.user, t["chapter_id"], tid)
+    body = text_field(b.get("body"), "התשובה")
+    files = _check_files(b.get("files") or [])
+    need(body or files, "צריך לכתוב תשובה או לצרף קובץ")
+    need(len(body) <= 50000, "התשובה ארוכה מדי (עד 50,000 תווים)")
+    u = req.user
+    st = db.q1("SELECT status FROM task_status WHERE user_id=? AND task_id=?", (u["id"], tid))
+    need(not st or st["status"] != "approved", "המשימה כבר אושרה. אפשר להוסיף הערה בהגשה הקיימת.")
+    written = []
+    try:
+        with db.tx() as c:
+            cur = c.execute("INSERT INTO submissions(user_id,task_id,body,status,created_at) VALUES(?,?,?,?,?)",
+                            (u["id"], tid, body, "pending", time.time()))
+            sid = cur.lastrowid
+            _save_files(c, sid, files, written)
+            set_status(c, u["id"], tid, "submitted")
+            what = "בוחן להגשה" if t["kind"] == "exam" else "הגשה חדשה"
+            for mid in manager_ids():
+                db.notify(c, mid, "submission", "%s מ%s: %s" % (what, u["display_name"], t["title"]), "#/review/%d" % sid)
+            db.audit(c, u, "submission.create", {"id": sid, "task": tid, "files": len(files)}, req.ip)
+    except BaseException:
+        _cleanup(written)
+        raise
+    mark_seen(u["id"], sid)
+    return {"id": sid}
+
+
+def sub_access(req, sid):
+    sub = db.q1("SELECT * FROM submissions WHERE id=?", (sid,))
+    need(sub, "אין הגשה כזו", 404)
+    if req.user["role"] == "trainee":
+        need(sub["user_id"] == req.user["id"], "אין הגשה כזו", 404)
+    return sub
+
+
+def seen_at(uid, sid):
+    r = db.q1("SELECT seen_at FROM sub_seen WHERE user_id=? AND submission_id=?", (uid, sid))
+    return r["seen_at"] if r else 0
+
+
+def mark_seen(uid, sid):
+    with db.tx() as c:
+        c.execute("""INSERT INTO sub_seen(user_id,submission_id,seen_at) VALUES(?,?,?)
+                     ON CONFLICT(user_id,submission_id) DO UPDATE SET seen_at=excluded.seen_at""", (uid, sid, time.time()))
+
+
+def sub_counts(sub, viewer):
+    """What on this submission is new for the viewer, and how many notes are still open."""
+    seen = seen_at(viewer["id"], sub["id"])
+    other = "u.role<>'trainee'" if viewer["role"] == "trainee" else "u.role='trainee'"
+    unread = db.q1("""SELECT COUNT(*) n FROM comments c JOIN users u ON u.id=c.author_id
+                      WHERE c.submission_id=? AND c.created_at>? AND """ + other, (sub["id"], seen))["n"]
+    open_notes = db.q1("""SELECT COUNT(*) n FROM comments WHERE submission_id=? AND quote IS NOT NULL
+                          AND parent_id IS NULL AND resolved_at IS NULL""", (sub["id"],))["n"]
+    return unread, open_notes
+
+
+def sub_full(sub, viewer=None):
+    t = db.q1("SELECT id,title,chapter_id,level,kind FROM tasks WHERE id=?", (sub["task_id"],))
+    u = db.q1("SELECT id,display_name,username FROM users WHERE id=?", (sub["user_id"],))
+    sub = dict(sub)
+    sub["task"] = t or {"id": sub["task_id"], "title": "(משימה שהוסרה מהתוכן)"}
+    sub["trainee"] = u
+    sub["files"] = db.q("SELECT id,name,mime,size FROM files WHERE submission_id=? AND comment_id IS NULL", (sub["id"],))
+    comments = db.q("""SELECT c.id,c.body,c.kind,c.created_at,c.quote,c.anchor_start,c.anchor_end,c.parent_id,c.resolved_at,
+                       u.display_name author,u.role author_role,u.id author_id
+                       FROM comments c JOIN users u ON u.id=c.author_id WHERE submission_id=? ORDER BY c.id""", (sub["id"],))
+    cfiles = {}
+    for f in db.q("SELECT id,name,mime,size,comment_id FROM files WHERE submission_id=? AND comment_id IS NOT NULL", (sub["id"],)):
+        cfiles.setdefault(f.pop("comment_id"), []).append(f)
+    for c in comments:
+        c["files"] = cfiles.get(c["id"], [])
+    sub["comments"] = comments
+    sub["open_notes"] = sum(1 for c in comments if c["quote"] is not None and c["parent_id"] is None and not c["resolved_at"])
+    sub["versions"] = db.q("SELECT id,status,created_at FROM submissions WHERE user_id=? AND task_id=? ORDER BY id",
+                           (sub["user_id"], sub["task_id"]))
+    if viewer is not None:
+        sub["unread"], _ = sub_counts(sub, viewer)
+    if sub["reviewed_by"]:
+        r = db.q1("SELECT display_name FROM users WHERE id=?", (sub["reviewed_by"],))
+        sub["reviewer"] = r and r["display_name"]
+    return sub
+
+
+@route("GET", "/api/submissions/:sid")
+def submission(req, sid):
+    sub = sub_access(req, int_id(sid))
+    out = sub_full(sub, req.user)
+    out["seen_before"] = seen_at(req.user["id"], sub["id"])  # the page marks what arrived since the last visit
+    mark_seen(req.user["id"], sub["id"])
+    return out
+
+
+@route("GET", "/api/submissions")
+def submissions(req):
+    args, where = [], []
+    if req.user["role"] == "trainee":
+        where.append("user_id=?")
+        args.append(req.user["id"])
+    elif req.query.get("user"):
+        where.append("user_id=?")
+        args.append(int(req.query["user"]))
+    if req.query.get("task"):
+        where.append("task_id=?")
+        args.append(req.query["task"])
+    sql = "SELECT * FROM submissions" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT 200"
+    return {"items": [sub_full(x, req.user) for x in db.q(sql, args)]}
+
+
+def _anchor(sub, b):
+    """A note on a part of the answer: the quoted text and where it sits in the submission's text."""
+    quote = b.get("quote")
+    if quote in (None, ""):
+        return None, None, None
+    need(isinstance(quote, str) and len(quote) <= 3000, "הקטע המסומן ארוך מדי")
+    start, end = b.get("start"), b.get("end")
+    ok = all(isinstance(x, int) and not isinstance(x, bool) for x in (start, end))
+    need(ok and 0 <= start < end <= len(sub["body"]) and sub["body"][start:end] == quote,
+         "הקטע המסומן לא נמצא בתשובה. מסמנים אותו שוב.")
+    return quote, start, end
+
+
+def _add_comment(c, sub, u, body, kind, written, files=(), quote=None, start=None, end=None, parent=None):
+    cur = c.execute("""INSERT INTO comments(submission_id,author_id,body,kind,created_at,quote,anchor_start,anchor_end,parent_id)
+                       VALUES(?,?,?,?,?,?,?,?,?)""", (sub["id"], u["id"], body, kind, time.time(), quote, start, end, parent))
+    cid = cur.lastrowid
+    if files:
+        _save_files(c, sub["id"], files, written, comment_id=cid)
+    return cid
+
+
+def _cleanup(written):
+    for p in written:  # the rows were rolled back: do not leave their files behind
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+@route("POST", "/api/submissions/:sid/comments")
+def comment(req, sid):
+    sub = sub_access(req, int_id(sid))
+    b = req.json()
+    body = text_field(b.get("body"), "ההערה")
+    need(len(body) <= 20000, "ההערה ארוכה מדי")
+    files = _check_files(b.get("files") or [])
+    need(body or files, "ההערה ריקה")
+    u = req.user
+    parent = b.get("parent_id")
+    if parent is not None:
+        parent = int_id(parent, "התגובה")
+        pr = db.q1("SELECT id,parent_id FROM comments WHERE id=? AND submission_id=?", (parent, sub["id"]))
+        need(pr and pr["parent_id"] is None, "אין הערה כזו בהגשה", 404)
+        quote = start = end = None
+    else:
+        quote, start, end = _anchor(sub, b)
+        need(body or not quote, "כותבים מה להעיר על הקטע המסומן")
+    t = db.q1("SELECT title FROM tasks WHERE id=?", (sub["task_id"],))
+    title = t["title"] if t else sub["task_id"]
+    written = []
+    try:
+        with db.tx() as c:
+            cid = _add_comment(c, sub, u, body, "comment", written, files, quote, start, end, parent)
+            if u["role"] == "trainee":
+                what = "תשובה להערה" if parent else "תגובה חדשה"
+                for mid in manager_ids():
+                    db.notify(c, mid, "comment", "%s מ%s על %s" % (what, u["display_name"], title), "#/review/%d" % sub["id"])
+            else:
+                what = "הערה על קטע בתשובה שלך" if quote else "תשובה להערה שלך" if parent else "תגובה חדשה על ההגשה שלך"
+                db.notify(c, sub["user_id"], "comment", "%s מ%s: %s" % (what, u["display_name"], title), "#/sub/%d" % sub["id"])
+            db.audit(c, u, "submission.comment", {"id": sub["id"], "comment": cid, "note": bool(quote),
+                                                   "reply": bool(parent), "files": len(files)}, req.ip)
+    except BaseException:
+        _cleanup(written)
+        raise
+    mark_seen(u["id"], sub["id"])  # your own message is not news to you
+    return {"ok": True, "id": cid}
+
+
+@route("POST", "/api/comments/:cid/resolve")
+def resolve_note(req, cid):
+    """Either side marks a note on the answer as handled, or opens it again."""
+    cm = db.q1("SELECT * FROM comments WHERE id=?", (int_id(cid),))
+    need(cm and cm["parent_id"] is None and cm["quote"] is not None, "אין הערה כזו", 404)
+    sub = sub_access(req, cm["submission_id"])
+    done = req.json().get("resolved", True)
+    need(isinstance(done, bool), "ערך לא תקין")
+    with db.tx() as c:
+        c.execute("UPDATE comments SET resolved_at=?, resolved_by=? WHERE id=?",
+                  (time.time() if done else None, req.user["id"] if done else None, cm["id"]))
+        db.audit(c, req.user, "submission.note_resolve", {"id": sub["id"], "comment": cm["id"], "resolved": done}, req.ip)
+    return {"ok": True}
+
+
+@route("POST", "/api/submissions/:sid/review", roles=MANAGER)
+def review(req, sid):
+    sub = sub_access(req, int(sid))
+    b = req.json()
+    decision = b.get("decision")
+    need(decision in ("approved", "needs_work"), "החלטה לא תקינה")
+    text = text_field(b.get("comment"), "ההערה")
+    need(len(text) <= 20000, "ההערה ארוכה מדי")
+    need(decision == "approved" or text, "כשמחזירים לתיקון צריך לכתוב מה לתקן")
+    score = b.get("score")
+    need(score is None or (isinstance(score, int) and not isinstance(score, bool) and 1 <= score <= 5), "ציון בין 1 ל-5")
+    files = _check_files(b.get("files") or [])
+    u = req.user
+    latest = db.q1("SELECT id FROM submissions WHERE user_id=? AND task_id=? ORDER BY id DESC LIMIT 1", (sub["user_id"], sub["task_id"]))
+    written = []
+    try:
+        _review_tx(req, sub, u, decision, text, score, files, latest, written)
+    except BaseException:
+        _cleanup(written)
+        raise
+    mark_seen(u["id"], sub["id"])
+    return {"ok": True}
+
+
+def _review_tx(req, sub, u, decision, text, score, files, latest, written):
+    with db.tx() as c:
+        c.execute("UPDATE submissions SET status=?, reviewed_by=?, reviewed_at=?, score=? WHERE id=?",
+                  (decision, u["id"], time.time(), score, sub["id"]))
+        label = "אושרה" if decision == "approved" else "הוחזרה לתיקון"
+        _add_comment(c, sub, u, text or "אושר", "review_" + decision, written, files)
+        if latest["id"] == sub["id"]:
+            set_status(c, sub["user_id"], sub["task_id"], decision)
+        t = db.q1("SELECT title,kind,chapter_id FROM tasks WHERE id=?", (sub["task_id"],))
+        left = c.execute("""SELECT COUNT(*) FROM tasks t LEFT JOIN task_status ts ON ts.task_id=t.id AND ts.user_id=?
+                            WHERE t.chapter_id=? AND t.kind='exam' AND COALESCE(ts.status,'')<>'approved'""",
+                         (sub["user_id"], t["chapter_id"] if t else "")).fetchone()[0] if t else 0
+        if t and t["kind"] == "exam" and decision == "approved" and latest["id"] == sub["id"] and left:
+            text_n = "עברת את החלק הזה של הבוחן: %s. נשארו עוד %s שהחופף צריך לאשר." % (
+                t["title"], "חלק אחד" if left == 1 else "%d חלקים" % left)
+        elif t and t["kind"] == "exam" and decision == "approved" and latest["id"] == sub["id"]:
+            text_n = "עברת את הבוחן: %s. הפרקים שאחריו נפתחו." % t["title"]
+        elif t and t["kind"] == "exam" and decision == "approved":
+            text_n = "הבוחן אושר: %s" % t["title"]
+        elif t and t["kind"] == "exam":
+            text_n = "הבוחן לא עבר הפעם: %s. ההערות של החופף מחכות לך, ואחרי התיקון מגישים שוב." % t["title"]
+        else:
+            text_n = "ההגשה %s: %s" % (label, t["title"] if t else sub["task_id"])
+        db.notify(c, sub["user_id"], "review", text_n, "#/sub/%d" % sub["id"])
+        db.audit(c, u, "submission.review", {"id": sub["id"], "decision": decision, "score": score, "files": len(files)}, req.ip)
+
+
+@route("GET", "/api/files/:fid")
+def file_download(req, fid):
+    f = db.q1("SELECT * FROM files WHERE id=?", (int(fid) if fid.isdigit() and len(fid) < 18 else -1,))
+    need(f, "אין קובץ כזה", 404)
+    sub_access(req, f["submission_id"])
+    full = os.path.join(config.files_dir(), os.path.basename(f["path"]))
+    need(os.path.isfile(full), "הקובץ חסר באחסון", 404)
+    with open(full, "rb") as fh:
+        data = fh.read()
+    inline = f["mime"] in ("image/png", "image/jpeg", "image/gif", "image/webp", "text/plain", "application/pdf")
+    ctype = f["mime"] + ("; charset=utf-8" if f["mime"] == "text/plain" else "") if inline else "application/octet-stream"
+    from urllib.parse import quote
+    ascii_name = re.sub(r"[^A-Za-z0-9._ ()-]", "_", f["name"])[:120] or "file"
+    disp = "%s; filename=\"%s\"; filename*=UTF-8''%s" % ("inline" if inline else "attachment", ascii_name, quote(f["name"]))
+    return Raw(data, ctype, {"Content-Disposition": disp, "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"})
+
+
+# ---------- progress ----------
+
+def progress(uid, start_date=None):
+    weeks, chapters = outline_data()
+    reads = {r["chapter_id"]: r["read_at"] for r in db.q("SELECT chapter_id,read_at FROM chapter_reads WHERE user_id=?", (uid,))}
+    st = {r["task_id"]: r for r in db.q("SELECT task_id,status,updated_at FROM task_status WHERE user_id=?", (uid,))}
+    tasks = db.q("SELECT t.id,t.chapter_id,c.week FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week IS NOT NULL")
+    per = {w["ord"]: {"week": w["ord"], "label": w["label"], "descr": w["descr"], "chapters": 0, "read": 0, "tasks": 0,
+                      "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0} for w in weeks}
+    for ch in chapters:
+        if ch["week"] in per:
+            per[ch["week"]]["chapters"] += 1
+            per[ch["week"]]["read"] += 1 if ch["id"] in reads else 0
+    for t in tasks:
+        if t["week"] in per:
+            p = per[t["week"]]
+            p["tasks"] += 1
+            if t["id"] in st:
+                p[st[t["id"]]["status"]] += 1
+    total = sum(p["chapters"] + p["tasks"] for p in per.values()) or 1
+    done = sum(p["read"] + p["approved"] for p in per.values())
+    for p in per.values():
+        units = p["chapters"] + p["tasks"]
+        p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
+        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
+    current = next((p["week"] for p in sorted(per.values(), key=lambda x: x["week"]) if not p["complete"]), None)
+    expected = None
+    if start_date:
+        try:
+            days = (today() - datetime.date.fromisoformat(start_date)).days
+            expected = max(1, min(len(per) or 10, days // 7 + 1)) if days >= 0 else 0
+        except ValueError:
+            pass
+    acts = [max(reads.values(), default=0), max((x["updated_at"] for x in st.values()), default=0)]
+    r = db.q1("SELECT MAX(created_at) m FROM submissions WHERE user_id=?", (uid,))
+    acts.append(r["m"] or 0)
+    r = db.q1("SELECT MAX(opened_at) m FROM hint_opens WHERE user_id=?", (uid,))
+    acts.append(r["m"] or 0)
+    last = max(acts) or None
+    counts = {k: sum(p[k] for p in per.values()) for k in ("chapters", "read", "tasks", "approved", "submitted", "needs_work", "in_progress")}
+    if current is None:
+        flag = "done"
+    elif not last:
+        flag = "behind" if expected and expected > 1 else "not_started"
+    elif expected and current < expected:
+        flag = "behind"
+    elif time.time() - last > 3 * 86400:
+        flag = "idle"
+    else:
+        flag = "on_track"
+    return {"pct": round(100 * done / total), "weeks": [per[k] for k in sorted(per)], "current_week": current,
+            "expected_week": expected, "last_activity": last, "flag": flag, "counts": counts}
+
+
+@route("GET", "/api/my", roles=("trainee",))
+def my_dashboard(req):
+    u = req.user
+    p = progress(u["id"], u["start_date"])
+    exams = exams_for(u["id"])
+    locks = chapter_locks(u["id"], exams)
+    wk = p["current_week"]
+    nxt = None
+    if wk:
+        nxt = next((c for c in db.q("""SELECT c.id,c.title,c.minutes FROM chapters c WHERE c.week=? AND c.id NOT IN
+                       (SELECT chapter_id FROM chapter_reads WHERE user_id=?) ORDER BY c.ord""", (wk, u["id"]))
+                    if c["id"] not in locks), None)
+        if not nxt:
+            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=? AND t.id NOT IN
+                         (SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')) ORDER BY c.ord,t.ord""",
+                                      (wk, u["id"])) if t["chapter_id"] not in locks), None)
+            if t:
+                nxt = {"task": t}
+    # the exam that holds the trainee back right now: the one before the first locked chapter
+    gate = None
+    if locks:
+        first = db.q1("SELECT id FROM chapters WHERE id IN (%s) ORDER BY COALESCE(week, 9999), ord LIMIT 1" % ",".join("?" * len(locks)), list(locks))
+        g = locks[first["id"]]
+        gate = {"task_id": g["exam_id"], "title": g["exam_title"], "chapter_id": g["exam_chapter"], "status": g["exam_status"],
+                "chapter_title": g.get("exam_chapter_title"), "parts": g.get("exam_parts", 1), "locked_chapters": len(locks)}
+        if not nxt and g["exam_status"] not in ("submitted", "approved"):
+            nxt = {"task": {"id": g["exam_id"], "title": g["exam_title"], "chapter_id": g["exam_chapter"], "kind": "exam"}}
+    fixes = db.q("""SELECT ts.task_id, t.title, t.chapter_id FROM task_status ts JOIN tasks t ON t.id=ts.task_id
+                    WHERE ts.user_id=? AND ts.status='needs_work' ORDER BY ts.updated_at DESC""", (u["id"],))
+    feedback = db.q("""SELECT s.id, s.task_id, s.status, s.reviewed_at, t.title FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id
+                       WHERE s.user_id=? AND s.reviewed_at IS NOT NULL ORDER BY s.reviewed_at DESC LIMIT 5""", (u["id"],))
+    drills = db.q("SELECT id,task_id,state,started_at FROM drills WHERE trainee_id=? AND state IN ('live') ORDER BY id DESC", (u["id"],))
+    return {"progress": p, "next": nxt, "fixes": fixes, "feedback": feedback, "drills": drills,
+            "exams": exam_summary(exams), "gate": gate}
+
+
+# ---------- the manager (the one חופף) ----------
+
+def queue_rows():
+    """Submissions waiting for the manager: the latest attempt of each trainee at each task, oldest first."""
+    return db.q("""SELECT s.id, s.user_id, s.task_id, s.created_at, u.display_name trainee, t.title, t.level, t.kind,
+                   (SELECT COUNT(*) FROM files f WHERE f.submission_id=s.id) files
+                   FROM submissions s JOIN users u ON u.id=s.user_id LEFT JOIN tasks t ON t.id=s.task_id
+                   WHERE s.status='pending' AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
+                   ORDER BY s.created_at""")
+
+
+def reply_rows(viewer):
+    """Submissions where the other side wrote since the viewer last opened them (pending ones are in the queue)."""
+    if viewer["role"] == "trainee":
+        # a decision already reaches the trainee as a fix to do or as feedback; here only the mentor's notes and messages count
+        who, other, extra = "s.user_id=?", "u.role<>'trainee' AND c.kind='comment'", ""
+        args = [viewer["id"], viewer["id"]]
+    else:
+        who, other, extra = "1=1", "u.role='trainee'", " AND s.status<>'pending'"
+        args = [viewer["id"]]
+    rows = db.q("""SELECT s.id, s.user_id, s.task_id, s.status, tu.display_name trainee, t.title, t.kind,
+                   (SELECT COUNT(*) FROM comments c JOIN users u ON u.id=c.author_id
+                    WHERE c.submission_id=s.id AND """ + other + """
+                    AND c.created_at > COALESCE((SELECT seen_at FROM sub_seen WHERE user_id=? AND submission_id=s.id), 0)) unread,
+                   (SELECT MAX(c.created_at) FROM comments c WHERE c.submission_id=s.id) last_at
+                   FROM submissions s JOIN users tu ON tu.id=s.user_id LEFT JOIN tasks t ON t.id=s.task_id
+                   WHERE """ + who + extra + " ORDER BY last_at DESC",
+                (args[0],) if viewer["role"] != "trainee" else (args[0], args[1]))
+    return [r for r in rows if r["unread"]]
+
+
+@route("GET", "/api/manager/queue", roles=MANAGER)
+def manager_queue(req):
+    return {"items": queue_rows(), "replies": reply_rows(req.user)}
+
+
+@route("GET", "/api/inbox")
+def inbox(req):
+    """What waits for this person: for a trainee, answers to fix and new notes; for the manager, answers to check and replies."""
+    u = req.user
+    if is_manager(u):
+        return {"to_check": queue_rows(), "replies": reply_rows(u)}
+    fixes = db.q("""SELECT s.id, s.task_id, s.created_at, s.reviewed_at, t.title, t.kind,
+                    (SELECT COUNT(*) FROM comments c WHERE c.submission_id=s.id AND c.quote IS NOT NULL
+                     AND c.parent_id IS NULL AND c.resolved_at IS NULL) open_notes
+                    FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id
+                    WHERE s.user_id=? AND s.status='needs_work'
+                    AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
+                    ORDER BY s.reviewed_at DESC""", (u["id"],))
+    fix_ids = {f["id"] for f in fixes}
+    return {"fixes": fixes, "replies": [r for r in reply_rows(u) if r["id"] not in fix_ids]}
+
+
+@route("GET", "/api/manager/overview", roles=MANAGER)
+def manager_overview(req):
+    trainees = db.q("SELECT * FROM users WHERE role='trainee' AND active=1 ORDER BY display_name")
+    queue = queue_rows()
+    pend = {}
+    for r in queue:
+        pend[r["user_id"]] = pend.get(r["user_id"], 0) + 1
+    out = []
+    for t in trainees:
+        p = progress(t["id"], t["start_date"])
+        live = db.q1("SELECT COUNT(*) n FROM drills WHERE trainee_id=? AND state='live'", (t["id"],))["n"]
+        exams = exams_for(t["id"])
+        out.append({"user": public_user(t, True), "pct": p["pct"], "flag": p["flag"],
+                    "current_week": p["current_week"], "expected_week": p["expected_week"], "last_activity": p["last_activity"],
+                    "counts": p["counts"], "pending": pend.get(t["id"], 0), "live_drills": live,
+                    "exams": {"passed": sum(1 for e in exams if e["passed"]), "total": len(exams),
+                              "waiting": sum(1 for e in exams if e["status"] == "submitted")},
+                    "weeks": [{"week": w["week"], "pct": w["pct"], "complete": w["complete"]} for w in p["weeks"]]})
+    return {"trainees": out, "queue": len(queue), "faults": len(db.q("SELECT 1 FROM faults"))}
+
+
+@route("GET", "/api/manager/trainee/:uid", roles=MANAGER)
+def manager_trainee(req, uid):
+    t = get_trainee(int(uid))
+    p = progress(t["id"], t["start_date"])
+    subs = db.q("""SELECT s.id,s.task_id,s.status,s.created_at,s.reviewed_at,s.score,t.title,t.level,t.kind FROM submissions s
+                   LEFT JOIN tasks t ON t.id=s.task_id WHERE s.user_id=? ORDER BY s.id DESC""", (t["id"],))
+    hints = db.q("""SELECT h.task_id,h.hint_no,h.opened_at,t.title FROM hint_opens h LEFT JOIN tasks t ON t.id=h.task_id
+                    WHERE h.user_id=? ORDER BY h.opened_at DESC LIMIT 50""", (t["id"],))
+    drills = db.q("SELECT d.*, t.title FROM drills d LEFT JOIN tasks t ON t.id=d.task_id WHERE trainee_id=? ORDER BY id DESC", (t["id"],))
+    reads = db.q("""SELECT r.chapter_id,r.read_at,c.title FROM chapter_reads r JOIN chapters c ON c.id=r.chapter_id
+                    WHERE r.user_id=? ORDER BY r.read_at DESC LIMIT 30""", (t["id"],))
+    exams = exams_for(t["id"])
+    locks = chapter_locks(t["id"], exams)
+    ex = exam_summary(exams)
+    for e in ex:  # how many chapters each exam still holds closed for this trainee
+        e["locks"] = sum(1 for lk in locks.values() if lk["exam_id"] == e["id"])
+    return {"user": public_user(t, True), "progress": p, "submissions": subs, "hints": hints,
+            "drills": drills, "reads": reads, "exams": ex, "locked_chapters": len(locks)}
+
+
+@route("PATCH", "/api/manager/trainee/:uid", roles=MANAGER)
+def manager_trainee_update(req, uid):
+    t = get_trainee(int(uid))
+    b = req.json()
+    sets, args = [], []
+    if "start_date" in b:
+        sets.append("start_date=?")
+        args.append(parse_date(b["start_date"]))
+    if "note" in b:
+        sets.append("note=?")
+        args.append(s(b["note"], 4000))
+    need(sets, "אין מה לעדכן")
+    with db.tx() as c:
+        c.execute("UPDATE users SET %s WHERE id=?" % ",".join(sets), args + [t["id"]])
+        db.audit(c, req.user, "trainee.update", {"id": t["id"], "fields": [k for k in b if k in ("start_date", "note")]}, req.ip)
+    return {"ok": True}
+
+
+@route("GET", "/api/activity", roles=MANAGER)
+def activity(req):
+    lim = 60
+    items = []
+    for r in db.q("""SELECT s.id,s.created_at at,u.display_name who,t.title,s.task_id FROM submissions s JOIN users u ON u.id=s.user_id
+                     LEFT JOIN tasks t ON t.id=s.task_id ORDER BY s.id DESC LIMIT ?""", (lim,)):
+        items.append({"at": r["at"], "kind": "submission", "who": r["who"], "text": "הגשה: %s" % (r["title"] or r["task_id"]), "link": "#/review/%d" % r["id"]})
+    for r in db.q("""SELECT c.created_at at,u.display_name who,c.kind,c.submission_id,t.title,tr.display_name trainee FROM comments c
+                     JOIN users u ON u.id=c.author_id JOIN submissions s ON s.id=c.submission_id JOIN users tr ON tr.id=s.user_id
+                     LEFT JOIN tasks t ON t.id=s.task_id ORDER BY c.id DESC LIMIT ?""", (lim,)):
+        what = {"review_approved": "אישור ההגשה של %s", "review_needs_work": "החזרה לתיקון להגשה של %s"}.get(r["kind"], "תגובה על ההגשה של %s")
+        what = "תגובה על ההגשה" if r["who"] == r["trainee"] and r["kind"] not in ("review_approved", "review_needs_work") else what % r["trainee"]
+        items.append({"at": r["at"], "kind": r["kind"], "who": r["who"], "text": what + (": " + r["title"] if r["title"] else ""),
+                      "link": "#/review/%d" % r["submission_id"]})
+    for r in db.q("""SELECT r.read_at at,u.display_name who,c.title,c.id FROM chapter_reads r JOIN users u ON u.id=r.user_id
+                     JOIN chapters c ON c.id=r.chapter_id ORDER BY r.read_at DESC LIMIT ?""", (lim,)):
+        items.append({"at": r["at"], "kind": "read", "who": r["who"], "text": "סיום קריאה: %s" % r["title"], "link": "#/ch/%s" % r["id"]})
+    items.sort(key=lambda x: -x["at"])
+    return {"items": items[:lim]}
+
+
+# ---------- notifications ----------
+
+@route("GET", "/api/notifications")
+def notifications(req):
+    return {"items": db.q("SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 50", (req.user["id"],))}
+
+
+@route("POST", "/api/notifications/read")
+def notifications_read(req):
+    ids = req.json().get("ids")
+    need(ids is None or isinstance(ids, list), "ids צריך להיות רשימה")
+    with db.tx() as c:
+        if ids:
+            ids = [int(i) for i in ids if not isinstance(i, bool) and str(i).isdigit() and len(str(i)) < 18][:200]
+            if ids:
+                c.execute("UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL AND id IN (%s)" % ",".join("?" * len(ids)),
+                          [time.time(), req.user["id"]] + ids)
+        else:
+            c.execute("UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL", (time.time(), req.user["id"]))
+    return {"ok": True}
+
+
+# ---------- accounts: the manager opens and manages the trainees' accounts ----------
+
+USERNAME = re.compile(r"^[A-Za-z0-9._-]{2,40}$")
+
+
+@route("GET", "/api/users", roles=MANAGER)
+def users(req):
+    """The manager account(s) and the trainees. Mentor accounts from an older version are switched off and left out."""
+    rows = db.q("SELECT * FROM users WHERE role IN ('admin','trainee') ORDER BY role, display_name")
+    return {"items": [public_user(r, True) for r in rows]}
+
+
+@route("POST", "/api/users", roles=MANAGER)
+def user_create(req):
+    """A new trainee. The manager types the password; nobody is asked to change it at first login."""
+    b = req.json()
+    username, name = s(b.get("username"), 40), s(b.get("display_name"), 80)
+    need(b.get("role", "trainee") == "trainee", "אפשר לפתוח רק חשבונות של נחפפים")
+    need(USERNAME.match(username), "שם משתמש: 2-40 תווים באנגלית, ספרות, נקודה, מקף או קו תחתון")
+    need(name, "צריך שם תצוגה")
+    pw = new_password(b.get("password"))
+    need(not db.q1("SELECT 1 FROM users WHERE username=?", (username,)), "שם המשתמש תפוס")
+    with db.tx() as c:
+        cur = c.execute("""INSERT INTO users(username,display_name,role,pw_hash,must_change,start_date,note,created_at)
+                           VALUES(?,?,'trainee',?,0,?,?,?)""",
+                        (username, name, security.hash_password(pw), parse_date(b.get("start_date")), s(b.get("note"), 4000), time.time()))
+        uid = cur.lastrowid
+        db.audit(c, req.user, "user.create", {"id": uid, "username": username}, req.ip)
+    return {"id": uid}
+
+
+@route("PATCH", "/api/users/:uid", roles=MANAGER)
+def user_update(req, uid):
+    """Trainee: name, start date, active. The manager's own account: the name only."""
+    u = get_user(int(uid))
+    need(u["role"] == "trainee" or u["id"] == req.user["id"], "אין משתמש כזה", 404)
+    b = req.json()
+    sets, args = [], []
+    if "display_name" in b:
+        need(s(b["display_name"], 80), "צריך שם תצוגה")
+        sets.append("display_name=?")
+        args.append(s(b["display_name"], 80))
+    if "active" in b:
+        need(u["role"] == "trainee", "את חשבון המנהל אי אפשר להשבית")
+        need(isinstance(b["active"], bool), "הערך של active צריך להיות true או false")
+        sets.append("active=?")
+        args.append(1 if b["active"] else 0)
+    if "start_date" in b:
+        need(u["role"] == "trainee", "תאריך התחלה יש רק לנחפף")
+        sets.append("start_date=?")
+        args.append(parse_date(b["start_date"]))
+    need(sets, "אין מה לעדכן")
+    with db.tx() as c:
+        c.execute("UPDATE users SET %s WHERE id=?" % ",".join(sets), args + [u["id"]])
+        if b.get("active") is False:
+            security.drop_user_sessions(c, u["id"])
+        db.audit(c, req.user, "user.update", {"id": u["id"], "fields": {k: b[k] for k in ("display_name", "active", "start_date") if k in b}}, req.ip)
+    return {"ok": True}
+
+
+@route("POST", "/api/users/:uid/password", roles=MANAGER)
+def user_set_password(req, uid):
+    """The manager sets a trainee's new password (forgotten password). The trainee is logged out everywhere."""
+    u = get_trainee(int(uid))
+    pw = new_password(req.json().get("password"))
+    with db.tx() as c:
+        c.execute("UPDATE users SET pw_hash=?, must_change=0 WHERE id=?", (security.hash_password(pw), u["id"]))
+        security.drop_user_sessions(c, u["id"])
+        db.audit(c, req.user, "user.reset_password", {"id": u["id"], "username": u["username"]}, req.ip)
+    return {"ok": True}
+
+
+# ---------- content import (admin) ----------
+
+def _diff(content):
+    old_ch = {r["id"] for r in db.q("SELECT id FROM chapters")}
+    old_t = {r["id"] for r in db.q("SELECT id FROM tasks")}
+    new_ch = {c["id"] for c in content["chapters"]}
+    new_t = {t["id"] for t in content["tasks"]}
+    gone_t = sorted(old_t - new_t)
+    used = []
+    if gone_t:
+        marks = ",".join("?" * len(gone_t))
+        used = [r["task_id"] for r in db.q("SELECT DISTINCT task_id FROM task_status WHERE task_id IN (%s)" % marks, gone_t)]
+    return {"chapters_added": sorted(new_ch - old_ch), "chapters_removed": sorted(old_ch - new_ch),
+            "tasks_added": sorted(new_t - old_t), "tasks_removed": gone_t, "removed_with_progress": used}
+
+
+CONTENT_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+TASK_KINDS = ("task", "exam", "gameday_hands", "gameday_theory")
+
+
+def _is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _opt_int(v, what):
+    need(v is None or (_is_int(v) and 0 <= v < 100000), "%s צריך להיות מספר" % what)
+    return v
+
+
+def _validate_content(content):
+    """Check the shape and types of imported content, and sanitise every piece of HTML in it."""
+    need(isinstance(content, dict) and isinstance(content.get("chapters"), list) and isinstance(content.get("tasks"), list),
+         "מבנה תוכן לא תקין: צריך chapters ו-tasks")
+    need(content["chapters"], "לא נמצאו פרקים בקובץ")
+    from . import sanitize
+    ids, tids = set(), set()
+    for c in content["chapters"]:
+        need(isinstance(c, dict) and all(k in c for k in ("id", "ord", "part", "title", "html")), "פרק חסר שדות חובה")
+        need(isinstance(c["id"], str) and CONTENT_ID.match(c["id"]), "מזהה פרק לא תקין")
+        need(c["id"] not in ids, "מזהה פרק כפול: %s" % c["id"])
+        need(_is_int(c["ord"]) and all(isinstance(c[k], str) for k in ("part", "title", "html")),
+             "פרק %s: שדות מסוג לא נכון" % c["id"])
+        ids.add(c["id"])
+        c["title"], c["part"] = c["title"].strip()[:200], c["part"].strip()[:200]
+        c["html"] = sanitize.clean(c["html"])
+        c["week"] = _opt_int(c.get("week"), "שבוע")
+        c["minutes"] = _opt_int(c.get("minutes"), "זמן קריאה")
+    for t in content["tasks"]:
+        need(isinstance(t, dict) and all(k in t for k in ("id", "chapter_id", "ord", "level", "title", "body_html")),
+             "משימה חסרה שדות חובה")
+        need(isinstance(t["id"], str) and CONTENT_ID.match(t["id"]), "מזהה משימה לא תקין")
+        need(t["id"] not in tids, "מזהה משימה כפול: %s" % t["id"])
+        tids.add(t["id"])
+        need(isinstance(t["chapter_id"], str) and t["chapter_id"] in ids, "משימה %s מפנה לפרק שלא קיים" % t["id"])
+        need(_is_int(t["ord"]) and _is_int(t["level"]) and isinstance(t["title"], str) and isinstance(t["body_html"], str)
+             and isinstance(t.get("mentor_html") or "", str), "משימה %s: שדות מסוג לא נכון" % t["id"])
+        t["title"] = t["title"].strip()[:300]
+        t["body_html"] = sanitize.clean(t["body_html"])
+        t["mentor_html"] = sanitize.clean(t.get("mentor_html") or "")
+        hints = t.get("hints") or []
+        need(isinstance(hints, list) and all(isinstance(h, dict) and isinstance(h.get("html") or "", str) for h in hints),
+             "משימה %s: רמזים לא תקינים" % t["id"])
+        t["hints"] = [{"label": s(h.get("label"), 80) or "רמז", "html": sanitize.clean(h.get("html") or "")} for h in hints]
+        t["kind"] = t.get("kind") or "task"
+        need(t["kind"] in TASK_KINDS, "משימה %s: סוג לא מוכר" % t["id"])
+        mode = t.get("mode")
+        need(mode is None or (isinstance(mode, str) and len(mode) <= 20), "משימה %s: mode לא תקין" % t["id"])
+        t["kind"] = importer.exam_kind(t)  # mode "exam" marks a mentor exam; an optional part stays a task
+        sc = t.get("scenario")
+        need(sc is None or (isinstance(sc, str) and sc in gd_scenarios.BY_KEY), "תרחיש לא מוכר: %s" % sc)
+        t["scenario"] = sc
+    weeks = content.get("weeks") or []
+    need(isinstance(weeks, list), "weeks צריך להיות רשימה")
+    seen = set()
+    for w in weeks:
+        need(isinstance(w, dict) and _is_int(w.get("ord")) and w["ord"] not in seen and isinstance(w.get("label"), str)
+             and isinstance(w.get("descr", ""), str), "שבוע לא תקין ברשימת השבועות")
+        seen.add(w["ord"])
+        w["label"], w["descr"] = w["label"][:200], (w.get("descr") or "")[:500]
+    content["weeks"] = weeks
+    return content
+
+
+@route("POST", "/api/admin/import", roles=("admin",))
+def admin_import(req):
+    b = req.json()
+    if b.get("html"):
+        raw = b["html"]
+        need(isinstance(raw, str), "html צריך להיות טקסט")
+        try:
+            content = importer.parse(raw)
+        except importer.ImportError_ as e:
+            raise HttpError(400, str(e))
+        except (KeyError, IndexError, AttributeError, TypeError, ValueError):
+            raise HttpError(400, "הקובץ לא במבנה של עמוד החפיפה (רשימת הפרקים או השבועות לא תקינה)")
+        except RecursionError:  # absurdly deep nesting
+            raise HttpError(400, "הקובץ מקונן לעומק רב מדי")
+        source = "html"
+    else:
+        content = b.get("content")
+        raw = json.dumps(content, ensure_ascii=False, sort_keys=True)
+        source = "json"
+    content = _validate_content(content)
+    stats = content.get("stats") if isinstance(content.get("stats"), dict) else {}
+    stats = dict(stats, chapters=len(content["chapters"]), tasks=len(content["tasks"]),
+                 exams=sum(1 for t in content["tasks"] if t["kind"] == "exam"))
+    out = {"stats": stats, "diff": _diff(content), "applied": False}
+    if b.get("apply"):
+        info = {"at": time.time(), "by": req.user["display_name"], "source": source,
+                "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16], "stats": stats}
+        with db.tx() as c:
+            importer.store(c, content)
+            db.set_setting(c, "content_info", info)
+            db.audit(c, req.user, "content.import", info, req.ip)
+        out["applied"] = True
+    return out
+
+
+@route("GET", "/api/admin/export", roles=("admin",))
+def admin_export(req):
+    weeks = db.q("SELECT * FROM weeks ORDER BY ord")
+    chapters = db.q("SELECT * FROM chapters ORDER BY ord")
+    tasks = db.q("SELECT * FROM tasks ORDER BY chapter_id, ord")
+    for t in tasks:
+        t["hints"] = json.loads(t["hints"] or "[]")
+    body = json.dumps({"format": "onboarding-content/1", "weeks": weeks, "chapters": chapters, "tasks": tasks},
+                      ensure_ascii=False, indent=1).encode("utf-8")
+    return Raw(body, "application/json; charset=utf-8", {"Content-Disposition": "attachment; filename=content.json"})
+
+
+@route("GET", "/api/admin/audit", roles=("admin",))
+def admin_audit(req):
+    before = int(req.query.get("before") or 0) or 2 ** 62
+    action = s(req.query.get("action"), 60)
+    if action:
+        rows = db.q("SELECT * FROM audit_log WHERE id<? AND action LIKE ? ORDER BY id DESC LIMIT 100", (before, action + "%"))
+    else:
+        rows = db.q("SELECT * FROM audit_log WHERE id<? ORDER BY id DESC LIMIT 100", (before,))
+    for r in rows:
+        r["detail"] = json.loads(r["detail"] or "{}")
+    return {"items": rows}
+
+
+# ---------- lab targets and settings (admin) ----------
+
+TARGET_NAME = re.compile(r"^[A-Za-z0-9_.-]{2,64}$")
+
+
+def _glob_literal(p):
+    """The characters of an fnmatch pattern that only match themselves (not * ? or a [...] class).
+    Parsed the way fnmatch does: "[!]]" and "[]]" are classes, a "[" with no closing "]" is literal."""
+    out, i, n = [], 0, len(p)
+    while i < n:
+        c = p[i]
+        i += 1
+        if c in "*?":
+            continue
+        if c == "[":
+            j = i
+            if j < n and p[j] == "!":
+                j += 1
+            if j < n and p[j] == "]":
+                j += 1
+            while j < n and p[j] != "]":
+                j += 1
+            if j < n:
+                i = j + 1
+                continue
+        out.append(c)
+    return "".join(out)
+
+
+def _target_payload(b, existing=None):
+    e = existing or {}
+    name = s(b.get("name", e.get("name")), 64)
+    kind = b.get("kind", e.get("kind"))
+    url = s(b.get("base_url", e.get("base_url")), 300).rstrip("/")
+    ident = s(b.get("identity", e.get("identity")), 200)
+    ref = s(b.get("secret_ref", e.get("secret_ref")), 63)
+    opts = b.get("options", e.get("options") or {})
+    allowed = b.get("allowed_objects", e.get("allowed_objects") or [])
+    need(TARGET_NAME.match(name), "שם target: אנגלית, ספרות, נקודה, מקף, קו תחתון")
+    need(kind in gd_drivers.DRIVERS, "סוג מערכת לא מוכר")
+    need(re.match(r"^https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._/-]*)?$", url), "הכתובת צריכה להיות https://host[:port]")
+    need(ident, "צריך זהות מערכת (מה שהמערכת מדווחת על עצמה)")
+    need(re.match(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", ref), "secret_ref: שם של Secret ב-OpenShift (אותיות קטנות, ספרות ומקף)")
+    need(isinstance(opts, dict), "options צריך להיות אובייקט")
+    if isinstance(allowed, str):
+        allowed = [x.strip() for x in allowed.splitlines() if x.strip()]
+    need(isinstance(allowed, list) and all(isinstance(x, str) and "=" in x for x in allowed),
+         "allow list: שורה לכל ערך מותר, בצורה field=pattern")
+    for line in allowed:
+        k, v = line.split("=", 1)
+        literal = _glob_literal(v.strip())  # "?*", "[a-z]*" or "[!]]*" match everything too
+        need(k.strip(), "allow list: שורה לכל ערך מותר, בצורה field=pattern")
+        need(literal, "השורה %s מתירה הכל. כל שורה צריכה לצמצם לאובייקט מסוים." % line)
+    return {"name": name, "kind": kind, "base_url": url, "identity": ident, "secret_ref": ref,
+            "options": json.dumps(opts, ensure_ascii=False), "allowed_objects": json.dumps(allowed, ensure_ascii=False),
+            "enabled": 1 if b.get("enabled", e.get("enabled", 1)) else 0}
+
+
+def _one_target_per_system(p, own_id=0):
+    """Two enabled targets for one system would each get their own lock and their own fault slot,
+    so a second break (or a restore over a restore) could run on the same object."""
+    if p["enabled"]:
+        other = db.q1("SELECT name FROM lab_targets WHERE kind=? AND identity=? COLLATE NOCASE AND enabled=1 AND id<>?",
+                      (p["kind"], p["identity"], own_id))
+        need(not other, "ה-target %s כבר מוגדר לאותה מערכת (אותה זהות). target אחד לכל מערכת." % (other or {}).get("name"))
+
+
+def _target_out(t):
+    t = dict(t)
+    t["options"] = json.loads(t["options"] or "{}")
+    t["allowed_objects"] = json.loads(t["allowed_objects"] or "[]")
+    return t
+
+
+@route("GET", "/api/admin/targets", roles=("admin",))
+def targets_list(req):
+    return {"items": [_target_out(t) for t in db.q("SELECT * FROM lab_targets ORDER BY name")],
+            "kinds": [{"kind": k, "label": gd_drivers.KIND_LABELS.get(k, k), "identity": gd_drivers.IDENTITY_HINT.get(k, "")}
+                      for k in gd_drivers.DRIVERS],
+            "apply_enabled": gd_runner.apply_enabled(), "secrets_dir": gd_runner.secrets_dir(),
+            "deny_list": db.get_setting("deny_list", []),
+            "deny_env": [x for x in os.environ.get("GAMEDAY_DENY", "").split(",") if x.strip()]}
+
+
+@route("POST", "/api/admin/targets", roles=("admin",))
+def target_create(req):
+    p = _target_payload(req.json())
+    need(not db.q1("SELECT 1 FROM lab_targets WHERE name=?", (p["name"],)), "השם תפוס")
+    _one_target_per_system(p)
+    with db.tx() as c:
+        cur = c.execute("""INSERT INTO lab_targets(name,kind,base_url,identity,secret_ref,options,allowed_objects,enabled,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,?,?,?)""", (p["name"], p["kind"], p["base_url"], p["identity"], p["secret_ref"],
+                                                           p["options"], p["allowed_objects"], p["enabled"], time.time(), time.time()))
+        db.audit(c, req.user, "target.create", {"id": cur.lastrowid, **{k: p[k] for k in ("name", "kind", "base_url", "identity")}}, req.ip)
+    return {"id": cur.lastrowid}
+
+
+@route("PATCH", "/api/admin/targets/:tid", roles=("admin",))
+def target_update(req, tid):
+    t = db.q1("SELECT * FROM lab_targets WHERE id=?", (int(tid),))
+    need(t, "אין target כזה", 404)
+    p = _target_payload(req.json(), _target_out(t))
+    need(not db.q1("SELECT 1 FROM lab_targets WHERE name=? AND id<>?", (p["name"], t["id"])), "השם תפוס")
+    _one_target_per_system(p, t["id"])
+    if p["kind"] != t["kind"]:
+        need(not db.q1("SELECT 1 FROM faults WHERE target_id=?", (t["id"],)), "יש תקלה פתוחה על ה-target. משחזרים לפני שמשנים סוג.")
+    with db.tx() as c:
+        c.execute("""UPDATE lab_targets SET name=?,kind=?,base_url=?,identity=?,secret_ref=?,options=?,allowed_objects=?,enabled=?,updated_at=?
+                     WHERE id=?""", (p["name"], p["kind"], p["base_url"], p["identity"], p["secret_ref"], p["options"],
+                                     p["allowed_objects"], p["enabled"], time.time(), t["id"]))
+        db.audit(c, req.user, "target.update", {"id": t["id"], "name": p["name"], "allowed_objects": json.loads(p["allowed_objects"]),
+                                                "enabled": p["enabled"]}, req.ip)
+    return {"ok": True}
+
+
+@route("DELETE", "/api/admin/targets/:tid", roles=("admin",))
+def target_delete(req, tid):
+    t = db.q1("SELECT * FROM lab_targets WHERE id=?", (int(tid),))
+    need(t, "אין target כזה", 404)
+    need(not db.q1("SELECT 1 FROM faults WHERE target_id=?", (t["id"],)), "יש תקלה פתוחה על ה-target. משחזרים קודם.")
+    with db.tx() as c:
+        if db.q1("SELECT 1 FROM gameday_runs WHERE target_id=?", (t["id"],)) or db.q1("SELECT 1 FROM drills WHERE target_id=?", (t["id"],)):
+            c.execute("UPDATE lab_targets SET enabled=0, updated_at=? WHERE id=?", (time.time(), t["id"]))
+            db.audit(c, req.user, "target.disable", {"id": t["id"], "name": t["name"], "reason": "has history"}, req.ip)
+            return {"ok": True, "disabled_instead": True}
+        c.execute("DELETE FROM lab_targets WHERE id=?", (t["id"],))
+        db.audit(c, req.user, "target.delete", {"id": t["id"], "name": t["name"]}, req.ip)
+    return {"ok": True}
+
+
+@route("POST", "/api/admin/targets/:tid/probe", roles=("admin",))
+def target_probe(req, tid):
+    try:
+        return gd_runner.identity_probe(req.user, int(tid), req.ip)
+    except Refused as e:
+        raise HttpError(400, str(e))
+
+
+@route("PUT", "/api/admin/deny", roles=("admin",))
+def deny_update(req):
+    items = req.json().get("items")
+    if isinstance(items, str):
+        items = [x.strip() for x in items.splitlines()]
+    need(isinstance(items, list), "רשימה לא תקינה")
+    items = [s(x, 120) for x in items if s(x, 120)]
+    with db.tx() as c:
+        db.set_setting(c, "deny_list", items)
+        db.audit(c, req.user, "deny_list.update", {"items": items}, req.ip)
+    return {"ok": True}
+
+
+# ---------- game day ----------
+
+def run_out(r, full=False):
+    t = db.q1("SELECT name,kind FROM lab_targets WHERE id=?", (r["target_id"],))
+    u = db.q1("SELECT display_name FROM users WHERE id=?", (r["user_id"],))
+    sc = gd_scenarios.BY_KEY.get(r["scenario"])
+    o = {k: r[k] for k in ("id", "scenario", "action", "mode", "target_id", "status", "created_at", "finished_at", "drill_id", "dry_run_id")}
+    o.update({"params": json.loads(r["params"] or "{}"), "target": t and t["name"], "user": u and u["display_name"],
+              "title": sc.title if sc else r["scenario"]})
+    if full:
+        o["output"] = json.loads(r["output"] or "[]")
+        if sc:
+            o["confirm_field"] = sc.confirm
+            o["confirm_value"] = o["params"].get(sc.confirm, "")
+    return o
+
+
+@route("GET", "/api/gameday", roles=MANAGER)
+def gameday(req):
+    scs = []
+    for sc in gd_scenarios.ALL:
+        p = gd_scenarios.public(sc)
+        t = db.q1("SELECT title,chapter_id FROM tasks WHERE id=?", (sc.task_id,))
+        p["task_title"] = t and t["title"]
+        p["kind_label"] = gd_drivers.KIND_LABELS.get(sc.kind, sc.kind)
+        scs.append(p)
+    targets = [{"id": t["id"], "name": t["name"], "kind": t["kind"], "allowed_objects": json.loads(t["allowed_objects"])}
+               for t in db.q("SELECT * FROM lab_targets WHERE enabled=1 ORDER BY name")]
+    faults = []
+    for f in db.q("SELECT * FROM faults ORDER BY created_at"):
+        r = db.q1("SELECT * FROM gameday_runs WHERE id=?", (f["break_run_id"],))
+        o = run_out(r)
+        o["object_key"] = f["object_key"]
+        o["break_run_id"] = f["break_run_id"]
+        o["since"] = f["created_at"]
+        faults.append(o)
+    runs = [run_out(r) for r in db.q("SELECT * FROM gameday_runs ORDER BY id DESC LIMIT 30")]
+    tasks = [dict(t) for t in db.q("""SELECT t.id,t.title,t.kind,t.scenario FROM tasks t JOIN chapters ch ON ch.id=t.chapter_id
+                                     WHERE t.kind IN ('gameday_hands','gameday_theory') ORDER BY ch.ord,t.ord""")]
+    return {"apply_enabled": gd_runner.apply_enabled(), "scenarios": scs, "targets": targets, "faults": faults, "runs": runs,
+            "tasks": tasks}
+
+
+@route("POST", "/api/gameday/plan", roles=MANAGER)
+def gameday_plan(req):
+    b = req.json()
+    drill = b.get("drill_id")
+    target_id = int_id(b.get("target_id"), "target")
+    params = b.get("params") or {}
+    need(isinstance(params, dict), "params צריך להיות אובייקט")
+    need(b.get("action") in ("break", "restore"), "פעולה לא מוכרת")
+    if drill is not None:
+        drill = int_id(drill, "תרגיל")
+        d = db.q1("SELECT * FROM drills WHERE id=?", (drill,))
+        need(d and d["state"] in ("planned", "live", "solved"), "התרגיל לא קיים או כבר נסגר")
+        need(d["scenario"] == s(b.get("scenario"), 80) and d["target_id"] == target_id,
+             "התרגיל מוגדר לתרחיש אחר או ל-target אחר")
+    try:
+        rid = gd_runner.plan(req.user, s(b.get("scenario"), 80), b.get("action"), target_id,
+                             params, drill, req.ip)
+    except Refused as e:
+        raise HttpError(400, str(e))
+    return run_out(db.q1("SELECT * FROM gameday_runs WHERE id=?", (rid,)), full=True)
+
+
+@route("POST", "/api/gameday/apply", roles=MANAGER)
+def gameday_apply(req):
+    b = req.json()
+    dry = b.get("dry_run_id")
+    try:
+        rid = gd_runner.apply(req.user, int_id(dry, "dry run") if dry else 0, b.get("confirm"), req.ip)
+    except Refused as e:
+        with db.tx() as c:
+            db.audit(c, req.user, "gameday.apply.refused", {"dry_run": dry if isinstance(dry, (int, str)) else None,
+                                                            "reason": str(e)}, req.ip)
+        raise HttpError(400, str(e))
+    return run_out(db.q1("SELECT * FROM gameday_runs WHERE id=?", (rid,)), full=True)
+
+
+@route("POST", "/api/gameday/faults/:rid/dismiss", roles=MANAGER)
+def fault_dismiss(req, rid):
+    """The manager restored by hand (or the lab was rebuilt): close the fault without running anything."""
+    f = db.q1("SELECT * FROM faults WHERE break_run_id=?", (int_id(rid, "הרצה"),))
+    need(f, "אין תקלה פתוחה כזו", 404)
+    note = s(req.json().get("note"), 300)
+    need(note, "כותבים בקצרה מה נעשה במעבדה")
+    # a break or restore still running on this target holds its lock: closing the fault under it
+    # would let its end state disagree with the lab (or let a second break start)
+    lock = gd_runner.target_lock(f["target_id"])
+    need(lock.acquire(blocking=False), "רצה עכשיו פעולה על ה-target. מחכים שתסתיים ואז סוגרים.", 409)
+    try:
+        run = db.q1("SELECT * FROM gameday_runs WHERE id=?", (f["break_run_id"],))
+        need(not run or run["status"] != "running", "ה-break עדיין רץ. מחכים שיסתיים.", 409)
+        with db.tx() as c:
+            cur = c.execute("DELETE FROM faults WHERE break_run_id=?", (f["break_run_id"],))
+            need(cur.rowcount == 1, "התקלה כבר נסגרה", 404)
+            if run and run["drill_id"]:
+                c.execute("UPDATE drills SET state='restored', ended_at=COALESCE(ended_at, ?) WHERE id=? AND state IN ('live','solved')",
+                          (time.time(), run["drill_id"]))
+            db.audit(c, req.user, "gameday.fault.dismiss", {"run": f["break_run_id"], "scenario": f["scenario"],
+                                                            "target_id": f["target_id"], "note": note}, req.ip)
+    finally:
+        lock.release()
+    return {"ok": True}
+
+
+@route("GET", "/api/gameday/runs/:rid", roles=MANAGER)
+def gameday_run(req, rid):
+    r = db.q1("SELECT * FROM gameday_runs WHERE id=?", (int_id(rid, "הרצה"),))
+    need(r, "אין הרצה כזו", 404)
+    return run_out(r, full=True)
+
+
+@route("GET", "/api/gameday/runs", roles=MANAGER)
+def gameday_runs(req):
+    before = int(req.query.get("before") or 0) or 2 ** 62
+    return {"items": [run_out(r) for r in db.q("SELECT * FROM gameday_runs WHERE id<? ORDER BY id DESC LIMIT 100", (before,))]}
+
+
+# ---------- drills ----------
+
+def drill_out(d, staff):
+    t = db.q1("SELECT id,title,body_html,kind,scenario,chapter_id FROM tasks WHERE id=?", (d["task_id"],))
+    tr = db.q1("SELECT id,display_name FROM users WHERE id=?", (d["trainee_id"],))
+    o = {k: d[k] for k in ("id", "task_id", "state", "created_at", "started_at", "ended_at", "trainee_id")}
+    o["title"] = t and t["title"]
+    if not staff and d["state"] == "live":
+        # some drill titles name the cause; the trainee sees it once the drill is solved
+        o["title"] = "תרגיל תקלה"
+    o["body_html"] = t and t["body_html"]
+    o["chapter_id"] = t and t["chapter_id"]
+    o["trainee"] = tr and tr["display_name"]
+    if staff:
+        o["scenario"] = d["scenario"]  # names the fault: never to the trainee
+        o["outcome"] = d["outcome"]
+        o["target_id"] = d["target_id"]
+        o["params"] = json.loads(d["params"] or "{}")
+        tg = d["target_id"] and db.q1("SELECT name FROM lab_targets WHERE id=?", (d["target_id"],))
+        o["target"] = tg and tg["name"]
+        o["fault_open"] = bool(d["scenario"] and d["target_id"] and gd_runner.open_fault(d["scenario"], d["target_id"]))
+        o["runs"] = [run_out(r) for r in db.q("SELECT * FROM gameday_runs WHERE drill_id=? ORDER BY id DESC", (d["id"],))]
+    sub = db.q1("SELECT id,status FROM submissions WHERE user_id=? AND task_id=? AND created_at>=? ORDER BY id DESC LIMIT 1",
+                (d["trainee_id"], d["task_id"], d["created_at"]))
+    o["submission"] = sub
+    return o
+
+
+@route("GET", "/api/drills")
+def drills(req):
+    staff = is_manager(req.user)
+    if staff:
+        rows = db.q("SELECT * FROM drills ORDER BY CASE state WHEN 'live' THEN 0 WHEN 'planned' THEN 1 WHEN 'solved' THEN 2 ELSE 3 END, id DESC LIMIT 100")
+    else:
+        rows = db.q("SELECT * FROM drills WHERE trainee_id=? AND started_at IS NOT NULL ORDER BY id DESC", (req.user["id"],))
+    return {"items": [drill_out(d, staff) for d in rows]}
+
+
+@route("GET", "/api/drills/:did")
+def drill(req, did):
+    d = db.q1("SELECT * FROM drills WHERE id=?", (int(did),))
+    staff = is_manager(req.user)
+    need(d and (staff or (d["trainee_id"] == req.user["id"] and d["started_at"] is not None)), "אין תרגיל כזה", 404)
+    return drill_out(d, staff)
+
+
+@route("POST", "/api/drills", roles=MANAGER)
+def drill_create(req):
+    b = req.json()
+    tr = get_trainee(int_id(b.get("trainee_id"), "נחפף"))
+    t = db.q1("SELECT * FROM tasks WHERE id=?", (s(b.get("task_id"), 80),))
+    need(t and t["kind"] in ("gameday_hands", "gameday_theory"), "צריך לבחור תרחיש GameDay מהתוכן")
+    target_id = b.get("target_id")
+    if t["scenario"]:
+        need(target_id, "התרחיש הזה שובר משהו במעבדה, צריך לבחור target")
+        target_id = int_id(target_id, "target")
+        tg = db.q1("SELECT * FROM lab_targets WHERE id=? AND enabled=1", (target_id,))
+        need(tg, "ה-target לא קיים או מושבת")
+        sc = gd_scenarios.BY_KEY.get(t["scenario"])
+        need(sc, "התרחיש של המשימה הזו לא קיים בגרסה הזו")
+        need(tg["kind"] == sc.kind, "ה-target לא מתאים לסוג התרחיש")
+    with db.tx() as c:
+        cur = c.execute("""INSERT INTO drills(trainee_id,mentor_id,task_id,scenario,target_id,params,state,created_at)
+                           VALUES(?,?,?,?,?,?,?,?)""", (tr["id"], req.user["id"], t["id"], t["scenario"],
+                                                       int(target_id) if (t["scenario"] and target_id) else None, "{}", "planned", time.time()))
+        db.audit(c, req.user, "drill.create", {"id": cur.lastrowid, "trainee": tr["username"], "task": t["id"]}, req.ip)
+    return {"id": cur.lastrowid}
+
+
+@route("POST", "/api/drills/:did/state", roles=MANAGER)
+def drill_state(req, did):
+    d = db.q1("SELECT * FROM drills WHERE id=?", (int(did),))
+    need(d, "אין תרגיל כזה", 404)
+    b = req.json()
+    new = b.get("state")
+    outcome = text_field(b.get("outcome"), "התוצאה")[:4000]
+    allowed = {"planned": ("live", "closed"), "live": ("solved", "closed"), "solved": ("closed", "live"), "restored": ("closed",), "closed": ()}
+    need(new in allowed.get(d["state"], ()), "אי אפשר לעבור מ-%s ל-%s" % (d["state"], new))
+    if new == "live":
+        # with real apply off, the manager breaks the lab by hand and starts the drill here
+        need(not d["scenario"] or d["state"] == "solved" or not gd_runner.apply_enabled(),
+             "בתרחיש עם סקריפט, התרגיל מתחיל כשה-break מצליח. מריצים אותו ממסך GameDay.")
+    if new == "closed" and d["scenario"] and d["target_id"] and gd_runner.open_fault(d["scenario"], d["target_id"]):
+        raise HttpError(400, "התקלה עדיין פתוחה במעבדה. מריצים restore לפני שסוגרים את התרגיל.")
+    tm = time.time()
+    with db.tx() as c:
+        if new == "live":
+            c.execute("UPDATE drills SET state='live', started_at=COALESCE(started_at,?) WHERE id=?", (tm, d["id"]))
+            if d["state"] == "planned":
+                db.notify(c, d["trainee_id"], "drill", "תרגיל GameDay התחיל: יש תקלה לחקור", "#/drill/%d" % d["id"])
+        elif new == "solved":
+            c.execute("UPDATE drills SET state='solved', ended_at=?, outcome=? WHERE id=?", (tm, outcome, d["id"]))
+        else:
+            c.execute("UPDATE drills SET state='closed', ended_at=COALESCE(ended_at,?), outcome=CASE WHEN ?<>'' THEN ? ELSE outcome END WHERE id=?",
+                      (tm, outcome, outcome, d["id"]))
+        db.audit(c, req.user, "drill.state", {"id": d["id"], "from": d["state"], "to": new}, req.ip)
+    return {"ok": True}

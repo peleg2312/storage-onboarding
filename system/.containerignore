@@ -1,0 +1,18 @@
+# Only app/ is copied into the image; keep the build context small.
+.git
+dist/
+deploy/
+tests/
+tools/
+data/
+**/__pycache__
+**/*.pyc
+**/node_modules
+*.db
+*.db-wal
+*.db-shm
+*.tar.gz
+*.tgz
+*.pem
+*.key
+.env

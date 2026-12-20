@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: onboarding
+  labels: {app: onboarding}
+spec:
+  replicas: 1                 # SQLite on one RWO volume: exactly one pod
+  strategy: {type: Recreate}  # never two pods on the same database
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: onboarding}
+  template:
+    metadata:
+      labels: {app: onboarding}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # the app exits on SIGTERM within a second or two; this is only the upper bound
+      terminationGracePeriodSeconds: 10
+      # restricted-v2: no runAsUser and no fsGroup here. OpenShift picks both from the
+      # namespace's ranges, and the volume is made writable for that group.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: onboarding
+          # REPLACE-NAMESPACE: the project name (the ImageStream that "oc new-build" made)
+          image: image-registry.openshift-image-registry.svc:5000/REPLACE-NAMESPACE/onboarding:latest
+          imagePullPolicy: Always
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - configMapRef: {name: onboarding-config}
+          env:
+            - {name: ONB_ADMIN_PASSWORD_FILE, value: /etc/onboarding/admin/password}
+            - {name: GAMEDAY_SECRETS_DIR, value: /var/run/secrets/gameday}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: admin, mountPath: /etc/onboarding/admin, readOnly: true}
+            - {name: gameday, mountPath: /var/run/secrets/gameday, readOnly: true}
+            # Optional shared CA for all lab systems (see README, GAMEDAY_CA_BUNDLE):
+            # - {name: lab-ca, mountPath: /etc/onboarding/ca, readOnly: true}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: onboarding-data}
+        # First admin's password, read only while the database has no admin.
+        # optional: without the secret the manager starts with user admin, password 123.
+        - name: admin
+          secret: {secretName: onboarding-admin, optional: true}
+        # Optional shared CA for the lab systems: oc create configmap onboarding-lab-ca --from-file=ca-bundle.crt=./lab-ca.pem
+        # - name: lab-ca
+        #   configMap: {name: onboarding-lab-ca}
+        # Lab credentials for GameDay. The app reads
+        #   /var/run/secrets/gameday/<secret_ref>/{username,password,token,ca.crt}
+        # One "secret:" block per lab system. The secret's name, the folder in "path"
+        # and the target's secret_ref in the app must all be the same.
+        # optional: true lets the app start before the secret exists, and skips keys
+        # the secret does not have (a username/password secret has no token, and so on).
+        - name: gameday
+          projected:
+            sources:
+              - secret:
+                  name: gd-lab-mds-a
+                  optional: true
+                  items:
+                    - {key: username, path: gd-lab-mds-a/username}
+                    - {key: password, path: gd-lab-mds-a/password}
+                    - {key: token, path: gd-lab-mds-a/token}
+                    - {key: ca.crt, path: gd-lab-mds-a/ca.crt}
+              # Copy for each lab system, for example an OpenShift lab with a token:
+              # - secret:
+              #     name: gd-lab-ocp
+              #     optional: true
+              #     items:
+              #       - {key: username, path: gd-lab-ocp/username}
+              #       - {key: password, path: gd-lab-ocp/password}
+              #       - {key: token, path: gd-lab-ocp/token}
+              #       - {key: ca.crt, path: gd-lab-ocp/ca.crt}

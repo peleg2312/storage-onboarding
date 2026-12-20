@@ -1,0 +1,20 @@
+# Optional: only the OpenShift router may reach the app. Apply: oc apply -f deploy/openshift/networkpolicy.yaml
+# The second entry covers a router that runs on the host network (common on bare metal) and the
+# kubelet probes; other pods in the cluster still can't reach the app.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: onboarding-from-router
+  labels: {app: onboarding}
+spec:
+  podSelector:
+    matchLabels: {app: onboarding}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/host-network: ""

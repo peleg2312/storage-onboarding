@@ -1,0 +1,37 @@
+# Onboarding system for the storage team. Python standard library only:
+# no pip, no dnf, nothing downloaded while building or running.
+#
+# The base image must already be in your internal registry (any Python 3.9+ image).
+# On OpenShift the BuildConfig's dockerStrategy.from replaces this FROM (see README),
+# so the default below matters only for a local `podman build`:
+#   podman build --build-arg BASE_IMAGE=<registry>/ubi9/python-311:latest -t onboarding:1 .
+ARG BASE_IMAGE=registry.access.redhat.com/ubi9/python-311:latest
+FROM ${BASE_IMAGE}
+
+LABEL name="onboarding" \
+      summary="Storage team onboarding (Python stdlib, SQLite in /data)" \
+      io.openshift.expose-services="8080:http" \
+      io.k8s.description="Storage team onboarding web app"
+
+USER 0
+COPY app/ /opt/onboarding/app/
+# OpenShift runs the container with a random UID whose group is 0 (root group).
+# The app is read-only for everyone (owned by root); only /data is writable, by group 0.
+# On OpenShift /data is the PVC; this directory only matters when nothing is mounted.
+RUN chmod -R a+rX,go-w /opt/onboarding \
+ && mkdir -p /data \
+ && chown -R 1001:0 /data \
+ && chmod -R g=u /data
+
+ENV PYTHONPATH=/opt/onboarding/app \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    ONB_DATA_DIR=/data \
+    ONB_PORT=8080
+
+WORKDIR /opt/onboarding/app
+# 1001 is the UBI default; OpenShift replaces it with the namespace's random UID.
+USER 1001
+EXPOSE 8080
+# No HEALTHCHECK: OpenShift ignores it and uses the probes in deployment.yaml (/healthz, /readyz).
+CMD ["python3", "-m", "onboarding"]

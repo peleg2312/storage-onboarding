@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: onboarding-config
+  labels: {app: onboarding}
+data:
+  ONB_TITLE: "חפיפת צוות אחסון"
+  ONB_SESSION_HOURS: "12"
+  ONB_MAX_UPLOAD_MB: "10"
+  # Dry run only until the lab targets are set up and checked.
+  # Change to "true" and run "oc rollout restart deploy/onboarding" to allow real runs.
+  GAMEDAY_APPLY_ENABLED: "false"
+  # Comma-separated words that must never be touched, whatever is configured in the app.
+  # A target is refused when its name, URL, host, identity or any scenario value CONTAINS
+  # one of them (case-insensitive). An entry with * ? or [...] is instead a pattern that must
+  # match the WHOLE value ("*.prod.example.local"). Plain words block more; prefer them.
+  GAMEDAY_DENY: "prod,prd"
+  # A CA bundle shared by all lab systems (a file you mount yourself). Per-system CAs go in the
+  # system's secret as ca.crt.
+  # GAMEDAY_CA_BUNDLE: "/etc/onboarding/ca/ca-bundle.crt"

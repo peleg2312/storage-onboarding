@@ -1,0 +1,18 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: onboarding
+  labels: {app: onboarding}
+  annotations:
+    # uploads: up to 5 files of 10MB each, sent as one request (the app accepts up to 25MB)
+    haproxy.router.openshift.io/timeout: 120s
+    # the router writes the real client address; the app logs it and limits failed logins by it
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  # host: onboarding.apps.example.local   # leave out to get the default name
+  to: {kind: Service, name: onboarding, weight: 100}
+  port: {targetPort: http}
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
