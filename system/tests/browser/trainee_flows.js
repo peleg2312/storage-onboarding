@@ -557,6 +557,33 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await hctx.close();
   });
 
+  /* ================= wide screen: the dashboard and the chapter outline column ================= */
+  await step("wide screen", async () => {
+    const wctx = await browser.newContext({ locale: "he-IL", viewport: { width: 1920, height: 1080 } });
+    const wp = await wctx.newPage(); const ww = watch(wp);
+    await login(wp, noamU, pw);
+    const side = await wp.evaluate(() => {
+      const m = document.querySelector("#view .tcols > :first-child"), s = document.querySelector("#view .tcols > :last-child");
+      return m && s ? [m.getBoundingClientRect().width, s.getBoundingClientRect().width, m.getBoundingClientRect().top === s.getBoundingClientRect().top] : null;
+    });
+    check("wide: home uses two columns side by side", side && side[2] && side[0] > 900 && side[1] > 300, JSON.stringify(side));
+    await go(wp, "#/ch/" + SEED.chapter);
+    const outline = wp.getByRole("complementary", { name: "בפרק הזה" });
+    check("wide: the chapter outline column shows", await outline.isVisible());
+    const jump = outline.locator("[data-jump^='task-']").first();
+    if (await jump.count()) {
+      const id = await jump.getAttribute("data-jump");
+      await jump.click(); await wp.waitForTimeout(300);
+      check("wide: a task in the outline scrolls to it", await wp.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }, id));
+    }
+    check("wide: reading lines stay under ~90 characters", await wp.evaluate(() => {
+      const p = document.querySelector("#chbody > p"); if (!p) return true;
+      return p.getBoundingClientRect().width / parseFloat(getComputedStyle(p).fontSize) < 50;
+    }));
+    await pageOk(wp, ww, "wide chapter");
+    await wctx.close();
+  });
+
   /* ================= phone, dark ================= */
   await step("phone", async () => {
     const pctx = await browser.newContext({ locale: "he-IL", viewport: PHONE, colorScheme: "dark", isMobile: true, hasTouch: true });
