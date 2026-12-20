@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T18:53:37Z",
+  "generated_at": "2026-12-20T19:51:39Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "007e906c27e6b69c1c656b9cbd76ac495f4822797b19ee38005415fdf30f3d9d",
-    "html_bytes": 1993070,
+    "html_sha256": "39975c628017c85273280b0f8c432d9871215e0bcbd27811605a0d7950164b88",
+    "html_bytes": 1960721,
     "scripts_folder": "gds3",
     "scripts_files": 32,
     "scripts_sha256": "c4a63ee4ff48ddb3100f0aff286c55e8b2b91368e2410c0413870436107c0fd7"
@@ -18,25 +18,25 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 155,
-    "tasks_site_ch_total": 155,
+    "tasks": 154,
+    "tasks_site_ch_total": 154,
     "tasks_by_level": {
       "1": 19,
       "2": 33,
-      "3": 15,
+      "3": 14,
       "4": 42,
       "5": 46
     },
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 53,
-      "read_only": 44,
+      "lab": 47,
+      "read_only": 39,
       "paper": 17,
-      "unspecified": 26
+      "unspecified": 36
     },
     "tasks_by_mode": {
-      "lab": 53,
+      "lab": 52,
       "readonly": 54,
       "paper": 18,
       "gameday": 11,
@@ -44,12 +44,12 @@
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 155,
+    "tasks_mode_from_site": 154,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
     "glossary_terms": 140,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11655
+    "task_minutes_total_estimate": 11595
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -242,8 +242,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 194,
-    "total_hours_approx": 245,
+    "tasks_hours_approx": 193,
+    "total_hours_approx": 244,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -470,7 +470,7 @@
           "order": 24,
           "title": "MDS 5: עבודה מעשית וניטור",
           "minutes": 25,
-          "task_count": 9,
+          "task_count": 8,
           "file": "chapters/24-mds-lab.json"
         },
         {
@@ -1182,15 +1182,32 @@
     "task mds-exam-1: 3 mentor <details>; joined in mentor_html",
     "task mds-exam-2: 2 mentor <details>; joined in mentor_html",
     "task mds-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task vmware-lab-1: <details> with unknown summary 'רמז: איך מזהים את ה-device הנכון באשף' kept in mentor_extra",
+    "task vmware-lab-6: <details> with unknown summary 'רמז: איזה vmhba מחובר לאיזה MDS' kept in mentor_extra",
+    "task pmax-lab-1: <details> with unknown summary 'רמז: איך יודעים איזה פורט PowerMax באיזה fabric' kept in mentor_extra",
     "task pmax-exam-1: 4 mentor <details>; joined in mentor_html",
     "task pmax-exam-2: 2 mentor <details>; joined in mentor_html",
     "task pmax-exam-3: 2 mentor <details>; joined in mentor_html",
     "task ontap-exam-1: 3 mentor <details>; joined in mentor_html",
     "task ontap-exam-2: 2 mentor <details>; joined in mentor_html",
     "task ontap-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task powerflex-ops-5: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task pflex-perf-1: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task pflex-lab-11: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task pflex-exam-1: 3 mentor <details>; joined in mentor_html",
     "task pflex-exam-2: 2 mentor <details>; joined in mentor_html",
     "task pflex-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task k8s-1: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task ocp-storage-4: <details> with unknown summary 'רמז: הפקודות' kept in mentor_extra",
+    "task csi-1: <details> with unknown summary 'רמז: images של כל container' kept in mentor_extra",
+    "task trident-2: <details> with unknown summary 'רמז: הפקודות ב-ONTAP' kept in mentor_extra",
+    "task ocp-platform-1: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task ocp-trouble-6: <details> with unknown summary 'רמז: הפקודה' kept in mentor_extra",
+    "task ocp-platform-6: <details> with unknown summary 'רמז: מה יש ב-catalog' kept in mentor_extra",
+    "task ocp-lab-4: <details> with unknown summary 'רמז: ה-yaml' kept in mentor_extra",
+    "task ocp-lab-6: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task ocp-lab-8: <details> with unknown summary 'רמז: הלוגים' kept in mentor_extra",
+    "task ocp-lab-10: <details> with unknown summary 'רמז: הפקודות' kept in mentor_extra",
     "task ocp-exam-1: 3 mentor <details>; joined in mentor_html",
     "task ocp-exam-2: 2 mentor <details>; joined in mentor_html",
     "task ocp-exam-3: 2 mentor <details>; joined in mentor_html"

@@ -438,7 +438,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", parent_id: rid})).json.error, "אין הערה כזו בהגשה", "replies are one level deep");
     r = await as("roni", "GET", "/api/notifications");
     eq(r.json.items.slice(0, 2).map(function (n) { return n.text; }),
-       ["תשובה להערה שלך מדנה לוי: חשבון בסיס", "הערה על קטע בתשובה שלך מדנה לוי: חשבון בסיס"], "the trainee hears of the note and the reply");
+       ["תשובה להערה שלך מדנה לוי: חשבון בסיס: IOPS ו-throughput", "הערה על קטע בתשובה שלך מדנה לוי: חשבון בסיס: IOPS ו-throughput"], "the trainee hears of the note and the reply");
     var my = (await call("GET", "/api/inbox")).json;
     eq(my.replies.map(function (x) { return [x.id, x.unread]; }), [[sid, 2]], "the trainee's inbox: new notes on a pending answer");
     eq((await call("GET", "/api/me")).json.waiting, 1, "and /api/me counts it");
@@ -461,7 +461,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await as("noam", "POST", "/api/comments/" + nid + "/resolve", {resolved: true})).status, 404, "another trainee can't reach it");
     eq((await call("GET", "/api/files/" + note.files[0].id)).status, 404, "nor its files");
     r = await as("admin", "GET", "/api/notifications");
-    eq(r.json.items[0].text, "תשובה להערה מרוני גל על חשבון בסיס", "the manager hears of the answer");
+    eq(r.json.items[0].text, "תשובה להערה מרוני גל על חשבון בסיס: IOPS ו-throughput", "the manager hears of the answer");
     // the manager returns it with a file; the trainee sends a new version; versions
     r = await call("POST", "/api/submissions/" + sid + "/review", {decision: "needs_work", comment: "ראה את ההערה", files: [{name: "ref.txt", mime: "text/plain", data: back}]});
     eq(r.status, 200, "return with a file");
