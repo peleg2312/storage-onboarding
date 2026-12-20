@@ -7,7 +7,7 @@ All user-facing text is **Hebrew, right to left**. Code, comments and docs are i
 ## The two sides
 
 - **חופף** (mentor) = the one manager. Role `admin`, default login `admin` / `123` (Peleg chose it; changing it is optional, recommended on a shared network). Creates the trainee accounts. Reviews every submission and exam, runs GameDay, manages content and lab targets. There is no separate mentor role and no second manager.
-- **נחפף** (trainee). Reads chapters stage by stage, opens hints, submits answers and files per task, gets feedback, fixes and resubmits, takes exams.
+- **נחפף** (trainee). Reads chapters topic by topic, opens hints, submits answers and files per task, gets feedback, fixes and resubmits, takes exams.
 
 Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 
@@ -30,7 +30,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 - Frontend: vanilla JS, no build step. `core.js` (router `App.route`, helpers `App.h`, the submission thread with marked notes), `trainee.js`, `mentor.js`, `gameday.js`, `admin.js`, `app.css` (tokens for light and dark), `content.css`. Fonts are vendored IBM Plex Sans Hebrew and Plex Mono (`static/fonts/`, OFL).
 - Content: tasks have `kind` (task, exam, gameday_hands, gameday_theory) and `mode` (readonly, lab, paper, exam, gameday, sanset). An exam is `mode: "exam"`; a part titled optional ("אופציונלי", "רשות", "לפי החלטת הבוחן") does not gate. **Exam gating** follows plan order `(week, ord)`: a chapter stays locked for a trainee until the manager passes every required exam part before it.
 - Submissions and review: one submission per attempt (versions kept); the mentor marks a part of the answer and comments on it (`comments.quote/anchor_start/anchor_end`), replies one level deep (`parent_id`), notes can be marked handled, files go both ways (`files.comment_id`), exams read pass / fail. `/api/inbox` and `/api/me` counts show what waits for each side.
-- The trainee never sees times: plan is shown as stages ("שלב N"), no hours, reading minutes or "behind schedule". The manager still sees weeks and hours.
+- The trainee never sees times: the plan is shown by topic (a chapter's `part`, topics in chapter order; `/api/my`, `/api/outline` and `/api/manager/overview` carry `parts` / `current_part`), no stages, hours, reading minutes or "behind schedule". Weeks stay internal (exam gating) and manager-only.
 
 ## Commands
 
@@ -76,14 +76,14 @@ The repo is the only source of truth. The project started in a claude.ai channel
 ## Peleg's rules for the course (from his own words)
 
 - Use "חופף" for the mentor and "נחפף" for the trainee.
-- The trainee sees no times or time frames: the plan is 10 stages ("שלב N"); no hours, reading minutes or exam time limits in trainee text; SANset GameDay groups are "סט 1–4". Hours stay in `data-h` and mentor-only parts.
+- The trainee sees topics (by `part`), no stages or times: no "שלב N", no hours, reading minutes or exam time limits in trainee text; SANset GameDay groups are "סט 1–4". Weeks stay internal and manager-only; hours stay in `data-h` and mentor-only parts (Peleg, 2026-12-20: «תרשום נושאים, תחלק לנושאים»).
 - The team can't run commands on ESXi or esxcli; vCenter UI and vROps only. No PSA content.
 - MDS: no checkpoint / pending-diff / copy run start when exposing a new host.
 - PowerMax and NetApp are fully separate parts. No term is used before it's explained. Clear Hebrew.
 - No tasks on databases or Kafka. Cut repetitive or low-value tasks.
 - GameDay: a practical part with scripts that break one specific object (never a whole vCenter or PowerMax) and restore it, including a PowerMax scenario; a theoretical part that runs SANset game day cases.
 - No NVMe over TCP in the NetApp part (NVMe/FC stays). Production Trident is NVMe/TCP, there is no Trident lab, so Trident tasks are read-only, and its TCP terms are explained in the Trident chapter.
-- Every task may rely only on its own chapter and earlier chapters in stage order; lab and exam chapters may use their whole part.
+- Every task may rely only on its own chapter and earlier chapters in plan order; lab and exam chapters may use their whole part.
 - Each task lives in the chapter of its own subject (for example zone tasks in MDS). No paper task that duplicates a lab task.
 - Remove only theoretical fault investigations (made-up fault, no real outputs); keep other theory such as design, calculations and term research.
 - Term-research tasks are one line ("research each term and explain it to the mentor: what it is and where we see it") plus the list of term names.

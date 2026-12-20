@@ -56,7 +56,7 @@
         var rank = function (t) { var g = H.progFlag(t); return (t.pending || t.live_drills ? 0 : g === "behind" ? 1 : g === "idle" ? 2 : 3); };
         list = list.slice().sort(function (x, y) { return rank(x) - rank(y); });
         $("#cnt").textContent = f === "all" ? "" : list.length + " מתוך " + o.trainees.length;
-        $("#tcards").innerHTML = list.length ? '<div class="tc-head" aria-hidden="true"><span>נחפף</span><span>שלב</span><span>התקדמות לפי שבועות</span><span>מצב</span><span>נעשה</span><span>פעילות אחרונה</span></div>' + list.map(card).join("") : '<div class="card">' + (o.trainees.length ?
+        $("#tcards").innerHTML = list.length ? '<div class="tc-head" aria-hidden="true"><span>נחפף</span><span>נושא ושבוע</span><span>התקדמות לפי שבועות</span><span>מצב</span><span>נעשה</span><span>פעילות אחרונה</span></div>' + list.map(card).join("") : '<div class="card">' + (o.trainees.length ?
           H.emptyState("אין נחפפים בסינון הזה", "") : H.emptyState("עוד אין נחפפים", "מוסיפים נחפף עם שם משתמש וסיסמה, ומעבירים לו אותם.")) + "</div>";
       }
       $$(".seg button", v).forEach(function (b) { b.addEventListener("click", function () { draw(b.dataset.f); }); });
@@ -82,10 +82,10 @@
     var marks = H.flagPill(H.progFlag(t)) + (t.pending ? '<span class="sigtag">' + t.pending + " לבדיקה</span>" : "") + (ex.waiting ? '<span class="gdk exam">' + (ex.waiting === 1 ? "בוחן מחכה" : ex.waiting + " בחנים מחכים") + "</span>" : "") +
       (t.live_drills ? H.pill("bad", "בתרגיל") : "");
     var gap = t.current_week && t.expected_week && t.current_week < t.expected_week;
-    var stage = t.flag === "done" ? "<b>סיים</b>" : t.current_week ? "<b>שבוע " + t.current_week + "</b>" : "<b>לא התחיל</b>";
-    stage += '<span class="' + (gap ? "behind" : "") + '">' + (t.expected_week ? "תוכנית: שבוע " + t.expected_week : "אין תאריך התחלה") + "</span>";
+    var stage = t.flag === "done" ? "<b>סיים</b>" : t.current_week ? "<b>" + esc(t.current_part || "") + "</b>" : "<b>לא התחיל</b>";
+    stage += '<span class="' + (gap ? "behind" : "") + '">' + (t.current_week && t.flag !== "done" ? "שבוע " + t.current_week + " · " : "") + (t.expected_week ? "תוכנית: שבוע " + t.expected_week : "אין תאריך התחלה") + "</span>";
     return '<a class="tcard" href="#/trainee/' + u.id + '"><span class="tc-id">' + H.avatar(u.display_name, true) + '<span class="grow"><span class="nm">' + esc(u.display_name) + '</span><span class="sub">' + esc(startLine(t, u)) + "</span></span></span>" +
-      '<span class="tc-stage" data-h="שלב">' + stage + "</span>" +
+      '<span class="tc-stage" data-h="נושא ושבוע">' + stage + "</span>" +
       '<span class="tc-run" data-h="התקדמות">' + fibre(t) + '<span class="tc-pct">' + (t.pct || 0) + "%</span></span>" +
       '<span class="tc-marks" data-h="מצב">' + marks + "</span>" +
       '<span class="nums" data-h="נעשה"><span><b>' + c.read + "</b>/" + c.chapters + " פרקים</span><span><b>" + c.approved + "</b>/" + c.tasks + " אושרו</span>" +

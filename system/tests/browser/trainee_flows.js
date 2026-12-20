@@ -136,15 +136,15 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
 
   await step("home", async () => {
     const txt = await page.locator("#view").innerText();
-    check("home: shows the stages", /השלבים/.test(txt) && /שלב 1/.test(txt));
+    check("home: shows the topics, not stages", /הנושאים/.test(txt) && /עכשיו בנושא/.test(txt) && /PowerMax/.test(txt) && !/שלב \d/.test(txt));
     check("home: no times shown to the trainee", !noTimes.test(txt), (txt.match(noTimes) || [])[0]);
     const cta = page.locator("#view").getByRole("link", { name: /^(להמשיך|להתחיל|למשימה הבאה|לתוכנית)/ }).first();
     const href = await cta.getAttribute("href");
     await cta.click(); await page.waitForTimeout(600);
     check("home: the continue button opens the next item", (await page.evaluate(() => location.hash)).indexOf(href.replace(/^#\/task\/.*/, "#/ch/")) === 0 && await page.locator("#view h1").count() === 1);
     await go(page, "#/");
-    await page.locator("a[href^='#/course?week=']").first().click(); await page.waitForTimeout(500);
-    check("home: a stage card opens the plan", /^#\/course/.test(await page.evaluate(() => location.hash)));
+    await page.locator("a[href^='#/course?topic=']").nth(3).click(); await page.waitForTimeout(500);
+    check("home: a topic opens the plan at that topic", /^#\/course\?topic=3/.test(await page.evaluate(() => location.hash)) && await page.locator("#wk-t3").count() === 1);
   });
 
   await step("plan", async () => {
@@ -152,9 +152,12 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await pageOk(page, w, "plan");
     const txt = await page.locator("#view").innerText();
     check("plan: no times shown to the trainee", !noTimes.test(txt), (txt.match(noTimes) || [])[0]);
+    check("plan: grouped by topic", /נושאים, \d+ פרקים/.test(txt) && await page.locator(".stagecard").count() >= 14 && !/שלב \d/.test(txt));
     await page.locator("#view a[href='#/ch/" + SEED.chapter + "']").first().click();
     await page.waitForSelector("#chbody");
     check("plan: a chapter link opens the chapter", (await page.evaluate(() => location.hash)) === "#/ch/" + SEED.chapter);
+    const crumbs = await page.locator(".crumbs").innerText();
+    check("chapter: breadcrumbs are plan › topic › chapter", /^תוכנית החפיפה\s*›\s*.+\s*›\s*.+/.test(crumbs.trim()) && !/שלב/.test(crumbs), crumbs);
   });
 
   await step("chapter opens at the top", async () => {

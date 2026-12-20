@@ -34,7 +34,7 @@
   .tday .nowic{display:none}
   .tday .now .btn{justify-self:stretch}
 }
-/* progress per stage: plain bars, the current stage marked */
+/* progress per topic: plain bars, the current topic marked (names are in the topic list) */
 .tday .runwrap{border-top:1px solid var(--line2);padding-top:18px}
 .tday .runhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--soft);margin-bottom:6px}
 .tday .runhd>span:first-child{font-weight:600;color:var(--ink)}
@@ -48,7 +48,12 @@
 .tday .run .wl{font-size:14px;color:var(--soft)}
 .tday .run .wl .pc{color:var(--soft)}
 .tday .run li.cur .wl{color:var(--accink)}
-@media(max-width:560px){.tday .runhd>span:first-child{display:none}}
+@media(max-width:560px){.tday .runhd{flex-wrap:wrap;row-gap:4px}}
+.tday .runhd>span:first-child{font-weight:500}
+.tday .runhd>span:first-child b{font-weight:700;color:var(--accink)}
+.tday .run{column-gap:6px}
+.tday .run a{padding:6px 0}
+@media(max-width:560px){.tday .run{column-gap:3px}.tday .run .cab{height:8px}}
 
 /* a live drill: a red work order, no clock */
 .tday .tdrill{text-decoration:none;border-radius:12px;padding:16px 20px}
@@ -83,6 +88,8 @@
 .tstages .here{font:600 13px/1 var(--sans);color:var(--onacc);background:var(--acc);border-radius:999px;padding:5px 10px}
 .tstages li.cur a.wk{background:var(--acctint);box-shadow:inset 0 0 0 1px var(--accline)}
 .tstages li.cur .no{background:var(--acc);color:var(--onacc);box-shadow:none}
+.tstages .no:empty{width:14px;height:14px;margin:10px;background:none;box-shadow:inset 0 0 0 2px var(--line3)}
+.tstages li.cur .no:empty{background:var(--acc);box-shadow:0 0 0 4px var(--acctint)}
 .tstages li.done .no{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
 @media(max-width:620px){
   .tstages a.wk{grid-template-columns:34px minmax(0,1fr);row-gap:8px}
@@ -99,7 +106,7 @@
 .tnums .sig dd{color:var(--sigink)}
 
 /* ======================================================================
-   Course plan: the stages as cards, two or three columns on wide screens
+   Course plan: the topics as cards, two or three columns on wide screens
    ====================================================================== */
 .tcourse>.ph{max-width:none}
 .tcourse>.stack{display:block;columns:1;column-gap:20px}
@@ -113,6 +120,9 @@
 .tcourse .stagecard.done h2 .sn::after{content:"";display:inline-block;width:16px;height:16px;margin-inline-start:10px;vertical-align:-1px;background:var(--ok);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.tcourse .stagecard h2 .sn{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.tcourse .stagecard .here{font:600 13px/1 var(--sans);color:var(--onacc);background:var(--acc);border-radius:999px;padding:5px 10px}
+.tcourse .stagecard.cur{box-shadow:0 0 0 2px var(--accline)}
 .tcourse .li .t{font-size:15.5px}
 .tcourse .li .s{font-size:14px}
 .tcourse .li .chip{border-radius:999px;font-variant-numeric:tabular-nums;flex:none}
@@ -374,3 +384,10 @@
   .tsub:has(.thread>.notes)>:is(.ph,.crumbs,.alert,.versions,.cform){max-width:calc(100% - clamp(340px,26vw,440px) - 28px)}
 }
 .tdrillp .symptom h2,.tdrillp .how h2{border-top:0;padding-top:0;margin-top:0}
+
+/* phone chapter list: the header stays put and only the list under it scrolls, so no row hides under the header */
+@media(max-width:960px){
+  .toc.open{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  .toc.open>.tochd{position:static;flex:none}
+  .toc.open>.tocl{flex:1;min-height:0;overflow:auto;padding-bottom:60px}
+}

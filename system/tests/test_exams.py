@@ -133,6 +133,7 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(my["progress"]["current_part"], "פתיחה")
         self.assertEqual(my["next"]["part"], "פתיחה")
         self.assertIn("part", self.t.get("/api/outline")[1]["chapters"][0])
+        self.assertEqual(self.t.get("/api/outline")[1]["current_part"], "פתיחה")
         # reading week 1 and doing its task: the next step is the exam, not a locked chapter
         for cid in ("intro", "mds"):
             self.assertEqual(self.t.post("/api/my/read/" + cid, {})[0], 200)

@@ -264,6 +264,7 @@ def outline(req):
             uid = int(req.query["user"])
         out["reads"] = [r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))]
         out["status"] = {r["task_id"]: r["status"] for r in db.q("SELECT task_id,status FROM task_status WHERE user_id=?", (uid,))}
+        out["current_part"] = progress(uid)["current_part"]
         exams = exams_for(uid)
         out["locked"] = chapter_locks(uid, exams)
         out["exams"] = exam_summary(exams)
@@ -912,7 +913,7 @@ def manager_overview(req):
         live = db.q1("SELECT COUNT(*) n FROM drills WHERE trainee_id=? AND state='live'", (t["id"],))["n"]
         exams = exams_for(t["id"])
         out.append({"user": public_user(t, True), "pct": p["pct"], "flag": p["flag"],
-                    "current_week": p["current_week"], "expected_week": p["expected_week"], "last_activity": p["last_activity"],
+                    "current_week": p["current_week"], "current_part": p["current_part"], "expected_week": p["expected_week"], "last_activity": p["last_activity"],
                     "counts": p["counts"], "pending": pend.get(t["id"], 0), "live_drills": live,
                     "exams": {"passed": sum(1 for e in exams if e["passed"]), "total": len(exams),
                               "waiting": sum(1 for e in exams if e["status"] == "submitted")},

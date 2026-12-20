@@ -112,9 +112,9 @@ async function click(ctx, sel, root) {
 
   // --- trainee
   ctx = await open(await login("noam", TPW), "trainee");
-  // a trainee sees stages, not weeks, reading times or "behind schedule" (the manager keeps those)
-  const NOTIME = /(?<!GameDay )שבוע|שבועות|דק׳|לפי לוח הזמנים|לפי התוכנית|להדביק את הקצב/;  // "SANset GameDay שבוע 1" is a content name
-  const th = await visit(ctx, "#/", "השלבים");
+  // a trainee sees topics, not stages, weeks, reading times or "behind schedule" (the manager keeps those)
+  const NOTIME = /(?<!GameDay )שבוע|שבועות|שלב \d|דק׳|לפי לוח הזמנים|לפי התוכנית|להדביק את הקצב/;  // "SANset GameDay שבוע 1" is a content name
+  const th = await visit(ctx, "#/", "הנושאים");
   check(ctx, "trainee home shows no weeks or times", !NOTIME.test(ctx.w.document.querySelector("#view").textContent), (ctx.w.document.querySelector("#view").textContent.match(NOTIME) || [""])[0]);
   await visit(ctx, "#/course");
   check(ctx, "trainee course shows no weeks or times", !NOTIME.test(ctx.w.document.querySelector("#view").textContent), (ctx.w.document.querySelector("#view").textContent.match(NOTIME) || [""])[0]);

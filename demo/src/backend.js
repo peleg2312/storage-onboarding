@@ -483,6 +483,7 @@
       out.reads = readsOf(uid).map(function (r) { return r.chapter_id; });
       out.status = {};
       S.status.forEach(function (r) { if (r.user_id === uid) out.status[r.task_id] = r.status; });
+      out.current_part = progress(uid).current_part;
       var exams = examsFor(uid);
       out.locked = chapterLocks(uid, exams);
       out.exams = examSummary(exams);
@@ -1026,7 +1027,7 @@
     var out = trainees.map(function (t) {
       var p = progress(t.id, t.start_date), exams = examsFor(t.id);
       return {user: publicUser(t, true), pct: p.pct, flag: p.flag,
-              current_week: p.current_week, expected_week: p.expected_week, last_activity: p.last_activity, counts: p.counts,
+              current_week: p.current_week, current_part: p.current_part, expected_week: p.expected_week, last_activity: p.last_activity, counts: p.counts,
               pending: pend[t.id] || 0, live_drills: S.drills.filter(function (d) { return d.trainee_id === t.id && d.state === "live"; }).length,
               exams: {passed: exams.filter(function (e) { return e.passed; }).length, total: exams.length,
                       waiting: exams.filter(function (e) { return e.status === "submitted"; }).length},
