@@ -101,6 +101,20 @@ async function desktopSuite(browser, sandbox) {
     return shows(f, 'mds');
   });
   await go(f, 'home');
+  await check(`${tag} home: shows topics, not stages`, async () => {
+    const t = await f.evaluate(() => document.querySelector('#home').innerText);
+    const n = await f.locator('#topics .tpc').count();
+    return (n >= 14 && /הנושאים/.test(t) && /PowerMax/.test(t) && !/שלב/.test(t)) || `tiles ${n}, stage text ${/שלב/.test(t)}`;
+  });
+  await check(`${tag} home: topic card opens its first chapter`, async () => {
+    await f.locator('#topics .tpc', { hasText: 'PowerMax' }).first().click(T);
+    return shows(f, 'pmax-family');
+  });
+  await check(`${tag} chapter: meta line names the topic`, async () => {
+    const m = await f.evaluate(() => { const s = [...document.querySelectorAll('section.ch')].find(s => !s.hidden); const e = s && s.querySelector('.meta'); return e ? e.textContent : ''; });
+    return /בנושא/.test(m) && !/שלב|בחלק/.test(m) || m;
+  });
+  await go(f, 'home');
   await check(`${tag} home: chapter card link opens the chapter`, async () => {
     await f.locator('#parts a[href="#fc-phys"]').click(T);
     return shows(f, 'fc-phys');

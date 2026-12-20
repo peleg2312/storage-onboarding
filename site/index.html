@@ -125,11 +125,6 @@ body.lock{overflow:hidden}
 <style>
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .band h2{font-size:clamp(26px,3vw,34px);margin:0 0 18px}
-.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.wk{border:1.5px solid var(--ink);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
-.wk b{font:700 15px var(--hd)}
-.wk span{font-size:15px;color:var(--soft)}
-@media(max-width:900px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .part{background:var(--card);border-radius:14px;padding:18px}
 .part h3{margin:0 0 10px;font-size:20px}
@@ -141,13 +136,13 @@ body.lock{overflow:hidden}
 .legend{font-size:14px;color:var(--soft);margin-top:14px}
 </style>
 <section class="band">
-  <h2>עשרה שלבים</h2>
-  <div class="weeks" id="weeks"></div>
-<p class="legend">אבני דרך ומה עושים ביום הראשון: בפרק <a href="#start">איך עובדים עם החפיפה</a>.</p>
+  <h2>הנושאים</h2>
+  <p class="hp" id="hp"></p>
+  <ol class="tmap" id="topics"></ol>
+<p class="legend">לומדים לפי הסדר שבפרק <a href="#start">איך עובדים עם החפיפה</a>, ושם גם אבני הדרך ומה עושים ביום הראשון.</p>
 </section>
 <section class="band" style="padding-top:0">
-  <h2>הפרקים</h2>
-  <p class="hp" id="hp"></p>
+  <h2>הפרקים לפי נושא</h2>
   <div class="parts" id="parts"></div>
   <p class="legend">המספר ליד כל פרק: משימות שסומנו "בוצע" מתוך המשימות בפרק. הסימון נשמר רק בדפדפן הזה.</p>
 </section>
@@ -415,7 +410,7 @@ svg[role=img] text{font-family:var(--bd)}
 <p><strong>הכלל שעובר בכל החפיפה:</strong> אנחנו אחראים על הדאטה מהרגע שהוא יוצא מהכרטיס של השרת ועד שהוא נוחת על דיסק. גם בחלקים שאינם שלנו (השרתים, ה-hypervisor שמריץ מכונות וירטואליות, OpenShift), אנחנו אלה שצריכים להוכיח איפה הבעיה.</p>
 <h2>מה עושים ביום הראשון</h2>
 <ol>
-<li>קוראים את הפרק הזה עד הסוף. הוא מסביר איך בנוי כל פרק, איך עובדות המשימות ומה סדר השלבים.</li>
+<li>קוראים את הפרק הזה עד הסוף. הוא מסביר איך בנוי כל פרק, איך עובדות המשימות ומה סדר הנושאים.</li>
 <li>יושבים עם החופף: קובעים שעה קבועה לתחקיר היומי, ומבקשים את הגישות ל-lab ולמערכות הייצור בקריאה בלבד. עד שגישה נפתחת עובר זמן, ולכן מבקשים כבר ביום הראשון.</li>
 <li>מתחילים את הפרק <a href="#disks">מה זה אחסון: ביטים, בלוקים ודיסקים</a>, וממשיכים לפי התוכנית שבהמשך הפרק הזה. בסוף כל פרק עושים את המשימות שלו, ורק אז עוברים לפרק הבא.</li>
 </ol>
@@ -572,64 +567,53 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>מי שלא עבר</strong> חוזר לפרקים ולמשימות שהבוחן מצביע עליהם, וניגש שוב אחרי כמה ימים, עם תקלה אחרת.</li>
 <li><strong>VMware ו-vCenter</strong> נבחנים בתוך מבחני המערכים ו-MDS, כי כל חשיפה של אחסון נגמרת ב-datastore.</li>
 </ul>
-<h2>סדר השלבים</h2>
-<p>החפיפה בנויה מעשרה שלבים, לפי הסדר. כל שלב נגמר באבן דרך שהחופף בודק איתך, ושלב שיש בו מבחן נגמר רק כשעוברים אותו. כל אחד מתקדם בקצב שלו.</p>
+<h2>סדר הנושאים</h2>
+<p>החפיפה מחולקת לנושאים, ולומדים אותם לפי הסדר שבטבלה. כל שורה נגמרת באבן דרך שהחופף בודק איתך, ושורה שיש בה מבחן נגמרת רק כשעוברים אותו. כל אחד מתקדם בקצב שלו.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
-<th>שלב</th>
-<th>פרקים</th>
+<th>נושאים ופרקים</th>
 <th>אבן דרך</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
 <td>פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)</td>
 <td>מסביר בעל פה בלוק, LUN, NAA, IOPS מול latency, RAID, thin ו-ALUA, ומצייר מהזיכרון את רצף ההתחברות ל-fabric</td>
 </tr>
 <tr>
-<td>2</td>
 <td>Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS</td>
 <td>מוצא LUN בשרת Linux עד ה-WWPN של הכרטיס, ומוצא host וה-zones שלו ב-SANset</td>
 </tr>
 <tr>
-<td>3</td>
 <td>MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter</td>
 <td>חושף host ב-lab בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab</td>
 </tr>
 <tr>
-<td>4</td>
 <td>ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1</td>
 <td>מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-SRDF/A</td>
 </tr>
 <tr>
-<td>5</td>
 <td>PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2</td>
 <td>מקצה datastore מ-PowerMax מקצה לקצה, עובר את מבחן PowerMax, ומסביר SVM, LIF ו-igroup</td>
 </tr>
 <tr>
-<td>6</td>
 <td>NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3</td>
 <td>מקצה datastore מ-NetApp מקצה לקצה, עובר את מבחן NetApp, ומסביר מסלול כתיבה ב-PowerFlex</td>
 </tr>
 <tr>
-<td>7</td>
 <td>PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית</td>
 <td>מתקין PowerFlex 4.6.2 ב-lab, ממפה volume ל-SDC ומוצא אותו ב-Grafana</td>
 </tr>
 <tr>
-<td>8</td>
 <td>מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי</td>
 <td>עובר את מבחן PowerFlex, ומתקין CSI של PowerFlex ב-lab עד PVC שעובד</td>
 </tr>
 <tr>
-<td>9</td>
 <td>מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4</td>
 <td>עובר את מבחן OpenShift, ופותר תיק חקירה מהסימפטום ועד הסיבה, עם ראיות מכל שכבה</td>
 </tr>
 <tr>
-<td>10</td>
 <td>GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל</td>
 <td>מתקן לבד תקלה אמיתית ב-lab, מציג לוועדה ומשתתף בכוננות צל</td>
 </tr>
@@ -637,16 +621,16 @@ svg[role=img] text{font-family:var(--bd)}
 </table></div>
 <p>התוכנית לא הולכת בדיוק לפי הסדר שבתפריט:</p>
 <ul>
-<li><strong>קופה ראשית, SANset ו-PaaS</strong> מגיעים בשלב 2, ו<strong>ניטור ותהליכים</strong> בשלב 4, כי עובדים איתם כל יום. כשפרק כזה מפנה לפרק שעוד לא קראת (למשל PowerFlex או OpenShift), מדלגים על החלק הזה וחוזרים אליו בשלב של אותו פרק.</li>
-<li><strong>SANset GameDay סט 1–4</strong> הם ארבעת הסטים של התרגול התיאורטי בפרק GameDay. משחקים סט אחד בכל אחד מהשלבים 4, 5, 6 ו-9.</li>
-<li><strong>GameDay מעשי:</strong> חלק מהמשימות בפרקים משתמשות בתרחיש מעשי כדי להכין תקלה, וזה קורה בשלב של אותו פרק. הסשן המלא, עם 11 התרחישים וה-Boss fight, הוא בשלב 10.</li>
+<li><strong>קופה ראשית, SANset ו-PaaS</strong> מגיעים יחד עם Cisco MDS, ו<strong>ניטור ותהליכים</strong> יחד עם PowerMax, כי עובדים איתם כל יום. כשפרק כזה מפנה לפרק שעוד לא קראת (למשל PowerFlex או OpenShift), מדלגים על החלק הזה וחוזרים אליו כשמגיעים לנושא של אותו פרק.</li>
+<li><strong>SANset GameDay סט 1–4</strong> הם ארבעת הסטים של התרגול התיאורטי בפרק GameDay. משחקים סט אחד בכל פעם: סט 1 עם PowerMax, סט 2 עם NetApp ONTAP, סט 3 עם PowerFlex, וסט 4 עם תיקי החקירה.</li>
+<li><strong>GameDay מעשי:</strong> חלק מהמשימות בפרקים משתמשות בתרחיש מעשי כדי להכין תקלה, וזה קורה כשלומדים את אותו פרק. הסשן המלא, עם 11 התרחישים וה-Boss fight, הוא בסוף החפיפה, יחד עם פרויקט הסיום.</li>
 <li>את פרקי הספרייה (מסמכי ונדור, דפי שליפה ומילון) ואת פרק Lab לא קוראים ברצף. פותחים אותם כשפרק או משימה מפנים אליהם.</li>
 </ul>
 <h2>איך החופף מנהל את זה</h2>
 <ul>
 <li><strong>תחקיר יומי קצר</strong>, בשלוש שאלות: מה ציפית שיקרה? מה קרה בפועל? מה לא הבנת?</li>
 <li><strong>לא עונים על "איך עושים".</strong> עונים בשאלה: "איפה היית מחפש את זה?"</li>
-<li><strong>בשני השלבים הראשונים אין גישת כתיבה לייצור.</strong> קוראים, מחשבים, מתרגלים ב-lab.</li>
+<li><strong>עד העבודה המעשית ב-MDS אין גישת כתיבה לייצור.</strong> קוראים, מחשבים, מתרגלים ב-lab.</li>
 <li><strong>כל טעות של נחפף היא תיק חקירה לבא אחריו.</strong> בסוף החפיפה הנחפף כותב תיק אחד בעצמו.</li>
 </ul>
 <h2>ה-AI והכלים שלנו</h2>
@@ -16019,7 +16003,7 @@ symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max NOLIMIT
 <p class="boxh">שימו לב</p>
 <p>בזמן המשחק SANset מראה כל מקרה רק כמספר (Case 01, Case 02...), כדי לא לגלות את התשובה. המספרים נקבעים לפי הסדר של הקטלוג, והם עלולים לזוז כש-SANset מתעדכן. לפני שמתחילים, בודקים שהרמה והטכנולוגיות בכרטיס מתאימות לטבלה. אם לא, החופף מוצא את המקרה לפי השם המלא שבחלק "לחופף".</p>
 </div>
-<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. משחקים סט אחד בכל פעם, לפי סדר השלבים (<a href="#start">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לשלב שבו לומדים אותה. בעמודה "מה לומדים" כתוב מה המקרה מלמד, כמו ב-"What it teaches" ב-SANset. זה רמז לכיוון, לא התשובה.</p>
+<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. משחקים סט אחד בכל פעם, לפי סדר הנושאים (<a href="#start">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לנושא שבו לומדים אותה. בעמודה "מה לומדים" כתוב מה המקרה מלמד, כמו ב-"What it teaches" ב-SANset. זה רמז לכיוון, לא התשובה.</p>
 <h3>סט 1: מקרים קלים, מערכת אחת</h3>
 <p>מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה המשחק.</p>
 <div class="scroll"><table>
@@ -16256,7 +16240,7 @@ symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max NOLIMIT
 <li>"תראה לי עכשיו, בפקודה, שה-host הזה רואה את שני ה-fabrics."</li>
 </ul>
 <p><strong>מה נבדק:</strong> לא אם הוא יודע הכל, אלא אם הוא יודע <strong>מה הוא לא יודע</strong> ואיך לבדוק.</p>
-<h2>כוננות צל (בשלב האחרון)</h2>
+<h2>כוננות צל (בסוף החפיפה)</h2>
 <ul>
 <li>כל קריאה שנכנסת לצוות מגיעה גם לנחפף. הוא מנתח לבד ורושם: מה השערה, אילו בדיקות.</li>
 <li>רק אחרי זה הוא רואה מה הכונן עשה, ומשווים.</li>
@@ -17582,7 +17566,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const cnt=(()=>{const m=new Map();CH.forEach(c=>{const sec=document.getElementById("c-"+c.id);const ks=sec?[...sec.querySelectorAll("[data-ex]")].map(e=>e.dataset.ex):[];m.set(c.id,ks);c.n=ks.length});return id=>(m.get(id)||[]).filter(k=>done[k]).length})();/*design-v2: count only tasks on the page, saved data untouched*/
 const ppg=p=>{const cs=CH.filter(c=>c.p===p),n=cs.reduce((a,c)=>a+c.n,0),d=cs.reduce((a,c)=>a+cnt(c.id),0);return n?` <span class="pg${d===n?" full":""}">${d}/${n}</span>`:""};
 const pdn=cs=>[cs.reduce((a,c)=>a+cnt(c.id),0),cs.reduce((a,c)=>a+c.n,0)],pct=([d,n])=>n?Math.round(100*d/n):0;
-const metaH=c=>{const pi=CH.filter(x=>x.p===c.p),k=pi.indexOf(c)+1,d=cnt(c.id);return `<span>פרק <b>${k}</b> מתוך ${pi.length} בחלק</span>${c.n?`<span class="mp${d===c.n?" full":""}">בוצעו <b>${d}</b> מתוך ${c.n} משימות</span>`:""}`};
+const metaH=c=>{const pi=CH.filter(x=>x.p===c.p),k=pi.indexOf(c)+1,d=cnt(c.id);return `<span>פרק <b>${k}</b> מתוך ${pi.length} בנושא</span>${c.n?`<span class="mp${d===c.n?" full":""}">בוצעו <b>${d}</b> מתוך ${c.n} משימות</span>`:""}`};
 const pgt=c=>c.n?`<span class="pg${cnt(c.id)===c.n?" full":""}">${cnt(c.id)}/${c.n}</span>`:"";
 const parts=[...new Set(CH.map(c=>c.p))];
 /* Clipboard: the async API is refused in a sandboxed frame without clipboard permission; execCommand("copy") still works
@@ -17596,7 +17580,9 @@ async function copyText(t){
 function selectIn(el){if(!el)return;try{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}catch(e){}}
 
 function drawHome(){
-  $("#weeks").innerHTML=WEEKS.map(w=>`<div class="wk"><b>${w[0]}</b><span>${w[1]}</span></div>`).join("");
+  /* the home shows topics (a chapter's part, in chapter order, library last); WEEKS stays as data for the importer only */
+  let k=0;$("#topics").innerHTML=parts.map(p=>{const cs=CH.filter(c=>c.p===p),lib=p==="ספרייה",dn=pdn(cs),nx=cs.find(c=>cnt(c.id)<c.n)||cs[0];
+    if(!lib)k++;return `<li><a class="tpc${lib?" lib":""}${dn[1]&&dn[0]===dn[1]?" full":""}" href="#${nx.id}" style="--p:${pct(dn)}%"><b><i>${lib?"":k}</i>${esc(p)}</b><span>${cs.length===1?"פרק אחד":cs.length+" פרקים"}${dn[1]?` · ${dn[0]}/${dn[1]} משימות`:""}</span></a></li>`}).join("");
   $("#parts").innerHTML=parts.map(p=>`<div class="part" style="--p:${pct(pdn(CH.filter(c=>c.p===p)))}%"><h3 class="ph">${esc(p)}${ppg(p)}</h3>${CH.filter(c=>c.p===p).map(c=>`<a href="#${c.id}"><span>${esc(c.t)}</span>${pgt(c)}</a>`).join("")}</div>`).join("");
   const hp=$("#hp"),all=pdn(CH);if(hp)hp.innerHTML=`<span>סומנו <b>${all[0]}</b> מתוך ${all[1]} משימות</span><span class="bar" style="--p:${pct(all)}%" aria-hidden="true"></span>`;
 }
@@ -17779,11 +17765,6 @@ td,.pg,.meta b{font-variant-numeric:tabular-nums}
 .cta a:active{transform:translateY(1px)}
 .band{max-width:1440px;margin-inline:auto}
 .band h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}
-.weeks{gap:12px;counter-reset:wk}
-.wk{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px 16px;gap:4px;position:relative}
-.wk::before{content:"";position:absolute;inset-block-start:-1px;inset-inline-start:16px;width:32px;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
-.wk b{font-size:14px;color:var(--soft);font-weight:700}
-.wk span{font-size:15px;line-height:1.5;color:var(--ink)}
 .parts{gap:16px}
 .part{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px 8px;box-shadow:var(--sh-1)}
 .part h3.ph{font-size:18px;margin:0 0 6px;padding-bottom:12px;
@@ -17908,7 +17889,6 @@ p code,li code,td code{border:1px solid var(--line);border-radius:5px;padding:0 
  .hero h1{font-size:30px}
  .hero p{font-size:16.5px}
  .cta a{flex:1 1 auto;justify-content:center}
- .weeks{grid-template-columns:minmax(0,1fr)}
  .ex{padding-bottom:10px}
 }
 @media(max-width:400px){
@@ -18153,19 +18133,6 @@ html{scrollbar-color:var(--line-strong) var(--ground)}
 .legend a{color:var(--accink)}
 
 /* the stages as one fibre run: a cable through every stage, an LC coupler at each */
-.weeks{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;row-gap:22px}
-.wk{background:none;border:0;border-radius:0;box-shadow:none;padding:28px 14px 0 18px;gap:4px}
-.wk::before{content:"";position:absolute;top:11px;inset-inline:0;width:auto;height:2px;border-radius:0;background:var(--accline)}
-.wk::after{content:"";position:absolute;top:5px;inset-inline-start:0;width:22px;height:14px;border-radius:4px;background:var(--bg);border:2px solid var(--acc);box-sizing:border-box}
-.wk:first-child::before,.wk:nth-child(6)::before{inset-inline-start:11px}
-.wk b{font:600 15px/1.3 var(--sans);color:var(--accink)}
-.wk span{font-size:15px;line-height:1.6;color:var(--ink)}
-@media(max-width:900px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}.wk:nth-child(odd)::before{inset-inline-start:11px}}
-@media(max-width:480px){.weeks{grid-template-columns:minmax(0,1fr);row-gap:0}
- .wk{padding:2px 0 18px;padding-inline-start:34px}
- .wk::before{top:0;bottom:0;inset-inline-start:10px!important;inset-inline-end:auto;width:2px;height:auto}
- .wk::after{top:4px;inset-inline-start:3px;width:16px;height:12px}
- .wk:first-child::before{top:8px}.wk:last-child::before{bottom:auto;height:10px}}
 
 .hp{color:var(--soft);font-size:15px;margin:-8px 0 20px}
 .hp .bar{height:6px;background:linear-gradient(var(--acc),var(--acc)) right/var(--p,0%) 100% no-repeat,var(--line)}
@@ -18459,15 +18426,19 @@ html:root .cta a:first-child:hover{background:var(--prihover);border-color:var(-
 .band{max-width:1680px;padding-inline:max(16px,24px)}
 .band h2{font:700 clamp(24px,2.4vw,30px)/1.25 var(--sans)}
 /* stages: plain numbered cards */
-.weeks{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;row-gap:12px}
-.wk{background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--lift);padding:14px 16px 16px;gap:6px}
-.wk::before,.wk::after{display:none}
-.wk b{font:700 14px/1.3 var(--sans);color:var(--accink)}
-.wk span{font-size:15px;line-height:1.6;color:var(--ink)}
-@media(max-width:1100px){.weeks{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:760px){.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.weeks{grid-template-columns:minmax(0,1fr);row-gap:8px}.wk{padding:12px 14px}}
 /* parts: balanced columns, no holes between cards of different heights */
+/* topics: one card per topic, chapter count and task progress */
+.tmap{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tmap li{margin:0}
+.tpc{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;padding:14px 16px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg) linear-gradient(var(--acc),var(--acc)) right bottom/var(--p,0%) 4px no-repeat;box-shadow:var(--lift);color:var(--ink);text-decoration:none;transition:border-color .12s,background-color .12s}
+[dir=ltr] .tpc{background-position:left bottom}
+.tpc:hover{border-color:var(--accline);background-color:var(--hover)}
+.tpc b{display:flex;align-items:baseline;gap:8px;font:700 17px/1.35 var(--sans)}
+.tpc b i{font-style:normal;flex:none;min-width:24px;font-size:13px;color:var(--accink);font-variant-numeric:tabular-nums}
+.tpc span{font-size:14.5px;line-height:1.5;color:var(--soft)}
+.tpc.full span{color:var(--ok,#15803d)}
+.tpc.lib b i{visibility:hidden}
+@media(max-width:480px){.tmap{grid-template-columns:minmax(0,1fr);gap:8px}.tpc{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:11px 14px 13px}.tpc b{font-size:16px}.tpc span{font-size:13.5px}}
 .parts{display:block;columns:4 300px;column-gap:16px}
 .part{break-inside:avoid;margin:0 0 16px;display:block;border-radius:10px;padding:16px 18px 8px}
 .part h3.ph{font:700 18px/1.35 var(--sans);background:linear-gradient(var(--acc),var(--acc)) right bottom/var(--p,0%) 3px no-repeat,linear-gradient(var(--line),var(--line)) right bottom/100% 3px no-repeat}

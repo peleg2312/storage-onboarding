@@ -387,24 +387,28 @@ def parse_start(sec_inner, weeks_js):
                                   "estimated_minutes_per_task": MINUTES_BY_LEVEL.get(lv)})
     else:
         warn("start: 5-level table (רמה / שם / מה מצופה) not found")
-    # The plan is a table of stages (שלב / פרקים / אבן דרך) with no hours: the trainee sees no times.
-    # Older pages had a week table with an hours column; both are read.
-    t = find_table(sec_inner, ["שלב", "פרקים", "אבן דרך"])
-    hcol = None
+    # The plan is a table by topic (נושאים ופרקים / אבן דרך), one row per internal week in order, with no numbers
+    # and no hours: the trainee sees topics, not stages or times. Older pages had a numbered stage table
+    # (שלב / פרקים / אבן דרך) or a week table with an hours column; all are read.
+    t = find_table(sec_inner, ["נושאים ופרקים", "אבן דרך"])
+    hcol, ccol, numbered = None, 0, False
+    if not t:
+        t = find_table(sec_inner, ["שלב", "פרקים", "אבן דרך"])
+        ccol, numbered = 1, True
     if not t:
         t = find_table(sec_inner, ["שבוע", "פרקים", "שעות", "אבן דרך"])
-        hcol = 2
+        hcol, ccol, numbered = 2, 1, True
     table_rows = {}
     if t:
-        for r in t["rows"]:
-            wk = text_of(r[0])
+        for i, r in enumerate(t["rows"]):
+            wk = text_of(r[0]) if numbered else str(i + 1)
             hrs_raw = text_of(r[hcol]) if hcol is not None else None
             m = re.search(r"\d+(?:\.\d+)?", hrs_raw or "")
-            table_rows[wk] = {"chapters_text": text_of(r[1]), "hours_raw": hrs_raw,
+            table_rows[wk] = {"chapters_text": text_of(r[ccol]), "hours_raw": hrs_raw,
                               "hours_approx": (float(m.group(0)) if "." in m.group(0) else int(m.group(0))) if m else None,
                               "milestone": text_of(r[-1]), "milestone_html": r[-1]}
     else:
-        warn("start: stage table (שלב / פרקים / אבן דרך) not found")
+        warn("start: topic table (נושאים ופרקים / אבן דרך) not found")
     js = weeks_js or []
     n = max(len(js), len(table_rows))
     for i in range(n):

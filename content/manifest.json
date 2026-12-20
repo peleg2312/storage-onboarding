@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T11:35:08Z",
+  "generated_at": "2026-12-20T11:50:50Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "aea567cc6ee98ac4202f529568c6bdc5f9b49d504a7fc7267fb04ef7ea4fd77b",
-    "html_bytes": 2225380,
+    "html_sha256": "f08d1a9c13d272a90900a2789069b277e5250486d30153bb4fb7ded72e92a76a",
+    "html_bytes": 2224680,
     "scripts_folder": "gameday",
     "scripts_files": 32,
     "scripts_sha256": "5165bd383df4152d238613311d8ccf0d27705ea5dfddce1989680804f2c9c87c"
