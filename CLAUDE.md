@@ -46,7 +46,7 @@ python3 tests/e2e_seed.py http://127.0.0.1:8080 '<admin password>' > /tmp/e2e.js
 node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 222 checks; reseed a fresh server before each run
 
 # real-browser flows (playwright-core + Chrome; CHROME_PATH, default /usr/bin/google-chrome). Reseed a fresh server before each
-node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 210 checks
+node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 215 checks
 node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 280 checks
 # course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 84 checks
 

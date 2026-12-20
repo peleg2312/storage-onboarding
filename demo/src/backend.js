@@ -482,7 +482,13 @@
       if (req.query.user) { need(isManager(req.user), "אין הרשאה", 403); uid = pyInt(req.query.user); }
       out.reads = readsOf(uid).map(function (r) { return r.chapter_id; });
       out.status = {};
-      S.status.forEach(function (r) { if (r.user_id === uid) out.status[r.task_id] = r.status; });
+      out.done = {};
+      S.status.forEach(function (r) {
+        if (r.user_id !== uid) return;
+        out.status[r.task_id] = r.status;
+        var t = content().task[r.task_id];
+        if (t && r.status === "approved") out.done[t.chapter_id] = (out.done[t.chapter_id] || 0) + 1;
+      });
       out.current_part = progress(uid).current_part;
       var exams = examsFor(uid);
       out.locked = chapterLocks(uid, exams);

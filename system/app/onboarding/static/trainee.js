@@ -54,7 +54,7 @@
       var p = byName[g.label], n = g.chapters.length, rd = g.chapters.filter(function (c) { return reads.indexOf(c.id) >= 0; }).length;
       var pct = p ? p.pct : H.pct(rd, n), done = p ? p.complete : n > 0 && rd === n;
       var locks = g.chapters.map(function (c) { return d.locked && d.locked[c.id]; }), lk = locks.every(Boolean) ? locks[0] : null;
-      var x = {i: i, g: g, label: g.label, pct: pct, word: "", cls: "", pos: ""};
+      var x = {i: i, g: g, p: p, label: g.label, pct: pct, word: "", cls: "", pos: ""};
       if (i === ci) {
         var at = -1; g.chapters.forEach(function (c, k) { if (c.id === nextCh) at = k; });
         x.cls = "cur"; x.word = "עכשיו"; x.pos = "פרק " + (at >= 0 ? at + 1 : Math.min(n, rd + 1)) + " מתוך " + n;
@@ -75,13 +75,25 @@
       '<span class="tw">' + esc(x.word) + (x.pos ? '<span class="tpos">' + esc(x.pos) + "</span>" : "") + "</span></" + tag + ">";
   }
 
+  /* a topic on the home page: a card that opens the plan at that topic */
+  function topicCard(x) {
+    var p = x.p || {}, n = x.g.chapters.length;
+    var line = H.plural(n, "פרק אחד", "פרקים") + (p.tasks ? " · " + (p.approved || 0) + "/" + p.tasks + " משימות" : "");
+    return '<a class="trow tcard ' + x.cls + '" href="#/course?topic=' + x.i + '"' + (x.cls === "cur" ? ' aria-current="step"' : "") + ">" +
+      '<span class="tno" aria-hidden="true">' + (x.i + 1) + "</span>" + topicMark(x) + '<span class="tn">' + esc(x.label) + "</span>" +
+      '<span class="tsub">' + esc(line) + "</span>" +
+      '<span class="tbar">' + H.bar(x.pct, "thin") + "</span>" +
+      '<span class="tw">' + esc(x.word) + (x.pos ? '<span class="tpos">' + esc(x.pos) + "</span>" : "") + "</span></a>";
+  }
+
   /* ---------- table of contents ---------- */
   function tocHtml(d, current, user) {
-    var reads = d.reads || [], statuses = d.status || {};
-    return groups(d).map(function (g) {
+    var reads = d.reads || [], statuses = d.status || {}, mine = !H.isStaff();
+    return (mine ? '<div class="toctop"><b class="toctn">הנושאים</b><a class="tocall" href="#/course">כל הנושאים</a></div>' : "") + groups(d).map(function (g) {
       var open = g.chapters.some(function (c) { return c.id === current; });
       var done = g.chapters.filter(function (c) { return reads.indexOf(c.id) >= 0; }).length;
-      return '<div class="grp"><button type="button" class="wkh" aria-expanded="' + open + '"><span class="wkt">' + esc(g.label) + (g.descr && !g.lib ? '<span class="wkd">' + esc(g.descr) + "</span>" : "") + '</span><span class="pp">' +
+      var glock = mine && !g.lib && g.chapters.every(function (c) { return d.locked && d.locked[c.id]; });
+      return '<div class="grp' + (open ? " cur" : "") + (glock ? " glock" : "") + '"><button type="button" class="wkh" aria-expanded="' + open + '"><span class="wkt">' + (glock ? lockIcon() : "") + esc(g.label) + (g.descr && !g.lib && !mine ? '<span class="wkd">' + esc(g.descr) + "</span>" : "") + '</span><span class="pp">' +
         (d.reads && !g.lib ? '<span class="sr">נקראו </span>' + done + "/" + g.chapters.length : "") + "</span></button><div" + (open ? "" : " hidden") + ">" +
         g.chapters.map(function (c) {
           var r = reads.indexOf(c.id) >= 0, lk = d.locked && d.locked[c.id];
@@ -89,26 +101,9 @@
           if (lk && !user) return '<span class="locked" title="' + esc(lockLine(lk)) + '">' + lockIcon() + "<span>" + esc(c.title) + '</span><span class="sr"> (נעול. ' + esc(lockLine(lk)) + ")</span></span>";
           return '<a href="#/ch/' + esc(c.id) + (user ? "?user=" + user : "") + '"' + (c.id === current ? ' aria-current="page"' : "") + ">" +
             (d.reads ? '<span class="ck' + (r ? " y" : "") + '" aria-hidden="true"></span>' + (r ? '<span class="sr">(נקרא) </span>' : "") : "") +
-            (lk ? lockIcon() + '<span class="sr">(נעול לנחפף) </span>' : "") + "<span>" + esc(c.title) + "</span>" + (c.tasks ? '<span class="tc">' + taskCount(c) + "</span>" : "") + "</a>";
+            (lk ? lockIcon() + '<span class="sr">(נעול לנחפף) </span>' : "") + "<span>" + esc(c.title) + "</span>" + (c.tasks ? (d.done ? '<span class="tc n' + ((d.done[c.id] || 0) >= c.tasks ? " all" : "") + '" title="משימות שאושרו">' + (d.done[c.id] || 0) + "/" + c.tasks + '<span class="sr"> משימות אושרו</span></span>' : '<span class="tc">' + taskCount(c) + "</span>") : "") + "</a>";
         }).join("") + "</div></div>";
     }).join("");
-  }
-  function tocTopic(d, current, tp) {
-    var reads = d.reads || [], gs = groups(d), at = tp ? gs.map(function (g) { return g.key; }).indexOf(tp.key) : -1, nx = tp && !tp.lib ? gs[at + 1] : null;
-    if (nx && nx.lib) nx = null;
-    var html = '<div class="toctop"><b class="toctn">' + esc(tp ? tp.label : "") + '</b><a class="tocall" href="#/course">כל הנושאים</a></div><div class="tocch">' +
-      (tp ? tp.chapters : []).map(function (c) {
-        var r = reads.indexOf(c.id) >= 0, lk = d.locked && d.locked[c.id];
-        if (lk) return '<span class="locked" title="' + esc(lockLine(lk)) + '">' + lockIcon() + "<span>" + esc(c.title) + '</span><span class="sr"> (נעול. ' + esc(lockLine(lk)) + ")</span></span>";
-        return '<a href="#/ch/' + esc(c.id) + '"' + (c.id === current ? ' aria-current="page"' : "") + '><span class="ck' + (r ? " y" : "") + '" aria-hidden="true"></span>' +
-          (r ? '<span class="sr">(נקרא) </span>' : "") + "<span>" + esc(c.title) + "</span></a>";
-      }).join("") + "</div>";
-    if (nx) {
-      var f = nx.chapters[0], lk = f && d.locked && d.locked[f.id];
-      html += '<div class="tocnext"><small>הנושא הבא</small>' + (lk ? '<span class="locked">' + lockIcon() + "<span>" + esc(nx.label) + '</span><span class="sr"> (נעול. ' + esc(lockLine(lk)) + ")</span></span>" :
-        '<a href="#/ch/' + esc(f.id) + '"><span>' + esc(nx.label) + "</span></a>") + "</div>";
-    }
-    return html;
   }
   function taskCount(c) { return c.tasks === 1 ? "משימה אחת" : c.tasks + " משימות"; }
   function bindToc(root) {
@@ -180,12 +175,20 @@
       var viewing = user ? '<div class="alert info" style="margin:14px 0 0"><div class="grow">צופים בפרק כפי שהוא אצל <b>' + esc(nameOf(user)) + "</b>: ליד כל משימה מופיעים הסטטוס, ההגשות והרמזים שנפתחו.</div>" +
         '<a class="btn sm" href="#/ch/' + esc(ch.id) + '">לצפייה רגילה</a></div>' +
         (c.locked_for_trainee ? '<div class="alert warn" style="margin:10px 0 0"><div class="grow">' + lockIcon() + " הפרק עדיין נעול לנחפף. " + esc(lockLine(c.locked_for_trainee)) + "</div></div>" : "") : "";
-      v.innerHTML = '<div class="reader"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>' + (staff ? "כל הפרקים" : "הפרקים בנושא") + '</b><button type="button" class="btn sm" id="tocx">סגירה</button></div><div class="tocl">' + (staff ? tocHtml(d, ch.id, user) : tocTopic(d, ch.id, tp)) + "</div></nav>" +
+      var at = tp ? tp.chapters.map(function (x) { return x.id; }).indexOf(ch.id) : -1, ofN = tp && !tp.lib ? tp.chapters.length : 0;
+      var posTxt = ofN ? "פרק " + (at + 1) + " מתוך " + ofN : "";
+      var nApproved = c.tasks.filter(function (t) { return t.status === "approved"; }).length;
+      v.innerHTML = '<div class="reader' + (staff ? "" : " mine") + '"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>' + (staff ? "כל הפרקים" : "הפרקים") + '</b><button type="button" class="btn sm" id="tocx">סגירה</button></div><div class="tocl">' + tocHtml(d, ch.id, user) + "</div></nav>" +
         '<article class="prose" id="c-' + esc(ch.id) + '">' + viewing +
-        '<div class="row between" style="margin-top:10px"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/course' + (user ? "?user=" + user : "") + '">תוכנית החפיפה</a><span aria-hidden="true">›</span><a href="#/course' + (tp && !tp.lib ? "?" + (user ? "user=" + user + "&" : "") + "topic=" + tp.idx : user ? "?user=" + user : "") + '">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + '</a><span aria-hidden="true">›</span><span aria-current="page">' + esc(ch.title) + "</span></div>" +
-        '<button type="button" class="btn sm tocbtn" id="tocbtn" aria-expanded="false" aria-controls="toc">' + (staff ? "כל הפרקים" : "הפרקים בנושא") + '</button></div>' +
+        (staff ? '<div class="row between" style="margin-top:10px"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/course' + (user ? "?user=" + user : "") + '">תוכנית החפיפה</a><span aria-hidden="true">›</span><a href="#/course' + (tp && !tp.lib ? "?" + (user ? "user=" + user + "&" : "") + "topic=" + tp.idx : user ? "?user=" + user : "") + '">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + '</a><span aria-hidden="true">›</span><span aria-current="page">' + esc(ch.title) + "</span></div>" +
+        '<button type="button" class="btn sm tocbtn" id="tocbtn" aria-expanded="false" aria-controls="toc">כל הפרקים</button></div>' :
+        /* trainee: the topic above the title (like the course site), and on a phone one bar that opens the chapter list */
+        '<button type="button" class="tocbtn chbar" id="tocbtn" aria-expanded="false" aria-controls="toc">' + H.icon("book") + '<span class="cbt">פרקים</span><span class="cbp">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + (posTxt ? " · " + posTxt : "") + '</span><span class="cbc" aria-hidden="true"></span></button>' +
+        '<div class="crumbs kicker" role="navigation" aria-label="מיקום"><a href="#/course">תוכנית החפיפה</a><span aria-hidden="true">›</span><a href="#/course' + (tp && !tp.lib ? "?topic=" + tp.idx : "") + '">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + "</a></div>") +
         '<h1 class="chtitle">' + esc(ch.title) + "</h1>" +
-        (!staff ? (c.read ? '<div class="chread">' + H.pill("ok", "נקרא") + "</div>" : "") : '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
+        (!staff ? '<div class="chpos">' + (posTxt ? '<span class="mp">' + esc(posTxt) + " בנושא</span>" : "") +
+          (c.tasks.length ? '<span class="mp">' + (nApproved ? "אושרו <b>" + nApproved + "</b> מתוך " : "") + (c.tasks.length === 1 ? "משימה אחת" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
+          (c.read ? H.pill("ok", "נקרא") : "") + "</div>" : '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
         (wk && staff ? "<span>" + esc(wk.label) + " · " + esc(wk.descr) + "</span>" : "") + (c.read ? H.pill("ok", "נקרא") : "") + "</div>") +
         '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article>" +
         '<aside class="chside" id="chside" aria-label="בפרק הזה"></aside></div>';
@@ -238,8 +241,8 @@
     var html = "";
     if (hs.length > 1) html += '<div class="sbk"><b class="sh">בפרק הזה</b><ul>' + hs.map(function (h) {
       return '<li><button type="button" data-jump="' + esc(h.id) + '">' + esc(h.textContent.trim()) + "</button></li>"; }).join("") + "</ul></div>";
-    if (c.tasks.length && staff) html += '<div class="sbk"><b class="sh">' + (c.tasks.length === 1 ? "המשימה בפרק" : "המשימות בפרק (" + c.tasks.length + ")") + '</b><ul class="stl">' + c.tasks.map(function (t) {
-      return '<li><button type="button" data-jump="task-' + esc(t.id) + '"><span>' + esc(t.title) + "</span>" + ((!staff || user) ? H.taskPill(t.status || null) : "") + "</button></li>"; }).join("") + "</ul></div>";
+    if (c.tasks.length) html += '<div class="sbk"><b class="sh">' + (c.tasks.length === 1 ? "המשימה בפרק" : "המשימות בפרק (" + c.tasks.length + ")") + '</b><ul class="stl">' + c.tasks.map(function (t) {
+      return '<li><button type="button" data-jump="task-' + esc(t.id) + '"><span>' + esc(t.title) + "</span>" + (staff ? (user ? H.taskPill(t.status || null) : "") : myState(t.status || null)) + "</button></li>"; }).join("") + "</ul></div>";
     if (!html) { side.hidden = true; return; }
     side.innerHTML = html;
     side.addEventListener("click", function (e) {
@@ -443,10 +446,9 @@
         '<a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
       /* what waits, without the answer already shown as the next step */
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; })} : box);
-      html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages">' +
-        ts.map(function (x) {
-          return "<li>" + topicRow(x, "a", ' href="#/course?topic=' + x.i + '"' + (x.cls === "cur" ? ' aria-current="step"' : "")) + "</li>";
-        }).join("") + "</ol></section>";
+      /* the topics as cards, like the course site: number, name, how much is done, one status word */
+      html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages tcards">' +
+        ts.map(function (x) { return "<li>" + topicCard(x) + "</li>"; }).join("") + "</ol></section>";
       v.innerHTML = html + "</div>";
     });
   }, {nav: "home"});

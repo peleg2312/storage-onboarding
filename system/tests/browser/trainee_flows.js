@@ -164,7 +164,9 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await page.waitForSelector("#chbody");
     check("plan: a chapter link opens the chapter", (await page.evaluate(() => location.hash)) === "#/ch/" + SEED.chapter);
     const crumbs = await page.locator(".crumbs").innerText();
-    check("chapter: breadcrumbs are plan › topic › chapter", /^תוכנית החפיפה\s*›\s*.+\s*›\s*.+/.test(crumbs.trim()) && !/שלב/.test(crumbs), crumbs);
+    check("chapter: the topic sits above the title (plan › topic)", /^תוכנית החפיפה\s*›\s*.+/.test(crumbs.trim()) && !/שלב/.test(crumbs), crumbs);
+    const pos = await page.locator(".chpos").innerText();
+    check("chapter: says where it sits in its topic, no times", /פרק \d+ מתוך \d+ בנושא/.test(pos) && !noTimes.test(pos), pos);
   });
 
   await step("chapter opens at the top", async () => {
@@ -185,9 +187,13 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
 
   await step("chapter list and paging", async () => {
     await go(page, "#/ch/" + SEED.chapter);
-    /* the side list holds only this topic's chapters, with a way back to all topics */
+    /* the side list holds every topic, like the course site: only the current topic is open */
     const tocTxt = await page.locator("#toc").innerText();
-    check("chapter: the list shows only the current topic", await page.locator("#toc .tocch a, #toc .tocch .locked").count() < 15 && /כל הנושאים/.test(tocTxt), tocTxt.slice(0, 120));
+    check("chapter: the list groups every topic, only the current one open", await page.locator("#toc .grp").count() >= 14 &&
+      await page.locator("#toc .wkh[aria-expanded=true]").count() === 1 && await page.locator("#toc .grp.cur [aria-current=page]").count() === 1 && /כל הנושאים/.test(tocTxt), tocTxt.slice(0, 120));
+    const g2 = page.locator("#toc .grp:not(.cur) .wkh").first();
+    await g2.click();
+    check("chapter: another topic in the list opens on click", (await g2.getAttribute("aria-expanded")) === "true");
     await page.locator("#toc").getByRole("link", { name: "כל הנושאים" }).click(); await page.waitForTimeout(400);
     check("chapter: 'כל הנושאים' opens the plan", (await page.evaluate(() => location.hash)) === "#/course");
     await go(page, "#/ch/" + SEED.chapter);
@@ -576,7 +582,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await login(wp, noamU, pw);
     const home = await wp.evaluate(() => { const r = document.querySelector("#view .tday").getBoundingClientRect(); return [r.width, Math.round(r.left + r.width / 2)]; });
     check("wide: home is one comfortable centred column", home[0] <= 1200 && Math.abs(home[1] - 960) < 20, JSON.stringify(home));
-    check("wide: the topics sit in two columns", await wp.evaluate(() => getComputedStyle(document.querySelector(".tstages .stages")).columnCount === "2"));
+    check("wide: the topics are cards in a grid", await wp.evaluate(() => getComputedStyle(document.querySelector(".tstages .stages")).gridTemplateColumns.split(" ").length >= 3));
     await go(wp, "#/ch/" + SEED.chapter);
     const outline = wp.getByRole("complementary", { name: "בפרק הזה" });
     check("wide: the chapter outline column shows", await outline.isVisible());

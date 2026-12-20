@@ -421,3 +421,97 @@ a.trow:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .reader .readbar:not(.done)+.pn>a.nx{background:var(--raise);border-color:var(--accline);color:var(--accink)}
 .reader .readbar:not(.done)+.pn>a.nx :is(b,small){color:inherit}
 .reader .readbar:not(.done)+.pn>a.nx b{color:var(--ink)}
+
+/* ======================================================================
+   Trainee reader and home, after the course site (Peleg, 2026-12-20: the site reads clearer, the learning
+   content takes most of the screen). Side list of every topic with the current one open, the topic above the
+   title, a position line, task cards with a header strip, the outline column from 1500px. Improvements over
+   the site: on a phone one bar opens the chapter list (the main menu stays the main menu), and the next step
+   is always one obvious button.
+   ====================================================================== */
+@media(min-width:961px){.reader.mine{grid-template-columns:290px minmax(0,1fr);max-width:1680px}}
+@media(min-width:1500px){.reader.mine{grid-template-columns:280px minmax(0,1120px) minmax(200px,250px);justify-content:center}
+  .reader.mine .chside{display:block}}
+.reader.mine .toc{padding-top:22px}
+.reader.mine .toc .toctop{padding:0 10px 10px;margin-bottom:8px}
+.reader.mine .toc .toctn{font-size:15px;color:var(--soft);font-weight:600}
+.reader.mine .toc .grp{margin:0 0 2px}
+.reader.mine .toc .wkh{font:600 15px/1.35 var(--sans);color:var(--ink);min-height:44px}
+.reader.mine .toc .wkh::after{content:"+";flex:none;order:3;width:14px;text-align:center;color:var(--soft);font-weight:400;font-size:17px;line-height:1}
+.reader.mine .toc .wkh[aria-expanded=true]::after{content:"\2212"}
+.reader.mine .toc .grp.cur>.wkh{color:var(--accink)}
+.reader.mine .toc .grp.glock>.wkh{color:var(--soft);font-weight:500}
+.reader.mine .toc .grp.glock>.wkh .lockic{margin-inline-end:6px}
+.reader.mine .toc .wkh .pp{margin-inline-start:auto}
+.reader.mine .toc .grp>div{margin:0 0 12px;padding-inline-start:6px;border-inline-start:1px solid var(--line2);margin-inline-start:10px}
+.reader.mine .toc a,.reader.mine .toc span.locked{font-size:15px;min-height:42px;color:var(--ink)}
+.reader.mine .toc span.locked{color:var(--faint)}
+.reader.mine .toc a[aria-current]{background:var(--acctint);box-shadow:none;color:var(--accink);font-weight:600}
+.toc .tc.n{flex:none;font:600 12.5px/1 var(--sans);color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px 8px;background:var(--raise);font-variant-numeric:tabular-nums}
+.toc .tc.n.all{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.toc a[aria-current] .tc.n{border-color:var(--accline);color:var(--accink)}
+
+/* the sheet: the topic above the title, then where this chapter sits */
+.reader.mine>article.prose{padding-top:30px}
+.reader .crumbs.kicker{font:600 15px/1.4 var(--sans);gap:6px;margin-top:6px}
+.reader .crumbs.kicker a{color:var(--soft)}
+.reader .crumbs.kicker a:last-child{color:var(--accink)}
+.reader.mine .chtitle{margin:10px 0 14px}
+.reader.mine .chtitle:has(+.chpos){border-bottom:0;padding-bottom:0;margin-bottom:14px}
+.chpos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 30px;padding-bottom:22px;border-bottom:1px solid var(--line2)}
+.chpos .mp{font-size:14.5px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--raise)}
+.chpos .mp b{color:var(--ink);font-weight:700}
+.chpos .pill{font-size:14px;padding:5px 12px}
+
+/* phone and narrow windows: one bar at the top of the sheet opens the chapter list */
+.chbar{display:none}
+@media(max-width:960px){
+  .reader.mine .chbar{display:flex;align-items:center;gap:10px;position:sticky;top:var(--top);z-index:5;width:auto;min-height:48px;
+    margin:-30px calc(-1 * clamp(22px,3.6vw,60px)) 16px;padding:8px clamp(16px,3.6vw,60px);border:0;border-bottom:1px solid var(--line2);
+    border-radius:14px 14px 0 0;background:var(--raise);color:var(--ink);font:600 15px/1.3 var(--sans);cursor:pointer;text-align:start}
+  .reader.mine .chbar svg{width:20px;height:20px;flex:none;color:var(--accink)}
+  .reader.mine .chbar .cbt{flex:none;color:var(--accink)}
+  .reader.mine .chbar .cbp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font-weight:500}
+  .reader.mine .chbar:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+}
+@media(max-width:560px){
+  .reader.mine .chbar{margin:-20px -16px 14px;padding:8px 16px;border-radius:0}
+  .reader.mine>article.prose{padding-top:20px}
+  .chpos{margin-bottom:22px;padding-bottom:16px}
+}
+
+/* task cards: a header strip with the kind of work and its state, like the site's task cards */
+.task.mine>.th{background:var(--bg);border-bottom:1px solid var(--line2);padding:12px 22px;min-height:52px}
+.task.mine .ttype{font:600 14px/1.3 var(--sans);color:var(--ink)}
+.task.mine .tt{margin-top:18px}
+.prose .body .task.mine .tt{margin-top:18px}
+.task.mine.st-approved>.th{background:color-mix(in srgb,var(--okbg) 70%,var(--raise))}
+.task.mine.st-needs_work>.th{background:color-mix(in srgb,var(--warnbg) 70%,var(--raise))}
+@media(max-width:560px){.task.mine>.th{padding:10px 16px}}
+
+/* outline column: sections, then the tasks with their state */
+.reader.mine .chside .stl button{flex-direction:column;gap:6px;font-size:14px}
+
+/* ---------- home: the topics as cards ---------- */
+.tstages .stages.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:0;background:none;border:0;columns:auto}
+.tstages .stages.tcards li{border:0}
+.tcard.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"no n m" "s s s" "b b b" "w w w";gap:6px 10px;align-items:center;
+  margin:0;height:100%;box-sizing:border-box;padding:16px 18px;background:var(--raise);border:1px solid var(--line2);border-radius:12px}
+a.tcard.trow:hover{background:var(--raise);border-color:var(--line3);box-shadow:var(--lift)}
+.tcard .tno{grid-area:no;font:700 14px/1 var(--sans);color:var(--accink);font-variant-numeric:tabular-nums}
+.tcard .tn{grid-area:n;font:700 17px/1.35 var(--sans)}
+.tcard .tmk{grid-area:m;width:22px;height:22px;box-shadow:none}
+.tcard .tsub{grid-area:s;font-size:14.5px;color:var(--soft)}
+.tcard .tbar{grid-area:b;margin-top:4px}
+.tcard .tw{grid-area:w;font-size:14.5px;text-align:start}
+.tcard .tpos{display:inline;margin-inline-start:8px}
+.tcard.trow.cur{background:var(--raise);border:2px solid var(--acc);padding:15px 17px}
+.tcard.cur .tmk{width:12px;height:12px;margin:5px}
+.tcard.lock{background:color-mix(in srgb,var(--bg) 60%,var(--raise))}
+.tcard.lock .tno{color:var(--soft)}
+.tcard.lock .tn{font-weight:600}
+.tcard.done .tmk{background:var(--okfill);color:var(--onok)}
+@media(max-width:620px){.tstages .stages.tcards{grid-template-columns:1fr;gap:10px}}
+@media(max-width:960px){
+  .reader.mine .chbar .cbc{flex:none;margin-inline-start:auto;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-2px)}
+}

@@ -264,6 +264,9 @@ def outline(req):
             uid = int(req.query["user"])
         out["reads"] = [r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))]
         out["status"] = {r["task_id"]: r["status"] for r in db.q("SELECT task_id,status FROM task_status WHERE user_id=?", (uid,))}
+        # approved tasks per chapter, for the "done of total" count beside each chapter in the reader's list
+        out["done"] = {r["chapter_id"]: r["n"] for r in db.q("""SELECT t.chapter_id, COUNT(*) AS n FROM task_status s JOIN tasks t ON t.id=s.task_id
+                                                                WHERE s.user_id=? AND s.status='approved' GROUP BY t.chapter_id""", (uid,))}
         out["current_part"] = progress(uid)["current_part"]
         exams = exams_for(uid)
         out["locked"] = chapter_locks(uid, exams)
