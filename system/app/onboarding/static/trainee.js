@@ -141,7 +141,7 @@
       readProgress();
       /* a link to a task jumps straight to it (no long animated scroll that could still run after leaving the page) */
       var still = App.stillHere;
-      if (q.task) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
+      if (q.task && !App.current.refresh) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
     });
   }, {nav: "course"});
 
@@ -162,9 +162,9 @@
       H.busy(b, true);
       App.post("/api/my/read/" + encodeURIComponent(c.chapter.id), {read: !c.read}).then(function () {
         App.dropOutline();
-        if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שהחופף מאשר את הבוחן."); App.render(); }
+        if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שהחופף מאשר את הבוחן."); App.refresh("#markread"); }
         else if (!c.read && c.next) { H.toast("הפרק סומן כנקרא. הפרק הבא: " + c.next.title); location.hash = "#/ch/" + c.next.id; }
-        else App.render();
+        else App.refresh("#markread");
       }, function (e) { H.busy(b, false); H.fail(e); });
     });
   }
@@ -417,8 +417,14 @@
         App.subThread(s) +
         '<form class="card form cform" style="margin-top:16px"><label class="f">הודעה לחופף<span class="h">שאלה, הבהרה או עדכון. כדי לענות על הערה מסוימת לוחצים "תשובה" ליד ההערה.</span><textarea class="in" rows="3" dir="auto"></textarea></label>' +
         '<label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div><div><button class="btn pri" type="submit">שליחה</button></div></form></div>';
-      App.commentForm(v, s.id, App.render);
-      App.bindThread(v, s, {});
+      /* after a reply, a "handled" switch or a message, stay at the same place on the page */
+      var back = null;
+      v.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-resolve],[data-reply],.rform [type=submit]"), n = b && b.closest("[data-note]");
+        if (n) back = "#note-" + n.dataset.note + (b.hasAttribute("data-resolve") ? " [data-resolve]" : " [data-reply]");
+      }, true);
+      App.commentForm(v, s.id, function () { App.refresh(".cform textarea"); });
+      App.bindThread(v, s, {}, function () { App.refresh(back); });
       App.refreshMe().catch(function () {});
       App.readNotes("#/sub/" + s.id);
     });

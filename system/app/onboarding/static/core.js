@@ -290,7 +290,12 @@ App.route = function (pattern, fn, opts) {
   App.routes.push({rx: rx, keys: keys, fn: fn, opts: opts || {}});
 };
 App.go = function (h) { if (location.hash === h) App.render(); else location.hash = h; };
-App.render = function () {
+App.render = function () { draw(null); };
+/* Draw the current page again after an action on it (a note marked handled, a reply sent), without the jump to
+   the top: the old page stays until the new one is ready, then the scroll comes back and focus goes to `focusSel`
+   (or stays where it was). */
+App.refresh = function (focusSel) { draw({y: window.scrollY, focus: focusSel}); };
+function draw(keep) {
   if (!App.me) return;
   var h = location.hash.replace(/^#/, "") || "/";
   var q = {}; var qi = h.indexOf("?");
@@ -300,15 +305,15 @@ App.render = function () {
     if (!m) continue;
     if (r.opts.roles && r.opts.roles.indexOf(App.me.user.role) < 0) break;
     var params = {}; r.keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); });
-    App.current = {path: h, params: params, query: q, nav: r.opts.nav};
+    App.current = {path: h, params: params, query: q, nav: r.opts.nav, refresh: !!keep};
     shell(r.opts.nav);
     closeNav(); $("#readprog").hidden = true;
     /* a full-screen lesson left with the Back button must not keep the page from scrolling */
     document.body.classList.remove("lesson-open");
     var view = $("#view");
     /* "instant" also stops a smooth scroll still running on the page we left */
-    if (!r.opts.keepScroll) window.scrollTo({top: 0, left: 0, behavior: "instant"});
-    view.innerHTML = r.opts.bare ? "" : loading();
+    if (!r.opts.keepScroll && !keep) window.scrollTo({top: 0, left: 0, behavior: "instant"});
+    if (!keep) view.innerHTML = r.opts.bare ? "" : loading();
     var token = App.renderToken = (App.renderToken || 0) + 1;
     App.stillHere = function () { return token === App.renderToken; };
     var first = !App.rendered; App.rendered = true;
@@ -316,12 +321,19 @@ App.render = function () {
       var p = r.fn(view, params, q);
       if (p && p.catch) p.catch(function (e) { if (token === App.renderToken && e.status !== 401) view.innerHTML = errorView(e); });
     } catch (e) { view.innerHTML = errorView(e); console.error(e); }
-    Promise.resolve(p).catch(function () {}).then(function () { if (token === App.renderToken) pageShown(view, first); });
+    Promise.resolve(p).catch(function () {}).then(function () {
+      if (token !== App.renderToken) return;
+      if (!keep) return pageShown(view, first);
+      setTitle();
+      window.scrollTo({top: keep.y, left: 0, behavior: "instant"});
+      var el = keep.focus && $(keep.focus);
+      if (el) { try { el.focus({preventScroll: true}); } catch (e) { el.focus(); } }
+    });
     return;
   }
   shell(); closeNav(); $("#readprog").hidden = true; $("#view").innerHTML = '<div class="wrap narrow">' + emptyState("העמוד לא נמצא", "") + '<p style="text-align:center"><a class="btn" href="#/">לדף הבית</a></p></div>';
   pageShown($("#view"), false);
-};
+}
 /* After a page is drawn: name the browser tab after it, and (when the user moved between pages)
    put keyboard and screen-reader focus on the new page's heading instead of leaving it on a removed link. */
 function setTitle() {
