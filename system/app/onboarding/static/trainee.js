@@ -113,7 +113,8 @@
         '<h1 class="chtitle">' + esc(ch.title) + "</h1>" +
         '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
         (wk ? "<span>" + esc(stage(wk)) + " · " + esc(wk.descr) + "</span>" : "") + (c.read ? H.pill("ok", "נקרא") : "") + "</div>" +
-        '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article></div>";
+        '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article>" +
+        '<aside class="chside" id="chside" aria-label="בפרק הזה"></aside></div>';
       var body = $("#chbody");
       H.enhanceContent(body);
       if (user) $$("a[href^='#/ch/']", body).forEach(function (a) { a.setAttribute("href", a.getAttribute("href") + "?user=" + user); });
@@ -127,6 +128,7 @@
         used[t.id] = 1;
         bindTask(card, t, staff, user);
       });
+      chapterSide(body, c, staff, user);
       bindToc(v);
       var tb = $("#tocbtn"), toc = $("#toc");
       tb.addEventListener("click", function () {
@@ -152,6 +154,24 @@
       if (q.task && !App.current.refresh) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
     });
   }, {nav: "course"});
+
+  /* wide screens: a third column with the chapter's sections and its tasks, each with its state */
+  function chapterSide(body, c, staff, user) {
+    var side = $("#chside"); if (!side) return;
+    var hs = $$(":scope > h2, :scope > section > h2", body);
+    hs.forEach(function (h, i) { if (!h.id) h.id = "sec-" + (i + 1); });
+    var html = "";
+    if (hs.length > 1) html += '<div class="sbk"><b class="sh">בפרק הזה</b><ul>' + hs.map(function (h) {
+      return '<li><button type="button" data-jump="' + esc(h.id) + '">' + esc(h.textContent.trim()) + "</button></li>"; }).join("") + "</ul></div>";
+    if (c.tasks.length) html += '<div class="sbk"><b class="sh">' + (c.tasks.length === 1 ? "המשימה בפרק" : "המשימות בפרק (" + c.tasks.length + ")") + '</b><ul class="stl">' + c.tasks.map(function (t) {
+      return '<li><button type="button" data-jump="task-' + esc(t.id) + '"><span>' + esc(t.title) + "</span>" + ((!staff || user) ? H.taskPill(t.status || null) : "") + "</button></li>"; }).join("") + "</ul></div>";
+    if (!html) { side.hidden = true; return; }
+    side.innerHTML = html;
+    side.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-jump]"), el = b && document.getElementById(b.dataset.jump);
+      if (el) { el.scrollIntoView({block: "start"}); if (el.classList.contains("task")) el.classList.add("flash"); }
+    });
+  }
 
   var traineeNames = {};
   function nameOf(id) { return traineeNames[id] || "הנחפף"; }
@@ -330,35 +350,34 @@
       var lead = p.flag === "done" ? "סיימת את כל התוכנית. כל הכבוד." :
         fresh ? "מתחילים מהפרק הראשון. בסוף רוב הפרקים יש משימה, והחופף רואה מה הגשת." :
         wk ? "שלב " + wk.week + " מתוך " + p.weeks.length + ": " + wk.descr + "." : "";
-      var html = '<div class="wrap tday"><section class="hero today" aria-labelledby="hi">' +
-        '<div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1><p>" + esc(lead) + "</p></div>" +
-        '<div class="now"><span class="nowic" aria-hidden="true">' + H.icon(now.ic) + '</span><div class="nowt"><span class="k">' + esc(now.k) + '</span><b>' + esc(now.t) + "</b>" +
-        (now.s ? '<span class="s">' + esc(now.s) + "</span>" : "") + '</div><a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div>" +
-        '<div class="runwrap"><div class="runhd"><span>המסלול</span><span class="pc"><b>' + p.pct + "%</b> מהתוכנית הושלמו</span></div>" + weekRun(p) + "</div></section>";
-
+      /* the dashboard: one main column (the next step, the stages) and one side column (what waits, feedback, numbers) */
+      var html = '<div class="wrap tday">';
       /* a live GameDay drill: the symptom waits; no clock on the trainee side */
       d.drills.forEach(function (dr) {
         html += '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
       });
+      var hero = '<section class="hero today" aria-labelledby="hi">' +
+        '<div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1><p>" + esc(lead) + "</p></div>" +
+        '<div class="now"><span class="nowic" aria-hidden="true">' + H.icon(now.ic) + '</span><div class="nowt"><span class="k">' + esc(now.k) + '</span><b>' + esc(now.t) + "</b>" +
+        (now.s ? '<span class="s">' + esc(now.s) + "</span>" : "") + '</div><a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div>" +
+        '<div class="runwrap"><div class="runhd"><span>ההתקדמות לפי שלב</span><span class="pc"><b>' + p.pct + "%</b> מהתוכנית הושלמו</span></div>" + weekRun(p) + "</div></section>";
 
-      var side = '<section class="card tfeed"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
+      var feed = '<section class="card tfeed"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
         (d.feedback.length ? '<div class="list">' + d.feedback.map(function (s) {
           return '<a class="li" href="#/sub/' + s.id + '"><span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.ago(s.reviewed_at) + "</span></span>" + H.subPillFor(s.status, s.kind === "exam") + "</a>";
-        }).join("") + "</div>" : H.emptyState("עוד אין משוב", "אחרי שמגישים משימה, המשוב של החופף יופיע כאן.")) + "</section>" +
-        '<section class="card tnums" aria-labelledby="nums-h"><div class="hd"><h2 id="nums-h">במספרים</h2></div><dl class="nums">' +
+        }).join("") + "</div>" : H.emptyState("עוד אין משוב", "אחרי שמגישים משימה, המשוב של החופף יופיע כאן.")) + "</section>";
+      var nums = '<section class="card tnums" aria-labelledby="nums-h"><div class="hd"><h2 id="nums-h">במספרים</h2></div><dl class="nums">' +
         num(p.counts.read + "/" + p.counts.chapters, "פרקים נקראו") + num(p.counts.approved + "/" + p.counts.tasks, "משימות אושרו") +
         num(p.counts.submitted, "הגשות אצל החופף") + num(p.counts.needs_work, "משימות לתיקון", p.counts.needs_work ? "sig" : "") + "</dl></section>";
-
-      html += '<div class="tcols"><div class="stack">' + (waitingCard(box) || '<section class="card waiting calm"><div class="hd"><h2>מחכה לך</h2></div><p class="small muted" style="margin:0">אין כרגע הערות או תשובות שמחכות לך. ממשיכים בתוכנית.</p></section>') +
-        gateRow(d.gate) +
-        '<section class="card tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">השלבים</h2><a href="#/course">כל התוכנית</a></div><ol class="stages">' +
+      var waiting = waitingCard(box) || '<section class="card waiting calm"><div class="hd"><h2>מחכה לך</h2></div><p class="small muted" style="margin:0">אין כרגע הערות או תשובות שמחכות לך. ממשיכים בתוכנית.</p></section>';
+      var stages = '<section class="card tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">השלבים</h2><a href="#/course">כל התוכנית</a></div><ol class="stages">' +
         p.weeks.map(function (w) {
           var cur = w.week === p.current_week;
           return '<li class="' + (cur ? "cur" : "") + (w.complete ? " done" : "") + '"><a class="wk" href="#/course?week=' + w.week + '"' + (cur ? ' aria-current="step"' : "") + '>' +
-            '<span class="no" aria-hidden="true">' + (w.complete ? H.icon("check") : w.week) + '</span><span class="grow"><span class="t">שלב ' + w.week + (cur ? '<span class="here">כאן עכשיו</span>' : "") + '</span><span class="d">' + esc(w.descr) + "</span></span>" +
+            '<span class="no" aria-hidden="true">' + (w.complete ? H.icon("check") : w.week) + '</span><span class="grow"><span class="t">שלב ' + w.week + (cur ? '<span class="here">כאן עכשיו</span>' : w.complete ? '<span class="sr"> (הושלם)</span>' : "") + '</span><span class="d">' + esc(w.descr) + "</span></span>" +
             '<span class="ct"><span>' + w.read + "/" + w.chapters + " פרקים</span><span>" + w.approved + "/" + w.tasks + " משימות</span>" + H.bar(w.pct, "thin") + "</span></a></li>";
-        }).join("") + "</ol></section></div>" +
-        '<div class="stack">' + side + "</div></div>";
+        }).join("") + "</ol></section>";
+      html += '<div class="tcols"><div class="tmain stack">' + hero + stages + '</div><div class="tside stack">' + waiting + gateRow(d.gate) + feed + nums + "</div></div>";
       v.innerHTML = html + "</div>";
     });
   }, {nav: "home"});
