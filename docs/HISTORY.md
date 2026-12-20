@@ -58,7 +58,8 @@ everything from the old account is now in this repo.
 | 1.2.0 | 12-19 23:08 | Submissions and mentor review (inline highlights, pass/fail on exams), all 8 lessons, 4 content fixes. | 189, 222 |
 | 1.2.1 | 12-20 04:25 | Improvement round from Peleg's marks → 231 tasks. | 189, 222 |
 | 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. | all pass |
-| 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. Current. | 191, 222, 202 + 253 browser |
+| 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. |
+| 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. Current. | 192, 222, 210 + 280 browser | 191, 222, 202 + 253 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -515,6 +516,12 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - Created two artifacts on the new account (private): demo "מערכת החפיפה (הדגמה)" and site "חפיפת צוות אחסון". Package **1.3.0** built.
 - Tests added: `system/tests/browser/trainee_flows.js`, `mentor_flows.js`, `site/tests/site_clicks.js`, `demo/tools/walk.mjs`.
 
+**11:08–11:22 – design pass 2, topics, answers.** Peleg: «תעשה את זה יותר קריא יותר ברור צבעים יותר נורמלים ושיהיה ברור לנחפף תנצל את גודל המסך», «ואל תרשום שלבים תרשום נושאים תחלק לנושאים כמו שצריך להיות», «ולחופף צריך להיות תשובות לכל השאלות».
+- Normal palette (white header, grey ground, blue accent, amber only for "waiting"), sans titles (serif dropped), layouts up to 1680px with a third "בפרק הזה" column on wide screens; mentor roster is a table; login plain. Same for the course site.
+- **Rule change:** people see **topics** (chapter `part`, 14 topics + library) instead of "שלב N"; weeks stay internal (exam gating unchanged) and the mentor still sees weeks. Site home shows topic cards; the start chapter's plan table and 4 text mentions reworded.
+- Mentor answers: new mentor-only page "תשובות" (#/answers, `GET /api/manager/answers`) with every task, question, hints and answer, search/filters/print; the review page shows "התשובה לשאלה" open. Answers written for the 16 tasks that had none and 6 thin ones expanded → 230/230 tasks have answers (environment-specific parts marked «לפי הסביבה שלכם»).
+- Package **1.3.1**; both artifacts updated.
+
 ---
 
 ## 3. Standing rules Peleg gave (with date and his words)
@@ -547,7 +554,7 @@ Course content
     after each main subject (MDS, PowerMax, PowerFlex, NetApp, OpenShift); vRO mention only** –
     12-18 10:51 (voice): "It need to be after each part", "In a VRO, we don't touch, but we need to know
     it exists".
-14. **Trainee sees no times or time frames** – 12-18 12:09: «גם מהצד של הנחפף תוריד זמנים וכאלה ופרקי
+14. **Trainee sees no times or time frames** (and since 12-20 11:21, topics instead of stages: «תרשום נושאים») – 12-18 12:09: «גם מהצד של הנחפף תוריד זמנים וכאלה ופרקי
     זמן». Plan = "שלב 1–10"; SANset groups = "סט 1–4"; hours stay manager-only.
 15. **Estimates assume a capable infra person** – 12-18 12:09: «תחשוב שהם יודעים טיפה ולא טיפשים».
 16. **Remove only theoretical fault investigations; keep other theory** – 12-18 22:44: «לא להוריד כל
