@@ -99,9 +99,12 @@ main:focus,h1[tabindex="-1"]:focus{outline:0}
 .top{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;gap:8px;padding:0 max(2.4vw,14px);
   background:color-mix(in srgb,var(--raise) 94%,transparent);backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font:600 16px var(--sans);text-decoration:none;white-space:nowrap}
-.brand .mark{width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:600 16px/1 var(--sans);position:relative;overflow:hidden}
-/* the mark: a letter with a short run of aqua fibre under it */
-.brand .mark::after{content:"";position:absolute;inset-inline:6px;bottom:5px;height:2.5px;border-radius:2px;background:var(--acc)}
+/* the team's mark (Block): red top face, the rest in the text colour (currentColor) */
+.brand .mark{width:34px;height:34px;flex:none;display:block;color:var(--ink)}
+.brand .mark svg{display:block;width:100%;height:100%}
+.logo svg{display:block;width:100%;height:auto}
+.brand .bt b{font-weight:700;letter-spacing:.01em}
+.brand .bt .sep{color:var(--soft);font-weight:400;margin-inline:6px}
 .mainnav{display:flex;gap:2px;margin-inline-start:18px;align-self:stretch}
 .mainnav a{position:relative;display:flex;align-items:center;gap:7px;padding:0 12px;text-decoration:none;font-weight:500;font-size:15px;color:var(--soft)}
 .mainnav a:hover{color:var(--ink)}
@@ -435,8 +438,6 @@ a.li.locked .lockic{color:var(--warn)}
 .login .art{position:relative;overflow:hidden;background:#15252a;color:#dfe8ea;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:30px}
 :root[data-theme=dark] .login .art{background:#0e191c;border-inline-end:1px solid var(--line)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .login .art{background:#0e191c;border-inline-end:1px solid var(--line)}}
-.login .art .brand .mark{background:#dfe8ea;color:#15252a}
-.login .art .brand .mark::after{background:#2bc0cf}
 .login .art h1{font-size:clamp(32px,4vw,50px);line-height:1.1;margin:0 0 18px;font-weight:600;color:#f1f6f7}
 .login .art p{font-size:17.5px;line-height:1.65;max-width:42ch;margin:0;color:#b9c9cd}
 .login .art ul{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:12px;font-size:16px;color:#dfe8ea}
@@ -814,7 +815,7 @@ label.drop.small{padding:10px 12px;font-size:14px}
 /* ---------- 2026-12 redesign: shell and type (layer over the rules above) ---------- */
 .top{background:var(--shell);border-bottom:1px solid var(--shelline);color:var(--shellink);backdrop-filter:none}
 .top .brand{color:var(--shellink)}
-.brand .mark{background:var(--accink);color:#fff}
+.top .brand .mark{color:var(--shellink)}
 .top .mainnav a{color:var(--shellsoft)}
 .top .mainnav a:hover{color:var(--shellink)}
 .top .mainnav a[aria-current]{color:var(--accink)}

@@ -380,12 +380,15 @@ function navItems() {
   /* the manager: one navigation (accounts live under ניהול) */
   return [["home", "#/", "נחפפים"], ["reviews", "#/reviews", "לבדיקה", (me.pending || 0) + (me.replies || 0)], ["course", "#/course", "תוכן"], ["answers", "#/answers", "תשובות"], ["gameday", "#/gameday", "GameDay"], ["admin", "#/admin", "ניהול"]];
 }
+/* the team's logo (Block), drawn in static/block-mark.svg and block-logo.svg; black parts follow the text colour */
+var BLOCK_MARK = '<svg viewBox="-100 -100 200 200" aria-hidden="true" focusable="false"><path fill="#e8202a" d="M0 -65.54L50.23 -36.54L0 -7.54L-50.23 -36.54Z"/><path fill="currentColor" d="M-56.76 -25.23L-6.53 3.77L-6.53 61.77L-56.76 32.77ZM6.53 3.77L56.76 -25.23L56.76 32.77L6.53 61.77ZM-28.58 -83.5L0 -100L77.94 -55L61.44 -45.47L0 -80.95L-12.08 -73.97ZM86.6 17L86.6 50L8.66 95L8.66 75.95L70.1 40.47L70.1 26.53ZM-58.02 66.5L-86.6 50L-86.6 -40L-70.1 -30.47L-70.1 40.47L-58.02 47.45Z"/></svg>';
+var BLOCK_LOGO = '<svg viewBox="-87.6 -101 502.01 202" aria-hidden="true" focusable="false"><path fill="#e8202a" d="M0 -65.54L50.23 -36.54L0 -7.54L-50.23 -36.54Z"/><path fill="currentColor" d="M-56.76 -25.23L-6.53 3.77L-6.53 61.77L-56.76 32.77ZM6.53 3.77L56.76 -25.23L56.76 32.77L6.53 61.77ZM-28.58 -83.5L0 -100L77.94 -55L61.44 -45.47L0 -80.95L-12.08 -73.97ZM86.6 17L86.6 50L8.66 95L8.66 75.95L70.1 40.47L70.1 26.53ZM-58.02 66.5L-86.6 50L-86.6 -40L-70.1 -30.47L-70.1 40.47L-58.02 47.45Z"/><path fill="currentColor" transform="translate(110.6 -44.4) scale(0.8880)" d="M0 0H41.35A29.25 29.25 0 0 1 41.35 58.5H0ZM18.3 43.5H40.1A13 13 0 0 0 40.1 17.5H18.3ZM0 43.5H46.15A28.25 28.25 0 0 1 46.15 100H0ZM18.3 82.5H44.9A12 12 0 0 0 44.9 58.5H18.3ZM87.5 0H105.8V100H87.5ZM116.8 64A36 36 0 1 1 188.8 64A36 36 0 1 1 116.8 64ZM133.9 64A18.9 18.9 0 1 0 171.7 64A18.9 18.9 0 1 0 133.9 64ZM265.42 47.75A36 36 0 1 0 265.42 80.25H242.95A18.9 18.9 0 1 1 242.95 47.75ZM275.8 0H293.5V100H275.8ZM319.5 28H341L293.5 75.5V54ZM313.6 55.4L339.7 100H319.5L293.5 55Z"/></svg>';
 function shell(active) {
   var app = $("#app");
   if (!$("#view") || app.dataset.user !== String(App.me.user.id)) {
     app.dataset.user = App.me.user.id;
     app.innerHTML = '<header class="top"><button type="button" class="iconbtn burger" id="burger" aria-label="תפריט" aria-expanded="false" aria-controls="mainnav">' + icon("menu") + '</button>' +
-      '<a class="brand" href="#/"><span class="mark" aria-hidden="true">ח</span><span class="bt">' + esc(App.me.title || "חפיפה") + '</span></a>' +
+      '<a class="brand" href="#/" aria-label="Block · ' + esc(App.me.title || "חפיפה") + '"><span class="mark">' + BLOCK_MARK + '</span><span class="bt"><b>Block</b><span class="sep">·</span>' + esc(App.me.title || "חפיפה") + '</span></a>' +
       '<nav class="mainnav" id="mainnav" aria-label="ניווט ראשי"></nav><span class="sp"></span>' +
       '<div class="search">' + icon("search") + '<input id="q" type="search" placeholder="חיפוש בתוכן" aria-label="חיפוש בתוכן (קיצור: /)" aria-controls="res" autocomplete="off"><div class="results" id="res" aria-label="תוצאות חיפוש" hidden></div></div>' +
       '<button type="button" class="iconbtn" id="theme" aria-label="מצב תצוגה"></button>' +
@@ -502,7 +505,7 @@ App.readNotes = function (link) {
 /* ---------- login ---------- */
 function renderLogin(msg) {
   var app = $("#app"); app.dataset.user = "";
-  app.innerHTML = '<div class="login"><section class="art"><div><div class="brand" style="margin-bottom:40px"><span class="mark" aria-hidden="true">ח</span><span>צוות אחסון</span></div>' +
+  app.innerHTML = '<div class="login"><section class="art"><div><div class="logo" role="img" aria-label="Block">' + BLOCK_LOGO + '</div>' +
     "<h1>חפיפה לצוות האחסון</h1><p>תוכנית מחולקת לנושאים, מהיסודות ועד תקלות אמיתיות במעבדה. כל אחד בקצב שלו, עם חופף שרואה איפה הוא עומד.</p>" +
     "<ul><li>פרקים לקריאה ומשימות בכל רמה</li><li>הגשות ומשוב מהחופף באותו מקום</li><li>תרגילי GameDay על המעבדה</li></ul></div>" +
     '<p class="small" style="opacity:.75;margin-top:30px">רץ ברשת הפנימית בלבד. בלי חיבור לאינטרנט.</p></section>' +
