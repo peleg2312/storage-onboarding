@@ -62,7 +62,7 @@
       var activeDrills = drills.filter(function (d) { return d.state === "live" || d.state === "planned"; }).length;
       html += '<div class="tabs" role="tablist" aria-label="GameDay"><button type="button" role="tab" data-tab="console" aria-selected="' + (tabNow === "console") + '">מסוף</button><button type="button" role="tab" data-tab="drills" aria-selected="' + (tabNow === "drills") + '">תרגילים' +
         (activeDrills ? '<span class="count" aria-label="' + activeDrills + ' פעילים או מתוכננים">' + activeDrills + "</span>" : "") + '</button><button type="button" role="tab" data-tab="runs" aria-selected="' + (tabNow === "runs") + '">היסטוריה</button></div>' +
-        '<div data-pane="console"' + (tabNow === "console" ? "" : " hidden") + '><div class="gd-layout"><div class="sclist" role="group" aria-label="תרחישים">' + g.scenarios.map(function (s) {
+        '<div data-pane="console"' + (tabNow === "console" ? "" : " hidden") + '><div class="gd-layout"><div class="sclist scroll" role="group" aria-label="תרחישים">' + g.scenarios.map(function (s) {
           return '<button type="button" class="sc" data-sc="' + esc(s.key) + '" aria-pressed="' + (s.key === sel) + '"><span class="row between"><span class="k">' + esc(s.kind_label) + '</span><span class="n">' + scNum(s.key) + "</span></span><b>" + esc(s.title) + "</b>" +
             (faultBy[s.key] ? '<span class="flt">תקלה פתוחה</span>' : "") + "</button>";
         }).join("") + '</div><div id="scpanel" aria-live="polite"></div></div></div>' +

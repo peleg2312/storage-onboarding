@@ -215,7 +215,7 @@
           '</div><aside class="rvside">' +
           '<form class="card form" id="rv"><h2 id="rvt">ההחלטה' + (exam ? ' <span class="muted rvk">בוחן</span>' : "") + "</h2>" +
           (verdict ? '<div class="verdict ' + verdict[0] + '">' + (verdict[0] === "ok" ? CK : RT) + "<span><b>" + verdict[1] + '</b><span class="small">ההחלטה האחרונה. החלטה חדשה תחליף אותה ותישלח לנחפף.</span></span></div>' : "") +
-          (exam ? '<p class="small muted rvp">"עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
+          (exam ? '<p class="small muted rvp">זה בוחן. "עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
           (s.open_notes ? '<p class="small rvp rvopen">' + H.plural(s.open_notes, "הערה אחת על התשובה עדיין פתוחה", "הערות על התשובה עדיין פתוחות") + ". הן נשלחות לנחפף עם ההחלטה.</p>" : "") +
           '<div class="seg full dec" role="group" aria-labelledby="rvt"><button type="button" data-d="approved" aria-pressed="false">' + CK + (exam ? "עבר" : "לאשר") + '</button><button type="button" data-d="needs_work" aria-pressed="false"' + (exam ? ' class="fail"' : "") + ">" + RT + (exam ? "לא עבר" : "להחזיר לתיקון") + "</button></div>" +
           '<label class="f">משוב לנחפף<span class="h" id="rvh">' + (exam ? "מה היה טוב ומה חסר. חובה כשהבוחן לא עבר." : "מה היה טוב ומה לשפר. חובה כשמחזירים לתיקון.") + '</span><textarea class="in" name="comment" rows="5" dir="auto"></textarea></label>' +

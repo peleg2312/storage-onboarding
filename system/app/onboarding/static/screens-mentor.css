@@ -213,7 +213,12 @@
 .mgd .sc[aria-pressed=true]{background:var(--acctint);box-shadow:inset 0 0 0 2px var(--accline)}
 .mgd .sc[aria-pressed=true]::before{display:none}
 .mgd .sc .n{font-size:12px}
-@media(max-width:1000px){.mgd .sclist{max-height:288px;overflow-y:auto;overscroll-behavior:contain}}
+/* narrow screens: the scenarios become one row that scrolls sideways, so the console is right below */
+@media(max-width:1000px){
+  .mgd .sclist{flex-direction:row;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+  .mgd .sclist .sc{flex:0 0 min(250px,70vw);border-bottom:0;border-inline-end:1px solid var(--line2);scroll-snap-align:start}
+  .mgd .sclist .sc:last-child{border-inline-end:0}
+}
 #scpanel>.card{padding:22px 24px}
 #scpanel .sct{margin:0;font-size:22px;line-height:1.3}
 #scpanel .sck{margin:4px 0 0}
