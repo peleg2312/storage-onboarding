@@ -192,6 +192,7 @@ async function desktop(browser) {
     await page.waitForSelector("#uf");
     await page.waitForTimeout(100);
     check("add trainee: the dialog focuses the first field", await page.evaluate(() => document.activeElement && document.activeElement.name === "display_name"));
+    check("dialog: the page behind it is inert", await page.evaluate(() => document.querySelector("#app").inert === true && !document.querySelector(".modal").inert && !document.querySelector("#toasts").inert));
     await layoutOk(page, "add trainee dialog");
     await page.fill('#uf [name="display_name"]', "דנה לוי");
     await page.fill('#uf [name="username"]', "dana");
@@ -201,6 +202,7 @@ async function desktop(browser) {
     check("add trainee: the password is shown", (await page.textContent(".modal .secret")).includes("4321"));
     await page.locator(".modal").getByRole("button", { name: "סגירה" }).click();
     await page.waitForFunction(() => !document.querySelector(".modal"));
+    check("dialog: closing it gives the page back", await page.evaluate(() => !document.querySelector("#app").inert));
     await page.waitForFunction(() => document.querySelectorAll('#tcards a[href^="#/trainee/"]').length === 4);
     check("add trainee: a new card appears", true);
     await noErrors(w, "dashboard");
@@ -343,9 +345,16 @@ async function desktop(browser) {
     const parent = rep && ys.comments.filter((c) => c.id === rep.parent_id)[0];
     check("reply: saved one level deep under the note", !!(rep && parent && parent.parent_id == null && parent.quote), JSON.stringify(rep));
     const was = await page.locator("[data-resolve]").first().getAttribute("aria-pressed");
+    await page.locator("[data-resolve]").first().scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 120));
+    const y0 = await page.evaluate(() => window.scrollY);
+    const rid = await page.locator("[data-resolve]").first().getAttribute("data-resolve");
     await page.locator("[data-resolve]").first().click();
     await page.waitForFunction((wv) => document.querySelector("[data-resolve]") && document.querySelector("[data-resolve]").getAttribute("aria-pressed") !== wv, was);
     check("note: 'סימון שטופל' toggles", true);
+    await page.waitForTimeout(150);
+    const after = await page.evaluate((id) => ({y: window.scrollY, f: document.activeElement && document.activeElement.getAttribute("data-resolve")}), rid);
+    check("note: the page stays where it was and focus stays on the button", Math.abs(after.y - y0) < 40 && after.f === rid, JSON.stringify([y0, after]));
     await layoutOk(page, "review thread");
     await noErrors(w, "reply");
   });
@@ -647,6 +656,12 @@ async function phoneReview(browser) {
   await page.click('#nf [type="submit"]');
   await page.waitForFunction(() => /הערה מהטלפון/.test((document.querySelector(".notes") || {}).textContent || ""));
   check("phone review: the note is saved", true);
+  const order = await page.evaluate(() => { const a = document.querySelector(".thread").getBoundingClientRect().top, d = document.querySelector("#rv").getBoundingClientRect().top, c = document.querySelector(".cform").getBoundingClientRect().top; return a < d && d < c; });
+  check("phone review: the decision comes right after the answer", order);
+  await go(page, "#/admin/audit", "login");
+  const rows = await page.$$eval("#alog tbody tr", (r) => ({n: r.length, h: r.reduce((x, e) => x + e.getBoundingClientRect().height, 0) / r.length}));
+  check("phone audit: a short page of compact entries", rows.n <= 30 && rows.h < 110, JSON.stringify(rows));
+  await layoutOk(page, "phone audit");
   await noErrors(w, "phone review");
   await ctx.close();
 }
