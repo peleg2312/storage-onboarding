@@ -29,8 +29,12 @@
       var filter = null; try { filter = sessionStorage.getItem("onb-filter"); } catch (e) {}
       if (["all", "attn"].indexOf(filter) < 0) filter = "all";
       var today = new Date().toLocaleDateString("he-IL", {weekday: "long", day: "numeric", month: "long"});
-      var html = '<div class="wrap mdash"><div class="ph"><div><h1>הנחפפים</h1><p>' + esc(today) + " · שלום " + esc(me.display_name.split(" ")[0]) + ". מה מחכה לך, ומי צריך עזרה.</p></div>" +
-        '<div class="row"><button type="button" class="btn pri" id="addt">הוספת נחפף</button></div></div>' +
+      /* a modest Block band: the mark, the title, two counts, the one action */
+      var waits = q.length + rep.length;
+      var html = '<div class="wrap mdash"><section class="mband" aria-labelledby="mh"><span class="mbmark" aria-hidden="true">' + App.BLOCK_MARK + "</span>" +
+        '<div class="mbt"><h1 id="mh">הנחפפים</h1><p>' + esc(today) + " · שלום " + esc(me.display_name.split(" ")[0]) + ". מה מחכה לך, ומי צריך עזרה.</p></div>" +
+        '<div class="mbn"><span><b>' + o.trainees.length + "</b>נחפפים פעילים</span><span" + (waits ? ' class="w"' : "") + "><b>" + waits + "</b>מחכים לך</span></div>" +
+        '<button type="button" class="btn pri" id="addt">הוספת נחפף</button></section>' +
         '<div class="grid g4 readout duty" role="group" aria-label="מה מחכה לך">' +
         tile(o.queue, "הגשות לבדיקה", q.length ? "הישנה ביותר: " + H.ago(q[0].created_at) : "הכל נבדק", "#/reviews", o.queue ? "sig" : "") +
         tile(exams, "בקשות למבחן", exams ? "\"עבר\" פותח לנחפף את הנושא הבא" : "אין מבחן שמחכה", "#/reviews", exams ? "sig" : "") +

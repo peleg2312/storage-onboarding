@@ -387,7 +387,7 @@
     if (placeUpd) window.removeEventListener("scroll", placeUpd);
     var still = App.stillHere;
     function here() {
-      var line = topH() + 90, best = null;
+      var line = topH() + 120, best = null;  /* below the header and the sheet's sticky bar (headings land ~100px under the header) */
       $$(":scope > h2[id], :scope > section > h2[id], :scope > section[id], .task[id]", body).forEach(function (el) {
         if (el.getBoundingClientRect().top <= line) best = el;
       });
@@ -608,11 +608,10 @@
       var fx = box.fixes && box.fixes[0];
       if (fx) now = {k: fx.kind === "exam" ? "הצעד הבא: הבוחן חזר אליך" : "הצעד הבא: לתקן תשובה", t: fx.title || fx.task_id, s: "החופף השאיר הערות. קוראים אותן, מתקנים ושולחים שוב.", href: "#/sub/" + fx.id, b: "לתיקון ההגשה"};
       var lead = !next && !g ? "סיימת את כל התוכנית." : here ? "עכשיו בנושא " + here.label + ", " + here.pos + "." : "";
-      var html = '<div class="wrap tday">';
       /* a live GameDay drill: the symptom waits; no clock on the trainee side */
-      d.drills.forEach(function (dr) {
-        html += '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
-      });
+      var drills = d.drills.map(function (dr) {
+        return '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
+      }).join("");
       /* where the trainee stopped reading last time (saved on the server, so on any PC): straight back to that section */
       var last = App.me.last, lastHref = last && last.chapter ? "#/ch/" + esc(last.chapter) + (last.anchor ? "?at=" + encodeURIComponent(last.anchor) : "") : "";
       /* stopped in the chapter that is also the next step: one card, that opens at the same section */
@@ -620,12 +619,18 @@
         now = {k: "להמשיך מאיפה שעצרת", t: next.title, s: last.label && last.label !== last.title ? "עצרת ב: " + last.label : now.s, href: lastHref, b: "להמשיך מאיפה שעצרת", resume: true};
         last = null;
       }
-      if (last && last.chapter) html += '<a class="resume" id="resume" href="' + lastHref + '">' +
+      var resume = last && last.chapter ? '<a class="resume" id="resume" href="' + lastHref + '">' +
         '<span class="rsic" aria-hidden="true">' + H.icon("book") + '</span><span class="grow"><span class="k">להמשיך מאיפה שעצרת</span><b>' + esc(last.title) + "</b>" +
-        (last.label && last.label !== last.title ? '<span class="s">' + esc(last.label) + "</span>" : "") + '</span><span class="btn pri" aria-hidden="true">חזרה לאותו מקום</span></a>';
-      html += '<section class="hero today" aria-labelledby="hi"><div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1>" + (lead ? "<p>" + esc(lead) + "</p>" : "") + "</div>" +
+        (last.label && last.label !== last.title ? '<span class="s">' + esc(last.label) + "</span>" : "") + '</span><span class="btn" aria-hidden="true">חזרה לאותו מקום</span></a>' : "";
+      /* the hero band, like the course site's home: the Block logo, hello, where you are, the next step, and the path map
+         with the topics done and the current one lit */
+      var html = '<section class="hero today thero" aria-labelledby="hi"><div class="thin"><div class="tlead">' + drills +
+        '<div class="tlogo" role="img" aria-label="Block">' + App.BLOCK_LOGO + "</div>" +
+        '<div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1>" + (lead ? "<p>" + esc(lead) + "</p>" : "") + "</div>" +
         '<div class="now"><div class="nowt"><span class="k">' + esc(now.k) + "</span><b>" + esc(now.t) + '</b><span class="s">' + esc(now.s) + "</span></div>" +
-        '<a class="btn pri"' + (now.resume ? ' id="resume"' : "") + ' href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
+        '<a class="btn pri"' + (now.resume ? ' id="resume"' : "") + ' href="' + now.href + '">' + esc(now.b) + "</a></div>" + resume + "</div>" +
+        pathMap(ts) + "</div></section>";
+      html += '<div class="wrap tday">';
       /* what waits, without the answer already shown as the next step */
       var exw = (box.exams || []).filter(function (e) { return "#/ch/" + esc(e.chapter_id) !== now.href; });
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; }), exams: exw} : {fixes: box.fixes, replies: box.replies, exams: exw});
@@ -635,6 +640,34 @@
       v.innerHTML = html + "</div>";
     });
   }, {nav: "home"});
+  /* the path map from the course site's home: the FC path (array → MDS → FI → ESXi → VM) and the IP path
+     (PowerFlex → IP → node → pod). Each box opens its topic and shows its state: done, now, locked, or ahead. */
+  function pathMap(ts) {
+    var by = {}, cur = ts.filter(function (x) { return x.cls === "cur"; })[0];
+    ts.forEach(function (x) { x.g.chapters.forEach(function (c) { by[c.id] = x; }); });
+    function n(ch, x, y, w, h, rx, t, s1, s2) {
+      var tp = by[ch], cx = x + w / 2, ty = y + h / 2 + (s2 ? -10 : s1 ? -4 : 5);
+      var g = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '"/>' +
+        (t ? '<text x="' + cx + '" y="' + ty + '" text-anchor="middle">' + esc(t) + "</text>" : "") +
+        (s1 ? '<text class="s" x="' + cx + '" y="' + (t ? ty + 19 : y + h / 2 + 5) + '" text-anchor="middle">' + esc(s1) + "</text>" : "") +
+        (s2 ? '<text class="s" x="' + cx + '" y="' + (ty + 37) + '" text-anchor="middle">' + esc(s2) + "</text>" : "");
+      if (!tp) return '<g class="n">' + g + "</g>";
+      return '<a href="#/course?topic=' + tp.i + '" aria-label="' + esc((t || s1) + ": " + tp.label + (tp.word ? ", " + tp.word : "")) + '"><g class="n ' + (tp.cls || "todo") + '">' + g + "</g></a>";
+    }
+    return '<figure class="tmapw"><svg class="tmap" viewBox="0 0 700 380" role="group" aria-label="מפת הנתיב: איפה כל נושא יושב בדרך מהמערך עד ה-VM והפוד">' +
+      '<text class="lane" x="690" y="28" text-anchor="start">Fibre Channel</text>' +
+      '<path class="w" d="M590 92H520M430 92H372M282 92H232M132 66H102M132 118H102M216 92V66H132M216 92V118H132"/>' +
+      n("virt", 600, 62, 90, 60, 10, "VM", "VMDK / RDM") + n("vmware", 430, 62, 90, 60, 10, "ESXi", "נתיבים, תורים") +
+      n("ucs", 282, 62, 90, 60, 10, "FI A/B", "NPV") + n("mds", 142, 62, 90, 60, 10, "MDS", "zoning") +
+      n("powermax", 10, 36, 92, 52, 10, "PowerMax", "") + n("ontap", 10, 96, 92, 52, 10, "ONTAP", "") +
+      '<text class="lane" x="690" y="218" text-anchor="start">IP / TCP</text>' +
+      '<path class="w" d="M590 282H520M430 282H372M222 282H192"/>' +
+      n("k8s-basics", 600, 252, 90, 60, 10, "Pod", "PVC / PV") + n("csi", 430, 252, 90, 60, 10, "Node", "CSI + SDC") +
+      n("ip-storage", 232, 252, 140, 60, 30, "רשת IP", "data networks") +
+      n("powerflex", 10, 236, 182, 92, 10, "PowerFlex", "SDS / PDS על כל nodes", "MDM מחוץ לנתיב") +
+      n("pfmp", 10, 338, 182, 34, 8, "", "PFMP: ניהול על Kubernetes") + "</svg>" +
+      '<figcaption class="mleg"><span class="k done">הושלם</span><span class="k cur">' + (cur ? "עכשיו: " + esc(cur.label) : "הנושא שלך עכשיו") + '</span><span class="k next">הבא בתור</span><span class="k lock">נעול</span></figcaption></figure>';
+  }
   /* what waits for the trainee: answers to fix and new replies from the mentor, each with what to do */
   function waitingCard(box) {
     var exams = box.exams || [];

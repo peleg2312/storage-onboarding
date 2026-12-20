@@ -1,8 +1,7 @@
 /* Onboarding app. Closed network: fonts are local files (static/fonts, SIL OFL), nothing loads from outside.
-   Design (see system/DESIGN.md): a deep petrol shell over a cool stone ground, white reading sheets, one accent
-   from OM3/OM4 aqua patch cables and one signal from OS2 yellow jackets for "waiting for you". Frank Ruhl Libre
-   for page and chapter titles, IBM Plex Sans Hebrew for everything read for hours, Plex Mono for identifiers.
-   The one bold element is the "fibre run": the course stages drawn as a cable route. RTL first. Light and dark. */
+   Design (see system/DESIGN.md): the Block team theme. A black header with a red line and the Block logo, a light grey
+   ground with white reading sheets, one red accent, amber only for "waiting for you". IBM Plex Sans Hebrew for
+   everything, Plex Mono for identifiers. RTL first. Light and dark. */
 
 @font-face{font-family:"Onb Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-400.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:"Onb Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-500.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
@@ -25,13 +24,13 @@
   --ink:#111827;--soft:#4b5563;--faint:#6b7280;
   --line:#d9dee5;--line2:#e6e9ee;--line3:#b4bcc8;
   /* the fibre: --acc for drawn things (bars, rings, rails), --accink for text and filled buttons */
-  --acc:#2563eb;--accink:#1d4ed8;--acctint:#e8efff;--accline:#b7c9f7;--onacc:#ffffff;--acchov:#1e40af;--pri:#1d4ed8;--prihov:#1e40af;
+  --acc:#e8202a;--accink:#c8102e;--acctint:#fdecec;--accline:#f5b5b8;--onacc:#ffffff;--acchov:#a50d26;--pri:#c8102e;--prihov:#a50d26;--onpri:#ffffff;
   /* OS2 single-mode jacket yellow: "waiting for you" signals */
   --sig:#d97706;--sigink:#92400e;--sigbg:#fef3c7;
-  --ok:#1f6b40;--okbg:#e3f1e8;--warn:#865400;--warnbg:#fbf0d8;--bad:#b0362a;--badbg:#fbe9e6;--info:#3550b8;--infobg:#e9edfa;
+  --ok:#1f6b40;--okbg:#e3f1e8;--warn:#865400;--warnbg:#fbf0d8;--bad:#9b1c1c;--badbg:#fbeaea;--info:#3550b8;--infobg:#e9edfa;
   --onok:#ffffff;--onbad:#ffffff;--okfill:#2a7a4c;--warnfill:#c98a12;
   --codebg:#1f2937;--codeink:#e5e7eb;--codeline:#374151;
-  --shell:#ffffff;--shell2:#f1f4f8;--shellink:#111827;--shellsoft:#4b5563;--shelline:#d9dee5;
+  --shell:#0f0f10;--shell2:#1c1c1f;--shellink:#f5f5f5;--shellsoft:#b5b5b8;--shelline:#2a2a2d;--shellfld:#3d3d42;--blkred:#e8202a;
   --scrim:rgb(10 24 30/.55);
   --pop:0 1px 2px rgb(16 36 44/.07),0 14px 36px rgb(16 36 44/.16);
   --lift:0 1px 0 rgb(16 36 44/.04),0 1px 3px rgb(16 36 44/.06);
@@ -42,19 +41,19 @@
   --disp:var(--sans);
   --hd:var(--sans);--bd:var(--sans);
   --mono:"Onb Mono","Onb Mono Heb",ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
-  --r:12px;--r2:8px;--top:60px;--ring:var(--accink);
+  --r:12px;--r2:8px;--top:68px;--ring:var(--accink);
 }
 :root[data-theme=dark]{
   color-scheme:dark;
   --bg:#111418;--bg2:#0c0f12;--raise:#1a1f25;--card:#20262d;--hover:#232a32;
   --ink:#e5e7eb;--soft:#a7b0bc;--faint:#8d97a4;
   --line:#2d343d;--line2:#252b33;--line3:#46505c;
-  --acc:#60a5fa;--accink:#93c5fd;--acctint:#172a46;--accline:#2c4a78;--onacc:#0b1a33;--acchov:#bfdbfe;--pri:#3b82f6;--prihov:#60a5fa;
+  --acc:#ff4d55;--accink:#ff7a80;--acctint:#3a1517;--accline:#6b2a2e;--onacc:#1a0607;--acchov:#ffa3a7;--pri:#dc1f28;--prihov:#e8202a;--onpri:#ffffff;
   --sig:#f59e0b;--sigink:#fbbf24;--sigbg:#3a2a08;
   --ok:#86d8a6;--okbg:#14301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a8b8f7;--infobg:#1b2442;
   --onok:#0b2415;--onbad:#2a0c08;--okfill:#5cc189;--warnfill:#d9a043;
   --codebg:#0c0f12;--codeink:#e5e7eb;--codeline:#2d343d;
-  --shell:#1a1f25;--shell2:#232a32;--shellink:#e5e7eb;--shellsoft:#a7b0bc;--shelline:#2d343d;
+  --shell:#0f0f10;--shell2:#1c1c1f;--shellink:#f5f5f5;--shellsoft:#b5b5b8;--shelline:#2a2a2d;--shellfld:#3d3d42;--blkred:#e8202a;
   --scrim:rgb(0 0 0/.62);
   --pop:0 1px 2px rgb(0 0 0/.3),0 14px 36px rgb(0 0 0/.45);
   --lift:0 1px 0 rgb(0 0 0/.25);
@@ -64,12 +63,12 @@
   --bg:#111418;--bg2:#0c0f12;--raise:#1a1f25;--card:#20262d;--hover:#232a32;
   --ink:#e5e7eb;--soft:#a7b0bc;--faint:#8d97a4;
   --line:#2d343d;--line2:#252b33;--line3:#46505c;
-  --acc:#60a5fa;--accink:#93c5fd;--acctint:#172a46;--accline:#2c4a78;--onacc:#0b1a33;--acchov:#bfdbfe;--pri:#3b82f6;--prihov:#60a5fa;
+  --acc:#ff4d55;--accink:#ff7a80;--acctint:#3a1517;--accline:#6b2a2e;--onacc:#1a0607;--acchov:#ffa3a7;--pri:#dc1f28;--prihov:#e8202a;--onpri:#ffffff;
   --sig:#f59e0b;--sigink:#fbbf24;--sigbg:#3a2a08;
   --ok:#86d8a6;--okbg:#14301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a8b8f7;--infobg:#1b2442;
   --onok:#0b2415;--onbad:#2a0c08;--okfill:#5cc189;--warnfill:#d9a043;
   --codebg:#0c0f12;--codeink:#e5e7eb;--codeline:#2d343d;
-  --shell:#1a1f25;--shell2:#232a32;--shellink:#e5e7eb;--shellsoft:#a7b0bc;--shelline:#2d343d;
+  --shell:#0f0f10;--shell2:#1c1c1f;--shellink:#f5f5f5;--shellsoft:#b5b5b8;--shelline:#2a2a2d;--shellfld:#3d3d42;--blkred:#e8202a;
   --scrim:rgb(0 0 0/.62);
   --pop:0 1px 2px rgb(0 0 0/.3),0 14px 36px rgb(0 0 0/.45);
   --lift:0 1px 0 rgb(0 0 0/.25);
@@ -146,7 +145,7 @@ main:focus,h1[tabindex="-1"]:focus{outline:0}
 .menu svg{width:18px;height:18px;flex:none;color:var(--soft)}
 .burger{display:none}
 @media(max-width:1060px){.search input{width:min(200px,24vw)}.mainnav{margin-inline-start:8px}.mainnav a{padding:0 9px}}
-@media(max-width:480px){.brand .bt{display:none}.top{gap:2px}}
+@media(max-width:480px){.top{gap:2px}}
 @media(max-width:900px){
   .burger{display:grid}
   .mainnav{display:none;position:fixed;inset:var(--top) 0 auto 0;flex-direction:column;background:var(--raise);border-bottom:1px solid var(--line);padding:8px 12px 14px;margin:0;box-shadow:var(--pop);align-self:auto}
@@ -284,7 +283,7 @@ button.stat{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line3);background:var(--raise);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .12s,border-color .12s}
 .btn:hover{background:var(--hover);border-color:var(--soft)}
 .btn:active{transform:translateY(1px)}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--onacc)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
 .btn.pri:hover{background:var(--prihov);border-color:var(--prihov)}
 .btn.mint{background:var(--okfill);border-color:var(--okfill);color:var(--onok)}
 .btn.mint:hover{filter:brightness(1.08)}
@@ -813,31 +812,53 @@ label.drop.small{padding:10px 12px;font-size:14px}
 .waiting .hd h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-inline-end:8px;vertical-align:2px}
 
 /* ---------- 2026-12 redesign: shell and type (layer over the rules above) ---------- */
-.top{background:var(--shell);border-bottom:1px solid var(--shelline);color:var(--shellink);backdrop-filter:none}
-.top .brand{color:var(--shellink)}
-.top .brand .mark{color:var(--shellink)}
+/* Block team header (Peleg, 2026-12-20: «הסמל יותר גדול, יותר theme של בלוק»): black in both themes, a thin red line
+   under it, the mark at 42px with "Block" in bold white and the system name muted. Same as the course site's header. */
+.top{background:var(--shell);border-bottom:0;box-shadow:inset 0 -3px 0 var(--blkred);color:var(--shellink);backdrop-filter:none;padding-bottom:3px}
+.top .brand{color:var(--shellink);gap:12px}
+.top .brand .mark{width:42px;height:42px;color:var(--shellink)}
+.top .brand .bt{display:inline-flex;align-items:baseline;gap:0;color:var(--shellsoft);font:500 15px/1.2 var(--sans)}
+.top .brand .bt b{font:800 21px/1 var(--sans);color:var(--shellink);letter-spacing:.01em}
+.top .brand .bt .sep{color:var(--shellsoft);margin-inline:8px}
+.top .brand:hover .bt b{color:#fff}
+.top .brand:hover .bt{color:var(--shellink)}
+.top .mainnav{margin-inline-start:26px}
 .top .mainnav a{color:var(--shellsoft)}
 .top .mainnav a:hover{color:var(--shellink)}
-.top .mainnav a[aria-current]{color:var(--accink)}
-.top .mainnav a[aria-current]::after{height:3px;background:var(--acc)}
-.top .mainnav .count{background:var(--sig);color:#fff}
-.top .search input{background:var(--shell2);border-color:var(--shelline);color:var(--shellink)}
+.top .mainnav a[aria-current]{color:#fff;font-weight:600}
+.top .mainnav a::after{bottom:0}
+.top .mainnav a[aria-current]::after{height:3px;background:var(--blkred)}
+.top .mainnav .count{background:var(--sig);color:#1a1205}
+.top .search input{background:var(--shell2);border-color:var(--shellfld);color:var(--shellink)}
+.top .search input:hover{border-color:#5a5a60}
 .top .search input::placeholder{color:var(--shellsoft)}
 .top .search svg{color:var(--shellsoft)}
-.top .search input:focus{background:var(--raise);color:var(--ink);border-color:var(--acc)}
+.top .search input:focus{background:#232327;color:var(--shellink);border-color:var(--blkred);box-shadow:0 0 0 3px rgb(232 32 42/.35)}
+.top .search input::-webkit-search-cancel-button{filter:invert(1)}
 .top .iconbtn{color:var(--shellsoft)}
 .top .iconbtn:hover,.top .iconbtn[aria-current=page]{background:var(--shell2);color:var(--shellink)}
-.top .iconbtn .dot{background:var(--bad);color:#fff;box-shadow:0 0 0 2px var(--shell)}
-.top .who{border-color:var(--shelline);color:var(--shellink)}
-.top .who:hover{background:var(--shell2);border-color:var(--shellsoft)}
-.top .who .av{background:var(--acc);color:var(--onacc)}
-.top :focus-visible{outline-color:var(--acc)}
+.top .iconbtn .dot{background:var(--blkred);color:#fff;box-shadow:0 0 0 2px var(--shell)}
+.top .who{border-color:var(--shellfld);color:var(--shellink)}
+.top .who:hover{background:var(--shell2);border-color:#5a5a60}
+.top .who[aria-expanded=true]{border-color:var(--blkred)}
+.top .who .av{background:#c8102e;color:#fff;box-shadow:none}
+.top :focus-visible{outline-color:#ff7a80}
 @media(max-width:900px){
-  .top .mainnav{background:var(--shell);border-bottom-color:var(--shelline)}
+  :root{--top:60px}
+  .top .brand .mark{width:34px;height:34px}
+  .top .brand .bt{font-size:0}.top .brand .bt .sep{display:none}
+  .top .brand .bt b{font-size:19px}
+  .top .mainnav{background:var(--shell);border-bottom:3px solid var(--blkred);margin:0}
+  .top .mainnav a::after{bottom:12px}
   .top .mainnav a[aria-current]{background:var(--shell2)}
   .top .search input{background:none;border-color:transparent}
+  .top .search input:focus{background:#232327;border-color:var(--blkred)}
   .top .search:focus-within{background:var(--shell)}
 }
+@media(max-width:359px){.top .brand .bt{display:none}}
+/* an error never relies on colour alone: the red accent and the error red are close, so errors carry a mark */
+.alert.bad:not(:has(svg))::before{content:"!";flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;
+  background:var(--bad);color:var(--badbg);font:700 13px/1 var(--sans)}
 /* titles: Frank Ruhl Libre; everything read for long stretches stays in Plex Sans */
 .ph h1,.hero h1,.reader h1,.doc h1,.login h1,.login h2,.wrap>h1{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
 .ph h1{font-size:clamp(28px,2.8vw,36px);line-height:1.15}

@@ -143,7 +143,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await cta.click(); await page.waitForTimeout(600);
     check("home: the continue button opens the next item", (await page.evaluate(() => location.hash)).indexOf(href.replace(/^#\/task\/.*/, "#/ch/")) === 0 && await page.locator("#view h1").count() === 1);
     await go(page, "#/");
-    await page.locator("a[href^='#/course?topic=']").nth(3).click(); await page.waitForTimeout(500);
+    await page.locator(".tstages a[href^='#/course?topic=']").nth(3).click(); await page.waitForTimeout(500);
     check("home: a topic opens the plan at that topic", /^#\/course\?topic=3/.test(await page.evaluate(() => location.hash)) && await page.locator("#wk-t3").count() === 1);
   });
 
