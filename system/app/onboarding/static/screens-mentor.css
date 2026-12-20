@@ -105,6 +105,7 @@
 /* ---------- review one submission: the answer and the decision side by side ---------- */
 .rvgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
 .rvside{display:flex;flex-direction:column;gap:14px}
+.rvside>*{flex-shrink:0}
 @media(min-width:1001px){
   /* the decision stays next to the answer while reading a long one; the side scrolls on its own when it is taller than the screen */
   .rvside{position:sticky;top:calc(var(--top) + 14px);max-height:calc(100vh - var(--top) - 28px);overflow-y:auto;overscroll-behavior:contain;
