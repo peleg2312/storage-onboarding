@@ -269,13 +269,14 @@ def main():
         A = json.load(open(ASSUME, encoding="utf-8"))
         def tx(v):
             return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(v))
-        groups = []
-        for a in A:
+        def render(L):
+          groups = []
+          for a in L:
             if not groups or groups[-1][0] != a["topic"]:
                 groups.append((a["topic"], []))
             groups[-1][1].append(a)
-        parts = []
-        for tname, items in groups:
+          parts = []
+          for tname, items in groups:
             parts.append("<h3>%s</h3><ol>" % html.escape(tname))
             for a in items:
                 parts.append('<li id="%s"><div><span class="aq">%s</span>%s</div><div class="meta">מה הנחתי: %s</div><div class="meta">איפה זה משפיע: %s</div>'
@@ -287,8 +288,16 @@ def main():
                              % (html.escape(a["id"]), tx(a["q"]), '<span class="w">חשוב</span>' if a.get("weight") == "high" else "",
                                 tx(a.get("assumed", "")), html.escape(a.get("where", "")), html.escape(a["id"])))
             parts.append("</ol>")
+          return "".join(parts)
+        fresh = [a for a in A if a.get("round", 1) > 1]
+        done = [a for a in A if a.get("round", 1) == 1]
+        if fresh:
+            body = ('<p><b>%d שאלות חדשות</b>, שעלו כשעדכנתי את החומר לפי התשובות שלך.</p>%s'
+                    '<details class="old"><summary>%d השאלות הקודמות (כבר ענית, אפשר לשנות)</summary>%s</details>') % (len(fresh), render(fresh), len(done), render(done))
+        else:
+            body = render(A)
         asks = ('<div class="asks" id="asks"><h2><bdi>שאלות פתוחות אליך</bdi></h2><p>%d דברים שהחומר, המשימות והתשובות מניחים על הסביבה שלכם, ולא אישרת. '
-                'מסמנים נכון / לא נכון / לא בטוח, ואם לא נכון כותבים מה כן. ענית על <b id="a-done">0</b>. <span id="ast" role="status"></span></p>%s</div>') % (len(A), "".join(parts))
+                'מסמנים נכון / לא נכון / לא בטוח, ואם לא נכון כותבים מה כן. ענית על <b id="a-done">0</b>. <span id="ast" role="status"></span></p>%s</div>') % (len(A), body)
         nav.insert(0, '<a href="#asks">שאלות פתוחות אליך</a>')
     page = ('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>השאלות בחפיפה</title>'

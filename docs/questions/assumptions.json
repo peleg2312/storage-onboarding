@@ -638,5 +638,149 @@
   "where": "mds-lab-1, gameday-1",
   "weight": "mid",
   "id": "a80"
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "ה-host של הנחפף ב-lab הוא אחד משני ה-ESXi (החופף אומר איזה), והוא מתחיל בלי zoning, כך שהנחפף עושה לו את כל החשיפה מאפס?",
+  "assumed": "כן. החומר אומר 'אחד משני ה-ESXi, החופף אומר איזה'",
+  "where": "mds-lab, vmware-lab, pmax-lab",
+  "weight": "high",
+  "id": "a81",
+  "round": 2
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "ה-vmhbas של ה-lab שהולכים לזוג ה-MDS מול PowerMax כבר ב-zoning, או שגם אותם הנחפף עושה?",
+  "assumed": "לא ידוע. pmax-lab-1 אומר 'בדוק, ואם אין, עשה zoning'",
+  "where": "pmax-lab-1, mds-lab-4",
+  "weight": "high",
+  "id": "a82",
+  "round": 2
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "ה-ESXi של ה-lab הם blades מאחורי FI של UCS (כמו ב-production)?",
+  "assumed": "כן, השארתי FI בנתיב",
+  "where": "ucs, lab-chain, mds-lab",
+  "weight": "mid",
+  "id": "a83",
+  "round": 2
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "דגמי ה-MDS: 9700 ב-core ו-9100/9300 ב-edge. ודור ה-FI?",
+  "assumed": "9700 core, 9100–9300 edge; FI לא כתוב",
+  "where": "mds-intro, ucs",
+  "weight": "mid",
+  "id": "a84",
+  "round": 2
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "יש שיטת שמות קבועה ל-fcalias, zone, zoneset ו-device-alias? אם כן, איזו?",
+  "assumed": "לא כתבתי שיטה, רק דוגמאות",
+  "where": "mds, mds-lab, cheats",
+  "weight": "mid",
+  "id": "a85",
+  "round": 2
+ },
+ {
+  "topic": "Fibre Channel ו-MDS",
+  "q": "ב-`show zone name` שורת ה-pwwn מופיעה מוזחת מתחת לכל fcalias, וב-`show zoneset active` ה-device-alias מופיע אחרי `[pwwn …]`?",
+  "assumed": "כן לשניהם (כתבתי לפי התיעוד, לא ראיתי על סוויץ' שלכם)",
+  "where": "mds, mds-lab-1/2, mds-zoning lesson",
+  "weight": "mid",
+  "id": "a86",
+  "round": 2
+ },
+ {
+  "topic": "PowerMax",
+  "q": "להשאיר את pmax-data-2 (snapshot של SnapVX ב-lab, ב-Unisphere), או להוריד כי SnapVX ברוב ה-SGs לא בשימוש?",
+  "assumed": "השארתי אותה",
+  "where": "pmax-data-2",
+  "weight": "high",
+  "id": "a87",
+  "round": 2
+ },
+ {
+  "topic": "PowerMax",
+  "q": "יש host עם Solutions Enabler וגישה למערך ה-lab, כדי שסקריפט ה-GameDay של PowerMax (Host I/O limit) ירוץ? אם לא, לכתוב אותו מחדש מול Unisphere REST?",
+  "assumed": "לא ידוע. כתבתי לחופף הערה לבדוק",
+  "where": "gameday-15, script 11",
+  "weight": "mid",
+  "id": "a88",
+  "round": 2
+ },
+ {
+  "topic": "NetApp",
+  "q": "ה-ONTAP של ה-lab הוא HA pair אחד (2 nodes) או 4 nodes?",
+  "assumed": "לא כתבתי מספר",
+  "where": "ontap-lab",
+  "weight": "mid",
+  "id": "a89",
+  "round": 2
+ },
+ {
+  "topic": "PowerFlex",
+  "q": "כמה data networks יש ב-PowerFlex של ה-lab, ומה ה-MTU עליהן?",
+  "assumed": "לא כתבתי מספרים (ב-production 4 רשתות)",
+  "where": "powerflex, pflex-lab",
+  "weight": "mid",
+  "id": "a90",
+  "round": 2
+ },
+ {
+  "topic": "OpenShift ו-CSI",
+  "q": "מתקינים את ה-CSI עם `csi-install.sh` של Dell או עם `helm install` ישיר? ומה שם ה-release?",
+  "assumed": "helm install ישיר, בלי שם release קבוע",
+  "where": "csi, ocp-lab-1/2",
+  "weight": "mid",
+  "id": "a91",
+  "round": 2
+ },
+ {
+  "topic": "OpenShift ו-CSI",
+  "q": "CSM Resiliency (podmon) מותקן?",
+  "assumed": "לא כתבתי עליו",
+  "where": "csi, ocp-trouble",
+  "weight": "low",
+  "id": "a92",
+  "round": 2
+ },
+ {
+  "topic": "OpenShift ו-CSI",
+  "q": "לנחפף יש גישת קריאה ל-`scli` על ה-PowerFlex התפעולי של ה-CSI, או שהוא רואה רק מסכי PFMP?",
+  "assumed": "רק PFMP, בלי scli",
+  "where": "ocp-lab, pflex",
+  "weight": "mid",
+  "id": "a93",
+  "round": 2
+ },
+ {
+  "topic": "כלים ותהליכים",
+  "q": "OCI קיים אצלכם בכלל, או ש-SANset מחליף אותו לגמרי?",
+  "assumed": "לא כתבתי (רק 'אצל החופף')",
+  "where": "monitoring, docs",
+  "weight": "mid",
+  "id": "a94",
+  "round": 2
+ },
+ {
+  "topic": "כלים ותהליכים",
+  "q": "Splunk משמש לדבר אחר בצוות (למשל לוגים של OpenShift)? הורדתי אותו מכל מקום",
+  "assumed": "לא, הורד מכל מקום",
+  "where": "monitoring, cheats",
+  "weight": "low",
+  "id": "a95",
+  "round": 2
+ },
+ {
+  "topic": "כלים ותהליכים",
+  "q": "אילו מ-4 המקרים בפרק 'מקרים' באמת קרו אצלכם? (הורדתי את המילה 'אמיתי' מכולם)",
+  "assumed": "אף אחד לא מסומן כאמיתי",
+  "where": "cases",
+  "weight": "low",
+  "id": "a96",
+  "round": 2
  }
 ]

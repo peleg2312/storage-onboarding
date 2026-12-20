@@ -64,7 +64,8 @@ everything from the old account is now in this repo.
 | 1.5.0 | 12-20 | Block theme, bigger logo, resume and reading mode, oral exam flow, new home. | 196, 250, 264 + 294 browser |
 | 1.5.1 | 12-20 | One calm Block palette: black, white, greys, red only as the accent (no green, amber or blue). | 196, 250, 264 + 294 browser |
 | 1.5.2 | 12-20 | Shorter task text (140 tasks), page "השאלות בחפיפה" by topic. | 196, 250, 264 + 294 browser |
-| 1.6.0 | 12-20 | Smart zoning (2 fcaliases per zone), WWPN from vCenter, Peleg's first marks (157 tasks), 80 open questions to him on the questions page. Current. | 201, 250, 264 + 294 browser |
+| 1.6.0 | 12-20 | Smart zoning (2 fcaliases per zone), WWPN from vCenter, Peleg's first marks (157 tasks), 80 open questions to him on the questions page. | 201, 250, 264 + 294 browser |
+| 1.7.0 | 12-20 | Peleg's 80 answers applied across the course (Unisphere only, no SRDF/SnapMirror/Splunk/MOP/PowerCLI, CSI via Helm in dell-csi-operator, lab topology, ALUA, one SVM...), 156 tasks, 16 follow-up questions. Current. | 201, 250, 264 + 294 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -564,6 +565,13 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - 80 open questions about his environment (models, versions, access, tools, procedures) at the top of the questions page, each with נכון / לא נכון / לא בטוח + free text, saved in db `answers`. Source: `docs/questions/assumptions.json`.
 - Package **1.6.0**; all artifacts updated.
 
+**18:03 – Peleg answered all 80 open questions.** «עניתי לך על כל השאלות שלך תעדכן הכל לפי זה אם יש עוד שאלות תגיד לי».
+- Answers saved in `docs/questions/answers-2026-12-20.json`; how each is read and applied in `docs/questions/decisions-2026-12-20.md`.
+- Applied by 4 parallel passes (FC/MDS/UCS; VMware and PowerMax; NetApp, PowerFlex, OpenShift; general/processes/monitoring/cheats/glossary/cases), then merged and cleaned: PowerMax only in Unisphere (no symcli), SRDF/SnapMirror/fault sets/SDT/SDR/OpenShift Virtualization/CSM Observability/Splunk/MOP/PowerCLI-for-trainees removed or one "not used by us" line; device-alias only for readability before the fcalias; lab = 2 ESXi x 4 vmhbas, one lab MDS split by VSAN 10/20 toward NetApp, an MDS pair (fabric A/B) toward PowerMax; NetApp 9.16 prod / 9.19 lab, AFF only, ALUA, one SVM, datastore volume with 4 LUNs, one igroup per cluster; PowerFlex lab 3x R650, Grafana from the API; CSI via Helm in `dell-csi-operator`; datastore alarm 90%; normal latency under ~8ms. ontap-data-7 (SnapMirror) removed: 156 tasks.
+- GameDay examples now use `lab-mds` and generic names; lesson copies in `system/.../static/lessons`, `content/lessons` and `visual-lessons` synced with `site/lessons`.
+- 16 follow-up questions (a81–a96, `round: 2`) on top of the questions page; the 80 answered ones are folded below.
+- Package **1.7.0**; all artifacts updated.
+
 ---
 
 ## 3. Standing rules Peleg gave (with date and his words)
@@ -704,7 +712,7 @@ Way of working
 | **SANset** | The team's own tool (also replaces "DII" per their notes); has a LUN page and its own game-day cases used for the theoretical GameDay. |
 | **קופה ראשית (kuparashit)** | A team tool with its own chapter (its source was in their git; mistakenly written "כופה" before 12-17). |
 | **PaaS** | Team tool/process with its own chapter; task paas-1 has the trainee check Claude's answers about a datastore. |
-| **host החפיפה = esx03** | The dedicated lab ESXi host for onboarding: outside the cluster, maintenance mode, no zones (MDS 5, pmax-lab-4 labs). |
+| **host החפיפה** | The lab ESXi host the trainee works on: one of the 2 lab ESXi, named by the mentor (was esx03 until 12-20; whether it starts unzoned is follow-up a81). |
 | **שרשראות ה-lab** | Peleg's lab paths NetApp or PowerMax → MDS A/B → UCS FI → ESXi; plus OpenShift with PowerFlex CSI. |
 | **חקירה על הנייר** | Former task type: written fault scenario with no system. Removed 12-18. |
 | **תיקי חקירה 1–14** | Case files built on real outputs/screens, half from real incidents. Kept. |
