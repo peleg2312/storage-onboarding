@@ -10006,15 +10006,16 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <div class="ex" data-h="0.25" data-lv="1" id="ex-pflex-services-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-services-1" id="cb-pflex-services-1"> בוצע</label></div>
 <p class="ext">snapshot ו-vTree</p>
-<p>לומדים איך snapshots חולקים מקום, על volume קטן נפרד כדי לא לגעת ב-<code>vol_lab01</code>. vTree הוא ה-volume וכל ה-snapshots שלו.</p>
-<ol><li>צור volume thin של 16GB בשם <code>vol_snap</code> ומפה אותו לשרת.</li><li>הראה לחופף את ה-device שלו לפני שכותבים. הפקודה הבאה דורסת אותו.</li><li>כתוב 2GB (עם ה-ID שלך):<pre dir="ltr"><code>dd if=/dev/urandom of=/dev/disk/by-id/emc-vol-6b2e4c1f0a3d5e7f-e4a1b2c300000005 bs=1M count=2048</code></pre></li><li>קח snapshot בשם <code>snap1</code>.</li><li>כתוב עוד 1GB: אותה פקודה עם <code>count=1024</code>.</li><li>קח snapshot בשם <code>snap2</code>, ואחריו snapshot של <code>snap1</code> בשם <code>snap1a</code>.</li><li>צייר את העץ ורשום כמה מקום כל אחד תופס (<code>scli --query_volume</code>).</li><li>נקה: unmap, ואז מחיקה של כל העץ.</li></ol>
+<p>תיקח כמה snapshots של <code>vol_lab01</code> ותראה איך הם חולקים מקום. vTree הוא ה-volume וכל ה-snapshots שלו.</p>
+<p>ממשיכים מהמשימה הקודמת: <code>vol_lab01</code> ממופה לשרת ו-mounted ב-<code>/mnt/lab01</code>. לא יוצרים volume חדש.</p>
+<ol><li>כתוב קובץ של 2GB: <code>dd if=/dev/urandom of=/mnt/lab01/blob.dat bs=1M count=2048 oflag=direct</code>.</li><li>רשום כמה מקום תופס ה-vTree של <code>vol_lab01</code>: <code>scli --query_volume --volume_name vol_lab01</code>.</li><li>קח snapshot של <code>vol_lab01</code> בשם <code>snap1</code>.</li><li>דרוס את ה-1GB הראשון של הקובץ: אותה פקודה עם <code>count=1024 conv=notrunc</code>.</li><li>קח snapshot בשם <code>snap2</code>, ואחריו snapshot של <code>snap1</code> בשם <code>snap1a</code>.</li><li>צייר את העץ, ורשום כמה מקום תופס כל אחד וכמה ה-vTree כולו.</li><li>נקה: מחק את <code>snap1a</code>, אחריו את <code>snap2</code> ואת <code>snap1</code>. <code>vol_lab01</code> נשאר.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>למה העץ לא תופס את סכום הגדלים של כולם?</li><li>איפה <code>snap1a</code> בעץ, ולמה?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>העץ: ה-volume בשורש, <code>snap1</code> ו-<code>snap2</code> ילדים שלו, <code>snap1a</code> ילד של <code>snap1</code>. כולם חולקים metadata.</li><li>מקום: snapshot חדש כמעט לא תופס. הכתיבה השנייה דורסת את תחילת ה-volume, ו-<code>snap1</code> שומר את הגרסה הישנה, ולכן העץ כולו כ-3GB. הנחפף כותב איזה שדה העתיק, כי השמות משתנים בין גרסאות.</li><li>מחיקה: unmap ואז כל העץ, למשל <code>scli --remove_volume --volume_name vol_snap --remove_mode WHOLE_VTREE</code> (לפי <code>scli --help</code>), או ב-UI עם מחיקת snapshots. בלי snapshot יתום.</li><li>טעויות: dd ל-device הלא נכון; <code>snap1a</code> כילד של ה-volume; סכום הגדלים כ"מקום תפוס"; מחיקה לפני unmap.</li><li>שאלת המשך: כמה snapshots בכל vTree ב-4.x? (126).</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>העץ: <code>vol_lab01</code> בשורש, <code>snap1</code> ו-<code>snap2</code> ילדים שלו, <code>snap1a</code> ילד של <code>snap1</code>. כולם חולקים metadata.</li><li>מקום: snapshot חדש כמעט לא תופס. הדריסה של 1GB נכתבת למקום חדש, ו-<code>snap1</code> שומר את הגרסה הישנה. לכן ה-vTree גדל בערך ב-1GB אחרי הדריסה, לא בגודל של עוד volume. הנחפף כותב איזה שדה העתיק, כי השמות משתנים בין גרסאות.</li><li>מחיקה: snapshot אחד בכל פעם, ב-UI או ב-<code>scli --remove_volume --volume_name snap1a</code> (לפי <code>scli --help</code>). לא <code>--remove_mode WHOLE_VTREE</code>: הוא מוחק גם את <code>vol_lab01</code>.</li><li>טעויות: <code>snap1a</code> כילד של ה-volume; סכום הגדלים כ"מקום תפוס"; מחיקה של כל ה-vTree.</li><li>שאלת המשך: כמה snapshots בכל vTree ב-4.x? (126).</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="5" id="ex-pflex-lab-11" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-11" id="cb-pflex-lab-11"> בוצע</label></div>
 <p class="ext">Snapshot לפני שינוי, ובדיקה שהוא באמת שלם</p>
-<p>חוזרים ל-<code>vol_lab01</code>: snapshot לפני שינוי, כמו לפני עבודה מסוכנת בייצור, ושחזור ממנו בלי לגעת במקור.</p>
+<p>ממשיכים עם <code>vol_lab01</code>, עכשיו בלי snapshots: snapshot לפני שינוי, כמו לפני עבודה מסוכנת בייצור, ושחזור ממנו בלי לגעת במקור.</p>
 <ol><li>ב-<code>/mnt/lab01</code> צור 200 קבצים קטנים, ושמור את ה-sha256 שלהם מחוץ ל-volume.</li><li>הקפא את ה-file system: <code>sync</code> ואז <code>fsfreeze -f /mnt/lab01</code>.</li><li>קח snapshot בשם <code>vol_lab01_pre</code>, ומיד שחרר: <code>fsfreeze -u /mnt/lab01</code>.</li><li>מחק 50 קבצים. זה "השינוי שהשתבש".</li><li>מפה את ה-snapshot לשרת ועשה mount לקריאה בלבד ל-<code>/mnt/snap</code>. אם נכשל, קרא <code>dmesg</code> ופתור בלי לשנות את ה-snapshot.</li><li>השווה את ה-sha256 לקובץ ששמרת.</li><li>נקה: umount, unmap, מחיקת ה-snapshot. <code>vol_lab01</code> נשאר.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>מה <code>fsfreeze</code> נותן ל-snapshot?</li><li>למה ה-mount נכשל בניסיון הראשון?</li></ol>
 <details><summary>רמז</summary><p>השווה ב-<code>blkid</code> את ה-UUID של המקור ושל ה-snapshot.</p></details>
@@ -10406,46 +10407,13 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 </ul>
 </details>
 </div>
-<div class="ex" data-h="0.25" data-lv="1" id="ex-k8s-1" data-mode="lab">
-<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-1" id="cb-k8s-1"> בוצע</label></div>
-<p class="ext">מחזור החיים של PVC, שלב אחרי שלב</p>
-<p>תיצור PVC ופוד ב-lab ותראה כל שלב שה-CSI עושה עד שה-volume מגיע לפוד, ואז את הפירוק. זה הסדר שתחפש בכל תקלה.</p>
-<p>ממשיכים מהמשימה הקודמת: את מה שראית בייצור יוצרים עכשיו בעצמך, ב-lab.</p>
-<ol>
-<li>צור namespace משלך: <code>oc new-project csi-lab</code>. בו תעבוד בכל פרקי OpenShift.</li>
-<li>מצא את ה-StorageClass של PowerFlex ב-<code>oc get sc</code>.</li>
-<li>צור PVC של 8Gi מה-StorageClass הזה. רשום את המצב שלו.</li>
-<li>צור פוד שעושה mount ל-PVC. רשום את ה-PV, את ה-VolumeAttachment ואת ה-events של הפוד.</li>
-<li>היכנס לנוד של הפוד: <code>oc debug node/worker-2</code>, ואז <code>chroot /host</code>.</li>
-<li>בנוד הרץ <code>drv_cfg --query_vols</code> (ה-volumes שה-SDC רואה) ו-<code>findmnt | grep pvc-</code>.</li>
-<li>מחק את הפוד ואחריו את ה-PVC. אחרי כל מחיקה בדוק שוב את מה שרשמת.</li>
-</ol>
-<p><strong>שאלות</strong></p>
-<ol>
-<li>באיזה שלב ה-volume מופיע ב-SDC של הנוד, ואיזה רכיב עושה את זה?</li>
-<li>מה ההבדל בין שתי השורות של ה-volume ב-<code>findmnt</code>?</li>
-</ol>
-<details>
-<summary>רמז</summary>
-<p>לא מוצא את <code>drv_cfg</code>? בתוך הנוד: <code>find / -name drv_cfg -type f 2&gt;/dev/null</code>. ה-PVC נשאר Pending עד שיש פוד? בדוק את <code>volumeBindingMode</code> ב-StorageClass.</p>
-</details>
-<details>
-<summary>נקודות לחופף</summary>
-<ul>
-<li>יצירה: PVC, ואז CreateVolume (ה-provisioner בפוד ה-controller) יוצר volume ב-PowerFlex ו-PV שנקשר ל-PVC. עם <code>WaitForFirstConsumer</code> ה-PVC ב-Pending עד שיש פוד, וזו לא תקלה.</li>
-<li>אחרי שהפוד שובץ: VolumeAttachment לנוד, ControllerPublish (ה-attacher) ממפה את ה-volume ל-SDC, ורק אז הוא מופיע ב-<code>drv_cfg --query_vols</code>. אחר כך NodeStage: file system ו-mount ל-globalmount. ואז NodePublish: bind mount לתיקייה של הפוד.</li>
-<li>שתי השורות ב-findmnt: globalmount (אחד לנוד) והנתיב של הפוד (לכל פוד).</li>
-<li>מחיקה בסדר הפוך: NodeUnpublish, NodeUnstage, ControllerUnpublish (ה-VA נמחק וה-mapping יורד). מחיקת ה-PVC מוחקת את ה-volume רק אם reclaimPolicy הוא Delete. עם Retain נשארים PV ו-volume: הנחפף מוחק את ה-PV ב-OpenShift ומדווח לחופף על ה-volume. ב-PowerFlex עצמו לא נוגעים.</li>
-<li>טעויות נפוצות: לצפות לראות את ה-volume ב-SDC מיד אחרי יצירת ה-PVC; לא לבדוק בסוף שה-volume באמת שוחרר.</li>
-</ul>
-</details>
-</div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-k8s-basics-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="k8s-basics-5" id="cb-k8s-basics-5"> בוצע</label></div>
 <p class="ext">ניסוי: פוד שלא נמחק</p>
 <p>תתקע פוד ב-Terminating בכוונה ותלמד איפה רואים את הסיבה. כך נראים פודים ו-PVCs תקועים בתקלות אחסון.</p>
-<p>ממשיכים ב-namespace <code>csi-lab</code> מהמשימה הקודמת. finalizer הוא סימון על אובייקט שאומר "אל תמחק אותי עד שמישהו יסיים טיפול".</p>
+<p>ממשיכים מהמשימה הקודמת: שם ראית פודים בייצור, כאן שוברים פוד בכוונה ב-lab. finalizer הוא סימון על אובייקט שאומר "אל תמחק אותי עד שמישהו יסיים טיפול".</p>
 <ol>
+<li>צור namespace משלך: <code>oc new-project csi-lab</code>. בו תעבוד גם בפרק המעשי של OpenShift.</li>
 <li>צור פוד שרק ישן, עם image מה-registry הפנימי: <code>oc run stuck-pod --image=registry.lab.local/ubi9/ubi -n csi-lab -- sleep infinity</code>.</li>
 <li>הוסף לו finalizer מומצא: <code>oc patch pod stuck-pod -n csi-lab -p '{"metadata":{"finalizers":["lab.local/hold"]}}'</code>.</li>
 <li>מחק אותו: <code>oc delete pod stuck-pod -n csi-lab --wait=false</code>. הוא נשאר ב-Terminating.</li>
@@ -11099,95 +11067,6 @@ oc get nodes --show-labels | grep vxflexos
 </ul>
 </details>
 </div>
-<div class="ex" data-h="0.5" data-lv="2" id="ex-csi-2" data-mode="lab">
-<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-2" id="cb-csi-2"> בוצע</label></div>
-<p class="ext">שדרוג ב-lab</p>
-<p>תשדרג את ה-CSI ב-lab בגרסה אחת קדימה, בלי אינטרנט, ותוודא שאף volume לא נפגע. כך משדרגים בייצור.</p>
-<p>ממשיכים מהמשימה הקודמת, הפעם ב-lab. נוגעים רק בצד של OpenShift: ב-PowerFlex לא משנים כלום.</p>
-<ol>
-<li>קבל מהחופף אישור לגרסת היעד. ודא שה-chart שלה נמצא בצד הסגור ושכל ה-images שלה נמצאים ב-registry הפנימי.</li>
-<li>שמור את המצב הנוכחי: <code>helm get values csi-pflex -n dell-csi-operator &gt; before.yaml</code>, רשימת PVs, רשימת VolumeAttachments, וה-nodeID של כל נוד ב-CSINode.</li>
-<li>הפעל ב-<code>csi-lab</code> פוד שכותב ל-PVC כל שנייה: <code>while true; do date &gt;&gt; /data/clock.txt; sleep 1; done</code>. השאר אותו רץ.</li>
-<li>עדכן את קובץ ה-values לגרסה החדשה, והרץ <code>helm upgrade csi-pflex ./csi-vxflexos -n dell-csi-operator -f my-values.yaml</code>.</li>
-<li>עקוב: <code>oc get pods -n dell-csi-operator -o wide -w</code>. רשום מתי עלה ה-controller ובאיזה סדר עלו ה-node pods.</li>
-<li>בכל נוד קרא את הלוג של ה-container <code>sdc</code>, ובדוק שה-nodeID ב-CSINode לא השתנה.</li>
-<li>בדוק שהפוד הכותב לא נעצר ושאפשר ליצור PVC חדש.</li>
-</ol>
-<p><strong>שאלות</strong></p>
-<ol>
-<li>למה nodeID שהשתנה אחרי השדרוג הוא בעיה?</li>
-<li>איך חוזרים לגרסה הקודמת אם השדרוג נכשל?</li>
-</ol>
-<details>
-<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
-<ul>
-<li>כל ה-images ב-registry לפני <code>helm upgrade</code>: driver, sdc, כל ה-sidecars וה-modules הפעילים. image אחד חסר = ImagePullBackOff באמצע השדרוג.</li>
-<li><code>helm upgrade</code> אחד מעדכן את ה-controller ואת ה-DaemonSet, וה-DaemonSet מתגלגל נוד אחר נוד.</li>
-<li>volumes קיימים עובדים כל הזמן. בזמן שה-node pod של נוד מתאתחל, mount חדש באותו נוד מחכה.</li>
-<li>nodeID זהה לפני ואחרי. אם השתנה, ה-SDC הותקן מחדש: ה-attacher ימפה volumes ל-GUID ישן שאף SDC לא מחזיק, וה-volumes לא יגיעו לנוד.</li>
-<li>חזרה: <code>helm history</code> ו-<code>helm rollback</code> ל-revision הקודם. ה-images של הגרסה הקודמת נשארים ב-registry.</li>
-</ul>
-</details>
-</div>
-
-<div class="ex" data-h="0.5" data-lv="2" id="ex-csi-6" data-mode="lab">
-<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-6" id="cb-csi-6"> בוצע</label></div>
-<p class="ext">בתוך הנוד</p>
-<p>תמצא בתוך נוד את ה-SDC ואת ה-volumes של PowerFlex, ותחבר כל volume ל-PV שלו. זה מה שבודקים כשפוד לא רואה את הדיסק.</p>
-<p>ממשיכים אחרי השדרוג, על הנוד של הפוד הכותב. scini הוא מודול הקרנל של ה-SDC, הלקוח של PowerFlex בנוד.</p>
-<ol>
-<li>היכנס לנוד: <code>oc debug node/worker-2</code>, ואז <code>chroot /host</code>.</li>
-<li>ודא שה-SDC טעון: <code>lsmod | grep scini</code>.</li>
-<li>הצג את ה-devices של PowerFlex: <code>ls -l /dev/scini*</code> ו-<code>ls -l /dev/disk/by-id/ | grep emc-vol</code>.</li>
-<li>מצא את ה-GUID של ה-SDC: <code>drv_cfg --query_guid</code>.</li>
-<li>השווה אותו ל-nodeID של הנוד ב-CSINode, ול-SDC במסך ה-SDCs ב-PFMP (קריאה בלבד).</li>
-<li>לכל volume ב-by-id, מצא את ה-PV שה-volumeHandle שלו תואם.</li>
-</ol>
-<p><strong>שאלות</strong></p>
-<ol>
-<li>למה עובדים לפי השם ב-by-id ולא לפי <code>/dev/scinia</code>?</li>
-<li>יש לך device ב-by-id בנוד. איך תמצא איזה פוד משתמש בו?</li>
-</ol>
-<details>
-<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
-<ul>
-<li>ה-GUID מ-<code>drv_cfg --query_guid</code> זהה ל-nodeID ב-CSINode ול-GUID של ה-SDC ב-PFMP, עם כתובת ה-IP של הנוד.</li>
-<li>מ-device לפוד: המזהה בשם ה-by-id הוא ה-volumeHandle. מוצאים PV עם אותו volumeHandle, ממנו את ה-PVC (claimRef), ואת הפודים שמשתמשים ב-PVC (<code>oc describe pvc</code>, שדה Used By).</li>
-<li>שם ה-SDC הוא שם הנוד רק אם <code>X_CSI_RENAME_SDC_ENABLED</code> מופעל ב-values.</li>
-<li>השם ב-by-id הוא <code>emc-vol-</code> ואחריו מזהה המערכת ומזהה ה-volume, בדיוק כמו ה-volumeHandle של ה-PV.</li>
-<li>האות של <code>/dev/scini*</code> יכולה להשתנות אחרי restart של ה-SDC. השם ב-by-id יציב.</li>
-</ul>
-</details>
-</div>
-<div class="ex" data-h="1" data-lv="4" id="ex-csi-9" data-mode="lab">
-<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-9" id="cb-csi-9"> בוצע</label></div>
-<p class="ext">node pod מתאתחל: מה ממשיך לעבוד</p>
-<p>תמחק את ה-node pod של ה-CSI בנוד אחד ותראה מה ממשיך לעבוד ומה נעצר. כך תדע מה הסיכון ב-restart שלו בייצור.</p>
-<p>ממשיכים על אותו נוד מהמשימה הקודמת, עם הפוד שכותב ל-<code>clock.txt</code>.</p>
-<ol>
-<li>הכן קובץ yaml לפוד שני עם PVC חדש ו-<code>nodeSelector</code> לאותו נוד. אל תיצור אותו עדיין.</li>
-<li>מחק את ה-node pod של הנוד: <code>oc delete pod -n dell-csi-operator vxflexos-node-7tqzl</code> (השם בנוד שלך).</li>
-<li>מיד צור את הפוד השני.</li>
-<li>עקוב אחרי ה-node pod (<code>oc get pod -n dell-csi-operator -o wide -w</code>), אחרי ה-events של הפוד השני, ואחרי <code>findmnt | grep csi-vxflexos</code> בנוד.</li>
-<li>כשה-node pod חוזר, רשום מתי עלה הפוד השני, ובדוק אם יש חור ב-<code>clock.txt</code>.</li>
-<li>נקה: מחק את שני הפודים ואת ה-PVCs שלהם.</li>
-</ol>
-<p><strong>שאלות</strong></p>
-<ol>
-<li>למה הפוד הראשון המשיך לכתוב, והשני חיכה?</li>
-<li>איך תעשה restart ל-node pods בייצור בלי לפגוע באף אחד?</li>
-</ol>
-<details>
-<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
-<ul>
-<li>אין חור ב-<code>clock.txt</code>: ה-mount שייך לקרנל של הנוד, ו-scini נשאר טעון גם כשה-pod למטה.</li>
-<li>הפוד השני: ה-volume נוצר וממופה (ה-controller תקין), אבל NodeStage מחכה. ב-events: <code>driver name csi-vxflexos.dellemc.com not found in the list of registered CSI drivers</code>, כי ה-registrar למטה.</li>
-<li>כשה-node pod חוזר וה-driver נרשם מחדש, ה-kubelet מנסה שוב עם backoff, ולכן הפוד עולה קצת אחרי.</li>
-<li>ה-init container <code>sdc</code> רץ שוב, ובלוג שלו רואים שהמודול כבר טעון.</li>
-<li>בייצור: restart ל-node pod בטוח לפודים שרצים, אבל חוסם mount ו-unmount בנוד עד שהוא חוזר. נוד אחד בכל פעם, ובודקים את הלוג של <code>sdc</code> לפני הנוד הבא.</li>
-</ul>
-</details>
-</div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#k8s">OpenShift 2</a>: המושגים. <a href="#powerflex-ops">PowerFlex 5</a>: ה-SDC מהצד של PowerFlex. <a href="#pfmp">PFMP</a>: ה-REST שה-CSI תלוי בו. <a href="#ocp-trouble">OpenShift 6</a>: כשזה נשבר. הבא: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
@@ -11722,8 +11601,8 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 <li>בייצור: רק קריאה. כל שינוי, גם "רק restart ל-pod", עובר תהליך.</li>
 </ol>
 <h2>מה בונים בפרק</h2>
-<p>המשימות בפרק הן סיפור אחד. פותחים בקריאה בייצור: איך ה-CSI שלנו משתדרג. אחר כך בונים את ה-CSI של PowerFlex מאפס בקלאסטר ה-lab, וכל משימה ממשיכה מהמצב שהשאירה הקודמת. השמות הקבועים, כדי שהחופף יוכל לבדוק: namespace <code>csi-lab</code>, StorageClass <code>pflex-lab-xfs</code>, PVC <code>lab-pvc-1</code>, VolumeSnapshotClass <code>pflex-lab-snapclass</code>. אחרי התקלות עוברים לשתי משימות קריאה בייצור (לוגים וניטור), והמשימה האחרונה חוזרת ל-lab: volume אחד בשני נודים, מהפוד ועד ה-SDS. בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex. Trident עובד בייצור ב-NVMe/TCP ואין לו lab, ולכן פוגשים אותו כאן רק בקריאה בייצור.</p>
-<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>chart ו-images</b><span>בלי אינטרנט</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Secret ו-helm install</b><span>ה-driver עולה</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>StorageClass, PVC ופוד</b><span>VolumeAttachment מקרוב</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>snapshot, שחזור והגדלה</b><span>על אותו PVC</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>שלוש תקלות</b><span>בהתקנה שבנית</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>לוגים וניטור</b><span>בייצור, בקריאה בלבד</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>volume אחד בשני נודים</b><span>Block ו-RWX, עד ה-SDS</span></li></ol></figure>
+<p>המשימות בפרק הן סיפור אחד. פותחים בקריאה בייצור: איך ה-CSI שלנו משתדרג. אחר כך בונים את ה-CSI של PowerFlex בקלאסטר ה-lab פעם אחת, וכל משימה ממשיכה מהמצב שהשאירה הקודמת: מתקינים גרסה אחת לפני היעד, יוצרים PVC אחד עם Deployment שכותב אליו, ועליו עושים את כל השאר: בדיקה בנוד, שדרוג, restart ל-node pod, snapshot, הגדלה ותקלות. השמות הקבועים, כדי שהחופף יוכל לבדוק: namespace <code>csi-lab</code>, StorageClass <code>pflex-lab-xfs</code>, PVC <code>lab-pvc-1</code>, Deployment <code>lab-writer</code>, VolumeSnapshotClass <code>pflex-lab-snapclass</code>. אחרי התקלות עוברים לשתי משימות קריאה בייצור (לוגים וניטור), והמשימה האחרונה חוזרת ל-lab: volume אחד בשני נודים, מהפוד ועד ה-SDS. בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex. Trident עובד בייצור ב-NVMe/TCP ואין לו lab, ולכן פוגשים אותו כאן רק בקריאה בייצור.</p>
+<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>chart ו-images</b><span>בלי אינטרנט</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Secret ו-helm install</b><span>ה-driver עולה</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>StorageClass, PVC ופוד</b><span>מה ה-CSI עושה בכל שלב</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>בתוך הנוד, שדרוג ו-restart</b><span>בזמן ש-lab-writer כותב</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>snapshot, שחזור והגדלה</b><span>על אותו PVC</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>שלוש תקלות</b><span>בהתקנה שבנית</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>לוגים וניטור</b><span>בייצור, בקריאה בלבד</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>volume אחד בשני נודים</b><span>Block ו-RWX, עד ה-SDS</span></li></ol></figure>
 
 <h2>משימות</h2>
 <div class="ex" data-h="1" data-lv="2" id="ex-ocp-platform-6" data-mode="readonly">
@@ -11759,14 +11638,14 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 </div><div class="ex" data-h="3" data-lv="5" id="ex-ocp-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-1" id="cb-ocp-lab-1"> בוצע</label></div>
 <p class="ext">ה-chart וה-images של ה-CSI בלי אינטרנט</p>
-<p>תכין את כל מה שצריך כדי להתקין את ה-CSI של PowerFlex ברשת הסגורה: ה-Helm chart בצד הסגור וכל ה-images ב-registry הפנימי.</p>
-<p>ממשיכים מהמשימה הקודמת: ה-CSI של Dell מותקן ב-Helm. מכאן בונים אותו מאפס ב-lab, וכל משימה ממשיכה מהמצב שהשאירה הקודמת.</p>
+<p>תכין את כל מה שצריך כדי להתקין את ה-CSI של PowerFlex ברשת הסגורה: ה-Helm chart בצד הסגור וכל ה-images ב-registry הפנימי. מכינים שתי גרסאות: אחת להתקנה, ואחת לשדרוג בהמשך הפרק.</p>
+<p>ממשיכים מהמשימה הקודמת: ה-CSI של Dell מותקן ב-Helm. מכאן בונים אותו ב-lab פעם אחת, וכל משימה ממשיכה מהמצב שהשאירה הקודמת.</p>
 <ol>
 <li>בדוק אם יש כבר driver של Dell ב-lab: <code>helm list -A</code> ו-<code>oc get pv | grep csi-vxflexos</code>.</li>
-<li>אם יש, באישור החופף: מחק קודם את כל ה-PVCs שלו (גם ב-<code>csi-lab</code>) וודא שלא נשארו PVs. רק אז <code>helm uninstall</code> ומחיקת ה-namespace <code>dell-csi-operator</code>.</li>
-<li>בחר גרסת driver שנתמכת ב-OpenShift 4.22 ובגרסת ה-PowerFlex של ה-lab, לפי ה-support matrix של Dell. רשום את המקור. הגרסה לא מופיעה במטריצה? עוצרים ושואלים את החופף.</li>
-<li>כתוב ImageSetConfiguration, הקובץ שאומר ל-oc-mirror מה להעתיק. רשום בו את ה-driver, ה-SDC וכל ה-sidecars של הגרסה (דוגמה למטה).</li>
-<li>תן את הקובץ לחופף. את המירור בצד המחובר לאינטרנט מריץ האחראי. ה-chart עובר לצד הסגור כקובץ.</li>
+<li>אם יש driver שהותקן לפניך, עצור ושאל את החופף. רק באישורו: מחק קודם את ה-PVCs שלו וודא שלא נשארו PVs. רק אז <code>helm uninstall</code> ומחיקת ה-namespace <code>dell-csi-operator</code>.</li>
+<li>בחר שתי גרסאות driver שנתמכות ב-OpenShift 4.22 ובגרסת ה-PowerFlex של ה-lab, לפי ה-support matrix של Dell: גרסת היעד וגרסה אחת לפניה. את הישנה תתקין, ולחדשה תשדרג בהמשך. רשום את המקור. גרסה לא מופיעה במטריצה? עוצרים ושואלים את החופף.</li>
+<li>כתוב ImageSetConfiguration, הקובץ שאומר ל-oc-mirror מה להעתיק. רשום בו את ה-driver, ה-SDC וכל ה-sidecars של שתי הגרסאות (דוגמה למטה).</li>
+<li>תן את הקובץ לחופף. את המירור בצד המחובר לאינטרנט מריץ האחראי. שני ה-charts עוברים לצד הסגור כקבצים.</li>
 <li>בצד הסגור העלה את ה-images ל-registry הפנימי: <code>oc-mirror -c isc.yaml --from file://mirror docker://registry.lab.local:5000 --v2</code>.</li>
 <li>לפני <code>oc apply</code> לקבצים ב-<code>working-dir/cluster-resources/</code>, כתוב מה כל אחד ממפה. ודא כל image ב-<code>oc image info</code>.</li>
 </ol>
@@ -11787,8 +11666,8 @@ mirror:
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
 <li>אותה שיטה כמו בייצור: Helm, עם אותו מבנה values. לא OLM.</li>
-<li>גרסת driver עם מקור כתוב לתמיכה ב-OpenShift 4.22. אם 4.22 לא במטריצה, הנחפף עצר.</li>
-<li>הסרה: קודם PVCs, ורק אחר כך uninstall. אחרי uninstall אין driver שימחק volumes, ו-PVC שנמחק אז משאיר volume יתום ב-PowerFlex.</li>
+<li>שתי גרסאות driver, לכל אחת מקור כתוב לתמיכה ב-OpenShift 4.22. אם 4.22 לא במטריצה, הנחפף עצר.</li>
+<li>הסרה: קודם PVCs, ורק אחר כך uninstall. אחרי uninstall אין driver שימחק volumes, ו-PVC שנמחק אז משאיר volume יתום ב-PowerFlex. PV עם reclaimPolicy Retain נשאר עם ה-volume שלו: מוחקים את ה-PV ב-OpenShift ומדווחים לחופף על ה-volume. ב-PowerFlex עצמו לא נוגעים.</li>
 <li>כל image שה-chart מפעיל ברשימה, ונבדק אחד אחד. image חסר = ImagePullBackOff בהתקנה.</li>
 <li>IDMS ממפה רק משיכה לפי digest. image לפי tag צריך ITMS, או הפניה ישירה ל-registry הפנימי ב-values.</li>
 <li>שינוי IDMS או ITMS מתגלגל דרך ה-MCO על כל הנודים: מחכים שה-MCP יחזור ל-Updated לפני שממשיכים.</li>
@@ -11805,7 +11684,7 @@ mirror:
 <li>כתוב <code>config.yaml</code> לפי <a href="#csi">OpenShift 4</a>. את ה-systemID, כתובת PFMP, כתובות ה-MDM ומשתמש ה-CSI קבל מהחופף.</li>
 <li>צור ממנו secret ומחק את הקובץ: <code>oc create secret generic vxflexos-config -n dell-csi-operator --from-file=config=config.yaml</code>.</li>
 <li>העתק את <code>values.yaml</code> שבא עם ה-chart. שנה רק: 2 replicas ל-controller, התקנת SDC מופעלת, שם SDC לפי שם הנוד, ו-images מה-registry הפנימי אם אין ITMS.</li>
-<li>התקן: <code>helm install csi-pflex ./csi-vxflexos -n dell-csi-operator -f my-values.yaml</code>. אין שם release קבוע: בחר אחד ורשום אותו.</li>
+<li>התקן את הגרסה הישנה מבין השתיים: <code>helm install csi-pflex ./csi-vxflexos -n dell-csi-operator -f my-values.yaml</code>. אין שם release קבוע: בחר אחד ורשום אותו.</li>
 <li>עקוב אחרי העלייה: <code>oc get pods -n dell-csi-operator -o wide -w</code>. בכל נוד קרא את הלוג של ה-container <code>sdc</code>: מאיפה הגיע scini, ולאילו MDMs התחבר.</li>
 <li>ודא: <code>helm list</code> מראה <code>deployed</code>, ה-DaemonSet ב-READY כמספר ה-workers, ולכל worker יש nodeID ב-CSINode.</li>
 <li>ב-PowerFlex, בקריאה בלבד (<code>scli --query_all_sdc</code> או PFMP): כל worker מחובר, בשם הנוד, וה-GUID שלו שווה ל-nodeID.</li>
@@ -11829,37 +11708,132 @@ mirror:
 </ul>
 </details>
 </div>
-<div class="ex" data-h="1.75" data-lv="5" id="ex-ocp-lab-3" data-mode="lab">
+<div class="ex" data-h="2" data-lv="5" id="ex-ocp-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="ocp-lab-3" id="cb-ocp-lab-3"> בוצע</label></div>
-<p class="ext">StorageClass, PVC ופוד: VolumeAttachment מקרוב</p>
-<p>תיצור StorageClass, PVC ופוד, ותעקוב אחרי ה-VolumeAttachment והמיפוי ב-PowerFlex בכל חיבור וניתוק. זה המקום שבו נתקעים הכי הרבה בתקלות.</p>
-<p>ממשיכים מהמשימה הקודמת: ה-driver רץ. VolumeAttachment הוא האובייקט שאומר "ה-PV הזה מחובר לנוד הזה".</p>
+<p class="ext">StorageClass, PVC ופוד: כל שלב עד שה-volume בפוד</p>
+<p>תיצור StorageClass, PVC ופוד, ותעקוב אחרי כל שלב שה-CSI עושה: VolumeAttachment, המיפוי ב-PowerFlex וה-mount בנוד, ואז הניתוק. זה הסדר שתחפש בכל תקלה.</p>
+<p>ממשיכים מהמשימה הקודמת: ה-driver רץ. VolumeAttachment הוא האובייקט שאומר "ה-PV הזה מחובר לנוד הזה". ה-PVC וה-Deployment שתיצור כאן ישמשו עד סוף הפרק.</p>
 <ol>
 <li>צור StorageClass בשם <code>pflex-lab-xfs</code> לפי <a href="#csi">OpenShift 4</a>: ה-pool וה-protection domain של ה-lab, <code>WaitForFirstConsumer</code>, הגדלה מותרת, xfs.</li>
-<li>ב-namespace <code>csi-lab</code> (צור אותו מחדש אם מחקת), צור PVC בשם <code>lab-pvc-1</code> של 5Gi. רשום את המצב שלו לפני שיש פוד.</li>
-<li>צור פוד <code>lab-writer</code> שכותב את השעה כל שנייה לקובץ ב-volume. רשום את הנוד שלו.</li>
+<li>ב-namespace <code>csi-lab</code> (מ-<a href="#k8s">OpenShift 2</a>; אם אין, <code>oc new-project csi-lab</code>), צור PVC בשם <code>lab-pvc-1</code> של 5Gi. רשום את המצב שלו לפני שיש פוד.</li>
+<li>צור פוד <code>lab-writer</code> שכותב את השעה כל שנייה: <code>while true; do date &gt;&gt; /data/clock.txt; sleep 1; done</code>. רשום את הנוד, את ה-PV ואת ה-events של הפוד.</li>
 <li>מצא את ה-VolumeAttachment: <code>oc get volumeattachment | grep pvc-</code>. קרא אותו ב-<code>-o yaml</code>: driver, נוד, attached ו-finalizers.</li>
 <li>ב-PowerFlex, בקריאה בלבד: <code>scli --query_volume --volume_id 5d8b3b2f00000012</code> (ה-ID הוא החלק השני של ה-volumeHandle). רשום את הגודל ולאיזה SDC הוא ממופה.</li>
-<li>מחק את הפוד. עקוב באיזה סדר נעלמים הפוד, ה-VolumeAttachment והמיפוי.</li>
+<li>היכנס לנוד של הפוד: <code>oc debug node/worker-2</code>, ואז <code>chroot /host</code>. הרץ <code>drv_cfg --query_vols</code> (ה-volumes שה-SDC רואה) ו-<code>findmnt | grep pvc-</code>.</li>
+<li>מחק את הפוד. עקוב באיזה סדר נעלמים ה-mount בנוד, ה-VolumeAttachment והמיפוי ב-PowerFlex.</li>
 <li>צור את הפוד שוב, עם <code>nodeSelector</code> לנוד אחר. בדוק לאיזה SDC המיפוי עכשיו, ושהקובץ שרד.</li>
-<li>הפוך את הפוד ל-Deployment עם replica אחת, ומחק את הפוד שלו. מה קרה ל-VolumeAttachment ולמיפוי? ה-Deployment וה-PVC נשארים להמשך.</li>
+<li>הפוך את <code>lab-writer</code> ל-Deployment עם replica אחת, ומחק את הפוד שלו. רשום מה קרה ל-VolumeAttachment ולמיפוי.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>הפוד עבר לנוד אחר. מה קרה ל-VolumeAttachment ולמיפוי ב-PowerFlex, ולמה Deployment יכול לקבל Multi-Attach error לזמן קצר?</li>
-<li>למה ה-VolumeAttachment נמחק רק אחרי שהמיפוי ירד?</li>
+<li>באיזה שלב ה-volume מופיע ב-SDC של הנוד, ואיזה רכיב עושה את זה?</li>
+<li>מה ההבדל בין שתי השורות של ה-volume ב-<code>findmnt</code>?</li>
+<li>למה Deployment יכול לקבל Multi-Attach error לזמן קצר כשהפוד עובר נוד?</li>
 </ol>
+<details>
+<summary>רמז</summary>
+<p>לא מוצא את <code>drv_cfg</code>? בתוך הנוד: <code>find / -name drv_cfg -type f 2&gt;/dev/null</code>.</p>
+</details>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
 <li>בלי פוד ה-PVC ב-Pending עם event של WaitForFirstConsumer. תקין: ה-volume נוצר רק כשנבחר נוד.</li>
+<li>יצירה: CreateVolume (ה-provisioner בפוד ה-controller) יוצר volume ב-PowerFlex ו-PV שנקשר ל-PVC.</li>
+<li>אחרי שהפוד שובץ: ה-attach/detach controller יוצר VA לנוד, וה-csi-attacher קורא ל-ControllerPublish שממפה את ה-volume ל-SDC. <code>attached: true</code> רק אחרי שהמיפוי הצליח, ורק אז ה-volume מופיע ב-<code>drv_cfg --query_vols</code>. אחר כך NodeStage (file system ו-mount ל-globalmount) ו-NodePublish (bind mount לתיקייה של הפוד).</li>
+<li>שתי השורות ב-findmnt: globalmount (אחד לנוד) והנתיב של הפוד (לכל פוד).</li>
 <li>שם ה-VA הוא <code>csi-</code> ו-hash של ה-PV, ה-driver והנוד: VA אחד לכל צירוף PV ונוד. ה-finalizer <code>external-attacher/csi-vxflexos-dellemc-com</code> מבטיח שה-VA לא ייעלם לפני שה-unmap הצליח.</li>
-<li>ה-VA נוצר על ידי ה-attach/detach controller אחרי שהפוד שובץ. ה-csi-attacher קורא ל-ControllerPublish שממפה ל-SDC, ו-<code>attached: true</code> רק אחרי שהמיפוי הצליח.</li>
-<li>ב-scli ה-volume ממופה ל-SDC אחד, וה-GUID שלו הוא ה-nodeID של הנוד ב-CSINode.</li>
-<li>הגודל במערך 8GB ולא 5 (כפולות של 8GB, כמו ב-PowerFlex 7).</li>
-<li>ניתוק בסדר הפוך: unmount בנוד, אחר כך ControllerUnpublish והמיפוי יורד, ורק אז ה-VA נעלם.</li>
-<li>מעבר נוד: VA חדש, מיפוי ל-SDC אחר, הנתונים שרדו.</li>
-<li>Deployment: אם הפוד החדש עלה על אותו נוד, ה-VA והמיפוי לא זזו. אם על נוד אחר: VA חדש. Multi-Attach error חולף כי הפוד החדש נוצר לפני שהישן סיים להשתחרר, ו-RWO מרשה נוד אחד.</li>
+<li>ב-scli ה-volume ממופה ל-SDC אחד, וה-GUID שלו הוא ה-nodeID של הנוד ב-CSINode. הגודל במערך 8GB ולא 5 (כפולות של 8GB).</li>
+<li>ניתוק בסדר הפוך: NodeUnpublish, NodeUnstage, ואז ControllerUnpublish: המיפוי יורד, ורק אז ה-VA נעלם.</li>
+<li>מעבר נוד: VA חדש, מיפוי ל-SDC אחר, הנתונים שרדו. Deployment: אם הפוד החדש עלה על אותו נוד, ה-VA והמיפוי לא זזו. Multi-Attach error חולף כי הפוד החדש נוצר לפני שהישן סיים להשתחרר, ו-RWO מרשה נוד אחד.</li>
+<li>טעות נפוצה: לצפות לראות את ה-volume ב-SDC מיד אחרי יצירת ה-PVC.</li>
+</ul>
+</details>
+</div>
+<div class="ex" data-h="0.5" data-lv="2" id="ex-csi-6" data-mode="lab">
+<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-6" id="cb-csi-6"> בוצע</label></div>
+<p class="ext">בתוך הנוד</p>
+<p>תמצא בתוך נוד את ה-SDC ואת ה-volumes של PowerFlex, ותחבר כל volume ל-PV שלו. זה מה שבודקים כשפוד לא רואה את הדיסק.</p>
+<p>ממשיכים מהמשימה הקודמת, על הנוד שה-Deployment <code>lab-writer</code> רץ עליו. שם ראית את ה-volume ב-<code>drv_cfg</code> וב-<code>findmnt</code>. כאן מחברים בין ה-SDC, ה-devices וה-PV. scini הוא מודול הקרנל של ה-SDC, הלקוח של PowerFlex בנוד.</p>
+<ol>
+<li>היכנס לנוד: <code>oc debug node/worker-2</code>, ואז <code>chroot /host</code>.</li>
+<li>ודא שה-SDC טעון: <code>lsmod | grep scini</code>.</li>
+<li>הצג את ה-devices של PowerFlex: <code>ls -l /dev/scini*</code> ו-<code>ls -l /dev/disk/by-id/ | grep emc-vol</code>.</li>
+<li>מצא את ה-GUID של ה-SDC: <code>drv_cfg --query_guid</code>.</li>
+<li>השווה אותו ל-nodeID של הנוד ב-CSINode, ול-SDC במסך ה-SDCs ב-PFMP (קריאה בלבד).</li>
+<li>לכל volume ב-by-id, מצא את ה-PV שה-volumeHandle שלו תואם.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>למה עובדים לפי השם ב-by-id ולא לפי <code>/dev/scinia</code>?</li>
+<li>יש לך device ב-by-id בנוד. איך תמצא איזה פוד משתמש בו?</li>
+</ol>
+<details>
+<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
+<ul>
+<li>ה-GUID מ-<code>drv_cfg --query_guid</code> זהה ל-nodeID ב-CSINode ול-GUID של ה-SDC ב-PFMP, עם כתובת ה-IP של הנוד.</li>
+<li>מ-device לפוד: המזהה בשם ה-by-id הוא ה-volumeHandle. מוצאים PV עם אותו volumeHandle, ממנו את ה-PVC (claimRef), ואת הפודים שמשתמשים ב-PVC (<code>oc describe pvc</code>, שדה Used By).</li>
+<li>שם ה-SDC הוא שם הנוד רק אם <code>X_CSI_RENAME_SDC_ENABLED</code> מופעל ב-values.</li>
+<li>השם ב-by-id הוא <code>emc-vol-</code> ואחריו מזהה המערכת ומזהה ה-volume, בדיוק כמו ה-volumeHandle של ה-PV.</li>
+<li>האות של <code>/dev/scini*</code> יכולה להשתנות אחרי restart של ה-SDC. השם ב-by-id יציב.</li>
+</ul>
+</details>
+</div>
+<div class="ex" data-h="0.5" data-lv="2" id="ex-csi-2" data-mode="lab">
+<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-2" id="cb-csi-2"> בוצע</label></div>
+<p class="ext">שדרוג ב-lab</p>
+<p>תשדרג את ה-CSI שהתקנת לגרסת היעד, בלי אינטרנט, ותוודא שאף volume לא נפגע. כך משדרגים בייצור.</p>
+<p>ממשיכים מהמשימה הקודמת: ה-driver רץ בגרסה הישנה מבין השתיים שהכנת בתחילת הפרק, ו-<code>lab-writer</code> כותב ל-<code>lab-pvc-1</code>. נוגעים רק בצד של OpenShift: ב-PowerFlex לא משנים כלום.</p>
+<ol>
+<li>קבל מהחופף אישור לשדרוג. ה-chart וה-images של גרסת היעד הוכנו בתחילת הפרק: ודא שהם עדיין בצד הסגור וב-registry הפנימי.</li>
+<li>שמור את המצב הנוכחי: <code>helm get values csi-pflex -n dell-csi-operator &gt; before.yaml</code>, רשימת PVs, רשימת VolumeAttachments, וה-nodeID של כל נוד ב-CSINode.</li>
+<li>ודא ש-<code>lab-writer</code> כותב ל-<code>clock.txt</code>, והשאר אותו רץ לאורך כל השדרוג.</li>
+<li>עדכן את קובץ ה-values לגרסה החדשה, והרץ <code>helm upgrade csi-pflex ./csi-vxflexos -n dell-csi-operator -f my-values.yaml</code>.</li>
+<li>עקוב: <code>oc get pods -n dell-csi-operator -o wide -w</code>. רשום מתי עלה ה-controller ובאיזה סדר עלו ה-node pods.</li>
+<li>בכל נוד קרא את הלוג של ה-container <code>sdc</code>, ובדוק שה-nodeID ב-CSINode לא השתנה.</li>
+<li>בדוק שאין חור ב-<code>clock.txt</code>, ושה-driver עובד: <code>helm list</code> מראה את הגרסה החדשה ב-<code>deployed</code>.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>למה nodeID שהשתנה אחרי השדרוג הוא בעיה?</li>
+<li>איך חוזרים לגרסה הקודמת אם השדרוג נכשל?</li>
+</ol>
+<details>
+<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
+<ul>
+<li>כל ה-images ב-registry לפני <code>helm upgrade</code>: driver, sdc, כל ה-sidecars וה-modules הפעילים. image אחד חסר = ImagePullBackOff באמצע השדרוג.</li>
+<li><code>helm upgrade</code> אחד מעדכן את ה-controller ואת ה-DaemonSet, וה-DaemonSet מתגלגל נוד אחר נוד.</li>
+<li>volumes קיימים עובדים כל הזמן. בזמן שה-node pod של נוד מתאתחל, mount חדש באותו נוד מחכה.</li>
+<li>nodeID זהה לפני ואחרי. אם השתנה, ה-SDC הותקן מחדש: ה-attacher ימפה volumes ל-GUID ישן שאף SDC לא מחזיק, וה-volumes לא יגיעו לנוד.</li>
+<li>חזרה: <code>helm history</code> ו-<code>helm rollback</code> ל-revision הקודם. ה-images של הגרסה הקודמת נשארים ב-registry.</li>
+</ul>
+</details>
+</div>
+<div class="ex" data-h="1" data-lv="4" id="ex-csi-9" data-mode="lab">
+<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="csi-9" id="cb-csi-9"> בוצע</label></div>
+<p class="ext">node pod מתאתחל: מה ממשיך לעבוד</p>
+<p>תמחק את ה-node pod של ה-CSI בנוד אחד ותראה מה ממשיך לעבוד ומה נעצר. כך תדע מה הסיכון ב-restart שלו בייצור.</p>
+<p>ממשיכים אחרי השדרוג, על הנוד של <code>lab-writer</code>, שממשיך לכתוב ל-<code>clock.txt</code>.</p>
+<ol>
+<li>הכן קובץ yaml לפוד שני עם PVC חדש בשם <code>lab-pvc-2</code> ו-<code>nodeSelector</code> לאותו נוד. אל תיצור אותו עדיין.</li>
+<li>מחק את ה-node pod של הנוד: <code>oc delete pod -n dell-csi-operator vxflexos-node-7tqzl</code> (השם בנוד שלך).</li>
+<li>מיד צור את הפוד השני.</li>
+<li>עקוב אחרי ה-node pod (<code>oc get pod -n dell-csi-operator -o wide -w</code>), אחרי ה-events של הפוד השני, ואחרי <code>findmnt | grep csi-vxflexos</code> בנוד.</li>
+<li>כשה-node pod חוזר, רשום מתי עלה הפוד השני, ובדוק אם יש חור ב-<code>clock.txt</code>.</li>
+<li>נקה: מחק את הפוד השני ואת <code>lab-pvc-2</code>. <code>lab-writer</code> ו-<code>lab-pvc-1</code> נשארים.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>למה <code>lab-writer</code> המשיך לכתוב, והפוד השני חיכה?</li>
+<li>איך תעשה restart ל-node pods בייצור בלי לפגוע באף אחד?</li>
+</ol>
+<details>
+<summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
+<ul>
+<li>אין חור ב-<code>clock.txt</code>: ה-mount שייך לקרנל של הנוד, ו-scini נשאר טעון גם כשה-pod למטה.</li>
+<li>הפוד השני: ה-volume נוצר וממופה (ה-controller תקין), אבל NodeStage מחכה. ב-events: <code>driver name csi-vxflexos.dellemc.com not found in the list of registered CSI drivers</code>, כי ה-registrar למטה.</li>
+<li>כשה-node pod חוזר וה-driver נרשם מחדש, ה-kubelet מנסה שוב עם backoff, ולכן הפוד עולה קצת אחרי.</li>
+<li>ה-init container <code>sdc</code> רץ שוב, ובלוג שלו רואים שהמודול כבר טעון.</li>
+<li>בייצור: restart ל-node pod בטוח לפודים שרצים, אבל חוסם mount ו-unmount בנוד עד שהוא חוזר. נוד אחד בכל פעם, ובודקים את הלוג של <code>sdc</code> לפני הנוד הבא.</li>
 </ul>
 </details>
 </div>
