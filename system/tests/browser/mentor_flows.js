@@ -344,6 +344,9 @@ async function desktop(browser) {
     const rep = ys.comments.filter((c) => c.body === "נכון, תבדקי גם את ה-ALUA")[0];
     const parent = rep && ys.comments.filter((c) => c.id === rep.parent_id)[0];
     check("reply: saved one level deep under the note", !!(rep && parent && parent.parent_id == null && parent.quote), JSON.stringify(rep));
+    await page.waitForTimeout(150);
+    const rf2 = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-reply"));
+    check("reply: after sending, focus is back on the note's reply button", rf2 === String(parent && parent.id), String(rf2));
     const was = await page.locator("[data-resolve]").first().getAttribute("aria-pressed");
     await page.locator("[data-resolve]").first().scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollBy(0, 120));

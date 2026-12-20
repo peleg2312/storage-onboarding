@@ -343,6 +343,10 @@ function draw(keep) {
       setTitle();
       window.scrollTo({top: keep.y, left: 0, behavior: "instant"});
       var el = keep.focus && $(keep.focus);
+      /* the control that was used is gone and nothing to go back to: the page heading, not the document body */
+      if (!el && (document.activeElement === document.body || !document.contains(document.activeElement))) {
+        el = view.querySelector("h1"); if (el && !el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      }
       if (el) { try { el.focus({preventScroll: true}); } catch (e) { el.focus(); } }
     });
     return;

@@ -230,8 +230,10 @@
         /* after a note, a reply or "handled", draw the page again in place and keep focus on the control that was used */
         var lastSel = null;
         v.querySelector(".rvmain").addEventListener("click", function (e) {
-          var b = e.target.closest("[data-resolve],[data-reply]");
-          lastSel = b ? (b.dataset.resolve ? '[data-resolve="' + b.dataset.resolve + '"]' : '[data-reply="' + b.dataset.reply + '"]') : null;
+          var b = e.target.closest("[data-resolve],[data-reply],.rform [type=submit]"), n = b && b.closest("[data-note]");
+          /* the reply form's send button is gone after the redraw: go back to the note's "reply" button */
+          lastSel = !b ? null : b.dataset.resolve ? '[data-resolve="' + b.dataset.resolve + '"]' : b.dataset.reply ? '[data-reply="' + b.dataset.reply + '"]' :
+            n ? '[data-reply="' + n.dataset.note + '"]' : null;
         }, true);
         var again = function () { App.refresh(lastSel); };
         App.commentForm(v, s.id, function () { lastSel = ".cform textarea"; again(); });
