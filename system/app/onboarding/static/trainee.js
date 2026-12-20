@@ -347,6 +347,9 @@
       var now = next ? (next.task ? {k: "המשימה הבאה", t: next.task.title, s: next.title, href: "#/task/" + esc(next.task.id), b: "למשימה הבאה", ic: "pen"} :
         {k: fresh ? "מתחילים כאן" : "ממשיכים לקרוא", t: next.title, s: "", href: "#/ch/" + esc(next.id), b: fresh ? "להתחיל לקרוא" : "להמשיך לקרוא", ic: "book"}) :
         {k: "סיימת את כל התוכנית", t: "כל הפרקים פתוחים לקריאה חוזרת", s: "", href: "#/course", b: "לתוכנית החפיפה", ic: "book"};
+      /* an answer sent back for a fix comes before new reading: it is the one next step */
+      var fx = box.fixes && box.fixes[0];
+      if (fx) now = {k: fx.kind === "exam" ? "הבוחן חזר אליך" : "החופף ביקש תיקון", t: fx.title || fx.task_id, s: "קוראים את ההערות ומגישים גרסה מתוקנת." + (next ? " אחר כך ממשיכים: " + (next.task ? next.task.title : next.title) + "." : ""), href: "#/sub/" + fx.id, b: "לתיקון ההגשה", ic: "pen"};
       var lead = p.flag === "done" ? "סיימת את כל התוכנית. כל הכבוד." :
         fresh ? "מתחילים מהפרק הראשון. בסוף רוב הפרקים יש משימה, והחופף רואה מה הגשת." :
         wk ? "שלב " + wk.week + " מתוך " + p.weeks.length + ": " + wk.descr + "." : "";
