@@ -13633,16 +13633,24 @@ show port-monitor active</code></pre>
 <h2>משימות</h2>
 <div class="ex" data-h="0.5" data-lv="2" id="ex-journey-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="journey-1" id="cb-journey-1"> בוצע</label></div>
-<p class="ext">ציד אוצרות: VM אחד עד ה-device ב-PowerMax, נתיב אחרי נתיב</p>
-<p>בחר עם החופף VM על PowerMax עם דיסק על datastore וגם RDM (אם אין, דיסקים על שני datastores). קריאה בלבד: vCenter, show ב-MDS ו-Unisphere.</p>
+<p class="ext">מ-VM אחד עד ה-device ב-PowerMax, כל הנתיבים</p>
+<p>עוקבים אחרי הדיסקים של VM אחד מ-vCenter, דרך ה-MDS, עד ה-device ב-PowerMax. זו העבודה בכל תקלה של "VM איטי" או "חסר נתיב". קריאה בלבד, בייצור.</p>
 <ol>
-<li><strong>vCenter, ה-VM:</strong> ב-Edit Settings, לכל Hard disk: datastore, או Physical LUN ב-RDM. NAA של datastore: Datastore &gt; Configure &gt; Device Backing. פענח SID ומספר device (<a href="#powermax">PowerMax 1</a>).</li>
-<li><strong>vCenter, ה-host:</strong> Configure &gt; Storage Devices &gt; Paths: לכל נתיב Runtime Name (<code>vmhbaN:C0:Tx:Ly</code>), Target (WWNN ו-WWPN של פורט המערך), Status. ב-Storage Adapters: WWPN של כל vmhba.</li>
-<li><strong>MDS, בשני ה-fabrics:</strong> לכל WWPN של vmhba: <code>show flogi database</code> (port-channel של FI) ו-<code>show zone member pwwn &lt;wwpn&gt; vsan &lt;v&gt;</code>. לכל target: <code>show fcns database detail vsan &lt;v&gt;</code>, ב-symbolic-port-name ה-SID וה-director:port.</li>
-<li><strong>Unisphere:</strong> SG, masking view, IG ו-PG. איזה HLU (מספר ה-LUN שה-host רואה) קיבל ה-device?</li>
+<li>בוחרים עם החופף VM על PowerMax עם דיסק על datastore וגם RDM (אם אין, דיסקים על שני datastores).</li>
+<li>ב-vCenter, ב-Datastore &gt; Configure &gt; Device Backing, מעתיקים את ה-NAA ומפענחים ממנו את מספר המערך (SID) ואת מספר ה-device (פרק <a href="#powermax">PowerMax 1</a>).</li>
+<li>ב-Host &gt; Configure &gt; Storage Adapters רושמים את ה-WWPN של כל vmhba. בלשונית Paths של ה-device רושמים לכל נתיב Runtime Name, Target ו-Status.</li>
+<li>ב-MDS של כל fabric: <code>show flogi database</code> מראה דרך איזה port-channel של ה-FI כל vmhba נכנס, ו-<code>show zone member pwwn</code> מראה את ה-zones שלו.</li>
+<li>לכל פורט מערך: <code>show fcns database detail</code>. בשדה symbolic-port-name רואים SID ו-director:port.</li>
+<li>ב-Unisphere מוצאים את ה-SG, ה-masking view, ה-IG וה-PG, ואת ה-HLU (מספר ה-LUN שה-host רואה).</li>
+<li>מסכמים בטבלה, שורה לכל נתיב: vmhba, WWPN של ה-host, fabric, port-channel, zone, פורט מערך, director:port, HLU, Status.</li>
 </ol>
-<p><strong>תוצר:</strong> טבלה, שורה לכל נתיב: vmhba, WWPN initiator, fabric, port-channel, zone, WWPN target, director:port, HLU, Status. וענה: מספר הנתיבים = vmhbas כפול פורטי PG שכל vmhba רואה ב-fabric שלו? המספר אחרי L ב-Runtime Name = HLU? יש פורט ב-PG בלי נתיב, ולמה?</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>פענוח נכון של כל NAA: <code>naa.60000970</code>, אחריו 12 ספרות SID, ואחריו 12 תווי hex שהם ה-ASCII של מספר ה-device.</li><li>WWPNs של פורטי FA מתחילים ב-<code>50:00:09:7</code> (ה-OUI של EMC). את ה-WWPN של vmhba לוקחים מ-vCenter (Storage Adapters).</li><li>ב-MDS ה-host מופיע ב-FLOGI על ה-port-channel של ה-FI (NPV), לא על פורט פיזי. כל vmhba מופיע ב-fabric אחד בלבד.</li><li>symbolic-port-name של פורט PowerMax נראה בערך כמו <code>SYMMETRIX::&lt;SID&gt;::SAF- 1d::FC::...</code>. המערך רושם אותו ב-name server, וממנו יודעים איזה director:port נמצא באיזה fabric בלי לפתוח את Unisphere.</li><li>ה-L ב-Runtime Name הוא ה-HLU מה-masking view (ב-Unisphere, בפרטי ה-masking view, עמודת Host LUN Address; שם הוא מוצג ב-hex, וב-vCenter בעשרוני, ולכן מעל 9 המספרים נראים שונים). device יכול לקבל HLU שונה ב-views שונים; זה תקין כל עוד אין התנגשות.</li><li>כל הנתיבים התקינים Active (I/O), כי PowerMax הוא symmetric active/active. נתיב חסר: לבדוק ב-Unisphere (Hosts, פרטי ה-initiator) אם ה-initiator Logged In לפורט, ואם ה-zone מכיל את שני הצדדים.</li><li>מי שמביא fabric אחד או נתיב אחד לא סיים את המשימה.</li></ul></details>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>מספר הנתיבים שווה למספר ה-vmhbas כפול מספר פורטי ה-PG שכל vmhba רואה ב-fabric שלו? אם לא, למה?</li>
+<li>המספר שאחרי L ב-Runtime Name שווה ל-HLU שמצאת ב-Unisphere?</li>
+<li>יש פורט ב-PG שאין דרכו נתיב? מה הסיבה?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>פענוח נכון של כל NAA: <code>naa.60000970</code>, אחריו 12 ספרות SID, ואחריו 12 תווי hex שהם ה-ASCII של מספר ה-device.</li><li>WWPNs של פורטי FA מתחילים ב-<code>50:00:09:7</code> (ה-OUI של EMC). את ה-WWPN של vmhba לוקחים מ-vCenter (Storage Adapters).</li><li>ב-MDS ה-host מופיע ב-FLOGI על ה-port-channel של ה-FI (NPV), לא על פורט פיזי. כל vmhba מופיע ב-fabric אחד בלבד.</li><li>symbolic-port-name של פורט PowerMax נראה בערך כך: <code>SYMMETRIX::000197900123::SAF- 1d::FC::...</code>. המערך רושם אותו ב-name server, וממנו יודעים איזה director:port נמצא באיזה fabric בלי לפתוח את Unisphere.</li><li>ה-L ב-Runtime Name הוא ה-HLU מה-masking view. ב-Unisphere (פרטי ה-masking view, עמודת Host LUN Address) הוא מוצג ב-hex, וב-vCenter בעשרוני, ולכן מעל 9 המספרים נראים שונים. device יכול לקבל HLU שונה ב-views שונים, וזה תקין כל עוד אין התנגשות.</li><li>כל הנתיבים התקינים Active (I/O), כי PowerMax הוא symmetric active/active. נתיב חסר: בודקים ב-Unisphere (Hosts, פרטי ה-initiator) אם ה-initiator Logged In לפורט, ואם ה-zone מכיל את שני הצדדים.</li><li>מי שמביא fabric אחד או נתיב אחד לא סיים את המשימה.</li></ul></details>
 </div>
 
 
@@ -13964,17 +13972,26 @@ show port-monitor active</code></pre>
 <div class="ex" data-h="0.75" data-lv="3" id="ex-connect-2" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="connect-2" id="cb-connect-2"> בוצע</label></div>
 <p class="ext">WWPN אחד, ארבע מערכות</p>
-<p>קח WWPN של host ESXi בייצור שעובד מול מערך אחד (PowerMax או ONTAP), מ-vCenter (Host &gt; Configure &gt; Storage Adapters). מצא אותו ב-MDS (לפי ה-fabric), במערך ובקופה ראשית (PWWN To ESX ב-Herzi Tools), ותעד כמה זמן לקח. אחר כך בקש מה-AI (עם ה-MCPs) את אותו דבר, והשווה: מה מצא, מה פספס, מה טעה.</p>
+<p>מוצאים WWPN אחד של host בכל המערכות, ביד ועם ה-AI, ומשווים. קריאה בלבד. כך לומדים לבדוק תשובה של AI לפני שסומכים עליה.</p>
+<ol>
+<li>בוחרים host ESXi בייצור שעובד מול מערך אחד, ומעתיקים את ה-WWPN של vmhba אחד מ-vCenter (Host &gt; Configure &gt; Storage Adapters).</li>
+<li>מוצאים אותו ביד: ב-MDS (FLOGI, fcalias, zones), במערך (ב-NetApp ה-igroup, ב-PowerMax ה-IG, ה-masking view וה-PG) ובקופה ראשית (PWWN To ESX).</li>
+<li>מבקשים מה-AI, עם ה-MCPs, למצוא את אותו WWPN באותן מערכות.</li>
+<li>מסכמים בטבלה: לכל מערכת, מה מצאת, מה ה-AI מצא, ואיזה פלט הכריע.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>מה ה-AI פספס או טעה בו, ולמה לדעתך?</li>
+<li>על איזה ממצא של ה-AI לא היית סומך בלי בדיקה ידנית?</li>
+</ol>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
 <li>המטרה היא לא לנצח את ה-AI, אלא לדעת לבקר אותו.</li>
-<li>לשים לב אם ה-AI בדק את שני ה-fabrics.</li>
-<li>המסלול הידני שמצופה: vCenter (Host &gt; Configure &gt; Storage Adapters, WWPN של ה-vmhba) ← MDS של ה-fabric הנכון (<code>show flogi database</code>: VSAN וה-port-channel, <code>show fcalias</code> ו-<code>show zone member pwwn</code>: ה-fcalias של ה-host וה-zones שלו, כל אחד מול fcalias של פורט מערך) ← המערך (ב-NetApp: ה-igroup שה-WWPN בו; ב-PowerMax: ה-IG, ה-masking view וה-PG) ← קופה ראשית (PWWN To ESX ב-Herzi Tools).</li>
-<li>ה-WWPN אמור להופיע ב-fabric אחד בלבד. "בדיקת שני ה-fabrics" פירושה לוודא שהוא לא מופיע ב-fabric השני, ושה-host כולו (ה-vmhba השני) מופיע שם.</li>
-<li>מה AI נוטה לפספס או לטעות בו: פורמט WWPN (נקודתיים, אותיות גדולות וקטנות) שגורם ל"לא נמצא"; zone שמוגדר אבל לא נמצא ב-zoneset הפעיל; צילום ישן של קופה ראשית שמוצג כמצב חי; ערבוב בין PowerMax ל-NetApp כשה-host עובד רק מול אחד מהם.</li>
-<li>ההשוואה צריכה להיות טבלה: לכל מערכת, מה הנחפף מצא, מה ה-AI מצא, ואיזה פלט הכריע. "ה-AI צדק" בלי פלט שמוכיח את זה לא מספיק.</li>
-<li>לשאול: על איזה ממצא של ה-AI לא היית סומך בלי בדיקה ידנית, ולמה?</li>
+<li>המסלול הידני שמצופה: vCenter (Storage Adapters, ה-WWPN של ה-vmhba) ← MDS של ה-fabric הנכון (<code>show flogi database</code>: VSAN ו-port-channel; <code>show fcalias</code> ו-<code>show zone member pwwn</code>: ה-fcalias של ה-host וה-zones שלו, כל zone מול fcalias של פורט מערך) ← המערך (NetApp: ה-igroup; PowerMax: ה-IG, ה-masking view וה-PG) ← קופה ראשית (PWWN To ESX).</li>
+<li>ה-WWPN אמור להופיע ב-fabric אחד בלבד. לבדוק שהנחפף וה-AI וידאו שהוא לא מופיע ב-fabric השני, ושה-vmhba השני של ה-host כן מופיע שם.</li>
+<li>מה AI נוטה לפספס: פורמט WWPN (נקודתיים, אותיות גדולות וקטנות) שגורם ל"לא נמצא"; zone שמוגדר אבל לא נמצא ב-zoneset הפעיל; צילום ישן של קופה ראשית שמוצג כמצב חי; ערבוב בין PowerMax ל-NetApp כשה-host עובד רק מול אחד מהם.</li>
+<li>"ה-AI צדק" בלי פלט שמוכיח את זה לא מספיק.</li>
 </ul>
 </details>
 </div>
@@ -13988,159 +14005,139 @@ show port-monitor active</code></pre>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-1" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-1" id="cb-cases-1"> בוצע</label></div>
 <p class="ext">תיק 1: הלטנסי של 02:00</p>
-<p>VMs על datastores של NetApp קופצים ל-50ms כל לילה בין 02:00 ל-02:40. ביום הכל תקין. אף אחד לא שינה כלום "לאחרונה".</p>
+<p>חוקרים תקלה שחוזרת כל לילה באותה שעה. לומדים לחפש מה מתוזמן, במערך ומחוצה לו.</p>
+<p><strong>הסימפטום:</strong> VMs על datastores של NetApp קופצים ל-50ms כל לילה בין 02:00 ל-02:40. ביום הכל תקין. אף אחד לא שינה כלום לאחרונה.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>זה קורה רק ב-datastores על aggregate אחד.</li>
-<li>ב-Harvest: disk utilization של ה-aggregate ב-95% בחלון הזה, CPU של ה-node עולה.</li>
-<li>ב-<code>snapshot policy show</code> וב-<code>volume efficiency show</code>: שני דברים מתוזמנים ל-02:00. ובצד VMware, גיבוי VMs מתחיל באותה שעה.</li>
-</ol>
+<ol><li>זה קורה רק ב-datastores שעל aggregate אחד.</li><li>ב-Harvest: ה-disk utilization של ה-aggregate ב-95% בחלון הזה, וה-CPU של ה-node עולה.</li><li>ב-<code>snapshot policy show</code> וב-<code>volume efficiency show</code> יש שני דברים שמתוזמנים ל-02:00. ובצד VMware, גיבוי VMs מתחיל באותה שעה.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> snapshots ותזמון efficiency (dedup scan) על אותו aggregate באותה שעה, יחד עם גיבוי ה-VMs. משימות רקע שמתנגשות.</p>
-<p><strong>לקחים:</strong> למערך יש "חיים פנימיים". חקירה מתחילה בהצלבת ציר זמן עם כל המשימות המתוזמנות, גם של גיבוי VMs בצד VMware (VADP: גיבוי שעובד דרך snapshot של ה-VM). <code>qos statistics volume latency show</code> היה מראה "Disk" גבוה.</p>
-<p><strong>תרגיל המשך על הדאטה האמיתי:</strong> ב-ONTAP אמיתי, בחר aggregate אחד ורשום את כל מה שמתוזמן על ה-volumes שלו: snapshot policies (<code>volume show -fields snapshot-policy</code>, <code>snapshot policy show</code>) ו-efficiency (<code>volume efficiency show -vserver S -fields policy,schedule</code>). יש שעה שבה כמה מהם רצים יחד?</p>
+<p><strong>שורש:</strong> snapshots ו-efficiency (סריקת dedup) על אותו aggregate באותה שעה, יחד עם גיבוי ה-VMs. משימות רקע שמתנגשות.</p>
+<p><strong>לקחים:</strong> למערך יש עבודה פנימית משלו. חקירה מתחילה בציר זמן מול כל המשימות המתוזמנות, כולל גיבוי VMs בצד VMware (VADP, גיבוי דרך snapshot של ה-VM). <code>qos statistics volume latency show</code> היה מראה ערך גבוה בעמודת Disk.</p>
+<p><strong>תרגיל המשך על הדאטה האמיתי:</strong> ב-ONTAP אמיתי בוחרים aggregate אחד ורושמים כל מה שמתוזמן על ה-volumes שלו: snapshot policies (<code>volume show -fields snapshot-policy</code>, <code>snapshot policy show</code>) ו-efficiency (<code>volume efficiency show -vserver svm1 -fields policy,schedule</code>). יש שעה שבה כמה מהם רצים יחד?</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-4" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-4" id="cb-cases-4"> בוצע</label></div>
 <p class="ext">תיק 2: 24GB</p>
-<p>שני volumes ב-PowerMax עם latency כתיבה גבוה. system WP כ-30%. directors כ-40% busy. EM ב-87%.</p>
+<p>חוקרים latency כתיבה ב-PowerMax כשהמערך נראה רגוע. לומדים לא לסמוך על ממוצע של כל המערך.</p>
+<p><strong>הסימפטום:</strong> שני volumes ב-PowerMax עם latency כתיבה גבוה. ה-Write Pending של כל המערך (כתיבות שמחכות ב-cache לדיסקים) בערך 30%. ה-directors בערך 40% עסוקים. ה-EM (ה-director שמריץ את הניהול) ב-87%.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>WP של שני ה-devices "שטוח" על כ-24GB.</li>
-<li>ב-vCenter tasks: Storage vMotion של VMs כבדים ל-SG אחר באותו מערך, התחיל דקות לפני.</li>
-<li>ל-SG אין Host I/O Limit, ו-response time של ה-back end תקין.</li>
-</ol>
+<ol><li>ה-Write Pending של שני ה-devices שטוח, בערך 24GB.</li><li>ב-vCenter, ב-Tasks: Storage vMotion של VMs כבדים ל-SG אחר באותו מערך התחיל כמה דקות לפני.</li><li>ל-SG אין Host I/O Limit, וה-response time של ה-back end תקין.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> הגעה ל-<strong>WP limit per device</strong>. Storage vMotion באותו מערך (XCOPY) מייצר כתיבות רציפות כבדות שהמערך עושה בעצמו.</p>
-<p><strong>מלכודות:</strong> EM לא בנתיב הדאטה (ועמוס מהחקירה עצמה). "system WP רק 30%" לא אומר שה-device בסדר. ממוצע 5 דקות מסתיר burst.</p>
-<p><strong>לקחים:</strong> WP per device, back end <strong>response time</strong> ולא busy %, וחלונות זמן. Storage vMotion כבד: בשעות שקטות ובהדרגה.</p>
+<p><strong>שורש:</strong> ה-devices הגיעו לתקרת ה-Write Pending של device בודד. Storage vMotion בתוך אותו מערך (XCOPY, המערך מעתיק בעצמו) מייצר הרבה כתיבות רציפות.</p>
+<p><strong>מלכודות:</strong> ה-EM לא בנתיב הדאטה, והוא עמוס גם מהחקירה עצמה. Write Pending של כל המערך נמוך לא אומר שה-device בסדר. ממוצע של 5 דקות מסתיר burst.</p>
+<p><strong>לקחים:</strong> לבדוק Write Pending של device, response time של ה-back end (לא busy %), וחלון זמן קצר. Storage vMotion כבד עושים בשעות שקטות ובהדרגה.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-5" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-5" id="cb-cases-5"> בוצע</label></div>
 <p class="ext">תיק 3: המחיקה ההמונית</p>
-<p>latency של 60ms בכל ה-SDS של PowerFlex, כל פעם אחרים. מחיקת volume של 8GB מקפיצה. MDM נקי. QoS לא עוזר. התחיל פתאום, ונמשך גם אחרי שהכל "נגמר".</p>
+<p>חוקרים latency בכל ה-PowerFlex. לומדים ש-latency של מערך יכול להתחיל אצל הלקוח.</p>
+<p><strong>הסימפטום:</strong> latency של 60ms בכל ה-SDS של PowerFlex, כל פעם בשרתים אחרים. מחיקה של volume של 8GB מקפיצה אותו. ה-MDM נקי. QoS לא עוזר. זה התחיל פתאום, וממשיך גם אחרי שכולם אומרים שהעבודה נגמרה.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>בנודים של OpenShift: <code>blkdev destroy ... blkdev create</code> בלולאה.</li>
-<li>לפני שבוע: צוות מחק מאות PVCs בבת אחת.</li>
-<li><code>oc get volumeattachment</code>: עשרות VAs ל-PVs שלא קיימים.</li>
-</ol>
+<ol><li>בנודים של OpenShift רואים בלוג <code>blkdev destroy ... blkdev create</code> בלולאה.</li><li>לפני שבוע צוות מחק מאות PVCs בבת אחת.</li><li><code>oc get volumeattachment</code> מראה עשרות VolumeAttachments ל-PVs שכבר לא קיימים.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p>ראו את הפירוט ב-<a href="#ocp-trouble">OpenShift 6</a>. <strong>לקחים:</strong> latency "של המערך" יכול להתחיל בלקוח. לולאת reconcile מזינה את עצמה. מחיקה המונית בקבוצות.</p>
+<p><strong>שורש:</strong> מחיקה המונית של PVCs השאירה VolumeAttachments יתומים, וה-CSI ניסה שוב ושוב לחבר ולנתק. הפירוט בפרק <a href="#ocp-trouble">OpenShift 6</a>.</p>
+<p><strong>לקחים:</strong> latency של המערך יכול להתחיל בלקוח. לולאה של ניסיון חוזר מזינה את עצמה. מוחקים הרבה PVCs בקבוצות, לא בבת אחת.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-6" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-6" id="cb-cases-6"> בוצע</label></div>
 <p class="ext">תיק 4: נוד שלא מקבל volume</p>
-<p>פוד לא עולה על נוד אחד. AttachVolume נכשל. אותו volume עובד על נוד אחר.</p>
+<p>חוקרים pod שלא עולה רק על נוד אחד. לומדים מה קורה ל-SDC אחרי התקנה מחדש של נוד.</p>
+<p><strong>הסימפטום:</strong> pod לא עולה על נוד אחד של OpenShift. AttachVolume נכשל. אותו volume עובד על נוד אחר.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>הנוד עבר reimage לפני שבועיים.</li>
-<li><code>drv_cfg --query_guid</code> בנוד ≠ nodeID ב-CSINode.</li>
-</ol>
+<ol><li>הנוד עבר התקנה מחדש (reimage) לפני שבועיים.</li><li>ה-GUID של ה-SDC בנוד (<code>drv_cfg --query_guid</code>) שונה מה-nodeID שב-CSINode.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> GUID mismatch. ה-CSI ממפה ל-SDC שכבר לא קיים.</p>
-<p><strong>לקחים:</strong> כל reimage/התקנה מחדש של SDC: לבדוק GUID ו-CSINode. <code>X_CSI_RENAME_SDC_ENABLED</code> עוזר לזהות SDCs לפי שם.</p>
+<p><strong>שורש:</strong> ה-GUID לא תואם. ה-CSI ממפה את ה-volume ל-SDC שכבר לא קיים.</p>
+<p><strong>לקחים:</strong> אחרי כל התקנה מחדש של נוד או של SDC בודקים את ה-GUID מול CSINode. <code>X_CSI_RENAME_SDC_ENABLED</code> עוזר לזהות SDCs לפי שם.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-7" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-7" id="cb-cases-7"> בוצע</label></div>
 <p class="ext">תיק 5: TxWait של 150%</p>
-<p>דאשבורד מראה TxWait של 150% על פורט F. האם זה אמיתי? מה באמת קורה?</p>
+<p>חוקרים מספר בלתי אפשרי בדאשבורד. לומדים לחזור למקור כשכלי מראה משהו מוזר.</p>
+<p><strong>הסימפטום:</strong> דאשבורד מראה TxWait של 150% על פורט F ב-MDS. TxWait הוא אחוז הזמן שהפורט חיכה ל-credits כדי לשלוח. האם זה אמיתי, ומה באמת קורה?</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>ה-"פורט" הוא port-channel של 4 members.</li>
-<li><code>show interface fc1/5 txwait-history</code> מראה מקסימום של 40%.</li>
-</ol>
+<ol><li>ה"פורט" בדאשבורד הוא port-channel של 4 לינקים.</li><li><code>show interface fc1/5 txwait-history</code> מראה מקסימום של 40%.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> הדאשבורד סכם members או הציג ticks כאחוז. ה-CLI הוא המקור. עדיין 40% TxWait על F port זה slow drain אמיתי: לזהות את ה-device.</p>
-<p><strong>לקח:</strong> מספר בלתי אפשרי = בעיית כלי. לא להתעלם, לחזור למקור.</p>
+<p><strong>שורש:</strong> הדאשבורד סכם את הלינקים של ה-port-channel, או הציג ticks כאחוז. ה-CLI הוא המקור. ובכל זאת, 40% TxWait על פורט F הוא slow drain אמיתי, וצריך למצוא את ה-device.</p>
+<p><strong>לקח:</strong> מספר בלתי אפשרי הוא בעיה בכלי. לא מתעלמים ממנו, חוזרים למקור.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-8" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-8" id="cb-cases-8"> בוצע</label></div>
 <p class="ext">תיק 6: datastore מלא, LUN עם מקום</p>
-<p>VMs על datastore של NetApp נעצרים עם "no space". ב-vCenter ל-datastore יש 30% פנוי.</p>
+<p>חוקרים "no space" כש-vCenter מראה מקום פנוי. לומדים מה קורה כש-thin יושב על thin.</p>
+<p><strong>הסימפטום:</strong> VMs על datastore של NetApp נעצרים עם "no space". ב-vCenter ל-datastore יש 30% פנוי.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>ב-ONTAP ה-LUN במצב offline (או space error).</li>
-<li>ה-aggregate ב-100%. volume thin, LUN thin.</li>
-</ol>
+<ol><li>ב-ONTAP ה-LUN במצב offline, או space error.</li><li>ה-aggregate ב-100%. ה-volume thin וה-LUN thin.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> thin on thin. ה-aggregate התמלא, ONTAP הוריד LUN כדי להגן על דאטה. vCenter רואה את הגודל ש"הובטח".</p>
-<p><strong>לקחים:</strong> ניטור על aggregates עם צפי, לא רק אחוז. volume autosize ו-snapshot autodelete לפי מדיניות.</p>
+<p><strong>שורש:</strong> thin מעל thin. ה-aggregate התמלא, ו-ONTAP הוריד את ה-LUN כדי להגן על הדאטה. vCenter רואה את הגודל שהובטח, לא את המקום האמיתי.</p>
+<p><strong>לקחים:</strong> מנטרים aggregates עם צפי מילוי, לא רק אחוז. volume autosize ו-snapshot autodelete לפי מדיניות.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-10" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-10" id="cb-cases-10"> בוצע</label></div>
 <p class="ext">תיק 7: host שעולה 40 דקות</p>
-<p>host ESXi בקלאסטר של WSFC לוקח 40 דקות לעלות אחרי reboot. hosts אחרים בסדר.</p>
+<p>חוקרים host שעולה לאט רק בקלאסטר של WSFC. לומדים מה צריך כל host שרואה RDM משותף.</p>
+<p><strong>הסימפטום:</strong> host ESXi בקלאסטר של WSFC (Windows cluster) לוקח 40 דקות לעלות אחרי reboot. hosts אחרים בסדר.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>צוות VMware בדק את הלוג של ה-host ומצא reservation conflicts על כמה devices.</li>
-<li>ה-devices האלה הם pRDMs משותפים של WSFC.</li>
-</ol>
+<ol><li>צוות VMware בדק את הלוג של ה-host ומצא reservation conflicts על כמה devices.</li><li>ה-devices האלה הם pRDMs משותפים של WSFC.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> perennially reserved (הגדרה שצוות VMware עושה בכל host) לא הוגדר על ה-RDMs ב-host הזה (host חדש שהצטרף לקלאסטר).</p>
-<p><strong>לקח:</strong> RDM משותף = הגדרה בכל host, כולל hosts שמצטרפים אחר כך. checklist של "host חדש" צריך את זה.</p>
+<p><strong>שורש:</strong> ההגדרה perennially reserved (צוות VMware מגדיר אותה בכל host) חסרה על ה-RDMs ב-host הזה. זה host חדש שהצטרף לקלאסטר.</p>
+<p><strong>לקח:</strong> RDM משותף דורש הגדרה בכל host, גם ב-hosts שמצטרפים אחר כך. זה צריך להיות ב-checklist של host חדש.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-12" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-12" id="cb-cases-12"> בוצע</label></div>
 <p class="ext">תיק 8: אחרי שדרוג OpenShift</p>
-<p>אחרי שדרוג OCP, בכל נוד שהתעדכן פודים עם PVC לא עולים. בנודים שעוד לא התעדכנו הכל תקין.</p>
+<p>חוקרים pods עם PVC שלא עולים אחרי שדרוג. לומדים מה שדרוג קרנל עושה ל-SDC.</p>
+<p><strong>הסימפטום:</strong> אחרי שדרוג OpenShift, בכל נוד שהתעדכן pods עם PVC לא עולים. בנודים שעוד לא התעדכנו הכל תקין.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>ה-node pod של ה-CSI ב-Init:CrashLoopBackOff רק בנודים המעודכנים.</li>
-<li>בלוג של ה-init container: no matching scini module.</li>
-</ol>
+<ol><li>ה-node pod של ה-CSI ב-Init:CrashLoopBackOff, רק בנודים המעודכנים.</li><li>בלוג של ה-init container: no matching scini module.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> קרנל חדש בלי מודול SDC תואם.</p>
-<p><strong>לקח:</strong> בדיקת תאימות SDC לקרנל לפני כל שדרוג OCP. לעצור את ה-rollout של ה-MCO אחרי נוד ראשון ולבדוק.</p>
+<p><strong>שורש:</strong> קרנל חדש, ואין לו מודול SDC תואם.</p>
+<p><strong>לקח:</strong> לפני כל שדרוג OpenShift בודקים שה-SDC תומך בקרנל החדש. עוצרים את ה-rollout של ה-MCO אחרי הנוד הראשון ובודקים.</p>
 </details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-14" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-14" id="cb-cases-14"> בוצע</label></div>
 <p class="ext">תיק 9: תחזוקה ב-fabric A הפילה VMs</p>
-<p>בתחזוקה מתוכננת של MDS-A, 6 VMs על host אחד נעצרו. כל שאר ה-hosts עברו ל-B בלי בעיה.</p>
+<p>חוקרים host שנפל בתחזוקה של fabric אחד. לומדים למה בודקים את כל ה-hosts לפני עבודה על fabric.</p>
+<p><strong>הסימפטום:</strong> בתחזוקה מתוכננת של MDS-A, 6 VMs על host אחד נעצרו. כל שאר ה-hosts עברו ל-fabric B בלי בעיה.</p>
 <details>
 <summary>רמזים מדורגים</summary>
-<ol>
-<li>ל-host הזה אין FLOGI ב-B. ב-UCS ה-vHBA-B "up".</li>
-<li>ה-VSAN של vHBA-B שונה מה-VSAN של ה-port-channel ב-MDS-B.</li>
-</ol>
+<ol><li>ל-host הזה אין FLOGI ב-fabric B. ב-UCS Central, כרטיס ה-HBA הווירטואלי של B (vHBA) מוצג up.</li><li>ה-VSAN שמוגדר ל-vHBA של B שונה מה-VSAN של ה-port-channel מה-FI ל-MDS-B.</li></ol>
 </details>
 <details>
 <summary>פתרון ולקחים</summary>
-<p><strong>שורש:</strong> host היה חד-fabric כבר חודשים (VSAN לא תואם ב-B), ואיש לא שם לב כי הכל עבד דרך A.</p>
-<p><strong>לקח:</strong> בדיקת "hosts חד-fabric" היא חלק מבדיקת הבוקר, ובדיקה מלאה (לא מדגם) לפני כל עבודה על fabric.</p>
-<p><strong>תרגיל המשך על הדאטה האמיתי:</strong> ב-<a href="#sanset">SANset</a>, Plan a change → Maintenance impact, בחר MDS אחד של fabric A ובדוק: יש היום VMs שיאבדו את כל הנתיבים? לתרגול בידיים של host שנשאר עם חצי מהנתיבים: תרחיש 02-mds-port-shut ב-<a href="#gameday">GameDay</a>.</p>
+<p><strong>שורש:</strong> ה-host עבד רק דרך fabric A כבר חודשים (VSAN לא תואם ב-B), ואף אחד לא שם לב כי הכל עבד דרך A.</p>
+<p><strong>לקח:</strong> חיפוש hosts שמחוברים רק ל-fabric אחד הוא חלק מבדיקת הבוקר. לפני כל עבודה על fabric בודקים את כל ה-hosts, לא מדגם.</p>
+<p><strong>תרגיל המשך על הדאטה האמיתי:</strong> ב-<a href="#sanset">SANset</a>, Plan a change → Maintenance impact, בוחרים MDS אחד של fabric A ובודקים: יש היום VMs שיאבדו את כל הנתיבים? לתרגול בידיים של host שנשאר עם חצי מהנתיבים: תרחיש 02-mds-port-shut ב-<a href="#gameday">GameDay</a>.</p>
 </details>
 </div>
 <h2>כתיבת תיק חדש (לנחפף בסוף החפיפה)</h2>
@@ -14273,7 +14270,7 @@ show port-monitor active</code></pre>
 <li>ב-VM מוצאים את ה-device של דיסק הבדיקה (<code>lsblk</code>) וקוראים את ה-queue depth הנוכחי. <strong>רושמים אותו:</strong> זה הערך שמחזירים בסוף.</li>
 <li>קובעים 32, מריצים fio ורושמים IOPS ו-latency. אחר כך קובעים 128 ומריצים את אותה שורת fio בדיוק. אחרי כל שינוי קוראים שוב את הקובץ: אם הדרייבר לא קיבל את הערך, רושמים מה נקלט בפועל.</li>
 <li>בזמן הריצות מסתכלים גם ב-vCenter, ב-VM &gt; Monitor &gt; Performance, על ה-latency של הדיסק.</li>
-<li><strong>ביטול:</strong> מחזירים את הערך משלב 2 ומוחקים את קובץ הבדיקה. שינוי ב-<code>/sys</code> לא נשמר, ולכן גם reboot של ה-VM מחזיר את ברירת המחדל.</li>
+<li><strong>ביטול:</strong> מחזירים את הערך מצעד 2 ומוחקים את קובץ הבדיקה. שינוי ב-<code>/sys</code> לא נשמר, ולכן גם reboot של ה-VM מחזיר את ברירת המחדל.</li>
 </ol>
 <div class="code"><pre dir="ltr"><code>lsblk                                          # the test disk, for example sdb
 cat /sys/block/sdb/device/queue_depth          # write this value down (undo)
@@ -14284,7 +14281,7 @@ fio --name=qd --filename=/mnt/gdtest/fio.dat --size=4g --direct=1 --ioengine=lib
 echo 128 | sudo tee /sys/block/sdb/device/queue_depth
 # the same fio line again
 # undo:
-echo ORIGINAL_VALUE | sudo tee /sys/block/sdb/device/queue_depth
+echo 64 | sudo tee /sys/block/sdb/device/queue_depth   # 64 = the value you wrote down at the start
 rm /mnt/gdtest/fio.dat
 </code></pre></div>
 <p>fio כותב כאן רק קובץ בדיקה אחד בתיקייה שלו, לא את הדיסק כולו. ה-iodepth של fio גבוה בכוונה (128), כדי שה-queue depth של הדיסק יהיה הגבול. בהסבר לפער חושבים גם על מה שאחרי ה-VM: לתור של ה-device ב-ESXi יש גבול משלו (DQLEN, פרק <a href="#vmware">VMware 1</a>), וצוות VMware מנהל אותו.</p>
@@ -14376,7 +14373,7 @@ oc get storageclass gd-powerflex-immediate -o jsonpath='{.volumeBindingMode}'   
 ./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5 --apply
 tail gameday.log
 </code></pre></div>
-<p><strong>ה-StorageClass של התרגול (שלב 5).</strong> מעתיקים מה-StorageClass של PowerFlex ב-lab (<code>oc get storageclass NAME -o yaml</code>) את ה-provisioner, את כל ה-parameters ואת allowedTopologies אם יש. משנים רק את השם, את <code>volumeBindingMode</code> ואת <code>reclaimPolicy</code>. לא מעתיקים annotations, ובמיוחד לא את זו שהופכת StorageClass לברירת המחדל של הקלאסטר. ב-YAML לדוגמה, <code>LAB_POOL</code> ו-<code>LAB_SYSTEM_ID</code> מוחלפים בערכים מה-StorageClass הקיים:</p>
+<p><strong>ה-StorageClass של התרגול (צעד 5).</strong> מעתיקים מה-StorageClass של PowerFlex ב-lab (<code>oc get storageclass NAME -o yaml</code>) את ה-provisioner, את כל ה-parameters ואת allowedTopologies אם יש. משנים רק את השם, את <code>volumeBindingMode</code> ואת <code>reclaimPolicy</code>. לא מעתיקים annotations, ובמיוחד לא את זו שהופכת StorageClass לברירת המחדל של הקלאסטר. ב-YAML לדוגמה, <code>LAB_POOL</code> ו-<code>LAB_SYSTEM_ID</code> מוחלפים בערכים מה-StorageClass הקיים:</p>
 <div class="code"><pre dir="ltr"><code># LAB ONLY (GameDay 07 and 08). Copy provisioner, parameters and allowedTopologies
 # (if any) from the lab PowerFlex StorageClass: oc get storageclass NAME -o yaml
 apiVersion: storage.k8s.io/v1
@@ -14401,7 +14398,7 @@ volumeBindingMode: Immediate
 <p><strong>כמה נחפפים בבת אחת</strong> (למשל שלושה): כל נחפף מקבל תרחיש ואובייקט משלו, והחופף מריץ break נפרד לכל אחד. הנחפפים לא רואים את הטרמינל של החופף ואת התיקייה <code>gameday</code>.</p>
 <ul>
 <li><strong>אותו תרחיש פעם אחת לכל target.</strong> ה-state נשמר לפי תרחיש ו-target, בקובץ <code>state/&lt;scenario&gt;__&lt;target&gt;.state</code>. תרחישים שונים על אותו target רצים יחד. אותו תרחיש לשני נחפפים בבת אחת צריך שני targets, למשל 01 על שני סוויצ'ים שונים. break שני של אותו תרחיש על אותו target נחסם עד שרץ restore של הראשון.</li>
-<li><strong>אובייקטים שלא נוגעים זה בזה.</strong> לכל נחפף hosts, volumes, datastores ו-VMs אחרים, כדי שהסימפטום של אחד לא יופיע במסכים של אחר. 03 מוריד LIF שכל ה-hosts של ה-SVM עוברים דרכו, ולכן מריצים אותו על SVM שאין עליו תרחיש של נחפף אחר. ב-OpenShift כל נחפף מקבל namespace משלו (הכנה, שלב 4).</li>
+<li><strong>אובייקטים שלא נוגעים זה בזה.</strong> לכל נחפף hosts, volumes, datastores ו-VMs אחרים, כדי שהסימפטום של אחד לא יופיע במסכים של אחר. 03 מוריד LIF שכל ה-hosts של ה-SVM עוברים דרכו, ולכן מריצים אותו על SVM שאין עליו תרחיש של נחפף אחר. ב-OpenShift כל נחפף מקבל namespace משלו (הכנה, צעד 4).</li>
 <li><strong>לא שוברים את שני ה-fabrics של אותו host.</strong> 01 או 02 ב-fabric A, ועוד 01 או 02 ב-fabric B על אותו host, משאירים אותו בלי אף נתיב.</li>
 <li><strong>טבלה לחופף:</strong> נחפף, תרחיש, target, אובייקט, שורת ה-break ושורת ה-restore. כל break מדפיס בסוף את שורת ה-restore המדויקת שלו, ומעתיקים אותה לטבלה.</li>
 </ul>
@@ -14446,31 +14443,26 @@ volumeBindingMode: Immediate
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-1" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-1" id="cb-gameday-1"> בוצע</label></div>
 <p class="ext">חצי מהנתיבים של host נעלמו</p>
-<p><strong>סביבה:</strong> Cisco MDS, דרך ה-CLI ב-ssh.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> vCenter מתריע על host של lab: אובדן redundancy של נתיבים ל-datastores. ב-Host &gt; Configure &gt; Storage Devices, בלשונית Paths, חצי מהנתיבים Dead או חסרים. ה-VMs עובדים.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מתקנים תקלה שהחופף יצר ב-MDS של ה-lab: host שאיבד fabric אחד, ואף אחד לא מרגיש עד שה-fabric השני נופל.</p>
+<p class="gd-card"><strong>מה רואים:</strong> vCenter מתריע על host של ה-lab: אובדן redundancy של נתיבים ל-datastores. ב-Host &gt; Configure &gt; Storage Devices, בלשונית Paths, חצי מהנתיבים Dead או חסרים. ה-VMs עובדים.</p>
+<ol><li>ב-vCenter מוצאים דרך איזה vmhba, ובאיזה fabric, עוברים הנתיבים החסרים.</li><li>ב-MDS של אותו fabric מוצאים את הסיבה ומתקנים ביד. לא שומרים קונפיגורציה (בלי copy running-config startup-config).</li><li>מריצים Rescan Storage על ה-host, בודקים שכל הנתיבים Active, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
-<p>בדקו ב-vCenter, ב-Host &gt; Configure &gt; Storage Adapters, דרך איזה HBA (vmhba) עוברים הנתיבים החסרים. כולם מאותו fabric?</p>
+<p>אם ה-vmhba מופיע ב-FLOGI, כלומר נרשם ב-fabric, הפורט תקין. מה עוד צריך כדי שה-host יראה את פורט המערך?</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>אם ה-HBA עשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שיראה את הפורט של המערך?</p>
-</details>
-<details class="hint"><summary>רמז 3</summary>
-<p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוואה של ה-zone של ה-host הזה ל-zone של host שכן.</p>
+<p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוו את ה-zone של ה-host הזה ל-zone של host שכן.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד ב-zone אחד, ב-VSAN אחד: ה-fcalias של ה-initiator (ה-vmhba של ה-host). ה-zone הוא smart zone עם שני fcaliases, initiator ו-target. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>
-<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> מוציא מ-zone אחד, ב-VSAN אחד, את ה-fcalias של ה-initiator (ה-vmhba של ה-host). ה-zone הוא smart zone: שני fcaliases, אחד init ואחד target. החופף בוחר host של ה-lab שיש לו zone משלו ב-fabric B. הסקריפט מפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני: אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם ה-zoneset שניתן לו אינו הפעיל.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b
 ./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
 ./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b
 ./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply
 </code></pre></div>
-<p><strong>תיקון נכון ביד:</strong></p>
-<p>מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד <code>init</code>, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>
+<p><strong>תיקון נכון ביד:</strong> מחזירים את ה-fcalias של ה-initiator ל-zone עם התפקיד <code>init</code>, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>
 <div class="code"><pre dir="ltr"><code>show zoneset active vsan 20
 show zoneset name ZS_FAB_B vsan 20
 conf t
@@ -14481,36 +14473,31 @@ conf t
  zone commit vsan 20
 end
 </code></pre></div>
-<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה שני members (ה-fcalias של ה-initiator וה-fcalias של ה-target), וב-<code>show zoneset active vsan 20</code> שניהם מסומנים כמחוברים. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>
+<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך Rescan Storage על ה-host ב-vCenter.</p>
+<p><strong>איך בודקים:</strong> <code>show zone name z_lab_host1 vsan 20</code> מראה שני members, ה-fcalias של ה-initiator וה-fcalias של ה-target. ב-<code>show zoneset active vsan 20</code> שניהם מסומנים ב-* (מחוברים). ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>
-<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>
-<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>
-</ul>
+<ul><li>איך ידעת שזה zoning ולא פורט? איזה פלט הוכיח את זה?</li><li>למה ה-VMs לא הרגישו כלום, ומה היה קורה אם ה-fabric השני היה נופל עכשיו?</li></ul>
 </details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-2" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-2" id="cb-gameday-2"> בוצע</label></div>
 <p class="ext">הנתיבים דרך HBA אחד נעלמו</p>
-<p><strong>סביבה:</strong> Cisco MDS, דרך ה-CLI ב-ssh.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ב-host אחד של lab נעלמו כל הנתיבים שעוברים דרך HBA אחד. ה-HBA השני עובד." ב-vCenter, בלשונית Paths של ה-devices, הנתיבים דרך ה-HBA הזה Dead.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מתקנים תקלה שהחופף יצר ב-MDS של ה-lab, מה-vmhba ב-vCenter עד הפורט בסוויץ'.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות VMware: "ב-host אחד של ה-lab נעלמו כל הנתיבים שעוברים דרך vmhba אחד. ה-vmhba השני עובד." ב-vCenter, בלשונית Paths, הנתיבים דרך ה-vmhba הזה Dead.</p>
+<ol><li>ב-vCenter, ב-Storage Adapters, מעתיקים את ה-WWPN של ה-vmhba שהנתיבים שלו נפלו.</li><li>ב-MDS מוצאים את הפורט שלו, ומתי ולמה הוא ירד. מתקנים ביד.</li><li>מריצים Rescan Storage, בודקים שכל הנתיבים Active, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>האם כל הנתיבים החסרים עוברים דרך אותו vmhba? אם כן, חפשו משהו שקרה לכבל או לפורט בקצה השני שלו.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>מצאו לאיזה פורט ב-MDS ה-HBA מחובר (לפי ה-WWPN ב-Storage Adapters). מה הסטטוס של הפורט, ומה הסיבה שהסוויץ' נותן?</p>
+<p>מצאו לאיזה פורט ב-MDS ה-vmhba מחובר, לפי ה-WWPN שלו. מה הסטטוס של הפורט, ומה הסיבה שהסוויץ' נותן?</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p><code>show interface fc1/5 brief</code>, ואז <code>show logging log | include fc1/5</code> כדי לראות מתי ולמה הפורט ירד.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> פורט F אחד (פורט שמחובר ל-host או למערך). החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים ב-port-channel.</p>
-<p><strong>מה הסקריפט משנה:</strong> מריץ <code>shutdown</code> על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> מריץ <code>shutdown</code> על פורט F אחד, פורט שמחובר ל-host. החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים שב-port-channel. ה-vmhba מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-vmhba השני.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5
 ./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14524,13 +14511,9 @@ conf t
   no shutdown
 end
 </code></pre></div>
-<p><strong>איך בודקים שהתיקון עבד:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-HBA. ב-vCenter: Rescan Storage על ה-host, וכל הנתיבים Active.</p>
+<p><strong>איך בודקים:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-vmhba. ב-vCenter, אחרי Rescan Storage, כל הנתיבים Active.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>מה ההבדל בפלט בין "Administratively down" לבין לינק שנפל בגלל כבל?</li>
-<li>איך מוצאים מי ביצע shutdown ומתי?</li>
-<li>אם הפורט היה של המערך ולא של host, כמה hosts היו נפגעים?</li>
-</ul>
+<ul><li>מה ההבדל בפלט בין Administratively down לבין לינק שנפל בגלל כבל?</li><li>איך מוצאים מי עשה shutdown ומתי?</li></ul>
 </details>
 </div>
 <h3>NetApp ONTAP</h3>
@@ -14538,23 +14521,19 @@ end
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-3" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-3" id="cb-gameday-3"> בוצע</label></div>
 <p class="ext">פחות נתיבים ל-NetApp</p>
-<p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ל-hosts של lab שמחוברים ל-NetApp יש פחות נתיבים, ו-vCenter מראה פחות נתיבים Active (I/O) מבדרך כלל. אין השבתה."</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מתקנים נתיבים חסרים ל-NetApp של ה-lab. לומדים להבדיל בין בעיה ב-host לבעיה במערך.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות VMware: "ל-hosts של ה-lab שמחוברים ל-NetApp יש פחות נתיבים, ו-vCenter מראה פחות נתיבים Active (I/O) מבדרך כלל. אין השבתה."</p>
+<ol><li>ב-vCenter, בלשונית Paths, מוצאים לאיזה WWPN של פורט מערך חסרים נתיבים.</li><li>בודקים אותו ב-MDS ובצד ה-NetApp, ומתקנים ביד.</li><li>מריצים Rescan Storage על ה-hosts, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
-<p>כמה נתיבים חסרים, ולאיזה target? ב-vCenter, בלשונית Paths, רואים את ה-WWPN של ה-target בכל נתיב.</p>
-</details>
-<details class="hint"><summary>רמז 2</summary>
 <p>אם ה-WWPN של ה-target לא רשום יותר ב-fabric, הבעיה בצד של ה-SVM ולא ב-host.</p>
 </details>
-<details class="hint"><summary>רמז 3</summary>
-<p>ב-ONTAP: <code>network interface show -vserver lab_svm1 -data-protocol fcp</code> (השוו status-admin ל-status-oper). ב-MDS: <code>show fcns database vsan 20</code>. אפשר גם ב-System Manager, ברשימת ה-network interfaces.</p>
+<details class="hint"><summary>רמז 2</summary>
+<p>ב-ONTAP: <code>network interface show -vserver lab_svm1 -data-protocol fcp</code>, והשוו status-admin ל-status-oper. ב-MDS: <code>show fcns database vsan 20</code>. אפשר גם ב-System Manager, ברשימת ה-network interfaces.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> FC LIF אחד (fcp או fc-nvme) של SVM אחד. LIF הוא הכתובת של ה-SVM ברשת. ב-FC יש לו WWPN משלו.</p>
-<p><strong>מה הסקריפט משנה:</strong> מוריד FC LIF אחד ל-<code>status-admin down</code>. ה-WWPN שלו יוצא מה-fabric והנתיבים דרכו נעלמים. FC LIF לא עובר ל-node אחר, לכן רק multipathing שומר על הגישה. הסקריפט מסרב ל-LIF שאינו fcp או fc-nvme, ול-LIF שכבר לא admin up.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> מוריד FC LIF אחד (fcp או fc-nvme) של SVM אחד ל-<code>status-admin down</code>. LIF הוא הכתובת של ה-SVM, וב-FC יש לו WWPN משלו. ה-WWPN יוצא מה-fabric והנתיבים דרכו נעלמים. FC LIF לא עובר ל-node אחר, לכן רק multipathing שומר על הגישה. הסקריפט מסרב ל-LIF שאינו fcp או fc-nvme, ול-LIF שכבר לא admin up.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1
 ./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14566,21 +14545,17 @@ end
 network interface modify -vserver lab_svm1 -lif lab_fc_lif1 -status-admin up
 network interface show -vserver lab_svm1 -data-protocol fcp
 </code></pre></div>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ה-LIF up ב-admin וב-oper, ה-WWPN שלו חזר ל-<code>show fcns database</code> ב-MDS, וב-vCenter אחרי Rescan Storage מספר הנתיבים חזר לרגיל.</p>
+<p><strong>איך בודקים:</strong> ה-LIF up ב-admin וב-oper, ה-WWPN שלו חזר ל-<code>show fcns database</code> ב-MDS, וב-vCenter, אחרי Rescan Storage, מספר הנתיבים חזר לרגיל.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>מה ההבדל בין admin down לבין oper down, ומה כל אחד אומר על הסיבה?</li>
-<li>למה FC LIF לא עובר ל-node אחר כמו LIF של NFS?</li>
-<li>מתי מורידים FC LIF בכוונה, ומה בודקים לפני?</li>
-</ul>
+<ul><li>מה ההבדל בין admin down לבין oper down, ומה כל אחד אומר על הסיבה?</li><li>למה FC LIF לא עובר ל-node אחר כמו LIF של NFS?</li></ul>
 </details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-4" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-4" id="cb-gameday-4"> בוצע</label></div>
 <p class="ext">VM איטי, והמערך לא עמוס</p>
-<p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי VM ב-lab: "ה-VM איטי מאז הבוקר. לא שינינו כלום." ב-vCenter, ב-VM &gt; Monitor &gt; Performance, ה-latency של הדיסק גבוה וה-IOPS עומד כמעט על קו ישר. אם ה-VM מופיע ב-SANset, רואים שם latency גבוה על ה-LUN ב-NetApp בזמן שה-node לא עמוס.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה VM ב-lab איטי כשה-NetApp רגוע. תלונה נפוצה מאוד.</p>
+<p class="gd-card"><strong>מה רואים:</strong> בעלי VM ב-lab: "ה-VM איטי מאז הבוקר. לא שינינו כלום." ב-vCenter, ב-VM &gt; Monitor &gt; Performance, ה-latency של הדיסק גבוה וה-IOPS עומד כמעט על קו ישר. אם ה-VM מופיע ב-SANset, רואים שם latency גבוה על ה-LUN בזמן שה-node לא עמוס.</p>
+<ol><li>מוצאים את ה-datastore של הדיסק, ואת ה-LUN וה-volume שלו ב-NetApp.</li><li>בודקים מה מוגדר עליהם ב-ONTAP, ומתקנים ביד.</li><li>בודקים ב-vCenter שה-IOPS עלה, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>IOPS שעומד על מספר עגול, עם latency גבוה ומערך רגוע, הוא סימן למגבלה ולא לעומס.</p>
 </details>
@@ -14592,9 +14567,8 @@ network interface show -vserver lab_svm1 -data-protocol fcp
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> volume אחד. QoS policy group היא תקרה של IOPS או throughput שמוגדרת על volume או על LUN.</p>
-<p><strong>מה הסקריפט משנה:</strong> יוצר QoS policy group בשם <code>gd_throttle</code> עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם <code>gd_throttle</code> כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> יוצר QoS policy group בשם <code>gd_throttle</code> עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. QoS policy group היא תקרה של IOPS או throughput על volume או על LUN. הסקריפט מסרב אם <code>gd_throttle</code> כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100
 ./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14607,35 +14581,30 @@ volume modify -vserver lab_svm1 -volume lab_vol1 -qos-policy-group none
 qos policy-group show -policy-group gd_throttle
 </code></pre></div>
 <p>מספיק להוריד את ה-policy מה-volume. אם הנחפף לא מחק את <code>gd_throttle</code>, <code>restore.sh</code> מוחק אותה.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> <code>volume show ... -fields qos-policy-group</code> מראה <code>-</code>. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.</p>
+<p><strong>איך בודקים:</strong> <code>volume show ... -fields qos-policy-group</code> מראה <code>-</code>. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?</li>
-<li>איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?</li>
-<li>מה היית בודק לפני שאתה מוריד QoS שמישהו אחר שם?</li>
-</ul>
+<ul><li>מה ההבדל בין QoS על volume ל-QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?</li><li>איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?</li></ul>
 </details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-5" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-5" id="cb-gameday-5"> בוצע</label></div>
 <p class="ext">datastore על NVMe נעלם מ-host אחד</p>
-<p><strong>סביבה:</strong> NetApp ONTAP, דרך ה-cluster shell ב-ssh.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות VMware: "ב-host אחד של lab ה-datastore שעל NVMe/FC לא זמין. בשאר ה-hosts בקלאסטר הוא כן." ב-vCenter, ב-Host &gt; Configure &gt; Storage Devices, ה-device של ה-namespace חסר ב-host הזה.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה host אחד לא רואה datastore של NVMe/FC. ב-NVMe אין igroup.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות VMware: "ב-host אחד של ה-lab ה-datastore שעל NVMe/FC לא זמין. בשאר ה-hosts בקלאסטר הוא כן." ב-vCenter, ב-Host &gt; Configure &gt; Storage Devices, ה-device של ה-namespace חסר ב-host הזה.</p>
+<ol><li>ב-ONTAP מוצאים את ה-subsystem של ה-namespace. subsystem מחזיק את רשימת ה-hosts שמותר להם לראות אותו.</li><li>משווים את הרשימה ל-NQN של ה-host (השם של host ב-NVMe, כמו WWPN ב-FC), ומתקנים ביד.</li><li>מריצים Rescan Storage על ה-host, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>ב-NVMe אין igroup עם WWPN. איך המערך יודע לאיזה host מותר לראות namespace?</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>השוו תו אחרי תו את ה-hosts של ה-subsystem ל-NQN של ה-host (את ה-NQN הנכון מוצאים ב-subsystem אחר שה-host מחובר אליו, או ברישום של הצוות).</p>
+<p>השוו תו אחרי תו את ה-hosts של ה-subsystem ל-NQN של ה-host. את ה-NQN הנכון מוצאים ב-subsystem אחר שה-host מחובר אליו, או ברישום של הצוות.</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p><code>vserver nvme subsystem host show -vserver lab_svm1 -subsystem lab_sub1</code>, <code>vserver nvme subsystem controller show -vserver lab_svm1</code>, <code>vserver nvme subsystem map show -vserver lab_svm1</code>.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> רשומת host NQN אחת ב-subsystem אחד של NVMe. NQN הוא השם של host או של subsystem ב-NVMe, כמו WWPN ב-FC. ה-subsystem מחזיק את רשימת ה-hosts שמותר להם לראות את ה-namespaces שלו.</p>
-<p><strong>מה הסקריפט משנה:</strong> מוציא NQN של host אחד מ-subsystem אחד. ה-host מאבד את ה-namespaces של ה-subsystem הזה. עם <code>--decoy yes</code> נוסף במקומו NQN שנראה דומה ומסתיים ב-<code>-gd-wrong</code>. הסיומת מזויפת בכוונה, ולכן היא אף פעם לא NQN אמיתי של host שכן. <strong>בוחרים namespace בלי VMs שרצים עליו</strong>, כי ה-host מאבד אליו גישה.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> מוציא את ה-NQN של host אחד מ-subsystem אחד. ה-host מאבד את ה-namespaces של ה-subsystem הזה. עם <code>--decoy yes</code> נוסף במקומו NQN שנראה דומה ומסתיים ב-<code>-gd-wrong</code>. הסיומת מזויפת בכוונה, ולכן זה אף פעם לא NQN של host שכן. <strong>בוחרים namespace בלי VMs שרצים עליו</strong>, כי ה-host מאבד אליו גישה.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes
 ./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14647,38 +14616,34 @@ qos policy-group show -policy-group gd_throttle
 vserver nvme subsystem host add -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_RIGHT_NQN
 vserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_NQN_ENDING_-gd-wrong
 </code></pre></div>
-<p>את השורה השלישית צריך רק אם ה-break רץ עם <code>--decoy yes</code>. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ה-NQN הנכון ברשימה של ה-subsystem, וה-decoy לא. ב-vCenter ה-device חזר ל-Storage Devices של ה-host, וה-datastore זמין.</p>
+<p>את השורה השלישית צריך רק אם ה-break רץ עם <code>--decoy yes</code>. אחר כך Rescan Storage על ה-host.</p>
+<p><strong>איך בודקים:</strong> ה-NQN הנכון ברשימה של ה-subsystem, וה-decoy לא. ב-vCenter ה-device חזר ל-Storage Devices של ה-host, וה-datastore זמין.</p>
+<p><strong>בתחקיר, סדר בדיקה בשלוש השכבות:</strong> ONTAP: ה-NQN ב-subsystem מול ה-NQN שצוות VMware מסר, map קיים, LIF של fc-nvme למעלה. MDS: FLOGI של ה-LIF, ו-zone פעיל ל-LIF של fc-nvme (לא ל-LIF של fcp). vCenter: ל-host יש adapter של NVMe over Fibre Channel ב-Storage Adapters, ומה מופיע ב-Storage Devices אחרי Rescan Storage.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>מאיפה בא ה-NQN של host, ומתי הוא יכול להשתנות?</li>
-<li>איך בודקים NQN לפני שמוסיפים אותו ל-subsystem?</li>
-<li>מה ההבדל בין "ה-host לא רואה" ב-NVMe לבין אותו סימפטום ב-SCSI עם igroup?</li>
-</ul>
-<p><strong>בתחקיר, סדר בדיקה בשלוש השכבות:</strong> ONTAP: ה-host NQN ב-subsystem מול ה-NQN שצוות VMware מסר, map קיים, LIF של fc-nvme למעלה. MDS: FLOGI של ה-LIF, ו-zone פעיל ל-LIF של fc-nvme (לא ל-LIF של fcp). vCenter: יש ל-host adapter של NVMe over Fibre Channel ב-Storage Adapters, ומה מופיע ב-Storage Devices אחרי Rescan Storage. הנחפף מסביר איזה פלט או מסך מכריע בכל שכבה.</p></details>
+<ul><li>מאיפה בא ה-NQN של host, ומתי הוא יכול להשתנות?</li><li>איך בודקים NQN לפני שמוסיפים אותו ל-subsystem?</li></ul>
+</details>
 </div>
 <h3>PowerFlex</h3>
 <p>רקע: SDC ומיפוי volumes בפרק <a href="#powerflex-ops">PowerFlex 5</a>.</p>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-6" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-6" id="cb-gameday-6"> בוצע</label></div>
 <p class="ext">volume אחד איטי מ-host אחד</p>
-<p><strong>סביבה:</strong> PowerFlex, דרך scli (ה-CLI של PowerFlex) או ה-GUI.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי VM של Linux ב-lab: "דיסק אחד שלנו מ-PowerFlex איטי מאוד. volumes אחרים על אותה מערכת בסדר, וגם ה-VM לא עמוס."</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה דיסק אחד מ-PowerFlex איטי כשכל השאר בסדר.</p>
+<p class="gd-card"><strong>מה רואים:</strong> בעלי VM של Linux ב-lab: "דיסק אחד שלנו מ-PowerFlex איטי מאוד. volumes אחרים על אותה מערכת בסדר, וגם ה-VM לא עמוס."</p>
+<ol><li>ב-VM מוצאים איזה volume של PowerFlex עומד מאחורי הדיסק האיטי.</li><li>ב-scli או ב-GUI בודקים את ה-volume ואת המיפוי שלו ל-SDC של ה-VM (SDC הוא הדרייבר של PowerFlex ב-host), ומתקנים ביד.</li><li>בודקים שהדיסק חזר למהירות רגילה, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>אם רק volume אחד איטי והמערכת בריאה, חפשו משהו שמוגדר על ה-volume הזה או על המיפוי שלו.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>ב-PowerFlex אפשר להגדיר מגבלה למיפוי של volume ל-SDC מסוים. בדקו את המיפוי עצמו, ב-GUI או ב-scli.</p>
+<p>ב-PowerFlex אפשר להגדיר מגבלה על המיפוי של volume ל-SDC מסוים. בדקו את המיפוי עצמו, ב-GUI או ב-scli.</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
-<p>ב-VM, <code>ls -l /dev/disk/by-id/ | grep emc-vol</code> נותן system ID ו-volume ID לכל דיסק. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>
+<p>ב-VM, <code>ls -l /dev/disk/by-id/ | grep emc-vol</code> נותן system ID ו-volume ID לכל דיסק. <code>scli --query_volume --volume_id 3f2a1c0d00000004</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> מיפוי אחד של volume אחד ל-SDC אחד. SDC הוא הדרייבר של PowerFlex ב-host. מגבלה על מיפוי חלה רק על ה-SDC הזה. החופף בוחר volume במערכת PowerFlex של ה-lab (שלושת שרתי ה-R650, לא המערכת שמאחורי ה-CSI של OpenShift), שממופה ל-SDC של VM Linux ב-lab, ומשתמש ב-IP של ה-SDC הזה.</p>
-<p><strong>מה הסקריפט משנה:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>; הסקריפט לא נוגע בסיסמה.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. החופף בוחר volume במערכת PowerFlex של ה-lab (שלושת שרתי ה-R650, לא המערכת שמאחורי ה-CSI של OpenShift), שממופה ל-SDC של VM Linux ב-lab, ומשתמש ב-IP של ה-SDC הזה. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>. הסקריפט לא נוגע בסיסמה.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50
 ./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14689,47 +14654,33 @@ vserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-n
 <div class="code"><pre dir="ltr"><code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41
 scli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0
 </code></pre></div>
-<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.</p>
-<p><strong>מה בודקים בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו "בלי מגבלה":</p>
-<ol>
-<li>לפני ה-break מריצים ביד, על המיפוי שנבחר, את <code>scli --query_sdc_volume_limits</code> (רק קריאה). רושמים איך הפלט מראה מיפוי בלי מגבלה: 0, או מילה כמו unlimited. אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code> ולא משנה כלום.</li>
-<li>במדריך ה-CLI של scli לגרסה שלכם מוודאים ש-<code>--limit_iops 0</code> מבטל מגבלה. אם בגרסה שלכם ערך אחר עושה את זה, מתקנים את השורה המסומנת ב-<code>restore.sh</code> לפני ה-<code>--apply</code> הראשון, ומשתמשים באותו ערך בתיקון ביד.</li>
-<li>ב-dry run של <code>restore.sh</code> השורה שמודפסת היא <code>scli --set_sdc_volume_limits ... --limit_iops &lt;saved-limit_iops&gt;</code>. הערך נשמר ב-break: המגבלה שהייתה לפני, או 0 אם לא הייתה.</li>
-<li>אחרי ה-<code>--apply</code> הראשון של <code>restore.sh</code> מריצים שוב את הקריאה משלב 1. הפלט צריך להיות בדיוק מה שנרשם שם.</li>
-</ol>
-<p><strong>איך בודקים שהתיקון עבד:</strong> הפקודה <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). הדיסק ב-VM חוזר למהירות רגילה.</p>
+<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם ב-GUI, במיפוי של ה-volume.</p>
+<p><strong>בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex): השורה ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו "בלי מגבלה". לפני ה-break מריצים ביד <code>scli --query_sdc_volume_limits</code> על המיפוי ורושמים איך נראה מיפוי בלי מגבלה (0, או מילה כמו unlimited). אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code>. מוודאים במדריך ה-CLI של הגרסה ש-<code>--limit_iops 0</code> מבטל מגבלה; אם לא, מתקנים את השורה המסומנת לפני ה-<code>--apply</code> הראשון. ה-dry run של <code>restore.sh</code> מדפיס את הערך שנשמר ב-break. אחרי ה-restore הראשון מריצים שוב את הקריאה, והפלט צריך להיות זהה למה שנרשם.</p>
+<p><strong>איך בודקים:</strong> <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). הדיסק ב-VM חוזר למהירות רגילה.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>למה volumes אחרים על אותו SDC לא הושפעו?</li>
-<li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li>
-<li>איך היית מוצא את כל המיפויים עם מגבלה במערכת?</li>
-</ul>
+<ul><li>למה volumes אחרים על אותו SDC לא הושפעו?</li><li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li></ul>
 </details>
 </div>
 <h3>OpenShift</h3>
 <p>רקע: PVC ו-StorageClass בפרק <a href="#k8s">OpenShift 2</a>, access modes בפרק <a href="#ocp-storage">OpenShift 3</a>, תקלות PVC בפרק <a href="#ocp-trouble">OpenShift 6</a>.</p>
 <p>שני התרחישים יוצרים PVC חדש <strong>רק</strong> ב-namespace של התרגול, עם ה-labels <code>gameday=true</code> ו-<code>gameday-scenario</code>. הם לא משנים שום דבר קיים. הסקריפט מסרב ל-namespace בלי <code>gameday=true</code>, ול-namespace שנראה כמו מערכת או ייצור (<code>default</code>, <code>kube-*</code>, <code>openshift*</code>, שמות עם prod או prd). <code>restore.sh</code> מוחק רק PVCs עם שני ה-labels, וכל העבודה היא עם <code>oc</code>.</p>
-<p><strong>StorageClass ו-namespace:</strong> שני התרחישים משתמשים ב-<code>gd-powerflex-immediate</code>, ה-StorageClass של התרגול עם <code>volumeBindingMode: Immediate</code> (הכנה, שלב 5). ב-08 זה חובה, והסקריפט עוצר בלעדיו. ב-07 זה כדי שה-PVC המתוקן יהיה Bound מיד ולא יחכה ל-pod. כשכמה נחפפים עובדים במקביל, כל אחד מקבל namespace משלו (<code>gd-lab-1</code> וכן הלאה), ובשורות למטה ובכרטיס מחליפים את <code>gd-lab</code> בשם שלו.</p>
+<p><strong>StorageClass ו-namespace:</strong> שני התרחישים משתמשים ב-<code>gd-powerflex-immediate</code>, ה-StorageClass של התרגול עם <code>volumeBindingMode: Immediate</code> (הכנה, צעד 5). ב-08 זה חובה, והסקריפט עוצר בלעדיו. ב-07 זה כדי שה-PVC המתוקן יהיה Bound מיד ולא יחכה ל-pod. כשכמה נחפפים עובדים במקביל, כל אחד מקבל namespace משלו (<code>gd-lab-1</code> וכן הלאה), ובשורות למטה ובכרטיס מחליפים את <code>gd-lab</code> בשם שלו.</p>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-7" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-7" id="cb-gameday-7"> בוצע</label></div>
 <p class="ext">PVC תקוע ב-Pending</p>
-<p><strong>סביבה:</strong> OpenShift, דרך <code>oc</code> או ה-console.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות אפליקציה: "פתחנו PVC בשם gd-app-data ב-namespace gd-lab, והוא תקוע ב-Pending כבר רבע שעה. ה-StorageClass עובד אצל אחרים."</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה PVC לא נוצר. זו הפנייה הנפוצה ביותר מצוותי אפליקציה.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות אפליקציה: "פתחנו PVC בשם gd-app-data ב-namespace gd-lab, והוא תקוע ב-Pending כבר רבע שעה. ה-StorageClass עובד אצל אחרים."</p>
+<ol><li>קוראים את ה-events של ה-PVC, ב-<code>oc</code> או ב-console.</li><li>מוצאים את הסיבה ומתקנים. PVC מוחקים ויוצרים מחדש עם אותם labels.</li><li>בודקים שה-PVC Bound, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
-<p>מה ה-events של ה-PVC אומרים? ב-console: Storage &gt; PersistentVolumeClaims, או <code>oc describe pvc</code>.</p>
-</details>
-<details class="hint"><summary>רמז 2</summary>
 <p>השוו את <code>storageClassName</code> של ה-PVC לרשימה של <code>oc get storageclass</code>, אות אחרי אות.</p>
 </details>
-<details class="hint"><summary>רמז 3</summary>
+<details class="hint"><summary>רמז 2</summary>
 <p>אי אפשר לשנות StorageClass של PVC קיים. צריך למחוק וליצור מחדש. שמרו את ה-labels, כדי שהחופף יוכל לנקות בסוף.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> PVC אחד חדש ב-namespace של התרגול.</p>
-<p><strong>מה הסקריפט משנה:</strong> יוצר PVC אחד, ושם ה-StorageClass בו הוא העתק עם שגיאת כתיב של StorageClass אמיתי (שתי אותיות מוחלפות, או אות חסרה). אין StorageClass כזה, ולכן ה-PVC נשאר Pending ואף volume לא נוצר.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> יוצר PVC אחד חדש ב-namespace של התרגול, עם שם StorageClass שהוא העתק עם שגיאת כתיב של StorageClass אמיתי (שתי אותיות מוחלפות, או אות חסרה). אין StorageClass כזה, ולכן ה-PVC נשאר Pending ואף volume לא נוצר.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate
 ./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14744,35 +14695,27 @@ oc -n gd-lab get pvc gd-app-data -o yaml &gt; gd-app-data.yaml
 oc -n gd-lab delete pvc gd-app-data
 oc -n gd-lab create -f gd-app-data.yaml
 </code></pre></div>
-<p><strong>איך בודקים שהתיקון עבד:</strong> <code>oc -n gd-lab get pvc gd-app-data</code> מראה Bound עם ה-StorageClass הנכון (אם הנחפף בחר StorageClass של WaitForFirstConsumer, ה-PVC נשאר Pending עם אירוע WaitForFirstConsumer עד ש-pod משתמש בו, וגם זה תיקון נכון), ו-<code>oc -n gd-lab get pvc -l gameday=true</code> מראה אותו. אם ה-labels נמחקו, מוחקים את ה-PVC ביד. אם ה-reclaim policy של ה-StorageClass היא Retain, ה-PV נשאר אחרי ה-restore וצריך לנקות אותו ואת ה-volume במערך.</p>
+<p><strong>איך בודקים:</strong> <code>oc -n gd-lab get pvc gd-app-data</code> מראה Bound עם ה-StorageClass הנכון, ו-<code>oc -n gd-lab get pvc -l gameday=true</code> מראה אותו. אם הנחפף בחר StorageClass של WaitForFirstConsumer, ה-PVC נשאר Pending עם אירוע WaitForFirstConsumer עד ש-pod משתמש בו, וגם זה תיקון נכון. אם ה-labels נמחקו, מוחקים את ה-PVC ביד. אם ה-reclaim policy של ה-StorageClass היא Retain, ה-PV נשאר אחרי ה-restore, וצריך לנקות אותו ואת ה-volume.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>איפה ראית את השגיאה הראשונה: ב-PVC, ב-events או ב-console?</li>
-<li>למה אי אפשר לתקן StorageClass על PVC קיים?</li>
-<li>איזו בדיקה לפני deploy הייתה תופסת את זה?</li>
-</ul>
+<ul><li>איפה ראית את השגיאה הראשונה: ב-PVC, ב-events או ב-console?</li><li>למה אי אפשר לתקן StorageClass על PVC קיים?</li></ul>
 </details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-8" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-8" id="cb-gameday-8"> בוצע</label></div>
 <p class="ext">PVC משותף שלא נוצר</p>
-<p><strong>סביבה:</strong> OpenShift, דרך <code>oc</code> או ה-console.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות אפליקציה: "ביקשנו volume משותף בשם gd-shared-data ב-namespace gd-lab, לכמה pods. הוא לא נוצר, ועם אותו StorageClass PVCs רגילים נוצרים לנו בלי בעיה."</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה PVC משותף לכמה pods לא נוצר.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות אפליקציה: "ביקשנו volume משותף בשם gd-shared-data ב-namespace gd-lab, לכמה pods. הוא לא נוצר, ועם אותו StorageClass PVCs רגילים נוצרים לנו בלי בעיה."</p>
+<ol><li>קוראים את ה-events של ה-PVC, ובודקים מי כתב אותם.</li><li>בודקים מה ה-PVC מבקש ומה ה-CSI של ה-StorageClass נותן, ומתקנים. PVC מוחקים ויוצרים מחדש עם אותם labels.</li><li>בודקים שה-PVC Bound, ורושמים את הפלט שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
-<p>מה ה-events של ה-PVC אומרים, ומי כתב אותם? שימו לב לשם של ה-provisioner.</p>
-</details>
-<details class="hint"><summary>רמז 2</summary>
 <p>בדקו את <code>accessModes</code> ואת <code>volumeMode</code> של ה-PVC. מה ה-CSI driver של ה-StorageClass הזה תומך בו?</p>
 </details>
-<details class="hint"><summary>רמז 3</summary>
+<details class="hint"><summary>רמז 2</summary>
 <p>volume של בלוק במצב Filesystem לא יכול להיות מחובר בכתיבה לכמה nodes. צריך ReadWriteOnce, או StorageClass של קבצים שנותן RWX.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> PVC אחד חדש ב-namespace של התרגול. access mode אומר כמה nodes יכולים לחבר את ה-volume. ReadWriteMany (RWX) הוא כמה nodes בכתיבה.</p>
-<p><strong>מה הסקריפט משנה:</strong> יוצר PVC אחד שמבקש ReadWriteMany (או ReadOnlyMany) עם <code>volumeMode: Filesystem</code> מ-StorageClass של בלוק. ה-CSI driver מסרב, ה-PVC נשאר Pending עם אירוע ProvisioningFailed. הנוסח של ההודעה תלוי ב-driver. הסקריפט לא יכול לשאול את ה-driver מה הוא תומך: אם ה-PVC נהיה Bound, מריצים restore ובוחרים StorageClass אחר.</p>
-<p><strong>תנאי מוקדם, פעם אחת:</strong> StorageClass של בלוק עם <code>volumeBindingMode: Immediate</code>. ה-StorageClass הרגיל שלנו של PowerFlex הוא <code>WaitForFirstConsumer</code>, ושם ה-PVC רק מחכה ל-pod בלי שום שגיאה, כך שאין תקלה למצוא. החופף יוצר פעם אחת, בקלאסטר של ה-lab בלבד, עותק בשם <code>gd-powerflex-immediate</code> (זה גם שלב 5 בהכנה). את ה-provisioner, ה-parameters ו-allowedTopologies (אם יש) מעתיקים מה-StorageClass של PowerFlex ב-lab, בלי annotations:</p>
+<p><strong>מה הסקריפט שובר:</strong> יוצר PVC אחד חדש ב-namespace של התרגול, שמבקש ReadWriteMany (RWX, כתיבה מכמה nodes) או ReadOnlyMany, עם <code>volumeMode: Filesystem</code>, מ-StorageClass של בלוק. ה-CSI driver מסרב, וה-PVC נשאר Pending עם אירוע ProvisioningFailed. הנוסח של ההודעה תלוי ב-driver. הסקריפט לא יכול לשאול את ה-driver מה הוא תומך: אם ה-PVC נהיה Bound, מריצים restore ובוחרים StorageClass אחר.</p>
+<p><strong>תנאי מוקדם:</strong> StorageClass של בלוק עם <code>volumeBindingMode: Immediate</code>, בשם <code>gd-powerflex-immediate</code> (צעד 5 בהכנה, רק בקלאסטר של ה-lab). עם ה-StorageClass הרגיל (<code>WaitForFirstConsumer</code>) ה-PVC רק מחכה ל-pod, ואין שגיאה למצוא:</p>
 <div class="code"><pre dir="ltr"><code># LAB ONLY (GameDay 07 and 08). Copy provisioner, parameters and allowedTopologies
 # (if any) from the lab PowerFlex StorageClass: oc get storageclass NAME -o yaml
 apiVersion: storage.k8s.io/v1
@@ -14789,8 +14732,8 @@ reclaimPolicy: Delete
 allowVolumeExpansion: true
 volumeBindingMode: Immediate
 </code></pre></div>
-<p>יוצרים אותו עם <code>oc apply -f gd-powerflex-immediate.yaml</code>. <strong>אם הוא חסר:</strong> ה-dry run רק מדפיס את הבדיקה. עם <code>--apply</code> הסקריפט קורא את ה-StorageClass לפני כל שינוי. אם הוא לא קיים, או שה-<code>volumeBindingMode</code> שלו הוא <code>WaitForFirstConsumer</code>, הסקריפט עוצר עם <code>GAMEDAY STOP</code>, לא יוצר PVC, ואומר ליצור את <code>gd-powerflex-immediate</code>.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p>בלעדיו <code>--apply</code> עוצר עם <code>GAMEDAY STOP</code> ולא יוצר PVC.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate
 ./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
@@ -14804,13 +14747,9 @@ oc -n gd-lab get pvc gd-shared-data -o yaml &gt; gd-shared-data.yaml
 oc -n gd-lab delete pvc gd-shared-data
 oc -n gd-lab create -f gd-shared-data.yaml
 </code></pre></div>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ה-PVC Bound, עם ה-labels של התרגול. את הסיבה הנחפף מסביר במשפט: למה בלוק במצב Filesystem לא נותן RWX.</p>
+<p><strong>איך בודקים:</strong> ה-PVC Bound, עם ה-labels של התרגול. הנחפף מסביר במשפט למה בלוק במצב Filesystem לא נותן RWX.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>מה ההבדל בין ReadWriteOnce ל-ReadWriteMany, ומי מחליט מה נתמך?</li>
-<li>מה היית עונה לצוות שבאמת צריך volume משותף?</li>
-<li>למה ההודעה באה מה-provisioner ולא מ-Kubernetes עצמו?</li>
-</ul>
+<ul><li>מה ההבדל בין ReadWriteOnce ל-ReadWriteMany, ומי מחליט מה נתמך?</li><li>מה היית עונה לצוות שבאמת צריך volume משותף?</li></ul>
 </details>
 </div>
 <h3>vCenter</h3>
@@ -14819,75 +14758,57 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-9" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-9" id="cb-gameday-9"> בוצע</label></div>
 <p class="ext">VM איטי, והמערך אומר שהוא רגוע</p>
-<p><strong>סביבה:</strong> vCenter, ב-vSphere Client.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי <code>gd-lab-app01</code>: "האפליקציה איטית מאז הבוקר. צוות האחסון אומר שהמערך רגוע." ב-VM &gt; Monitor &gt; Performance, ה-IOPS של דיסק אחד עומד על קו ישר.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה דיסק של VM איטי כשהאחסון רגוע, לפני שמאשימים את המערך.</p>
+<p class="gd-card"><strong>מה רואים:</strong> בעלי <code>gd-lab-app01</code>: "האפליקציה איטית מאז הבוקר. צוות האחסון אומר שהמערך רגוע." ב-VM &gt; Monitor &gt; Performance, ה-IOPS של דיסק אחד עומד על קו ישר.</p>
+<ol><li>ב-VM &gt; Monitor &gt; Performance מוצאים איזה דיסק תקוע.</li><li>בודקים את ההגדרות של ה-VM ושל כל דיסק, ומתקנים ביד.</li><li>בודקים שה-IOPS כבר לא תקוע, ורושמים את המסך שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>מערך רגוע ו-VM שלא עובר מספר קבוע של IOPS: חפשו הגדרה על ה-VM עצמו.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>בדקו את ההגדרות של כל דיסק בנפרד, לא רק של ה-VM.</p>
-</details>
-<details class="hint"><summary>רמז 3</summary>
 <p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> דיסק וירטואלי אחד (למשל Hard disk 2) של VM אחד. ב-vCenter אפשר לשים על כל דיסק של VM מגבלת IOPS (Limit - IOPs).</p>
-<p><strong>מה הסקריפט משנה:</strong> שם מגבלת IOPS על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> שם מגבלת IOPS (Limit - IOPs) על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk "Hard disk 2" --iops 100
 ./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk "Hard disk 2" --iops 100 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
 ./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk "Hard disk 2"
 ./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk "Hard disk 2" --apply
 </code></pre></div>
-<p><strong>תיקון נכון ביד:</strong></p>
-<p>ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>
+<p><strong>תיקון נכון ביד:</strong> ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>
+<p><strong>איך בודקים:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>למה המערך לא ראה שום בעיה?</li>
-<li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li>
-<li>מתי מגבלת IOPS על דיסק היא דבר טוב?</li>
-</ul>
+<ul><li>למה המערך לא ראה שום בעיה?</li><li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li></ul>
 </details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-10" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-10" id="cb-gameday-10"> בוצע</label></div>
 <p class="ext">datastore שמתמלא לאט</p>
-<p><strong>סביבה:</strong> vCenter, ב-vSphere Client.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> צוות הגיבוי שואל למה ה-datastore של <code>gd-lab-db01</code> מתמלא לאט. מישהו זוכר "גיבוי ידני" מלפני כמה ימים. ה-VM עובד.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה datastore מתמלא בלי שה-VM גדל.</p>
+<p class="gd-card"><strong>מה רואים:</strong> צוות הגיבוי שואל למה ה-datastore של <code>gd-lab-db01</code> מתמלא לאט. מישהו זוכר "גיבוי ידני" מלפני כמה ימים. ה-VM עובד.</p>
+<ol><li>בודקים את ה-VM עצמו לפני המערך: מה תופס מקום ב-datastore, ומה גדל.</li><li>מתקנים ביד ב-vSphere Client.</li><li>בודקים שלא נשאר Consolidation needed, ורושמים את המסך שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
-<p>בדקו את ה-VM עצמו לפני שבודקים את המערך.</p>
-</details>
-<details class="hint"><summary>רמז 2</summary>
 <p>ב-VM &gt; Snapshots: יש snapshot? מתי נוצר ומה גודלו? ב-Datastore &gt; Files רואים לידו קבצי delta.</p>
 </details>
-<details class="hint"><summary>רמז 3</summary>
+<details class="hint"><summary>רמז 2</summary>
 <p>מוחקים את ה-snapshot (Delete), לא חוזרים אליו (Revert). Revert מוחק את כל מה שנכתב מאז.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> snapshot אחד של VM אחד, ששמו מתחיל ב-<code>gd-</code>. snapshot ב-VMware כותב כל שינוי לקובץ delta נפרד. הוא לא גיבוי, והוא גדל עם כל כתיבה.</p>
-<p><strong>מה הסקריפט משנה:</strong> לוקח snapshot אחד בשם <code>gd-...</code> של VM אחד, בלי זיכרון ובלי quiesce. הסקריפט מסרב ל-VM שכבר יש לו snapshot, ל-VM שצריך consolidation, ול-VM על datastore עם פחות מ-15% מקום פנוי. ה-restore מוחק רק את ה-snapshot שנוצר (לפי id של ה-VM, השם וה-id של ה-snapshot), בלי <code>-RemoveChildren</code>. לא משאירים את ה-snapshot ימים.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>מה הסקריפט שובר:</strong> לוקח snapshot אחד, ששמו מתחיל ב-<code>gd-</code>, של VM אחד, בלי זיכרון ובלי quiesce. snapshot ב-VMware כותב כל שינוי לקובץ delta נפרד. הוא לא גיבוי, והוא גדל עם כל כתיבה. הסקריפט מסרב ל-VM שכבר יש לו snapshot, ל-VM שצריך consolidation, ול-VM על datastore עם פחות מ-15% מקום פנוי. ה-restore מוחק רק את ה-snapshot שנוצר (לפי id של ה-VM, השם וה-id של ה-snapshot), בלי <code>-RemoveChildren</code>. לא משאירים את ה-snapshot ימים.</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412
 ./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
 ./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412
 ./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply
 </code></pre></div>
-<p><strong>תיקון נכון ביד:</strong></p>
-<p>ב-vSphere Client: VM &gt; Snapshots, בוחרים את <code>gd-backup-0412</code> &gt; Delete. אחרי שהמשימה ב-vCenter מסתיימת, בודקים שלא נשאר Consolidation needed.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ב-VM &gt; Snapshots אין snapshots, וב-Summary של ה-VM אין התרעה שצריך consolidation. <code>restore.sh</code> מדפיס שה-snapshot כבר נמחק.</p>
+<p><strong>תיקון נכון ביד:</strong> ב-vSphere Client: VM &gt; Snapshots, בוחרים את <code>gd-backup-0412</code> &gt; Delete. כשהמשימה ב-vCenter מסתיימת, בודקים שלא נשאר Consolidation needed.</p>
+<p><strong>איך בודקים:</strong> ב-VM &gt; Snapshots אין snapshots, וב-Summary של ה-VM אין התרעה על consolidation. <code>restore.sh</code> מדפיס שה-snapshot כבר נמחק.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>למה snapshot שנשכח מאט את ה-VM עם הזמן?</li>
-<li>מה ההבדל בין Delete ל-Revert, ומה היה קורה אם היית לוחץ על הלא נכון?</li>
-<li>איזו התרעה ב-vCenter הייתה תופסת snapshot ישן?</li>
-</ul>
+<ul><li>למה snapshot שנשכח מאט את ה-VM עם הזמן?</li><li>מה ההבדל בין Delete ל-Revert, ומה היה קורה אם היית לוחץ על הלא נכון?</li></ul>
 </details>
 </div>
 <h3>PowerMax</h3>
@@ -14895,42 +14816,34 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <div class="ex" data-h="2" data-lv="5" id="ex-gameday-15" data-mode="gameday">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-gameday" title="תקלה שסקריפט יוצר ב-lab, ומתקנים אותה ביד">GameDay מעשי</span><span class="gdk hands">מעשי · סקריפט</span></span><label class="done"><input type="checkbox" data-ex="gameday-15" id="cb-gameday-15"> בוצע</label></div>
 <p class="ext">datastore אחד איטי, והשכנים שלו בסדר</p>
-<p><strong>סביבה:</strong> PowerMax, דרך Unisphere. הנחפף מתחיל מ-vCenter ומ-vROps.</p>
-<p class="gd-card"><strong>מה הנחפף רואה:</strong> בעלי <code>gd-lab-app02</code>: "האפליקציה איטית מאז הצהריים." ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.</p>
-<p><strong>המשימה:</strong> מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.</p>
+<p>מוצאים למה datastore אחד מ-PowerMax איטי כשהשכנים שלו בסדר.</p>
+<p class="gd-card"><strong>מה רואים:</strong> בעלי <code>gd-lab-app02</code>: "האפליקציה איטית מאז הצהריים." ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.</p>
+<ol><li>ב-Datastore &gt; Configure &gt; Device Backing מעתיקים את ה-NAA.</li><li>ב-Unisphere מוצאים את ה-device ואת ה-SG שלו, ובודקים את הביצועים וההגדרות של ה-SG.</li><li>מתקנים ביד, רק על ה-SG הזה, ורושמים את המסך שהוכיח את הסיבה.</li></ol>
 <details class="hint"><summary>רמז 1</summary>
 <p>אם רק datastore אחד איטי והשכנים שלו בסדר, הבעיה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>מה-NAA (Datastore &gt; Configure &gt; Device Backing) מוצאים ב-PowerMax את ה-device ואת ה-SG שלו. בביצועי ה-SG ב-Unisphere: ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>
+<p>בביצועים של ה-SG ב-Unisphere: ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>
 </details>
 <details class="hint"><summary>רמז 3</summary>
 <p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
-<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) ייעודי ל-GameDay של קלאסטר הבדיקות, ששמו מתאים לתבנית ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף מכין SG כזה שמחזיק רק את ה-devices של datastore אחד של קלאסטר הבדיקות (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>
+<p><strong>מה הסקריפט שובר:</strong> מגדיר host I/O limit של N IOPS (תקרה לכל ה-SG) על SG אחד, דרך Unisphere REST. ה-SG ייעודי ל-GameDay של קלאסטר הבדיקות, ושמו מתאים לתבנית ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). החופף מכין SG כזה שמחזיק רק את ה-devices של datastore אחד של קלאסטר הבדיקות (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>
+<p><strong>שימו לב:</strong> ה-PowerMax הוא מערך ייצור, לא lab. הסקריפט עובד דרך Unisphere REST (בלי Solutions Enabler ו-symcli) ונוגע רק ב-SG הייעודי: לא ב-parent, בפורט, ב-director או במערך. ה-SID נלקח מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק שה-SG קיים במערך הזה. הוא מסרב ל-SG שלא מתאים לתבנית או שב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם; אם מישהו שם ערך אחר, הוא לא נוגע ומשאיר את ה-state פתוח.</p>
 <p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה "host I/O limit: IOPS מול MB/s" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>
-<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (דרך Unisphere REST). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק מול Unisphere שה-SG קיים במערך הזה. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>
-<p><strong>שימו לב:</strong> הסקריפט מדבר עם Unisphere דרך ה-REST API שלו, בלי Solutions Enabler ובלי symcli. ה-PowerMax הוא מערך ייצור, לא מערך lab, ולכן הסקריפט נוגע רק ב-SG הייעודי ל-GameDay של קלאסטר הבדיקות, ובשום אובייקט אחר במערך.</p>
-<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>
+<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>
 <div class="code"><pre dir="ltr"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300
 ./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply
 # at the end, also when the trainee already fixed it (closes the saved state):
 ./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1
 ./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply
 </code></pre></div>
-<p><strong>תיקון נכון ביד:</strong></p>
-<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). מורידים את המגבלה רק מה-SG הזה.</p>
-<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Unisphere, בפרטי ה-SG, אין Host I/O Limit, ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>
+<p><strong>תיקון נכון ביד:</strong> ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). רק על ה-SG הזה.</p>
+<p><strong>איך בודקים:</strong> בפרטי ה-SG אין Host I/O Limit, ה-Host IO Limit % Time Exceeded יורד ל-0, וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
-<ul>
-<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>
-<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>
-<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>
-<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>
-<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>
-</ul>
+<ul><li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li><li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li></ul>
 </details>
 </div>
 
@@ -15139,33 +15052,45 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <ul>
 <li><code>one-lane-road</code> (One lane road): עוסק בהגדרות multipathing בתוך ה-host, שאנחנו לא מתרגלים.</li>
 <li>מקרים שהראיה המרכזית בהם היא לוג של ESXi: <code>na-gone-dark</code>, <code>queue-full</code>, <code>timed-out</code>, <code>taken</code>, <code>no-room</code>, <code>heartbeat</code>, <code>burst-at-the-door</code>. אצלנו לא קוראים לוגים על ה-host, לכן הם רק למי שרוצה להעמיק.</li>
-<li>שאר המקרים פתוחים לתרגול חופשי אחרי שבוע 4.</li>
+<li>שאר המקרים פתוחים לתרגול חופשי אחרי סט 4.</li>
 </ul>
 </details>
 <h2>משימות ב-SANset</h2>
 <div class="ex" data-h="1.5" data-lv="3" id="ex-gameday-11" data-mode="sanset">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-sanset" title="מקרה בדף Game days של SANset, בלי לשנות שום מערכת">GameDay ב-SANset</span><span class="gdk theory">תיאורטי</span></span><label class="done"><input type="checkbox" data-ex="gameday-11" id="cb-gameday-11"> בוצע</label></div>
 <p class="ext">סט 1 ב-SANset: שמונה מקרים קלים</p>
-<p>ב-SANset, ב-Game days, במצב Simulated עם Detective דלוק, שחקו את שמונת המקרים של סט 1 (Case 01, 02, 17, 27, 28, 29, 41, 54). לכל מקרה רשמו: המספר, השם שנחשף בסוף, הסיבה במשפט אחד, באיזה מסך של SANset מצאתם את הראיה, והציון.</p>
-<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט ראשון: המטרה היא שהנחפף יכיר את המסכים של SANset ואת מבנה המשחק, ושיתרגל להביא ראיה לכל טענה.</p><ul><li>לא מצפים מהחופף לדעת מראש את הפתרון. התשובה של SANset לכל מקרה נחשפת ב-My games בסוף המשחק, וב-Game master החופף רואה אותה מההתחלה. כאן בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה צריכים להופיע: ההשערה הראשונה מהכרטיס; המסך והמדד ב-SANset שהוכיחו את הסיבה, עם מספרים וחלון זמן; הסיבה במשפט אחד, שמציינת אובייקט מסוים (VM, LUN, SG, volume, פורט) ומה קרה לו; והציון, כולל כמה Hints נפתחו.</li><li>סימנים לתשובה חלשה: סיבה בלי מסך שמוכיח אותה; העתקה של השם שנחשף או של "מה לומדים" במקום הסבר; "המערך איטי" או "הרשת עמוסה" בלי אובייקט; התעלמות מהרזולוציה של הנתון (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (עוד לא נמדד) שנקרא כאילו הוא תקין.</li><li>הסלמה, כמו בתקלה אמיתית: הנחפף צריך לדעת לכל מקרה של מי השכבה (צוות VMware, מחשוב, אחסון), אילו מזהים הוא מביא (WWPN, NAA, פורט, שעה), ואיך היה מאמת את הממצא בכלי עצמו (vCenter, Unisphere, ONTAP, scli, MDS). SANset הוא תצוגה לקריאה בלבד, ולא משנים שום מערכת רק על סמך מה שהוא מראה.</li><li>לפני התחקיר: לוודא שהמקרים ששוחקו הם אלה שבטבלה. אם המספרים זזו, מוצאים כל מקרה לפי ה-id שבטבלה "לחופף: השם המלא של כל מקרה" בפרק.</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 01 <code>quiet-throttle</code>, Case 02 <code>night-shift-overtime</code>, Case 17 <code>the-ceiling</code>, Case 27 <code>starved-cpu</code>, Case 28 <code>forgotten-snapshot</code>, Case 29 <code>no-room-ds</code>, Case 41 <code>dim-light</code>, Case 54 <code>pf-moving-day</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>המסך: לכל מקרה שם של מסך אמיתי ב-SANset (עמוד ה-VM, ה-host, ה-datastore, המערך, הפורט, What changed), לא "מצאתי בגרפים".</li><li>במקרים של VMware (27, 28, 29) הנחפף צריך להראות שבדק את ה-VM וה-datastore ב-vCenter לפני שהאשים את האחסון, כמו שכתוב בעמודה "מה לומדים".</li><li>ב-Case 41 התשובה צריכה לומר באיזה צד של הכבל מטפלים, ולפי איזה ערך (Rx מול Tx, ובאיזה קצה).</li><li>Case 17 ו-Case 28 מקבילים לתרחישים המעשיים 11 ו-10. אם הנחפף כבר עשה אותם, לבקש ממנו להשוות מה ראה בכלים עצמם למה ש-SANset הראה.</li></ul><p><strong>קריטריון מעבר:</strong> כל שמונת המקרים עם סיבה שמבוססת על מסך שהנחפף יודע להראות שוב. הציון עצמו אינו קריטריון, אבל מקרה שנפתר רק בעזרת כל ה-Hints חוזר לתחקיר.</p><p><strong>שאלות לתחקיר:</strong></p><ul><li>באיזה מקרה ההשערה הראשונה שלך הייתה לא נכונה, ומה גרם לך לעזוב אותה?</li><li>איזה מסך ב-SANset תפתח ראשון בפעם הבאה שמישהו יתלונן על VM איטי, ולמה?</li><li>במקרה אחד לבחירתך: איך היית מאמת את הממצא בלי SANset, בכלי של המערכת עצמה?</li></ul></details>
+<p>משחקים את שמונת המקרים הקלים ב-SANset. כך מכירים את המסכים שלו ומתרגלים להביא ראיה לכל טענה.</p>
+<ol><li>ב-SANset (Game days, Simulated, Detective דלוק) משחקים את המקרים של סט 1, אחד אחרי השני: Case 01, 02, 17, 27, 28, 29, 41, 54.</li><li>לכל מקרה רושמים: המספר, השם שנחשף בסוף, הסיבה במשפט אחד, המסך ב-SANset שבו מצאת את הראיה, והציון.</li></ol>
+<p><strong>שאלות</strong></p>
+<ol><li>במקרה אחד לבחירתך: איך היית מאמת את הממצא בלי SANset, בכלי של המערכת עצמה?</li></ol>
+<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט ראשון: הנחפף מכיר את המסכים של SANset ומתרגל להביא ראיה לכל טענה.</p><ul><li>החופף לא צריך לדעת את הפתרון מראש: SANset חושף אותו ב-My games בסוף המשחק, וב-Game master מההתחלה. בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה: השערה ראשונה, המסך והמדד שהוכיחו את הסיבה (מספרים וחלון זמן), סיבה במשפט אחד על אובייקט מסוים (VM, LUN, SG, volume, פורט), וכמה Hints נפתחו.</li><li>תשובה חלשה: סיבה בלי מסך; העתקה של השם שנחשף או של "מה לומדים"; "המערך איטי" בלי אובייקט; התעלמות מהרזולוציה (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (לא נמדד) שנקרא כתקין.</li><li>הנחפף יודע של מי השכבה, אילו מזהים מעבירים (WWPN, NAA, פורט, שעה), ואיך מאמתים בכלי עצמו. SANset לקריאה בלבד, ולא משנים מערכת רק לפיו.</li><li>אם מספרי המקרים זזו, מוצאים אותם לפי ה-id בטבלה "לחופף: השם המלא של כל מקרה".</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 01 <code>quiet-throttle</code>, Case 02 <code>night-shift-overtime</code>, Case 17 <code>the-ceiling</code>, Case 27 <code>starved-cpu</code>, Case 28 <code>forgotten-snapshot</code>, Case 29 <code>no-room-ds</code>, Case 41 <code>dim-light</code>, Case 54 <code>pf-moving-day</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>לכל מקרה שם של מסך אמיתי ב-SANset (עמוד ה-VM, ה-host, ה-datastore, המערך, הפורט, What changed), לא "מצאתי בגרפים".</li><li>במקרים של VMware (27, 28, 29) הנחפף מראה שבדק את ה-VM וה-datastore ב-vCenter לפני שהאשים את האחסון.</li><li>ב-Case 41 התשובה אומרת באיזה צד של הכבל מטפלים, ולפי איזה ערך (Rx מול Tx, ובאיזה קצה).</li><li>Case 17 ו-Case 28 מקבילים לתרחישים המעשיים 11 ו-10. אם הנחפף כבר עשה אותם, הוא משווה מה ראה בכלים עצמם למה ש-SANset הראה.</li></ul><p><strong>קריטריון מעבר:</strong> שמונה מקרים, לכל אחד סיבה שמבוססת על מסך שהנחפף יודע להראות שוב. הציון אינו קריטריון, אבל מקרה שנפתר רק בעזרת כל ה-Hints חוזר לתחקיר.</p></details>
 </div>
 <div class="ex" data-h="2" data-lv="4" id="ex-gameday-12" data-mode="sanset">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-sanset" title="מקרה בדף Game days של SANset, בלי לשנות שום מערכת">GameDay ב-SANset</span><span class="gdk theory">תיאורטי</span></span><label class="done"><input type="checkbox" data-ex="gameday-12" id="cb-gameday-12"> בוצע</label></div>
 <p class="ext">סט 2 ב-SANset: עשרה מקרים בתוך מערכת אחת</p>
-<p>שחקו באותה דרך את עשרת המקרים של סט 2. לכל מקרה רשמו את הסיבה ואת השכבה בתוך המערכת שבה היא נמצאה (למשל aggregate, volume, LUN או VM). בסוף כתבו שתי שורות: באיזה מקרה התחלתם בשכבה הלא נכונה, ולמה.</p>
-<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט שני: הסיבה בתוך מערכת אחת, אבל כמה שכבות מתחת למקום שבו רואים את הסימפטום. בודקים שהנחפף יורד בשכבות לפי הסדר ולא קופץ למסקנה.</p><ul><li>לא מצפים מהחופף לדעת מראש את הפתרון. התשובה של SANset לכל מקרה נחשפת ב-My games בסוף המשחק, וב-Game master החופף רואה אותה מההתחלה. כאן בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה צריכים להופיע: ההשערה הראשונה מהכרטיס; המסך והמדד ב-SANset שהוכיחו את הסיבה, עם מספרים וחלון זמן; הסיבה במשפט אחד, שמציינת אובייקט מסוים (VM, LUN, SG, volume, פורט) ומה קרה לו; והציון, כולל כמה Hints נפתחו.</li><li>סימנים לתשובה חלשה: סיבה בלי מסך שמוכיח אותה; העתקה של השם שנחשף או של "מה לומדים" במקום הסבר; "המערך איטי" או "הרשת עמוסה" בלי אובייקט; התעלמות מהרזולוציה של הנתון (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (עוד לא נמדד) שנקרא כאילו הוא תקין.</li><li>הסלמה, כמו בתקלה אמיתית: הנחפף צריך לדעת לכל מקרה של מי השכבה (צוות VMware, מחשוב, אחסון), אילו מזהים הוא מביא (WWPN, NAA, פורט, שעה), ואיך היה מאמת את הממצא בכלי עצמו (vCenter, Unisphere, ONTAP, scli, MDS). SANset הוא תצוגה לקריאה בלבד, ולא משנים שום מערכת רק על סמך מה שהוא מראה.</li><li>לפני התחקיר: לוודא שהמקרים ששוחקו הם אלה שבטבלה. אם המספרים זזו, מוצאים כל מקרה לפי ה-id שבטבלה "לחופף: השם המלא של כל מקרה" בפרק.</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 03 <code>crooked-writes</code>, Case 04 <code>dinner-rush</code>, Case 06 <code>weak-link</code>, Case 08 <code>na-full-house</code>, Case 18 <code>pm-greedy-device</code>, Case 19 <code>pm-full-cache</code>, Case 31 <code>queue-jam</code>, Case 37 <code>memory-on-disk</code>, Case 55 <code>rebuild</code>, Case 56 <code>pf-one-loud-volume</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>השכבה שהנחפף כתב צריכה להיות שכבה אמיתית של אותה מערכת: ב-NetApp node, aggregate, volume, LUN; ב-PowerMax מערך, cache, SG, device; ב-PowerFlex protection domain, pool, SDS, volume, SDC; ב-VMware host, הגדרות ה-VM, המשאבים שלה. "NetApp" לבד זו לא שכבה.</li><li>השכבה צריכה להתאים למה שהעמודה "מה לומדים" מכוונת אליו, ולסיבה ש-SANset חושף בסוף. אם היא לא מתאימה, לבקש מהנחפף להראות את הראיה שלו מול התשובה של SANset.</li><li>במקרים של קריאה מול כתיבה (למשל 08 ו-19) הנחפף צריך לומר במפורש אם רק הכתיבות, רק הקריאות או שתיהן איטיות, ולמה זה מצביע על השכבה.</li><li>במקרים של "מי הרועש" (למשל 04, 18, 56) התשובה צריכה לציין אובייקט אחד (VM, device או volume) ואת המדד שבו הוא בולט מול השכנים שלו, לא רק את ה-pool או ה-SG.</li><li>שתי השורות בסוף: מצופה מקרה אמיתי ומדד מטעה אמיתי (למשל ממוצע של aggregate שהסתיר חלק אחד חריג). "לא טעיתי באף מקרה" צריך להיות מוסבר.</li></ul><p><strong>קריטריון מעבר:</strong> עשרה מקרים, ולכל אחד סיבה ושכבה שמבוססות על ראיה. מקרה שבו השכבה שגויה עובר רק אחרי שהנחפף מסביר בתחקיר מה פספס.</p><p><strong>שאלות לתחקיר:</strong></p><ul><li>באיזה מקרה הממוצע הסתיר את הבעיה, ואיזה פירוט חשף אותה?</li><li>במקרה של PowerFlex: למה volume אחד יכול להאט את כל ה-volumes ב-pool?</li><li>אילו מהמקרים היית יכול לזהות מוקדם יותר עם התרעה, ועל איזה מדד?</li></ul></details>
+<p>משחקים עשרה מקרים שבהם הסיבה בתוך מערכת אחת, כמה שכבות מתחת לסימפטום. כך מתרגלים לרדת בשכבות לפי הסדר.</p>
+<ol><li>ב-SANset (Game days, Simulated, Detective דלוק) משחקים את עשרת המקרים של סט 2: Case 03, 04, 06, 08, 18, 19, 31, 37, 55, 56.</li><li>לכל מקרה רושמים את הסיבה ואת השכבה בתוך המערכת שבה היא נמצאה, למשל aggregate, volume, LUN או VM.</li><li>בסוף כותבים שתי שורות: באיזה מקרה התחלת בשכבה הלא נכונה, ולמה.</li></ol>
+<p><strong>שאלות</strong></p>
+<ol><li>במקרה של PowerFlex: למה volume אחד יכול להאט את כל ה-volumes ב-pool?</li></ol>
+<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט שני: הסיבה בתוך מערכת אחת, כמה שכבות מתחת לסימפטום. בודקים שהנחפף יורד בשכבות לפי הסדר ולא קופץ למסקנה.</p><ul><li>החופף לא צריך לדעת את הפתרון מראש: SANset חושף אותו ב-My games בסוף המשחק, וב-Game master מההתחלה. בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה: השערה ראשונה, המסך והמדד שהוכיחו את הסיבה (מספרים וחלון זמן), סיבה במשפט אחד על אובייקט מסוים (VM, LUN, SG, volume, פורט), וכמה Hints נפתחו.</li><li>תשובה חלשה: סיבה בלי מסך; העתקה של השם שנחשף או של "מה לומדים"; "המערך איטי" בלי אובייקט; התעלמות מהרזולוציה (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (לא נמדד) שנקרא כתקין.</li><li>הנחפף יודע של מי השכבה, אילו מזהים מעבירים (WWPN, NAA, פורט, שעה), ואיך מאמתים בכלי עצמו. SANset לקריאה בלבד, ולא משנים מערכת רק לפיו.</li><li>אם מספרי המקרים זזו, מוצאים אותם לפי ה-id בטבלה "לחופף: השם המלא של כל מקרה".</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 03 <code>crooked-writes</code>, Case 04 <code>dinner-rush</code>, Case 06 <code>weak-link</code>, Case 08 <code>na-full-house</code>, Case 18 <code>pm-greedy-device</code>, Case 19 <code>pm-full-cache</code>, Case 31 <code>queue-jam</code>, Case 37 <code>memory-on-disk</code>, Case 55 <code>rebuild</code>, Case 56 <code>pf-one-loud-volume</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>השכבה היא שכבה אמיתית של המערכת: ב-NetApp node, aggregate, volume, LUN; ב-PowerMax מערך, cache, SG, device; ב-PowerFlex protection domain, pool, SDS, volume, SDC; ב-VMware host, הגדרות ה-VM, המשאבים שלו. "NetApp" לבד זו לא שכבה.</li><li>השכבה מתאימה לעמודה "מה לומדים" ולסיבה ש-SANset חושף. אם לא, הנחפף מראה את הראיה שלו מול התשובה של SANset.</li><li>במקרים של קריאה מול כתיבה (למשל 08 ו-19) הנחפף אומר אם רק הכתיבות, רק הקריאות או שתיהן איטיות, ולמה זה מצביע על השכבה.</li><li>במקרים של "מי הרועש" (למשל 04, 18, 56) התשובה מציינת אובייקט אחד ואת המדד שבו הוא בולט מול השכנים, לא רק את ה-pool או ה-SG.</li><li>שתי השורות בסוף: מקרה אמיתי ומדד מטעה אמיתי. "לא טעיתי באף מקרה" צריך הסבר.</li></ul><p><strong>קריטריון מעבר:</strong> עשרה מקרים, לכל אחד סיבה ושכבה שמבוססות על ראיה. מקרה עם שכבה שגויה עובר רק אחרי שהנחפף מסביר בתחקיר מה פספס.</p></details>
 </div>
 <div class="ex" data-h="2" data-lv="4" id="ex-gameday-13" data-mode="sanset">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-sanset" title="מקרה בדף Game days של SANset, בלי לשנות שום מערכת">GameDay ב-SANset</span><span class="gdk theory">תיאורטי</span></span><label class="done"><input type="checkbox" data-ex="gameday-13" id="cb-gameday-13"> בוצע</label></div>
 <p class="ext">סט 3 ב-SANset: לאורך הנתיב</p>
-<p>שחקו את תשעת המקרים של סט 3. לכל מקרה ציירו (על דף או בטקסט) את הנתיב מה-VM עד המערך, וסמנו בו את השכבה שהתלוננה ואת השכבה שבה הייתה הסיבה. אחרי תרחיש מעשי 01 או 05, השוו ל-Case 07: מה ראיתם ב-vCenter וב-MDS, ומה SANset הראה.</p>
-<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט שלישי: הסיבה בשכבה אחרת מזו שמתלוננת. בודקים שהנחפף הולך לאורך הנתיב, ולא נשאר בשכבה של התלונה.</p><ul><li>לא מצפים מהחופף לדעת מראש את הפתרון. התשובה של SANset לכל מקרה נחשפת ב-My games בסוף המשחק, וב-Game master החופף רואה אותה מההתחלה. כאן בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה צריכים להופיע: ההשערה הראשונה מהכרטיס; המסך והמדד ב-SANset שהוכיחו את הסיבה, עם מספרים וחלון זמן; הסיבה במשפט אחד, שמציינת אובייקט מסוים (VM, LUN, SG, volume, פורט) ומה קרה לו; והציון, כולל כמה Hints נפתחו.</li><li>סימנים לתשובה חלשה: סיבה בלי מסך שמוכיח אותה; העתקה של השם שנחשף או של "מה לומדים" במקום הסבר; "המערך איטי" או "הרשת עמוסה" בלי אובייקט; התעלמות מהרזולוציה של הנתון (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (עוד לא נמדד) שנקרא כאילו הוא תקין.</li><li>הסלמה, כמו בתקלה אמיתית: הנחפף צריך לדעת לכל מקרה של מי השכבה (צוות VMware, מחשוב, אחסון), אילו מזהים הוא מביא (WWPN, NAA, פורט, שעה), ואיך היה מאמת את הממצא בכלי עצמו (vCenter, Unisphere, ONTAP, scli, MDS). SANset הוא תצוגה לקריאה בלבד, ולא משנים שום מערכת רק על סמך מה שהוא מראה.</li><li>לפני התחקיר: לוודא שהמקרים ששוחקו הם אלה שבטבלה. אם המספרים זזו, מוצאים כל מקרה לפי ה-id שבטבלה "לחופף: השם המלא של כל מקרה" בפרק.</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 05 <code>waiting-room</code>, Case 07 <code>na-left-out</code>, Case 10 <code>na-carrying-two</code>, Case 20 <code>pm-left-out</code>, Case 42 <code>narrow-pipe</code>, Case 44 <code>ghost-path</code>, Case 46 <code>lost-credits</code>, Case 49 <code>rush-hour</code>, Case 57 <code>pf-out-of-touch</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>הציור: הנתיב המלא, VM ← datastore ← host (vmhba) ← vHBA ב-UCS ← FI ← port-channel ← MDS (פורט, VSAN, zone) ← פורט המערך ← node או director ← LUN או device. ב-PowerFlex: VM ← host ← SDC ← רשת data ← SDS ← volume. על כל ציור שני סימנים: איפה התלונה ואיפה הסיבה.</li><li>בכל המקרים בסט שני הסימנים אמורים להיות בשכבות שונות. אם הנחפף סימן את שניהם באותה שכבה, לבקש ממנו להסביר.</li><li>במקרים של MDS (42, 44, 46, 49) הנחפף צריך לומר באיזה fabric, על איזה לינק או פורט, ולפי איזה מונה, ולהבדיל בין לינק מלא ל-device איטי (Case 49) ובין סכום של port-channel ללינק אחד בתוכו (Case 42).</li><li>במקרים של חשיפה (07, 20) התשובה צריכה להפריד בין zoning (ב-MDS) לבין masking או igroup (במערך), ולומר איזה מהם חסר ובאיזה צד.</li><li>ההשוואה ל-Case 07 אחרי תרחיש 01 או 05: מה ראה בעצמו ב-vCenter (Paths, כמה נתיבים בכל fabric) וב-MDS (FLOGI, ה-zone הפעיל), ומה SANset הראה. תשובה טובה מזכירה גם שהנתונים של SANset מאחרים (zones נדגמים כל שעה), ולכן שינוי טרי עוד לא מופיע בו.</li></ul><p><strong>קריטריון מעבר:</strong> תשעה ציורים, בכל אחד שכבת התלונה ושכבת הסיבה עם ראיה, והשוואה אחת מלאה בין תרחיש מעשי ל-Case 07.</p><p><strong>שאלות לתחקיר:</strong></p><ul><li>באיזה מקרה הצוות שהתלונן היה בטוח שהבעיה אצלך, ולמה הוא טעה?</li><li>למי היית מעביר כל אחד מהממצאים, ועם אילו מזהים?</li><li>אם SANset מראה מצב שונה ממה שה-CLI מראה, על מי סומכים ולמה?</li></ul></details>
+<p>משחקים תשעה מקרים שבהם הסיבה בשכבה אחרת מזו שמתלוננת. כך מתרגלים ללכת לאורך כל הנתיב, מה-VM עד המערך.</p>
+<ol><li>ב-SANset (Game days, Simulated, Detective דלוק) משחקים את תשעת המקרים של סט 3: Case 05, 07, 10, 20, 42, 44, 46, 49, 57.</li><li>לכל מקרה מציירים, על דף או בטקסט, את הנתיב מה-VM עד המערך.</li><li>מסמנים בציור את השכבה שהתלוננה ואת השכבה שבה הייתה הסיבה.</li><li>אם כבר עשית את תרחיש 01 או 05, משווים ל-Case 07: מה ראית ב-vCenter וב-MDS, ומה SANset הראה.</li></ol>
+<p><strong>שאלות</strong></p>
+<ol><li>אם SANset מראה מצב שונה ממה שה-CLI מראה, על מי סומכים ולמה?</li></ol>
+<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט שלישי: הסיבה בשכבה אחרת מזו שמתלוננת. בודקים שהנחפף הולך לאורך הנתיב ולא נשאר בשכבה של התלונה.</p><ul><li>החופף לא צריך לדעת את הפתרון מראש: SANset חושף אותו ב-My games בסוף המשחק, וב-Game master מההתחלה. בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה: השערה ראשונה, המסך והמדד שהוכיחו את הסיבה (מספרים וחלון זמן), סיבה במשפט אחד על אובייקט מסוים (VM, LUN, SG, volume, פורט), וכמה Hints נפתחו.</li><li>תשובה חלשה: סיבה בלי מסך; העתקה של השם שנחשף או של "מה לומדים"; "המערך איטי" בלי אובייקט; התעלמות מהרזולוציה (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (לא נמדד) שנקרא כתקין.</li><li>הנחפף יודע של מי השכבה, אילו מזהים מעבירים (WWPN, NAA, פורט, שעה), ואיך מאמתים בכלי עצמו. SANset לקריאה בלבד, ולא משנים מערכת רק לפיו.</li><li>אם מספרי המקרים זזו, מוצאים אותם לפי ה-id בטבלה "לחופף: השם המלא של כל מקרה".</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 05 <code>waiting-room</code>, Case 07 <code>na-left-out</code>, Case 10 <code>na-carrying-two</code>, Case 20 <code>pm-left-out</code>, Case 42 <code>narrow-pipe</code>, Case 44 <code>ghost-path</code>, Case 46 <code>lost-credits</code>, Case 49 <code>rush-hour</code>, Case 57 <code>pf-out-of-touch</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>הציור: VM ← datastore ← host (vmhba) ← vHBA ב-UCS ← FI ← port-channel ← MDS (פורט, VSAN, zone) ← פורט המערך ← node או director ← LUN או device. ב-PowerFlex: VM ← host ← SDC ← רשת data ← SDS ← volume. בכל ציור שני סימנים: התלונה והסיבה, בשכבות שונות.</li><li>במקרים של MDS (42, 44, 46, 49): באיזה fabric, על איזה לינק או פורט, ולפי איזה מונה. להבדיל בין לינק מלא ל-device איטי (49), ובין סכום של port-channel ללינק אחד בתוכו (42).</li><li>במקרים של חשיפה (07, 20): להפריד בין zoning ב-MDS לבין masking או igroup במערך, ולומר מה חסר ובאיזה צד.</li><li>ההשוואה ל-Case 07: מה ראה בעצמו ב-vCenter (Paths בכל fabric) וב-MDS (FLOGI, ה-zone הפעיל), ומה SANset הראה. תשובה טובה מזכירה ש-SANset מאחר (zones נדגמים כל שעה), ולכן שינוי טרי עוד לא מופיע בו.</li></ul><p><strong>קריטריון מעבר:</strong> תשעה ציורים, בכל אחד שכבת התלונה ושכבת הסיבה עם ראיה, והשוואה אחת מלאה בין תרחיש מעשי ל-Case 07.</p></details>
 </div>
 <div class="ex" data-h="2.5" data-lv="4" id="ex-gameday-14" data-mode="sanset">
 <div class="exh"><span class="gd-meta"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-sanset" title="מקרה בדף Game days של SANset, בלי לשנות שום מערכת">GameDay ב-SANset</span><span class="gdk theory">תיאורטי</span></span><label class="done"><input type="checkbox" data-ex="gameday-14" id="cb-gameday-14"> בוצע</label></div>
 <p class="ext">סט 4 ב-SANset: מקרים קשים, בלי רמזים</p>
-<p>שחקו את שבעת המקרים של סט 4, בלי לפתוח Hints. לכל מקרה רשמו: הראיה שהובילה אתכם לכיוון הלא נכון, הראיה שהפריכה אותה, הסיבה, והציון. הביאו את הרשימה לתחקיר עם החופף.</p>
-<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט רביעי: מקרים קשים, בלי רמזים, עם ראיות שמובילות למקום הלא נכון. בודקים את השיטה: איך הנחפף מפריך השערה, לא רק אם הגיע לתשובה.</p><ul><li>לא מצפים מהחופף לדעת מראש את הפתרון. התשובה של SANset לכל מקרה נחשפת ב-My games בסוף המשחק, וב-Game master החופף רואה אותה מההתחלה. כאן בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה צריכים להופיע: ההשערה הראשונה מהכרטיס; המסך והמדד ב-SANset שהוכיחו את הסיבה, עם מספרים וחלון זמן; הסיבה במשפט אחד, שמציינת אובייקט מסוים (VM, LUN, SG, volume, פורט) ומה קרה לו; והציון, כולל כמה Hints נפתחו.</li><li>סימנים לתשובה חלשה: סיבה בלי מסך שמוכיח אותה; העתקה של השם שנחשף או של "מה לומדים" במקום הסבר; "המערך איטי" או "הרשת עמוסה" בלי אובייקט; התעלמות מהרזולוציה של הנתון (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (עוד לא נמדד) שנקרא כאילו הוא תקין.</li><li>הסלמה, כמו בתקלה אמיתית: הנחפף צריך לדעת לכל מקרה של מי השכבה (צוות VMware, מחשוב, אחסון), אילו מזהים הוא מביא (WWPN, NAA, פורט, שעה), ואיך היה מאמת את הממצא בכלי עצמו (vCenter, Unisphere, ONTAP, scli, MDS). SANset הוא תצוגה לקריאה בלבד, ולא משנים שום מערכת רק על סמך מה שהוא מראה.</li><li>לפני התחקיר: לוודא שהמקרים ששוחקו הם אלה שבטבלה. אם המספרים זזו, מוצאים כל מקרה לפי ה-id שבטבלה "לחופף: השם המלא של כל מקרה" בפרק.</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 11 <code>wrong-side</code>, Case 12 <code>busy-neighbour</code>, Case 15 <code>static-on-the-line</code>, Case 16 <code>shared-limit</code>, Case 24 <code>pm-loud-front</code>, Case 51 <code>dirty-fibre</code>, Case 58 <code>pf-mirror</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>בלי Hints: לבדוק ב-My games שאף Hint לא נפתח. מקרה שבו נפתח Hint לא נספר בסט הזה, ומשחקים מקרה אחר במקומו או חוזרים עליו אחר כך.</li><li>לכל מקרה זוג ראיות: הראיה שהובילה לכיוון הלא נכון, והראיה שהפריכה אותה. הפרכה טובה היא מדידה: השוואה לשכנים או ל-baseline, הפרדה בין קריאה לכתיבה, מעבר לינק אחרי לינק, בדיקה של הצד השני של הנתיב. "הרגשתי שזה לא זה" אינה הפרכה.</li><li>שימוש בשלילה: במקרים כמו 15, 51 ו-58 התשובה הטובה מראה מה נשלל ולפי מה (למשל "הסוויצ'ים נקיים בשני הכיוונים, לכן…"), ולא רק את הסיבה הסופית.</li><li>במקרים של "מי חולק איתי" (12, 16, 24) הנחפף צריך להבדיל בין הרכיב שמראה את הסימפטום לבין מי שגורם לעומס, ולציין את האובייקט הגורם.</li><li>אם הנחפף הגיע לתשובה הנכונה בלי זוג ראיות, מבקשים ממנו בתחקיר להראות את הראיה המפריכה במסך. ניחוש נכון לא עובר.</li></ul><p><strong>קריטריון מעבר:</strong> שבעה מקרים, בלי Hints, ולכל אחד ראיה מטעה, ראיה מפריכה וסיבה. התחקיר מתנהל כמו postmortem (פרק תהליכים): ציר זמן, שורש, מה הטעה, ואיזה ניטור היה תופס את זה מוקדם יותר.</p><p><strong>שאלות לתחקיר:</strong></p><ul><li>איזו ראיה מטעה הייתה הכי משכנעת, ומה תבדוק בפעם הבאה לפני שתאמין לה?</li><li>באיזה מקרה היית פותח קריאה לוונדור או מסלים לצוות אחר, ומתי?</li><li>מה מהמקרים האלה כדאי להפוך לתיק חקירה במאגר התיקים?</li></ul></details>
+<p>משחקים שבעה מקרים קשים בלי לפתוח Hints. כך מתרגלים להפריך השערה במדידה, כמו בתקלה אמיתית.</p>
+<ol><li>ב-SANset (Game days, Simulated, Detective דלוק) משחקים את שבעת המקרים של סט 4, בלי לפתוח Hints: Case 11, 12, 15, 16, 24, 51, 58.</li><li>לכל מקרה רושמים: הראיה שהובילה אותך לכיוון הלא נכון, הראיה שהפריכה אותה, הסיבה, והציון.</li><li>מביאים את הרשימה לתחקיר עם החופף.</li></ol>
+<p><strong>שאלות</strong></p>
+<ol><li>איזו ראיה מטעה הייתה הכי משכנעת, ומה תבדוק בפעם הבאה לפני שתאמין לה?</li></ol>
+<details><summary>לחופף: איך בודקים את הניתוח</summary><p>סט רביעי: מקרים קשים, בלי רמזים, עם ראיות שמובילות למקום הלא נכון. בודקים איך הנחפף מפריך השערה, לא רק אם הגיע לתשובה.</p><ul><li>החופף לא צריך לדעת את הפתרון מראש: SANset חושף אותו ב-My games בסוף המשחק, וב-Game master מההתחלה. בודקים איך הנחפף הגיע לתשובה.</li><li>לכל מקרה: השערה ראשונה, המסך והמדד שהוכיחו את הסיבה (מספרים וחלון זמן), סיבה במשפט אחד על אובייקט מסוים (VM, LUN, SG, volume, פורט), וכמה Hints נפתחו.</li><li>תשובה חלשה: סיבה בלי מסך; העתקה של השם שנחשף או של "מה לומדים"; "המערך איטי" בלי אובייקט; התעלמות מהרזולוציה (SANset דוגם פורטים כל 5 דקות ו-zones כל שעה); אפור (לא נמדד) שנקרא כתקין.</li><li>הנחפף יודע של מי השכבה, אילו מזהים מעבירים (WWPN, NAA, פורט, שעה), ואיך מאמתים בכלי עצמו. SANset לקריאה בלבד, ולא משנים מערכת רק לפיו.</li><li>אם מספרי המקרים זזו, מוצאים אותם לפי ה-id בטבלה "לחופף: השם המלא של כל מקרה".</li></ul><p><strong>המקרים בסט, לפי ה-id בקטלוג:</strong> Case 11 <code>wrong-side</code>, Case 12 <code>busy-neighbour</code>, Case 15 <code>static-on-the-line</code>, Case 16 <code>shared-limit</code>, Case 24 <code>pm-loud-front</code>, Case 51 <code>dirty-fibre</code>, Case 58 <code>pf-mirror</code>.</p><p><strong>מה בודקים בסט הזה:</strong></p><ul><li>בלי Hints: בודקים ב-My games שאף Hint לא נפתח. מקרה שבו נפתח Hint לא נספר, ומשחקים מקרה אחר במקומו או חוזרים עליו אחר כך.</li><li>לכל מקרה זוג ראיות: המטעה והמפריכה. הפרכה טובה היא מדידה: השוואה לשכנים או ל-baseline, הפרדה בין קריאה לכתיבה, מעבר לינק אחרי לינק, בדיקה של הצד השני של הנתיב. "הרגשתי שזה לא זה" אינה הפרכה.</li><li>במקרים כמו 15, 51 ו-58 התשובה הטובה מראה גם מה נשלל ולפי מה, למשל "הסוויצ'ים נקיים בשני הכיוונים, לכן...".</li><li>במקרים של "מי חולק איתי" (12, 16, 24) הנחפף מבדיל בין הרכיב שמראה את הסימפטום לבין מי שגורם לעומס, ומציין את האובייקט הגורם.</li><li>תשובה נכונה בלי זוג ראיות: מבקשים להראות את הראיה המפריכה במסך. ניחוש נכון לא עובר.</li></ul><p><strong>קריטריון מעבר:</strong> שבעה מקרים, בלי Hints, לכל אחד ראיה מטעה, ראיה מפריכה וסיבה. התחקיר כמו postmortem (פרק תהליכים): ציר זמן, שורש, מה הטעה, ואיזה ניטור היה תופס את זה מוקדם יותר.</p></details>
 </div>
 <div class="box note">
 <p class="boxh">סיכום אחרי כל תרחיש</p>
@@ -15195,7 +15120,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <li><strong>תיק חקירה חדש</strong> למאגר.</li>
 </ol>
 <h2>הוועדה</h2>
-<p>שני ותיקים, שעה. הנחפף מציג, הם מנסים להפיל. שאלות טיפוסיות:</p>
+<p>שני ותיקים. הנחפף מציג, הם מנסים להפיל. שאלות טיפוסיות:</p>
 <ul>
 <li>"מה יקרה אם מחר FI-B יאותחל?"</li>
 <li>"למה ה-PG הזה עם 4 פורטים ולא 8?"</li>
