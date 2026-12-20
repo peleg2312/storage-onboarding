@@ -618,7 +618,10 @@ App.bindThread = function (root, s, opts, after) {
   after = after || App.render;
   var body = root.querySelector("[data-body]");
   function flash(el) { if (!el) return; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
-  root.addEventListener("click", function (e) {
+  /* listen on the thread itself, which every page draws anew: #view stays across pages, and a listener left on it
+     would answer for the submission of an earlier page (a reply posted to the wrong submission) */
+  var host = root.querySelector(".thread") || root;
+  host.addEventListener("click", function (e) {
     var g = e.target.closest("[data-goto]");
     if (g) {
       var m = body && body.querySelector('mark[data-notes~="' + g.dataset.goto + '"]');
