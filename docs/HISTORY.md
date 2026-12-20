@@ -712,7 +712,7 @@ Way of working
 | **SANset** | The team's own tool (also replaces "DII" per their notes); has a LUN page and its own game-day cases used for the theoretical GameDay. |
 | **קופה ראשית (kuparashit)** | A team tool with its own chapter (its source was in their git; mistakenly written "כופה" before 12-17). |
 | **PaaS** | Team tool/process with its own chapter; task paas-1 has the trainee check Claude's answers about a datastore. |
-| **host החפיפה** | The lab ESXi host the trainee works on: one of the 2 lab ESXi, named by the mentor (was esx03 until 12-20; whether it starts unzoned is follow-up a81). |
+| **קלאסטר הבדיקות (esxcluster test)** | The 2 lab ESXi the trainee exposes storage to, both of them (replaced "host החפיפה = esx03" on 12-20). |
 | **שרשראות ה-lab** | Peleg's lab paths NetApp or PowerMax → MDS A/B → UCS FI → ESXi; plus OpenShift with PowerFlex CSI. |
 | **חקירה על הנייר** | Former task type: written fault scenario with no system. Removed 12-18. |
 | **תיקי חקירה 1–14** | Case files built on real outputs/screens, half from real incidents. Kept. |
