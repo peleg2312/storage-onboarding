@@ -1,7 +1,8 @@
 /* Onboarding app. Closed network: fonts are local files (static/fonts, SIL OFL), nothing loads from outside.
-   Design: cool rack-grey neutrals, one accent taken from OM3/OM4 aqua fibre patch cables, IBM Plex Sans Hebrew
-   for text and Plex Mono for machine identifiers. The one bold element is the "fibre run": the course weeks
-   drawn as a cable route with connectors, used for progress everywhere. RTL first. Light and dark. */
+   Design (see system/DESIGN.md): a deep petrol shell over a cool stone ground, white reading sheets, one accent
+   from OM3/OM4 aqua patch cables and one signal from OS2 yellow jackets for "waiting for you". Frank Ruhl Libre
+   for page and chapter titles, IBM Plex Sans Hebrew for everything read for hours, Plex Mono for identifiers.
+   The one bold element is the "fibre run": the course stages drawn as a cable route. RTL first. Light and dark. */
 
 @font-face{font-family:"Onb Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-400.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:"Onb Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-500.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
@@ -11,59 +12,72 @@
 @font-face{font-family:"Onb Sans";font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/plex-sans-hebrew-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Onb Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url(fonts/plex-mono-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Onb Mono";font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/plex-mono-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Onb Display";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/frank-ruhl-libre-hebrew-var.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Onb Display";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/frank-ruhl-libre-latin-var.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Hebrew inside code and logs: the sans Hebrew letters, so a mixed line stays one family */
 @font-face{font-family:"Onb Mono Heb";font-style:normal;font-weight:400 500;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-400.woff2) format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F}
 @font-face{font-family:"Onb Mono Heb";font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/plex-sans-hebrew-hebrew-600.woff2) format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F}
 
 :root{
   color-scheme:light;
-  /* neutrals: grey with a little of the fibre's blue-green in it */
-  --bg:#f5f7f7;--bg2:#eef2f2;--raise:#ffffff;--card:#eef2f2;--hover:#f0f4f4;
-  --ink:#1e2a2e;--soft:#51636a;--faint:#5f7076;
-  --line:#d9e1e2;--line2:#e7eced;--line3:#b6c3c6;
+  /* ground: cool stone; sheets are white; the shell (top bar) is deep petrol in both themes */
+  --bg:#eef1f0;--bg2:#e6eae9;--raise:#ffffff;--card:#f3f5f4;--hover:#eef3f3;
+  --ink:#16232a;--soft:#46575e;--faint:#5b6c73;
+  --line:#d6dddd;--line2:#e4e9e9;--line3:#aab8bb;
   /* the fibre: --acc for drawn things (bars, rings, rails), --accink for text and filled buttons */
-  --acc:#00a3b4;--accink:#00707c;--acctint:#e3f4f6;--accline:#9fd8df;--onacc:#ffffff;--acchov:#005e68;--pri:#00707c;--prihov:#005e68;
-  --ok:#276e45;--okbg:#e6f2ea;--warn:#8a5800;--warnbg:#fbf1dc;--bad:#b23a2e;--badbg:#fbeae7;--info:#3653c2;--infobg:#ebeffb;
-  --onok:#ffffff;--onbad:#ffffff;--okfill:#2e7d4f;--warnfill:#c98a12;
-  --codebg:#1b2529;--codeink:#e3eaec;--codeline:#2c3a3f;
-  --scrim:rgb(16 28 32/.5);
-  --pop:0 1px 2px rgb(20 40 46/.06),0 12px 32px rgb(20 40 46/.14);
+  --acc:#0e9fae;--accink:#006d78;--acctint:#e0f2f3;--accline:#94d2d8;--onacc:#ffffff;--acchov:#005660;--pri:#006d78;--prihov:#005660;
+  /* OS2 single-mode jacket yellow: "waiting for you" signals */
+  --sig:#e3a400;--sigink:#7a5300;--sigbg:#fdf3d6;
+  --ok:#1f6b40;--okbg:#e3f1e8;--warn:#865400;--warnbg:#fbf0d8;--bad:#b0362a;--badbg:#fbe9e6;--info:#3550b8;--infobg:#e9edfa;
+  --onok:#ffffff;--onbad:#ffffff;--okfill:#2a7a4c;--warnfill:#c98a12;
+  --codebg:#14222a;--codeink:#e1e9eb;--codeline:#263840;
+  --shell:#0f2b33;--shell2:#163a44;--shellink:#e4eef0;--shellsoft:#a9c2c7;--shelline:#24474f;
+  --scrim:rgb(10 24 30/.55);
+  --pop:0 1px 2px rgb(16 36 44/.07),0 14px 36px rgb(16 36 44/.16);
+  --lift:0 1px 0 rgb(16 36 44/.04),0 1px 3px rgb(16 36 44/.06);
   --shadow:none;--shadow2:var(--pop);
   /* legacy names the generated content.css still reads */
   --mint:var(--acctint);--mint2:var(--acctint);--mintink:var(--ink);--field:var(--raise);--fieldink:var(--ink);
   --sans:"Onb Sans",system-ui,"Segoe UI","Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;
+  --disp:"Onb Display","Onb Sans",Georgia,serif;
   --hd:var(--sans);--bd:var(--sans);
   --mono:"Onb Mono","Onb Mono Heb",ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
   --r:12px;--r2:8px;--top:60px;--ring:var(--accink);
 }
 :root[data-theme=dark]{
   color-scheme:dark;
-  --bg:#131b1e;--bg2:#0f171a;--raise:#1a2428;--card:#212d32;--hover:#1f2a2f;
-  --ink:#d8e1e3;--soft:#9aabb0;--faint:#8a9ba1;
-  --line:#2b383d;--line2:#233035;--line3:#405157;
-  --acc:#2bc0cf;--accink:#5ed3df;--acctint:#123238;--accline:#1f5f67;--onacc:#06272b;--acchov:#7fdde7;--pri:#2db3c1;--prihov:#45c3d0;
-  --ok:#85d9a6;--okbg:#17301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a5b6f7;--infobg:#1c2442;
+  --bg:#0f171a;--bg2:#0b1315;--raise:#162125;--card:#1c292e;--hover:#1c2a2f;
+  --ink:#dbe4e6;--soft:#9fb0b5;--faint:#8b9ca2;
+  --line:#26353a;--line2:#1f2d32;--line3:#3d5056;
+  --acc:#2bbccb;--accink:#62d4df;--acctint:#10313a;--accline:#1f5f67;--onacc:#05262b;--acchov:#8ae0e8;--pri:#2fb4c2;--prihov:#4cc6d2;
+  --sig:#f0b829;--sigink:#f3c85a;--sigbg:#33290c;
+  --ok:#86d8a6;--okbg:#14301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a8b8f7;--infobg:#1b2442;
   --onok:#0b2415;--onbad:#2a0c08;--okfill:#5cc189;--warnfill:#d9a043;
-  --codebg:#0d1417;--codeink:#dfe7e9;--codeline:#26343a;
-  --scrim:rgb(0 0 0/.6);
+  --codebg:#0a1215;--codeink:#dfe7e9;--codeline:#22323a;
+  --shell:#0a1d23;--shell2:#11303a;--shellink:#e1ecee;--shellsoft:#9bb5ba;--shelline:#1c3a42;
+  --scrim:rgb(0 0 0/.62);
   --pop:0 1px 2px rgb(0 0 0/.3),0 14px 36px rgb(0 0 0/.45);
+  --lift:0 1px 0 rgb(0 0 0/.25);
 }
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;
-  --bg:#131b1e;--bg2:#0f171a;--raise:#1a2428;--card:#212d32;--hover:#1f2a2f;
-  --ink:#d8e1e3;--soft:#9aabb0;--faint:#8a9ba1;
-  --line:#2b383d;--line2:#233035;--line3:#405157;
-  --acc:#2bc0cf;--accink:#5ed3df;--acctint:#123238;--accline:#1f5f67;--onacc:#06272b;--acchov:#7fdde7;--pri:#2db3c1;--prihov:#45c3d0;
-  --ok:#85d9a6;--okbg:#17301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a5b6f7;--infobg:#1c2442;
+  --bg:#0f171a;--bg2:#0b1315;--raise:#162125;--card:#1c292e;--hover:#1c2a2f;
+  --ink:#dbe4e6;--soft:#9fb0b5;--faint:#8b9ca2;
+  --line:#26353a;--line2:#1f2d32;--line3:#3d5056;
+  --acc:#2bbccb;--accink:#62d4df;--acctint:#10313a;--accline:#1f5f67;--onacc:#05262b;--acchov:#8ae0e8;--pri:#2fb4c2;--prihov:#4cc6d2;
+  --sig:#f0b829;--sigink:#f3c85a;--sigbg:#33290c;
+  --ok:#86d8a6;--okbg:#14301f;--warn:#e9b45a;--warnbg:#33290f;--bad:#ff9f92;--badbg:#3a1c19;--info:#a8b8f7;--infobg:#1b2442;
   --onok:#0b2415;--onbad:#2a0c08;--okfill:#5cc189;--warnfill:#d9a043;
-  --codebg:#0d1417;--codeink:#dfe7e9;--codeline:#26343a;
-  --scrim:rgb(0 0 0/.6);
+  --codebg:#0a1215;--codeink:#dfe7e9;--codeline:#22323a;
+  --shell:#0a1d23;--shell2:#11303a;--shellink:#e1ecee;--shellsoft:#9bb5ba;--shelline:#1c3a42;
+  --scrim:rgb(0 0 0/.62);
   --pop:0 1px 2px rgb(0 0 0/.3),0 14px 36px rgb(0 0 0/.45);
+  --lift:0 1px 0 rgb(0 0 0/.25);
 }}
 
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--top) + 14px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.6 var(--sans);overflow-x:hidden;
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--sans);overflow-x:hidden;
   -webkit-font-smoothing:antialiased;font-kerning:normal;font-synthesis-weight:none}
 h1,h2,h3,h4{font-family:var(--sans);line-height:1.25;margin:1.4em 0 .5em;font-weight:600;text-wrap:balance}
 b,strong{font-weight:600}
@@ -796,3 +810,41 @@ label.drop.small{padding:10px 12px;font-size:14px}
 .fixbox .fixlist q{color:var(--soft);quotes:"«" "»"}
 .waiting{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
 .waiting .hd h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-inline-end:8px;vertical-align:2px}
+
+/* ---------- 2026-12 redesign: shell and type (layer over the rules above) ---------- */
+.top{background:var(--shell);border-bottom:1px solid var(--shelline);color:var(--shellink);backdrop-filter:none}
+.top .brand{color:var(--shellink)}
+.brand .mark{background:var(--shellink);color:var(--shell)}
+.top .mainnav a{color:var(--shellsoft)}
+.top .mainnav a:hover{color:var(--shellink)}
+.top .mainnav a[aria-current]{color:#fff}
+.top .mainnav a[aria-current]::after{height:3px;background:var(--acc)}
+.top .mainnav .count{background:var(--sig);color:#2a1d00}
+.top .search input{background:var(--shell2);border-color:var(--shelline);color:var(--shellink)}
+.top .search input::placeholder{color:var(--shellsoft)}
+.top .search svg{color:var(--shellsoft)}
+.top .search input:focus{background:var(--raise);color:var(--ink);border-color:var(--acc)}
+.top .iconbtn{color:var(--shellsoft)}
+.top .iconbtn:hover,.top .iconbtn[aria-current=page]{background:var(--shell2);color:var(--shellink)}
+.top .iconbtn .dot{background:var(--sig);color:#2a1d00;box-shadow:0 0 0 2px var(--shell)}
+.top .who{border-color:var(--shelline);color:var(--shellink)}
+.top .who:hover{background:var(--shell2);border-color:var(--shellsoft)}
+.top .who .av{background:var(--acc);color:var(--onacc)}
+.top :focus-visible{outline-color:var(--acc)}
+@media(max-width:900px){
+  .top .mainnav{background:var(--shell);border-bottom-color:var(--shelline)}
+  .top .mainnav a[aria-current]{background:var(--shell2)}
+  .top .search input{background:none;border-color:transparent}
+  .top .search:focus-within{background:var(--shell)}
+}
+/* titles: Frank Ruhl Libre; everything read for long stretches stays in Plex Sans */
+.ph h1,.hero h1,.reader h1,.doc h1,.login h1,.login h2,.wrap>h1{font-family:var(--disp);font-weight:700;letter-spacing:-.005em}
+.ph h1{font-size:clamp(28px,2.8vw,36px);line-height:1.15}
+.hero h1{font-size:clamp(30px,3.2vw,40px)}
+.card h2,.card>.hd h2{font-size:18.5px;letter-spacing:-.003em}
+/* sheets: white on stone, a hairline and a quiet lift instead of a heavy border */
+.card,.stat,.readout,.hero{border-color:var(--line2);box-shadow:var(--lift)}
+.btn{border-radius:9px;min-height:42px;padding:0 18px}
+.btn.sm{min-height:36px}
+.btn.pri{box-shadow:0 1px 0 rgb(0 0 0/.08)}
+:root{--r:14px}

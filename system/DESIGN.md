@@ -1,0 +1,34 @@
+# Design of the onboarding system (2026-12 redesign)
+
+Mode: **Operate** (mentor screens) and **Read** (chapters, tasks). People read here for many hours a day, on a
+Windows 10 PC in Chrome, offline. Hebrew, right to left. Light by default, dark available.
+
+## World
+Storage-network hardware, used only through type, palette, density and one signature move. Controls stay standard.
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--shell` | `#0f2b33` deep petrol | `#0a1d23` | top bar (the shell), both themes |
+| `--bg` | `#eef1f0` cool stone | `#0f171a` | page ground |
+| `--raise` | `#ffffff` | `#162125` | reading sheets, cards |
+| `--ink` / `--soft` | `#16232a` / `#46575e` | `#dbe4e6` / `#9fb0b5` | text |
+| `--acc` / `--accink` | OM3/OM4 aqua `#0e9fae` / `#006d78` | `#2bbccb` / `#62d4df` | drawn progress / links, primary buttons |
+| `--sig` / `--sigink` / `--sigbg` | OS2 yellow `#e3a400` / `#7a5300` / `#fdf3d6` | | "waiting for you" only (counts, waiting items) |
+| `--ok` `--bad` `--warn` `--info` | state colours, only where they carry meaning | | |
+
+## Type
+- Titles (page h1, hero, chapter title, login): **Frank Ruhl Libre** (`--disp`, vendored, OFL), weight 700.
+- Everything read for long: **IBM Plex Sans Hebrew** (`--sans`), body 16px/1.65, reader text 17px/1.8, measure ≤ 70ch.
+- Identifiers, commands, WWNs, NAA: **Plex Mono** (`--mono`), LTR isolated.
+- No all-caps labels, no eyebrow labels above headings, tabular numerals for counts.
+
+## Signature move
+The **fibre run**: the 10 stages drawn as a cable route with LC couplers; light fills it as work is approved.
+Used on the trainee home and on each trainee card for the mentor. Nothing else is decorative.
+
+## Rules
+- One primary action per screen, filled `--pri`. Others are outline or ghost.
+- Hit areas ≥ 32px (≥ 40px for main actions), visible focus ring (`--ring`), hover and disabled states.
+- "Waiting for you" uses the yellow signal: trainee "מחכה לך", mentor "לבדיקה", counts in the shell.
+- Trainee screens never show times, hours or durations.
+- No network: fonts and icons are local; icons are inline SVG with one stroke width.
