@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>חפיפת צוות אחסון</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M7 11h18M7 16h18M7 21h18' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-100%20-100%20200%20200'%20role='img'%20aria-label='Block'%3E%3Cstyle%3Esvg%7Bcolor:#16181d%7D%40media(prefers-color-scheme:dark)%7Bsvg%7Bcolor:#f3f4f6%7D%7D%3C/style%3E%3Cpath%20fill='#e8202a'%20d='M0%20-65.54L50.23%20-36.54L0%20-7.54L-50.23%20-36.54Z'/%3E%3Cpath%20fill='currentColor'%20d='M-56.76%20-25.23L-6.53%203.77L-6.53%2061.77L-56.76%2032.77ZM6.53%203.77L56.76%20-25.23L56.76%2032.77L6.53%2061.77ZM-28.58%20-83.5L0%20-100L77.94%20-55L61.44%20-45.47L0%20-80.95L-12.08%20-73.97ZM86.6%2017L86.6%2050L8.66%2095L8.66%2075.95L70.1%2040.47L70.1%2026.53ZM-58.02%2066.5L-86.6%2050L-86.6%20-40L-70.1%20-30.47L-70.1%2040.47L-58.02%2047.45Z'/%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("site-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="claude:search" content="אתר חפיפה בעברית לצוות אחסון SAN: פרקים על Fibre Channel, Cisco MDS, UCS, VMware, PowerMax, NetApp ONTAP, PowerFlex, PFMP, OpenShift ו-CSI, עם משימות בחמש רמות, תיקי חקירה, תרגילי lab, תרחישי GameDay, סיכומי מסמכי ונדור ודפי שליפה. עיצוב בהיר וכהה לקריאה ארוכה, תפריט צד, חיפוש וסימון התקדמות. מדריך onboarding, handbook, קורס פנימי.">
 <style>
@@ -65,9 +65,10 @@ body.lock{overflow:hidden}
 #res span{font-size:14px;color:var(--soft)}
 @media(max-width:900px){#menu{display:inline-flex}#q{width:auto;flex:1;min-width:0}}
 </style>
+<style>.top .brand::before{content:none;display:none}.brand .bmark{flex:none;display:block}.brand b{letter-spacing:.01em}</style>
 <header class="top">
   <button id="menu" type="button" aria-expanded="false" aria-controls="drawer" aria-label="תפריט פרקים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span>פרקים</span></button>
-  <a class="brand" href="#home">חפיפת אחסון</a>
+  <a class="brand" href="#home" aria-label="Block · חפיפת אחסון"><svg viewBox="-100 -100 200 200" class="bmark" width="30" height="30" aria-hidden="true" focusable="false"><path fill="#e8202a" d="M0 -65.54L50.23 -36.54L0 -7.54L-50.23 -36.54Z"/><path fill="currentColor" d="M-56.76 -25.23L-6.53 3.77L-6.53 61.77L-56.76 32.77ZM6.53 3.77L56.76 -25.23L56.76 32.77L6.53 61.77ZM-28.58 -83.5L0 -100L77.94 -55L61.44 -45.47L0 -80.95L-12.08 -73.97ZM86.6 17L86.6 50L8.66 95L8.66 75.95L70.1 40.47L70.1 26.53ZM-58.02 66.5L-86.6 50L-86.6 -40L-70.1 -30.47L-70.1 40.47L-58.02 47.45Z"/></svg><span><b>Block</b> · חפיפת אחסון</span></a>
   <span class="sp"></span>
   <input id="q" type="search" placeholder="חיפוש בכל החפיפה" aria-label="חיפוש" autocomplete="off" aria-controls="res">
   <div id="res" hidden></div>
