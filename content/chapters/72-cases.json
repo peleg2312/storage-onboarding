@@ -8,26 +8,21 @@
   "part_id": "part-14",
   "part_order": 14,
   "minutes": 20,
-  "task_count": 14,
+  "task_count": 9,
   "task_ids": [
     "cases-1",
-    "cases-2",
-    "cases-3",
     "cases-4",
     "cases-5",
     "cases-6",
     "cases-7",
     "cases-8",
-    "cases-9",
     "cases-10",
-    "cases-11",
     "cases-12",
-    "cases-13",
     "cases-14"
   ],
   "links_to_chapters": [
     "gameday"
   ],
   "mentor_only_blocks": [],
-  "html": "<h1 class=\"ct\">מאגר תיקי חקירה</h1>\n<p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה \"הפלט תקין\". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז \"עולה\" 5 דקות של \"זמן השבתה\". המטרה: שורש עם ראיות, בכמה שפחות דקות. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>\n<p>תיקים שמסומנים <strong>(אמיתי)</strong> קרו אצלנו. <strong>כל נחפף שמסיים חפיפה מוסיף תיק אחד למאגר.</strong> ליד חלק מהתיקים יש תרגיל המשך: תרחיש <a href=\"#gameday\">GameDay</a> שמתרגל את אותה תקלה בידיים ב-lab, או בדיקה של אותו נושא על הדאטה האמיתי.</p>\n<div data-task-ref=\"cases-1\"></div>\n<div data-task-ref=\"cases-2\"></div>\n<div data-task-ref=\"cases-3\"></div>\n<div data-task-ref=\"cases-4\"></div>\n<div data-task-ref=\"cases-5\"></div>\n<div data-task-ref=\"cases-6\"></div>\n<div data-task-ref=\"cases-7\"></div>\n<div data-task-ref=\"cases-8\"></div>\n<div data-task-ref=\"cases-9\"></div>\n<div data-task-ref=\"cases-10\"></div>\n<div data-task-ref=\"cases-11\"></div>\n<div data-task-ref=\"cases-12\"></div>\n<div data-task-ref=\"cases-13\"></div>\n<div data-task-ref=\"cases-14\"></div>\n<h2>כתיבת תיק חדש (לנחפף בסוף החפיפה)</h2>\n<ol>\n<li>סימפטום כמו שהמשתמש היה מתאר אותו.</li>\n<li>2–4 רמזים מדורגים, מהכללי לספציפי.</li>\n<li>פתרון: שורש, ראיות, תיקון.</li>\n<li><strong>מלכודות:</strong> מה נראה כמו הסיבה ולא היה.</li>\n<li>לקח אחד שמשנה התנהגות.</li>\n</ol>"
+  "html": "<h1 class=\"ct\">מאגר תיקי חקירה</h1>\n<p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה \"הפלט תקין\". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז \"עולה\" 5 דקות של \"זמן השבתה\". המטרה: שורש עם ראיות, בכמה שפחות דקות. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>\n<p>תיקים שמסומנים <strong>(אמיתי)</strong> קרו אצלנו. <strong>כל נחפף שמסיים חפיפה מוסיף תיק אחד למאגר.</strong> ליד חלק מהתיקים יש תרגיל המשך: תרחיש <a href=\"#gameday\">GameDay</a> שמתרגל את אותה תקלה בידיים ב-lab, או בדיקה של אותו נושא על הדאטה האמיתי.</p>\n<div data-task-ref=\"cases-1\"></div>\n<div data-task-ref=\"cases-4\"></div>\n<div data-task-ref=\"cases-5\"></div>\n<div data-task-ref=\"cases-6\"></div>\n<div data-task-ref=\"cases-7\"></div>\n<div data-task-ref=\"cases-8\"></div>\n<div data-task-ref=\"cases-10\"></div>\n<div data-task-ref=\"cases-12\"></div>\n<div data-task-ref=\"cases-14\"></div>\n<h2>כתיבת תיק חדש (לנחפף בסוף החפיפה)</h2>\n<ol>\n<li>סימפטום כמו שהמשתמש היה מתאר אותו.</li>\n<li>2–4 רמזים מדורגים, מהכללי לספציפי.</li>\n<li>פתרון: שורש, ראיות, תיקון.</li>\n<li><strong>מלכודות:</strong> מה נראה כמו הסיבה ולא היה.</li>\n<li>לקח אחד שמשנה התנהגות.</li>\n</ol>"
 }

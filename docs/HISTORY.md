@@ -522,6 +522,9 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - Mentor answers: new mentor-only page "תשובות" (#/answers, `GET /api/manager/answers`) with every task, question, hints and answer, search/filters/print; the review page shows "התשובה לשאלה" open. Answers written for the 16 tasks that had none and 6 thin ones expanded → 230/230 tasks have answers (environment-specific parts marked «לפי הסביבה שלכם»).
 - Package **1.3.1**; both artifacts updated.
 
+**2026-12-20 – fewer tasks.** Peleg: «ותוריד את כמות המשימות דברים שחוזרים עליהם דברים שלא קריטים את המחקר מושגים וכזה תשים רק מושגים חשובים ועומקים לא סתם דברים וכזה תוריד את הכמות».
+- Taken as approval to cut tasks he had not marked "no" in this round. 230 → 161 tasks (readonly 109 → 57, lab 63 → 54, paper 28 → 20; exam 15, GameDay 11, SANset 4 unchanged). Term research: 13 tasks → 6, one per subject, deep terms only. Case files 14 → 9 (renumbered 1–9). Full list with a reason per task: `docs/CUTS-2026-12-20.md`.
+
 ---
 
 ## 3. Standing rules Peleg gave (with date and his words)

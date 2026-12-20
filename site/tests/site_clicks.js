@@ -108,7 +108,7 @@ async function desktopSuite(browser, sandbox) {
   });
   await check(`${tag} home: topic card opens its first chapter`, async () => {
     await f.locator('#topics .tpc', { hasText: 'PowerMax' }).first().click(T);
-    return shows(f, 'pmax-family');
+    return shows(f, 'powermax');   // the first PowerMax chapter that has tasks (PowerMax 0 is reading only)
   });
   await check(`${tag} chapter: meta line names the topic`, async () => {
     const m = await f.evaluate(() => { const s = [...document.querySelectorAll('section.ch')].find(s => !s.hidden); const e = s && s.querySelector('.meta'); return e ? e.textContent : ''; });

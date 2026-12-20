@@ -106,7 +106,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r = await call("GET", "/api/manager/queue");
     eq(r.json.items.map(function (x) { return [x.trainee, x.task_id, x.kind]; }),
        [["יעל אברהם", "mds-exam-1", "exam"], ["יעל אברהם", "mds-exam-2", "exam"],
-        ["נועם כהן", "vmware-4", "task"], ["עומר ביטון", "performance-1", "task"]], "queue: yael's two exam parts, then two tasks, oldest first");
+        ["עומר ביטון", "performance-1", "task"], ["נועם כהן", "vmware-4", "task"]], "queue: yael's two exam parts, then two tasks, oldest first");
     ok(r.json.items.every(function (x) { return !("mine" in x) && !("mentor_id" in x); }), "no mine/mentor_id in the queue");
     eq((await call("GET", "/api/me")).json.pending, 4, "the manager's pending count");
     r = await call("GET", "/api/manager/trainee/" + userId("noam"));
@@ -187,7 +187,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     var cap = (await call("GET", "/api/submissions?user=" + userId("noam") + "&task=capacity-1")).json.items;
     eq(cap.map(function (x) { return x.status; }), ["approved", "needs_work"], "noam fixed capacity-1 after the notes");
     eq([cap[1].open_notes, cap[1].comments.filter(function (c) { return c.parent_id; }).length], [1, 1], "one note handled, one answered");
-    var ys = (await call("GET", "/api/submissions?user=" + userId("yael") + "&task=multipath-1")).json.items[0];
+    var ys = (await call("GET", "/api/submissions?user=" + userId("yael") + "&task=multipath-2")).json.items[0];
     eq([ys.files.map(function (f) { return f.name; }), ys.comments.filter(function (c) { return c.kind === "review_approved"; })[0].files.map(function (f) { return f.name; })],
        [["multipath-ll.txt"], ["multipath-prod-example.txt"]], "yael's file, and the file the manager sent back with the approval");
     var omer = (await as("omer", "GET", "/api/inbox")).json;
