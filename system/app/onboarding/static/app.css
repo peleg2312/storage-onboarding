@@ -143,6 +143,11 @@ main:focus,h1[tabindex="-1"]:focus{outline:0}
   .search input:not(:focus)::placeholder{color:transparent}
   .results{position:fixed;top:calc(var(--top) + 4px);inset-inline:10px;width:auto}
 }
+/* phone: the open search field takes the bar (keeping the menu button) instead of sliding under the theme and bell buttons */
+@media(max-width:600px){
+  .search:focus-within{position:absolute;top:calc((var(--top) - 38px) / 2);inset-inline-start:calc(max(2.4vw,14px) + 44px);inset-inline-end:max(2.4vw,14px);z-index:2}
+  .search:focus-within input{width:100%}
+}
 
 /* ---------- layout ---------- */
 main{min-height:calc(100vh - var(--top))}
