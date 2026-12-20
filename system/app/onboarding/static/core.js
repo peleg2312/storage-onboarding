@@ -232,11 +232,15 @@ function enhanceContent(root) {
     var cap = f.querySelector("figcaption");
     if (!cap || !f.querySelector("iframe") || cap.querySelector(".lfs")) return;
     var b = document.createElement("button"); b.type = "button"; b.className = "lfs"; b.textContent = "מסך מלא"; b.setAttribute("aria-pressed", "false");
+    var frame = f.querySelector("iframe");
     function esc(e) { if (e.key === "Escape") set(false); }
+    /* Escape pressed inside the lesson (after clicking the model) arrives as a message from its frame */
+    function msg(e) { if (e.source === frame.contentWindow && e.data === "onb-lesson-escape") { set(false); b.focus(); } }
     function set(on) {
       f.classList.toggle("max", on); document.body.classList.toggle("lesson-open", on);
       b.textContent = on ? "סגירה" : "מסך מלא"; b.setAttribute("aria-pressed", on ? "true" : "false");
-      if (on) document.addEventListener("keydown", esc); else document.removeEventListener("keydown", esc);
+      var m = on ? "addEventListener" : "removeEventListener";
+      document[m]("keydown", esc); window[m]("message", msg);
     }
     b.addEventListener("click", function () { set(!f.classList.contains("max")); });
     cap.appendChild(b);
@@ -299,6 +303,8 @@ App.render = function () {
     App.current = {path: h, params: params, query: q, nav: r.opts.nav};
     shell(r.opts.nav);
     closeNav(); $("#readprog").hidden = true;
+    /* a full-screen lesson left with the Back button must not keep the page from scrolling */
+    document.body.classList.remove("lesson-open");
     var view = $("#view");
     /* "instant" also stops a smooth scroll still running on the page we left */
     if (!r.opts.keepScroll) window.scrollTo({top: 0, left: 0, behavior: "instant"});

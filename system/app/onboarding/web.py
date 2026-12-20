@@ -26,6 +26,10 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 LESSON_CSP = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; "
               "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; "
               "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+# Keys typed inside a lesson stay in its frame. Escape is how the app leaves the full-screen lesson, so each lesson
+# page tells the app about it (added when served, so the lesson files stay identical to visual-lessons/).
+LESSON_ESC = (b'<script>addEventListener("keydown",function(e){if(e.key==="Escape"&&parent!==window)'
+              b'parent.postMessage("onb-lesson-escape","*")},true);</script>')
 
 
 class HttpError(Exception):
@@ -271,6 +275,8 @@ class Handler(BaseHTTPRequestHandler):
         extra = None
         if re.match(r"^lessons/[a-z0-9][a-z0-9-]*\.html$", rel):
             extra = {"Content-Security-Policy": LESSON_CSP, "X-Frame-Options": "SAMEORIGIN"}
+            head, sep, tail = body.rpartition(b"</body>")
+            body = head + LESSON_ESC + sep + tail if sep else body + LESSON_ESC
         self._send(200, body, ctype, extra, cache=cache)
 
     def _api(self, method):
