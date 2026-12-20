@@ -59,6 +59,7 @@ cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-syst
 
 # browser-only demo (a static page, no server)
 cd demo && python3 tools/build.py && node tools/test_backend.js   # 542 checks; build -> demo/dist/
+# questions page (all tasks by topic, answers behind a button): python3 docs/questions/make.py   # after the seed
 # demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 88 checks
 ```
 

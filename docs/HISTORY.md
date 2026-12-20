@@ -62,7 +62,8 @@ everything from the old account is now in this repo.
 | 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. | 192, 222, 210 + 280 browser |
 | 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. | 192, 222, 215 + 280 browser |
 | 1.5.0 | 12-20 | Block theme, bigger logo, resume and reading mode, oral exam flow, new home. | 196, 250, 264 + 294 browser |
-| 1.5.1 | 12-20 | One calm Block palette: black, white, greys, red only as the accent (no green, amber or blue). Current. | 196, 250, 264 + 294 browser |
+| 1.5.1 | 12-20 | One calm Block palette: black, white, greys, red only as the accent (no green, amber or blue). | 196, 250, 264 + 294 browser |
+| 1.5.2 | 12-20 | Shorter task text (140 tasks), page "השאלות בחפיפה" by topic. Current. | 196, 250, 264 + 294 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -548,6 +549,12 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - **Rule:** Block palette only: black, white, neutral greys, and Block red as the single colour (next step, primary buttons, "waiting for you", and the header line). No green, amber or blue in the interface. Done/approved = black or dark grey with a check; waiting on the mentor = grey; errors = deep red with "!". Progress bars are dark grey, so red never reads as "behind". Diagram layer colours inside lessons stay.
 - Done as a last CSS layer (`block-calm`) in app.css, screens-mentor.css and the course site.
 - Package **1.5.1**; both artifacts updated.
+
+
+**15:54–16:02 – shorter tasks, questions page.** Peleg: «ותעשה את ההסבר של המשימות וכזה קצר יותר», «ותוציא לי דף עם כל השאלות שלנו».
+- 140 task bodies shortened (5 parallel passes by topic): trainee prose about a third shorter (about 150K → 110K chars incl. commands). Kept every step and order, command, needed link, lab object, safety and cleanup note, question and deliverable; mentor notes, exams and case-file outputs untouched. "שלב N" dropped from PowerFlex install task titles; leftover clock times in trainee text reworded.
+- `docs/questions/make.py` builds `docs/questions/index.html` from the seed: all 161 tasks by topic (successor of the archived stage-ordered questions doc), search, hints folded, mentor answers hidden behind "הצגת תשובות". Made as a new artifact "השאלות בחפיפה".
+- Package **1.5.2**; both artifacts updated.
 
 ---
 
