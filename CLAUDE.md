@@ -47,7 +47,7 @@ python3 tests/e2e_seed.py http://127.0.0.1:8080 '<admin password>' > /tmp/e2e.js
 node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 250 checks; reseed a fresh server before each run
 
 # real-browser flows (playwright-core + Chrome; CHROME_PATH, default /usr/bin/google-chrome). Reseed a fresh server before each
-node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 233 checks
+node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 264 checks
 node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 294 checks
 # course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 84 checks
 
@@ -58,8 +58,8 @@ cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o 
 cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-system-1.2.3.tar.gz
 
 # browser-only demo (a static page, no server)
-cd demo && python3 tools/build.py && node tools/test_backend.js   # 534 checks; build -> demo/dist/
-# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 91 checks
+cd demo && python3 tools/build.py && node tools/test_backend.js   # 542 checks; build -> demo/dist/
+# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 88 checks
 ```
 
 Real-browser checks: the scripts above, plus screenshots at 1440 and 390 px, light and dark. Design direction and tokens: `system/DESIGN.md`.

@@ -65,10 +65,10 @@ t = await text();
 check(/שלום/.test(t), "trainee home renders");
 await asRole("trainee", "uri");
 t = await text();
-check(/מחכה לך/.test(t) && /הסרה נקייה/.test(t), "uri's home shows the returned answer waiting for him");
+check(/(מחכה לך|לתקן תשובה)/.test(t) && /הסרה נקייה/.test(t), "uri's home shows the returned answer waiting for him");
 check(!/\d+\s*דק(ות|')|שעות|באיחור/.test(t), "trainee home shows no times");
 await shot("02-uri-home");
-await page.click("a.li[href^='#/sub/']");
+await page.locator("main a[href^='#/sub/']").first().click();
 await settle();
 t = await text();
 check(/הערות על התשובה/.test(t) && (await page.locator(".note").count()) === 3, "uri sees the three marked notes");
@@ -162,8 +162,8 @@ check(/הוחזרה לתיקון/.test(await toast()), "returned for a fix");
 // ---------- the trainee sees the note, replies, marks it handled ----------
 await asRole("trainee", "omer");
 t = await text();
-check(/מחכה לך/.test(t) && /הגרף אומר שהכל בסדר/.test(t), "omer's home: the fix waits for him");
-check(/הערה אחת על התשובה/.test(t), "with its open note");
+check(/(מחכה לך|לתקן תשובה)/.test(t) && /הגרף אומר שהכל בסדר/.test(t), "omer's home: the fix waits for him");
+check(/(הערה אחת על התשובה|החופף השאיר הערות)/.test(t), "with its open note");
 await go("#/sub/" + sid);
 t = await text();
 check(/p99 כאן הוא בדיוק/.test(t) && /percentiles\.txt/.test(t), "omer sees the note and its file");
@@ -333,7 +333,7 @@ if (await conf.count()) { await conf.first().click(); }
 await page.waitForLoadState("load");
 await settle();
 const q2 = await page.evaluate(() => DemoBackend.handle("GET", "/api/manager/queue", "").then((r) => r.json.items.length));
-check(q2 === 4, "reset brings back the seeded queue (" + q2 + ")");
+check(q2 === 3, "reset brings back the seeded queue (" + q2 + ")");
 
 await browser.close();
 console.log("\n" + checks + " checks, " + problems.length + " problems");

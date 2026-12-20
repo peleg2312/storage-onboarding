@@ -60,7 +60,8 @@ everything from the old account is now in this repo.
 | 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. | all pass |
 | 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. | 191, 222, 202 + 253 browser |
 | 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. | 192, 222, 210 + 280 browser |
-| 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. Current. | 192, 222, 215 + 280 browser |
+| 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. | 192, 222, 215 + 280 browser |
+| 1.5.0 | 12-20 | Block theme, bigger logo, resume and reading mode, oral exam flow, new home. Current. | 196, 250, 264 + 294 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -532,6 +533,14 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - Block logo redrawn as SVG (mark + wordmark, currentColor for dark mode) in the app header, login, favicon and the course site.
 - Trainee chapter page follows the course site (reading sheet takes the screen, side list by topic, outline with task states), improved on phone (one "פרקים" bar).
 - Package **1.4.0**; both artifacts updated.
+
+
+**14:01–14:04 – Block theme, easier reading, oral exams, home.** Peleg: «תעשה את הסמל יותר גדול ויותר theme של בלוק», «שיכנס יותר בקלות לעמוד שהוא היה בו, ושהחלק של הטקסט של המידע יקח יותר מהמסך», «בחלק של המבחנים ... תרשום לחזור על החומר ותגיד לחופף שיבחן אותך ואז החופף ירשום לו דברים לחזור אליהם או יעביר אותו לנושא הבא», «ומסך בית יותר מרשים כמו בחפיפת צוות אחסון».
+- Block theme on both sides and the course site: black header with a red line, Block red as the one accent (blue dropped), bigger logo (header, login, home hero, site hero).
+- Trainee: "להמשיך מאיפה שעצרת" (last place saved per user, `users.last_place`, `POST /api/me/last`), reading sheet up to 1280px, collapsible side list, "מצב קריאה", prev/next at top and bottom, Alt+arrows and [ ] keys, reading progress bar.
+- Exams: the trainee sees only "review the topic, then ask the mentor to test you"; the mentor's exam screen passes him to the next topic or writes a list to go back to (`exam_requests`, schema v3). Exam questions moved to mentor-only parts in the site.
+- Home: hero with the logo, next step, resume card and a path map of the topics.
+- Package **1.5.0**; both artifacts updated.
 
 ---
 
