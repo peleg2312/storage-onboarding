@@ -39,7 +39,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 # run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
 cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
 
-# unit and API tests (201)
+# unit and API tests (203)
 cd system && python3 -m unittest discover -s tests
 
 # UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server

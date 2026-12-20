@@ -65,7 +65,8 @@ everything from the old account is now in this repo.
 | 1.5.1 | 12-20 | One calm Block palette: black, white, greys, red only as the accent (no green, amber or blue). | 196, 250, 264 + 294 browser |
 | 1.5.2 | 12-20 | Shorter task text (140 tasks), page "השאלות בחפיפה" by topic. | 196, 250, 264 + 294 browser |
 | 1.6.0 | 12-20 | Smart zoning (2 fcaliases per zone), WWPN from vCenter, Peleg's first marks (157 tasks), 80 open questions to him on the questions page. | 201, 250, 264 + 294 browser |
-| 1.7.0 | 12-20 | Peleg's 80 answers applied across the course (Unisphere only, no SRDF/SnapMirror/Splunk/MOP/PowerCLI, CSI via Helm in dell-csi-operator, lab topology, ALUA, one SVM...), 156 tasks, 16 follow-up questions. Current. | 201, 250, 264 + 294 browser |
+| 1.7.0 | 12-20 | Peleg's 80 answers applied across the course (Unisphere only, no SRDF/SnapMirror/Splunk/MOP/PowerCLI, CSI via Helm in dell-csi-operator, lab topology, ALUA, one SVM...), 156 tasks, 16 follow-up questions. | 201, 250, 264 + 294 browser |
+| 1.7.1 | 12-20 | Peleg's 16 round-2 answers: trainee exposes both hosts of the lab test cluster incl. PowerMax zoning, PowerMax is production (own objects only), SnapVX task removed (155 tasks), ONTAP lab HA pair, PowerFlex lab MTU 9000 + 2 mgmt nets, podmon section, scli read, OCI, Elastic for CSI logs; GameDay 11 over Unisphere REST with a production guard. Current. | 203, 250, 264 + 294 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -571,6 +572,8 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - GameDay examples now use `lab-mds` and generic names; lesson copies in `system/.../static/lessons`, `content/lessons` and `visual-lessons` synced with `site/lessons`.
 - 16 follow-up questions (a81–a96, `round: 2`) on top of the questions page; the 80 answered ones are folded below.
 - Package **1.7.0**; all artifacts updated.
+
+**18:41 – round 2 answered.** Peleg: «עניתי». 16 answers (a81–a96) in `docs/questions/answers-2026-12-20.json`, readings in the decisions doc "Round 2". Applied by 3 parallel passes: the trainee exposes both hosts of "esxcluster test" (no more single host), zones the PowerMax side too; PowerMax is shared with production, only own objects; pmax-data-2 (SnapVX) deleted with his OK, 155 tasks; ONTAP lab = one HA pair; PowerFlex lab 4 data nets MTU 9000 + management + iDRAC; plain `helm install` with `<release>`; podmon explained (not installed), OCP exam oral part now 13 questions; scli read on the operational PowerFlex; OCI exists, less used; Elastic (Logging Operator) for CSI logs, Splunk legacy. GameDay 11 rewritten to Unisphere REST (curl) with a guard: the SG (with its parent) must be in exactly one masking view whose name matches the GameDay pattern; same guard in the Python runner, 2 new tests (203). Package **1.7.1**.
 
 ---
 
