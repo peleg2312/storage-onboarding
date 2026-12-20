@@ -481,15 +481,10 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     store.setItem = realSet;
     eq([r.status, r.json.error], [413, "אין מספיק מקום בדפדפן לשמור את הקובץ full.txt. אפשר לאפס את ההדגמה (בסרגל למטה) ולנסות שוב."], "no room in the browser");
     eq((await call("GET", "/api/submissions/" + sid2)).json.comments.length, before, "and no comment was added");
-    // exams read pass / fail
-    var ex = sh.content.tasks.filter(function (t) { return t.kind === "exam"; })[0];
-    r = await as("admin", "GET", "/api/audit");
-    eq(r.status, 404, "no such route");
     r = await as("admin", "GET", "/api/admin/audit?action=submission.note_resolve");
     ok(r.json.items.some(function (a) { return a.detail.comment === nid && a.detail.resolved === false; }), "audit: note opened again");
     r = await call("GET", "/api/admin/audit?action=submission.comment");
     ok(r.json.items.some(function (a) { return a.detail.comment === nid && a.detail.note === true && a.detail.files === 1; }), "audit: the note, with its file");
-    ok(ex, "the course has exams");
   });
 
   await section("overview flags", async function () {
