@@ -2376,7 +2376,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </table></div>
 <p>בפרק הזה: FC-0 ו-FC-1. בפרקים הבאים: FC-2 ו-FC-4.</p>
 <h2>מהירויות</h2>
-<p>FC נמדד ב"דורות" לפי המהירות הנומינלית בגיגה-ביט.</p>
+<p>FC נמדד ב"דורות" לפי המהירות הנומינלית בגיגה-ביט. <strong>אצלנו הפורטים הם 16G ו-32G.</strong> הדורות האחרים בטבלה כדי להכיר.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -2628,7 +2628,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </tbody>
 </table></div>
 <h3>OUI: מי היצרן</h3>
-<p>בתוך ה-WWN יש <strong>OUI</strong>, מזהה של היצרן (3 בתים). כל יצרן של כרטיסים, סוויצ'ים או מערכים מקבל OUI משלו. <strong>מה-OUI אפשר לדעת איזה סוג ציוד מחובר, בלי לשאול אף אחד.</strong> את רשימת ה-OUIs של הציוד שיש אצלנו תלמד בפרק MDS, כשתראה אותם ברשת האמיתית.</p>
+<p>בתוך ה-WWN יש <strong>OUI</strong>, מזהה של היצרן (3 בתים). כל יצרן של כרטיסים, סוויצ'ים או מערכים מקבל OUI משלו. בעבודה אצלנו לא מזהים ציוד לפי ה-OUI: את ה-WWPN של host לוקחים מ-vCenter, ואת הפורט שלו מוצאים ב-MDS (פרקי MDS).</p>
 <h3>WWN פיזי או וירטואלי</h3>
 <ul>
 <li>בכרטיס HBA רגיל, ה-WWPN <strong>צרוב</strong> בכרטיס. מחליפים כרטיס = WWPN חדש = צריך לעדכן הרשאות.</li>
@@ -3257,7 +3257,7 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <figure class="dg"><figcaption>Dual fabric: שתי רשתות שאין ביניהן שום קשר</figcaption><div class="ly"><div class="dband" data-layer="host"><p class="bh">Host</p><div class="bn"><div class="nd"><b>HBA1</b><span>ל-Fabric A</span></div><div class="nd"><b>HBA2</b><span>ל-Fabric B</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="fabric"><p class="bh">שני fabrics נפרדים</p><div class="bn"><div class="nd hi"><b>Fabric A</b></div><div class="nd hi"><b>Fabric B</b></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">Array</p><div class="bn"><div class="nd"><b>Ctrl A port 1</b><span>Fabric A</span></div><div class="nd"><b>Ctrl B port 1</b><span>Fabric A</span></div><div class="nd"><b>Ctrl A port 2</b><span>Fabric B</span></div><div class="nd"><b>Ctrl B port 2</b><span>Fabric B</span></div></div></div></div></figure>
 
 <p><strong>למה נפרדים לגמרי ולא "סוויץ' גדול אחד עם יתירות"?</strong> כי חלק מהתקלות הן <strong>לוגיות</strong>: באג בתוכנת הסוויץ', zoning שגוי שהופעל, fabric merge שהשתבש. תקלה כזו מתפשטת בכל ה-fabric. שני fabrics נפרדים = תקלה לוגית בכל fabric לא יכולה להגיע לשני.</p>
-<p><strong>הכלל התפעולי:</strong> כל שינוי נעשה ב-fabric אחד, נבדק, ורק אז בשני. <strong>אף פעם לא בשניהם במקביל.</strong> ולפני כל עבודה על fabric: לוודא שכל host באמת מחובר לשניהם. host שמחובר רק ל-A (כרטיס B תקול, zone חסר ב-B) <strong>ייפול</strong> בעבודה על A.</p>
+<p><strong>הרגל עבודה טוב:</strong> שינוי נעשה ב-fabric אחד, נבדק, ורק אז בשני. <strong>לא בשניהם במקביל.</strong> ולפני כל עבודה על fabric: לוודא שכל host באמת מחובר לשניהם. host שמחובר רק ל-A (כרטיס B תקול, zone חסר ב-B) <strong>ייפול</strong> בעבודה על A.</p>
 <figure class="lesson" id="lesson-fc-basics"><figcaption><span><b>שיעור אינטראקטיבי:</b> איך שרת מתחבר ל-Fibre Channel</span></figcaption><p class="lesson-d">כל הדרך מהכבל עד ה-LUN בשני fabrics: WWPN, FLOGI ו-FCID, ה-name server, PLOGI, PRLI וגילוי ה-LUN. בסוף רואים מה קורה כשפורט נופל וכשחסר zone.</p><iframe src="lessons/fc-basics.html" title="איך שרת מתחבר ל-Fibre Channel" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>טופולוגיות</h2>
 <div class="scroll"><table>
@@ -3291,6 +3291,7 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 </tr>
 </tbody>
 </table></div>
+<p><strong>אצלנו בייצור:</strong> בכל fabric יש core אחד (director) שמחזיק את כל ה-zoning, והמערכים מחוברים אליו. ה-Fabric Interconnects של UCS וה-MDS הקטנים מחוברים אליו במצב NPV (<a href="#fc-flow">FC 4</a>). <strong>ב-lab</strong> יש גם MDS אחד שמשמש כשני fabrics: VSAN 10 הוא "fabric A" ו-VSAN 20 הוא "fabric B". זה מספיק כדי לתרגל, אבל זה לא dual fabric אמיתי: הקופסה אחת.</p>
 <p><strong>כל hop</strong> (מעבר בין סוויצ'ים) מוסיף מעט latency ועוד נקודה שבה יכול להיווצר congestion (עומס שגורם ל-frames לחכות).</p>
 <h2>Oversubscription ו-fan-in</h2>
 <p>אף פעם לא כל השרתים עובדים במקסימום בו זמנית, ולכן מתכננים פחות רוחב פס ממה שהשרתים יכולים לבקש. היחס נקרא <strong>oversubscription</strong>.</p>
@@ -3925,10 +3926,10 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 </tr>
 </tbody>
 </table></div>
-<p><strong>דורות של מהירות:</strong> הדורות הישנים יותר הם 16G, אחריהם 32G, והחדשים ביותר 64G. כל דור של סוויצ'ים מביא גם יכולות חדשות בשבבים (למשל מדידות מתקדמות לכל flow), ולא רק מהירות.</p>
+<p><strong>דורות של מהירות:</strong> אצלנו הפורטים הם 16G ו-32G (קיים גם דור של 64G). כל דור של סוויצ'ים מביא גם יכולות חדשות בשבבים (למשל מדידות מתקדמות לכל flow), ולא רק מהירות.</p>
 <div class="box note">
 <p class="boxh">הערה</p>
-<p>החופף משלים כאן: אילו דגמים יש לנו בכל fabric, מי core ומי edge, ומה גרסת התוכנה של כל אחד.</p>
+<p>אצלנו: directors מסדרת 9700 ב-core, וסוויצ'ים מסדרות 9100 ו-9300 ב-edge. החופף משלים: הדגם המדויק בכל fabric וגרסת התוכנה של כל אחד.</p>
 </div>
 <h2>NX-OS: מערכת ההפעלה</h2>
 <p>MDS מריץ <strong>NX-OS</strong>, אותה משפחה של מערכות ההפעלה של סוויצ'י Nexus של Cisco.</p>
@@ -4005,6 +4006,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>ה-core</strong> הוא היחיד שמריץ zoning ונותן domain. כל השאר מתחברים אליו.</li>
 <li><strong>FI של UCS</strong> ו-<strong>MDS קטנים</strong> מתחברים ב-<strong>NPV</strong> (<a href="#fc-flow">FC 4</a>): הם לא חלק מה-fabric, רק מעבירים את ה-logins של השרתים שלהם ל-core. לכן ב-core נראה את כל השרתים שלהם על פורט אחד, או על port-channel (כמה כבלים שמאוחדים ללינק לוגי אחד, <a href="#fc-flow">FC 4</a>).</li>
 <li><strong>המערכים</strong> מחוברים ישירות ל-core.</li>
+<li><strong>ה-VSANs:</strong> מספרי ה-VSAN בייצור משתנים בין סביבות. לא מניחים מספר: בודקים ב-<code>show vsan</code>.</li>
 </ul>
 <h3>למה דווקא כך?</h3>
 <ul>
@@ -4012,6 +4014,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>פחות domains:</strong> כל סוויץ' NPV לא צורך domain. ה-fabric פשוט.</li>
 <li><strong>החיסרון:</strong> ה-core הוא לב. אם הוא נופל, כל ה-fabric נופל, וזו בדיוק הסיבה שיש שני fabrics.</li>
 </ul>
+<p><strong>ב-lab זה נראה אחרת:</strong> יש MDS אחד שמשמש כשני fabrics. VSAN 10 הוא "fabric A" ו-VSAN 20 הוא "fabric B", ומחובר אליו ה-NetApp של ה-lab. בנוסף יש זוג MDS שבנוי כמו בייצור, fabric A ו-fabric B אמיתיים, ומחובר אליו ה-PowerMax. פרטים ב-<a href="#mds-lab">MDS 5</a>.</p>
 <h2>איך אנחנו מתקשרים עם הסוויץ'</h2>
 <div class="scroll"><table>
 <thead>
@@ -4038,14 +4041,9 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <td>כלי ניטור</td>
 </tr>
 <tr>
-<td><strong>Syslog</strong></td>
-<td>הסוויץ' שולח לוגים לשרת מרכזי</td>
-<td>Splunk</td>
-</tr>
-<tr>
-<td><strong>ממשק ניהול גרפי</strong> (DCNM / Nexus Dashboard Fabric Controller)</td>
-<td>תצוגה של כל ה-fabric, אם מותקן</td>
-<td>לפי הסביבה</td>
+<td><strong>NDFC</strong> (Nexus Dashboard Fabric Controller, שמו הקודם DCNM)</td>
+<td>ממשק ניהול גרפי: תצוגה של כל ה-fabric</td>
+<td>אנחנו, לתצוגה ולניטור</td>
 </tr>
 </tbody>
 </table></div>
@@ -4053,7 +4051,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <h2>מה הסוויץ' זוכר על העבר</h2>
 <ul>
 <li><strong>מונים</strong> לכל פורט: מצטברים מאז האתחול או מאז שמישהו איפס אותם.</li>
-<li><strong>לוגים:</strong> כל מה שקרה (פורט עלה וירד, login, שגיאה). נשמרים בסוויץ' לזמן מוגבל ונשלחים ל-Splunk.</li>
+<li><strong>לוגים:</strong> כל מה שקרה (פורט עלה וירד, login, שגיאה). נשמרים בסוויץ' לזמן מוגבל, וקוראים אותם בסוויץ' עצמו.</li>
 <li><strong>Accounting log:</strong> מי הריץ איזו פקודת שינוי ומתי. התשובה לשאלה "מה השתנה?".</li>
 <li><strong>OBFL (On-Board Failure Logging):</strong> היסטוריה של שגיאות ואירועים ששמורה בזיכרון קבוע ו<strong>שורדת אתחול</strong>. כשסוויץ' או כרטיס התאתחל, זה המקום לראות מה היה לפני.</li>
 </ul>
@@ -4123,7 +4121,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <ul>
 <li>פורט בצד אחד ב-VSAN 10, ובצד השני ב-VSAN 20 → אין login.</li>
 <li>VSAN חסר ברשימת ה-allowed של trunk → ה-VSAN "לא עובר" בכבל, וכל מי שמאחוריו בלי fabric.</li>
-<li>שני fabrics עם VSANs שונים (A ב-10, B ב-20) זה <strong>תקין ומקובל</strong>. זה עוזר לא להתבלבל ביניהם.</li>
+<li>שני fabrics עם מספרי VSAN שונים זה <strong>תקין ומקובל</strong>. זה עוזר לא להתבלבל ביניהם. בייצור המספרים משתנים בין סביבות; ב-lab: VSAN 10 ו-VSAN 20.</li>
 </ul>
 <h2>Domain ID ו-FCID: למה קובעים ידנית</h2>
 <ul>
@@ -4178,7 +4176,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li>בהפעלה, ה-active מופץ. ה-full מופץ רק אם הוגדר "distribute full".</li>
 <li>הסיכון: שני אנשים עורכים במקביל, והאחרון שמפעיל קובע. ה-full בסוויצ'ים שונים יכול להיות שונה.</li>
 </ul>
-<p><strong>Enhanced mode</strong> (מה שמומלץ ומה שיש אצלנו):</p>
+<p><strong>Enhanced mode</strong> (המומלץ. אצלנו בסוויצ'ים החדשים, על 9.4. בישנים ייתכן basic: בודקים ב-<code>show zone status</code>):</p>
 <ul>
 <li>השינוי הראשון שאתה עושה פותח <strong>session</strong> ו<strong>נועל</strong> את ה-zoning של ה-VSAN <strong>בכל ה-fabric</strong>. אף אחד אחר לא יכול לשנות.</li>
 <li>כל השינויים שלך נשמרים בצד, ב-session.</li>
@@ -4188,7 +4186,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 </ul>
 <p><strong>הצד הפחות נעים:</strong> מי ששכח session פתוח (נסגר החלון, יצא להפסקה) <strong>חוסם את כולם</strong>. הסוויץ' יגיד שמישהו מחזיק את הנעילה. לפני שמשחררים נעילה של מישהו אחר, שואלים אותו: אולי הוא באמצע שינוי.</p>
 <h3>Default zone</h3>
-<p>מה קורה ל-device שאינו בשום zone? <strong>deny</strong> = לא רואה אף אחד (הנכון). <strong>permit</strong> = רואה את כל מי שגם הוא לא ב-zone. אצלנו deny.</p>
+<p>מה קורה ל-device שאינו בשום zone? <strong>deny</strong> = לא רואה אף אחד (הנכון). <strong>permit</strong> = רואה את כל מי שגם הוא לא ב-zone. צריך להיות deny. בודקים בשורת <code>default-zone</code> ב-<code>show zone status</code>.</p>
 <h3>Merge: כשמחברים סוויצ'ים</h3>
 <p>כשסוויץ' עם zoning מתחבר לסוויץ' אחר ב-ISL (כבל בין סוויצ'ים, פורט E), שני מסדי ה-zoning <strong>מתמזגים</strong>. אם יש סתירה (zone עם אותו שם ותוכן שונה, מצבים שונים), ה-merge <strong>נכשל</strong> וה-VSAN על הכבל הזה מבודד. זו אחת הסיבות שאצלנו ה-edge מחוברים כ-NPV: אין להם zoning ואין merge.</p>
 <h3>Smart zoning: איך אנחנו עובדים</h3>
@@ -4202,11 +4200,16 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>תוכן:</strong> fcalias יכול להחזיק כמה WWPNs. <strong>אצלנו כל fcalias הוא WWPN אחד</strong>: פורט אחד של מערך, או כרטיס אחד של host.</li>
 <li><strong>מתי שינוי נכנס לתוקף:</strong> ה-active zoneset שומר את ה-WWPNs עצמם. שינוי WWPN בתוך fcalias משפיע רק אחרי הפעלה מחדש של ה-zoneset (ו-commit).</li>
 </ul>
-<p><strong>קיים גם device-alias:</strong> שם ל-WWPN ברמת כל ה-fabric, שמופץ בנפרד (דרך CFS, עם commit משלו). בצוותים ובמקומות אחרים משתמשים בו, ולכן כדאי לזהות אותו. אצלנו zones בנויים רק מ-fcalias.</p>
+<h3>device-alias: שם לקריאה</h3>
+<p><strong>device-alias</strong> הוא עוד שם ל-WWPN, אבל ברמת כל ה-fabric ולא בתוך VSAN אחד. הוא לא חלק מה-zoning: הוא מופץ בנפרד, דרך CFS (בסעיף הבא), עם <code>device-alias commit</code> משלו.</p>
+<ul>
+<li><strong>למה יוצרים אותו:</strong> כשיש device-alias ל-WWPN, הסוויץ' מציג את השם שלו ליד ה-WWPN בפלטים (FLOGI, name server, active zoneset). כך קוראים פלט בלי לחפש מספרים.</li>
+<li><strong>אצלנו:</strong> לכל host חדש יוצרים device-alias, רק בשביל הנראות. ב-zones הוא לא נכנס: ה-fcalias מקבל את ה-WWPN של ה-host (<code>member pwwn</code>), וה-zone בנוי משני fcaliases.</li>
+</ul>
 <h3>CFS: Cisco Fabric Services</h3>
 <p>מנגנון שמפיץ הגדרות מסוימות (NTP, device-alias ועוד) לכל הסוויצ'ים ב-fabric. כשמשנים הגדרה כזו על סוויץ' אחד, CFS נועל אותה בכל ה-fabric, ובסוף commit מפיץ לכולם. <strong>מאותה סיבה כמו zoning:</strong> עותק אחד אמיתי, ואין דריסות.</p>
 
-<figure class="dg"><figcaption>מה בתוך מה: VSAN, zoneset, zone ושמות</figcaption><div class="ly"><div class="dband" data-layer="fabric"><p class="bh">fabric A: הסוויצ'ים של צד A</p><div class="bn"><div class="nd"><b>VSAN 10</b><span>fabric לוגי נפרד, עם zoning משלו</span></div><div class="nd mu"><b>VSAN 20</b><span>לא רואה את VSAN 10</span></div></div></div><div class="cn" aria-hidden="true"><span>בתוך כל VSAN</span></div><div class="dband hi" data-layer="fabric"><p class="bh">zoning ב-VSAN 10</p><div class="bn"><div class="nd"><b>zoneset פעיל</b><span>רק אחד פעיל בכל VSAN</span></div><div class="nd"><b>zone</b><span>בדיוק שני members: initiator אחד ו-target אחד</span></div><div class="nd"><b>member</b><span>fcalias, עם תפקיד init או target</span></div></div></div><div class="cn" aria-hidden="true"><span>ה-members הם fcaliases</span></div><div class="dband" data-layer="mgmt"><p class="bh">fcalias <span>שם ל-WWPN אחד, בתוך ה-zoning של ה-VSAN</span></p><div class="bn"><div class="nd"><b><code>esx01_hba0</code></b><span>WWPN של host (init)</span></div><div class="nd"><b><code>array1_p1</code></b><span>WWPN של פורט מערך (target)</span></div></div></div></div></figure>
+<figure class="dg"><figcaption>מה בתוך מה: VSAN, zoneset, zone ושמות</figcaption><div class="ly"><div class="dband" data-layer="fabric"><p class="bh">MDS אחד, כמו ב-lab</p><div class="bn"><div class="nd"><b>VSAN 10</b><span>&quot;fabric A&quot;: fabric לוגי נפרד, עם zoning משלו</span></div><div class="nd mu"><b>VSAN 20</b><span>&quot;fabric B&quot;: לא רואה את VSAN 10</span></div></div></div><div class="cn" aria-hidden="true"><span>בתוך כל VSAN</span></div><div class="dband hi" data-layer="fabric"><p class="bh">zoning ב-VSAN 10</p><div class="bn"><div class="nd"><b>zoneset פעיל</b><span>רק אחד פעיל בכל VSAN</span></div><div class="nd"><b>zone</b><span>בדיוק שני members: initiator אחד ו-target אחד</span></div><div class="nd"><b>member</b><span>fcalias, עם תפקיד init או target</span></div></div></div><div class="cn" aria-hidden="true"><span>ה-members הם fcaliases</span></div><div class="dband" data-layer="mgmt"><p class="bh">fcalias <span>שם ל-WWPN אחד, בתוך ה-zoning של ה-VSAN</span></p><div class="bn"><div class="nd"><b><code>esx01_hba0</code></b><span>WWPN של host (init)</span></div><div class="nd"><b><code>array1_p1</code></b><span>WWPN של פורט מערך (target)</span></div></div></div></div></figure>
 <h2>Port-channels: כמה כבלים, לינק אחד</h2>
 <ul>
 <li>כמה כבלים פיזיים בין אותם שני סוויצ'ים (או בין FI ל-core) מאוחדים ל<strong>לינק לוגי אחד</strong>.</li>
@@ -4228,8 +4231,8 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <h2>מה כל זה אומר כשחושפים host חדש</h2>
 <p>עכשיו, כשאתה מבין את המנגנונים, הנה מה שקורה כשחושפים host חדש, בלי פקודות:</p>
 <ol>
-<li><strong>השרת מחובר ועשה FLOGI</strong>: הוא מופיע ב-FLOGI database (על פורט, או על ה-port-channel של FI/edge) וב-name server כ-initiator.</li>
-<li><strong>נותנים לו שם:</strong> fcalias ל-WWPN של השרת (ה-fcalias של פורטי המערך כבר קיימים).</li>
+<li><strong>השרת מחובר ועשה FLOGI</strong>: את ה-WWPN שלו לוקחים מ-vCenter. הוא מופיע ב-FLOGI database (על פורט, או על ה-port-channel של FI/edge) וב-name server כ-initiator.</li>
+<li><strong>נותנים לו שם:</strong> device-alias ל-WWPN, בשביל הנראות, ו-<code>device-alias commit</code>. ואז fcalias עם ה-WWPN של השרת (ה-fcalias של פורטי המערך כבר קיימים).</li>
 <li><strong>יוצרים zone לכל פורט מערך</strong> שהשרת צריך: בכל zone שני fcaliases, השרת כ-init והפורט כ-target. מוסיפים את ה-zones ל-zoneset.</li>
 <li><strong>מפעילים</strong> את ה-zoneset ו-<strong>commit</strong>: ה-active מתעדכן בכל הסוויצ'ים, השבבים מתוכנתים, השרת מקבל RSCN ועושה login לפורטי המערך.</li>
 <li><strong>מוודאים</strong> ב-active zoneset שה-zone קיים ושני הצדדים מחוברים.</li>
@@ -4243,6 +4246,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <section class="ch" id="c-mds" data-id="mds" hidden><h1 class="ct">MDS 3: העבודה בפועל</h1>
 <p>בשני הפרקים הקודמים הבנת מה יש בתוך ה-MDS ואיך VSANs, zoning, aliases ו-port-channels עובדים. הפרק הזה הוא הצד המעשי: איך מתחברים, איך קוראים מה קורה, ואיך עושים את השינויים שאנחנו עושים כל יום. <strong>כל פקודה פה היא שאלה על משהו שכבר הבנת.</strong> אם פקודה לא ברורה, חזור ל-<a href="#mds-intro">MDS 1</a> או ל-<a href="#mds-concepts">MDS 2</a>.</p>
 <p><strong>לפני כל פקודה מכל מדריך: <code>show version</code>.</strong> הסוויצ'ים שלנו על 8.2 ועל 9.4, וחלק מהפקודות קיימות רק בגרסאות החדשות.</p>
+<p><strong>VSAN בדוגמאות:</strong> בפקודות בפרק, VSAN 10 הוא ה-VSAN של fabric A ב-lab. בייצור המספרים משתנים: את ה-VSAN בודקים ב-<code>show vsan</code> ושמים אותו במקום ה-10.</p>
 <h2>NX-OS: לעבוד ב-CLI</h2>
 <h3>מצבים וניווט</h3>
 <div class="code"><pre dir="ltr"><code>switch#                        ! exec: פקודות show
@@ -4269,14 +4273,14 @@ rollback running-config checkpoint &lt;name&gt;
 <ul>
 <li><strong>running</strong> = מה שפעיל עכשיו, <strong>startup</strong> = מה שייטען אחרי אתחול.</li>
 <li><strong>checkpoint ו-rollback</strong> מאפשרים לחזור למצב קודם של כל הקונפיג.</li>
-<li><strong>בחשיפת host חדש (alias, zone, הפעלה ו-commit) אנחנו לא עושים checkpoint, <code>copy run start</code> או pending-diff.</strong> את הכלים האלה מכירים בשביל שינויים מבניים (שדרוגים, שינויי פורטים ו-VSANs, הקמות), לפי מה שהצוות מחליט באותו שינוי.</li>
+<li><strong>בחשיפת host חדש (alias, zone, הפעלה ו-commit) אנחנו לא עושים checkpoint, <code>copy run start</code> או pending-diff.</strong> checkpoint ו-<code>copy run start</code> שומרים רק לשינויים גדולים באמת.</li>
 </ul>
 <h3>משתמשים, הרשאות ושירותים</h3>
 <ul>
 <li><strong>Roles:</strong> <code>network-admin</code> (הכל), <code>network-operator</code> (קריאה). כלים אוטומטיים (כולל ה-MCP שלנו) מקבלים משתמש קריאה.</li>
 <li><strong>AAA:</strong> התחברות עם משתמשי הארגון (LDAP/TACACS) במקום משתמשים מקומיים. <code>show user-account</code>, <code>show aaa authentication</code>.</li>
 <li><strong>NTP ושעון:</strong> <code>show ntp peer-status</code>, <code>show clock</code>. שעון לא מסונכרן = לוגים שאי אפשר להשוות למערכות אחרות.</li>
-<li><strong>Syslog ו-SNMP:</strong> <code>show logging server</code>, <code>show snmp</code>. לשם יוצאים לוגים והתראות לכלי הניטור.</li>
+<li><strong>Syslog ו-SNMP:</strong> <code>show logging server</code> (אם מוגדר שרת לוגים), <code>show snmp</code> (מי שולף מונים מהסוויץ').</li>
 <li><strong>NX-API:</strong> ממשק HTTP שמריץ פקודות show ומחזיר JSON. ה-MCP שלנו עובד דרכו. חלק מהפקודות לא מחזירות JSON (למשל <code>show logging onboard</code>, <code>show port-monitor</code>) וצריך מצב טקסט (<code>cli_ascii</code>).</li>
 </ul>
 <h3>הקמה ראשונית (setup)</h3>
@@ -4310,7 +4314,7 @@ rollback running-config checkpoint &lt;name&gt;
 <div class="code"><pre dir="ltr"><code>interface fc1/5
   switchport description esx-r07-15_vmhba2
   switchport mode F                 ! F לשרתים/מערכים, E ל-ISL, NP ב-edge NPV
-  switchport speed auto             ! או 16000/32000/64000
+  switchport speed auto             ! או 16000/32000
   switchport rate-mode dedicated    ! או shared
   no shutdown
 </code></pre></div>
@@ -4322,7 +4326,7 @@ rollback running-config checkpoint &lt;name&gt;
 </ul>
 <h2>VSANs ו-domains</h2>
 <div class="code"><pre dir="ltr"><code>vsan database
-  vsan 10 name FAB-A-PROD
+  vsan 10 name LAB-FAB-A
   vsan 10 interface fc1/5
 show vsan                         ! כל ה-VSANs ומצבם
 show vsan membership              ! אילו פורטים בכל VSAN
@@ -4348,39 +4352,8 @@ show fcns database fcid 0x0a1b00 detail vsan 10 ! FC-4 type, features (init/targ
 show fcns database npv                          ! מי הגיע דרך NPV
 </code></pre></div>
 <p>כל מה שלמדנו ב-<a href="#fc-login">FC 3</a>, בפלט אחד: FLOGI = שלב 2, FCNS = שלב 3.</p>
-<h3>לזהות מה מחובר לפי OUI</h3>
-<p>ב-<a href="#fc-names">FC 2</a> למדת שבתוך כל WWPN יש OUI של היצרן. אלה ה-OUIs שתפגוש אצלנו:</p>
-<div class="scroll"><table>
-<thead>
-<tr>
-<th>OUI (בתוך ה-WWPN)</th>
-<th>מה זה כנראה</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>00:25:b5</code></td>
-<td>כרטיס של שרת UCS (WWPN מ-pool של ה-UCS)</td>
-</tr>
-<tr>
-<td><code>00:00:97</code></td>
-<td>פורט של PowerMax</td>
-</tr>
-<tr>
-<td><code>00:a0:98</code></td>
-<td>פורט או LIF של NetApp</td>
-</tr>
-<tr>
-<td><code>00:00:c9</code>, <code>00:90:fa</code>, <code>00:10:9b</code></td>
-<td>כרטיס HBA של Emulex / Broadcom</td>
-</tr>
-<tr>
-<td><code>00:1b:32</code>, <code>00:0e:1e</code></td>
-<td>כרטיס HBA של QLogic / Marvell</td>
-</tr>
-</tbody>
-</table></div>
-<p>בפועל, גם ה-<strong>symbolic name</strong> ב-name server (<code>show fcns database fcid &lt;id&gt; detail vsan &lt;X&gt;</code>) מספר הרבה: דגם כרטיס, גרסת driver, ולפעמים שם השרת.</p>
+<h3>לזהות מה מחובר</h3>
+<p>ה-<strong>symbolic name</strong> ב-name server (<code>show fcns database fcid &lt;id&gt; detail vsan &lt;X&gt;</code>) מספר הרבה: דגם כרטיס, גרסת driver, ולפעמים שם השרת. ואם יש ל-WWPN device-alias, השם שלו מופיע ליד ה-WWPN.</p>
 <h3>כלי אבחון ב-fabric</h3>
 <div class="code"><pre dir="ltr"><code>fcping pwwn 50:00:09:73:00:xx:xx:xx vsan 10     ! &quot;ping&quot; ל-WWPN דרך ה-fabric
 fctrace pwwn 50:00:09:73:00:xx:xx:xx vsan 10    ! המסלול דרך הסוויצ'ים
@@ -4388,7 +4361,7 @@ show topology                                    ! ISLs והשכנים
 show fspf internal route vsan 10                 ! טבלת ניתוב
 </code></pre></div>
 <h2>fcalias: השמות שלנו</h2>
-<p>שם ל-WWPN <strong>בתוך VSAN</strong>, חלק מה-zoning database (<a href="#mds-concepts">MDS 2</a>). אצלנו יש fcalias לכל פורט מערך ולכל כרטיס של host, WWPN אחד בכל fcalias.</p>
+<p>שם ל-WWPN <strong>בתוך VSAN</strong>, חלק מה-zoning database (<a href="#mds-concepts">MDS 2</a>). אצלנו יש fcalias לכל פורט מערך ולכל כרטיס של host, WWPN אחד בכל fcalias (<code>member pwwn</code>).</p>
 <div class="code"><pre dir="ltr"><code>conf t
 fcalias name esx-r07-15_vmhba2 vsan 10
   member pwwn 20:00:00:25:b5:0a:00:1f
@@ -4400,6 +4373,15 @@ show fcalias name esx-r07-15_vmhba2 vsan 10     ! ה-WWPN שבתוכו
 <li>שינוי WWPN בתוך fcalias נכנס ל-active רק אחרי <code>zoneset activate</code> ו-<code>zone commit</code>.</li>
 <li>מונה ה-<code>Aliases</code> ב-<code>show zone status</code> סופר fcaliases.</li>
 </ul>
+<h3>device-alias: השם שמופיע בפלטים</h3>
+<p>ל-host חדש יוצרים גם device-alias, רק כדי שהשם יופיע ליד ה-WWPN בפלטים (<a href="#mds-concepts">MDS 2</a>). הוא לא נכנס ל-zones.</p>
+<div class="code"><pre dir="ltr"><code>conf t
+device-alias database
+  device-alias name esx-r07-15_vmhba2 pwwn 20:00:00:25:b5:0a:00:1f
+device-alias commit                              ! מפיץ ומשחרר את הנעילה של device-alias
+show device-alias name esx-r07-15_vmhba2
+show device-alias status                         ! mode, ואם יש session פתוח
+</code></pre></div>
 <p><strong>zone ישן שבנוי אחרת</strong> (pwwn ישיר, או device-alias) הוא חריג מהשיטה. מדווחים, ולא ממירים על דעת עצמנו. <strong>המרה</strong> בטוחה רק אם ה-fcalias מפנה <strong>בדיוק</strong> לאותו WWPN, ובשיטה הזו: מוסיפים את ה-fcalias <strong>לצד</strong> ה-member הישן, מפעילים, מאמתים שלא השתנו נתיבים, ורק אז מסירים את הישן ומפעילים שוב.</p>
 <h2>Zoning ב-MDS</h2>
 <h3>מצבים</h3>
@@ -4427,7 +4409,7 @@ show fcalias name esx-r07-15_vmhba2 vsan 10     ! ה-WWPN שבתוכו
 </tr>
 <tr>
 <td><strong>mode: basic / enhanced</strong></td>
-<td>ב-<strong>enhanced</strong>: שינוי zoning פותח <strong>session</strong> שנועל את ה-VSAN בכל ה-fabric עד commit. ב-<strong>basic</strong>: אין נעילה, וההפצה לפי ה-distribute</td>
+<td>ב-<strong>enhanced</strong>: שינוי zoning פותח <strong>session</strong> שנועל את ה-VSAN בכל ה-fabric עד commit. ב-<strong>basic</strong>: אין נעילה, וההפצה לפי ה-distribute. אצלנו enhanced בסוויצ'ים החדשים; בישנים בודקים כאן</td>
 </tr>
 <tr>
 <td><strong>distribute: full / active</strong></td>
@@ -4463,7 +4445,12 @@ show zone member pwwn 20:00:00:25:b5:0a:00:1f vsan 10   ! באילו zones ה-WW
 show zone pending-diff vsan 10        ! enhanced: מה ישתנה ב-commit (קיים; בחשיפת host אנחנו לא משתמשים בו)
 show zone analysis vsan 10            ! גדלים, מגבלות
 </code></pre></div>
-<p>בפלט של <code>show zoneset active</code>, member עם <code>*</code> לפניו = <strong>מחובר כרגע</strong> (עשה login). member בלי <code>*</code> = מוגדר אבל לא מחובר. כלי מהיר לזהות zones יתומים או שרתים כבויים.</p>
+<p>ב-<code>show zoneset active</code> ה-fcalias לא מופיע בשמו: כל member נפתח ל-FCID ול-WWPN שלו. אם יש ל-WWPN device-alias, השם שלו מופיע ליד.</p>
+<div class="code"><pre dir="ltr"><code>zone name z_esx-r07-15_vmhba2__pmax0786_1d4 vsan 10
+  * fcid 0x0a1b00 [pwwn 20:00:00:25:b5:0a:00:1f] [esx-r07-15_vmhba2]
+  * fcid 0x0a0400 [pwwn 50:00:09:73:00:xx:xx:xx]
+</code></pre></div>
+<p>member עם <code>*</code> לפניו = <strong>מחובר כרגע</strong> (עשה login). member בלי <code>*</code> = מוגדר אבל לא מחובר. כלי מהיר לזהות zones יתומים או שרתים כבויים.</p>
 <h3>Enhanced zoning: המנעול</h3>
 <p>השינוי הראשון ב-<code>conf t</code> נועל את ה-zoning ב-VSAN בכל ה-fabric. אף אחד אחר לא יכול לשנות עד <code>zone commit</code> (או <code>no zone commit</code> לביטול). session שנשכח פתוח חוסם את כל הצוות.</p>
 <div class="code"><pre dir="ltr"><code>show zone status vsan 10            ! session: busy / locked by user X
@@ -4477,6 +4464,13 @@ zone name z_esx-r07-15_vmhba2__pmax0786_1d4 vsan 10
   member fcalias esx-r07-15_vmhba2 init      ! ה-initiator: הכרטיס של ה-host
   member fcalias pmax0786_fa1d4 target       ! ה-target: פורט המערך
 show zone name z_esx-r07-15_vmhba2__pmax0786_1d4 vsan 10   ! שני members, ולכל אחד התפקיד שלו
+</code></pre></div>
+<p>ב-<code>show zone name</code> התפקיד מופיע בסוגריים:</p>
+<div class="code"><pre dir="ltr"><code>zone name z_esx-r07-15_vmhba2__pmax0786_1d4 vsan 10
+  fcalias name esx-r07-15_vmhba2 vsan 10 [init]
+    pwwn 20:00:00:25:b5:0a:00:1f
+  fcalias name pmax0786_fa1d4 vsan 10 [target]
+    pwwn 50:00:09:73:00:xx:xx:xx
 </code></pre></div>
 <p>הכלל שלנו: <strong>כל zone הוא בדיוק שני fcaliases</strong>, אחד init ואחד target (<a href="#mds-concepts">MDS 2</a>). host ששני פורטי מערך מוצגים לו מקבל zone לכל פורט. zone עם member שאינו fcalias, בלי תפקיד, או עם יותר משני members הוא חריג.</p>
 <h3>Zone merge</h3>
@@ -4493,8 +4487,11 @@ show fcns database vsan 10 | include 20:00:00:25:b5:0a:00:1f
 show zone status vsan 10
 show fcalias vsan 10 | include pmax0786          ! ה-fcalias של פורט המערך כבר קיים
 
-! 3. fcalias ל-initiator
+! 3. device-alias (בשביל הנראות), ו-fcalias ל-initiator עם ה-pwwn שלו
 conf t
+device-alias database
+  device-alias name esx-r07-15_vmhba2 pwwn 20:00:00:25:b5:0a:00:1f
+device-alias commit
 fcalias name esx-r07-15_vmhba2 vsan 10
   member pwwn 20:00:00:25:b5:0a:00:1f
 
@@ -4517,10 +4514,10 @@ show zone status vsan 10            ! session: none (לא השארתי נעיל�
 <p>ואז <strong>אותו דבר ב-fabric B</strong>. אחר כך, בצד המערך, מוודאים שה-initiator עשה login לפורטים, ומוסיפים הרשאה ל-LUNs (בפרקי המערכים).</p>
 <p><strong>הנקודות שאסור לפספס:</strong></p>
 <ul>
-<li><code>zone commit</code>: בלי commit השינוי (כולל ה-fcalias) לא הופץ, והנעילה נשארת אצלך וחוסמת את הצוות.</li>
+<li><code>zone commit</code>: בלי commit השינוי (כולל ה-fcalias) לא הופץ, והנעילה נשארת אצלך וחוסמת את הצוות. אותו דבר ב-<code>device-alias commit</code>.</li>
 <li>כל zone: בדיוק שני fcaliases, ה-host כ-<code>init</code> ופורט המערך כ-<code>target</code>.</li>
 <li><strong>ההפעלה מפעילה את כל ה-zoneset</strong> (פרק <a href="#mds-concepts">MDS 2</a>). אם <code>show zone status</code> הראה לפני השינוי הבדל בין מספר ה-zones ב-full לבין ה-active, יש שם משהו שמישהו הגדיר ולא הפעיל. בודקים מה זה לפני שמפעילים.</li>
-<li>fabric אחד, אימות, ורק אז השני.</li>
+<li>הרגל טוב: fabric אחד, אימות, ורק אז השני.</li>
 </ul>
 <h2>Port-channels ו-trunking</h2>
 <div class="code"><pre dir="ltr"><code>interface port-channel 20
@@ -4589,7 +4586,7 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <li><strong>ISSU</strong> (In-Service Software Upgrade): ב-directors עם שני supervisors, ה-data plane ממשיך לעבוד. בסוויצ'ים קטנים, תלוי דגם וגרסה.</li>
 <li><strong>נתיב שדרוג</strong> מוגדר ב-release notes. מגרסאות ישנות (כמו 8.2) ל-9.4 לפעמים צריך עצירת ביניים.</li>
 <li><strong>EPLD</strong> מתעדכן בנפרד ולעתים disruptive לכרטיס.</li>
-<li><strong>סדר:</strong> fabric אחד, המתנה, בדיקות, ורק אז השני. לפני: לוודא שכל host רואה את שני ה-fabrics.</li>
+<li><strong>סדר:</strong> הרגל טוב: fabric אחד, בדיקות, ורק אז השני. לפני: לוודא שכל host רואה את שני ה-fabrics.</li>
 </ul>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-mds-1" data-mode="readonly">
@@ -4627,7 +4624,7 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#congestion">MDS 4</a> ממשיך מכאן: congestion ו-slow drain. <a href="#ucs">UCS ו-FI</a> מראה את הצד השני של ה-port-channels. <a href="#processes">תהליכים</a> מכיל את ה-MOP (נוהל העבודה הכתוב, צעד אחר צעד) המלא לשינוי zoning ולשדרוג.</p>
+<p><a href="#congestion">MDS 4</a> ממשיך מכאן: congestion ו-slow drain. <a href="#ucs">UCS ו-FI</a> מראה את הצד השני של ה-port-channels. <a href="#processes">תהליכים</a> מחבר את ה-zoning להקצאה ולהסרה מקצה לקצה.</p>
 </div></section>
 <section class="ch" id="c-congestion" data-id="congestion" hidden><h1 class="ct">MDS 4: congestion, slow drain והיכולות החדשות</h1>
 <p>הפרק מניח שקראת את <a href="#fc-flow">FC 4</a>: credits, TxWait, slow drain ו-over-utilization. כאן רואים את זה בסוויצ'ים שלנו, ואת הכלים למדוד ולהגביל. רוב תקלות הביצועים הקשות ב-SAN הן <strong>congestion</strong> (עומס שבו frames מחכים בתור): שום דבר לא נופל ואין התראות, אבל הכל איטי. ועם הסוויצ'ים החדשים יש לנו כלים שלא היו קודם.</p>
@@ -4654,7 +4651,7 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <tr>
 <td>גורם טיפוסי</td>
 <td>HBA/driver ישן, host עם CPU מלא, VM שלא מספיק לצרוך, SFP תקול</td>
-<td>host של 8/16G שקורא ממערך של 32/64G, fan-in (הרבה hosts שמושכים דרך אותו פורט), גיבוי</td>
+<td>host של 16G שקורא ממערך של 32G, fan-in (הרבה hosts שמושכים דרך אותו פורט), גיבוי</td>
 </tr>
 <tr>
 <td>איך מתפשט</td>
@@ -4720,7 +4717,7 @@ show interface fc1/5 transceiver details      ! Rx power
 </code></pre></div>
 <div class="box warn">
 <p class="boxh">שימו לב</p>
-<p><strong>סיפור אמיתי מהסביבה:</strong> דאשבורד הראה TxWait של 150% על F port. TxWait כאחוז לא יכול לעבור 100%. מה שקרה: כלי חיצוני חיבר את כל ה-members של port-channel או הציג ticks גולמיים כאילו הם אחוזים. <strong>המקור הסמכותי הוא תמיד ה-CLI</strong> (<code>txwait-history</code>), לא הדאשבורד. כל מספר מוזר בדאשבורד: לחזור לסוויץ'.</p>
+<p><strong>דוגמה:</strong> דאשבורד הראה TxWait של 150% על F port. TxWait כאחוז לא יכול לעבור 100%. מה שקרה: כלי חיצוני חיבר את כל ה-members של port-channel או הציג ticks גולמיים כאילו הם אחוזים. <strong>המקור הסמכותי הוא תמיד ה-CLI</strong> (<code>txwait-history</code>), לא הדאשבורד. כל מספר מוזר בדאשבורד: לחזור לסוויץ'.</p>
 </div>
 <h2>שיטת עבודה בחקירת congestion</h2>
 <ol>
@@ -4752,7 +4749,8 @@ show port-monitor status
 <ul>
 <li><strong>איך קוראים שורת counter:</strong> <code>poll-interval</code> = כל כמה שניות בודקים. <code>rising-threshold</code> = הסף שמעליו נפתח אירוע, <code>falling-threshold</code> = הסף שמתחתיו הוא נסגר. המספר אחרי <code>event</code> הוא החומרה: 2 critical, 3 error, 4 warning.</li>
 <li><strong>logical-type edge</strong> = F ports. <strong>core</strong> = E/TE ports. לא שמים portguard מחמיר על core: הפלה של ISL פוגעת במאות hosts.</li>
-<li>הספים במסמך הזה הם נקודת התחלה. כל שינוי ספים נבדק במשך שבוע ב-event בלבד לפני שמוסיפים פעולה.</li>
+<li>הספים במסמך הזה הם נקודת התחלה. מדיניות חדשה מתחילים ב-event בלבד, ורק אחר כך מוסיפים פעולה.</li>
+<li><strong>אצלנו:</strong> לא מניחים שיש מדיניות. אם port-monitor פעיל בסוויץ', רואים אותו ב-<code>show port-monitor active</code>, עם הספים והפעולות שלו.</li>
 </ul>
 <h3>3. Congestion Isolation (8.1 ומעלה)</h3>
 <p>מעביר את התנועה אל ה-device האיטי ל-<strong>virtual link בעדיפות נמוכה</strong> על ה-ISL. שאר התנועה ממשיכה בנתיב הרגיל. ה-device האיטי לא חוסם יותר את השכנים. <strong>Congestion Isolation Recovery</strong> (8.5 ומעלה) מחזיר אותו אוטומטית כשהוא מתאושש.</p>
@@ -4762,13 +4760,14 @@ show port-monitor status
 <li>מופעל דרך port-monitor: counter עם portguard action <code>DIRL</code>, כחלק מ-Fabric Performance Monitor (<code>feature fpm</code>).</li>
 <li>עובד ב-edge-core, edge-core-edge וב-fabric של סוויץ' אחד.</li>
 <li>רואים מה הוא עושה ב-<code>show fpm ...</code> (congested-device database, ingress rate limit events). התחביר המדויק משתנה בין גרסאות 9.x: עובדים מול ה-Configuration Guide של הגרסה המותקנת.</li>
+<li><strong>אם מופעל אצלנו:</strong> בודקים ב-<code>show feature | include fpm</code> וב-<code>show port-monitor active</code> (פעולה DIRL).</li>
 </ul>
 <h3>5. FPIN ו-congestion signals</h3>
-<p>הסוויץ' <strong>מודיע ל-host</strong> שהוא בבעיה (FPIN Congestion, Link Integrity, Peer Congestion). host שתומך יכול להוריד נתיב עם שגיאות (Link Integrity) או להאט. דורש תמיכה ב-HBA, ב-driver וב-OS. בסביבה שלנו תלוי בגרסאות ה-ESXi וה-HBA drivers, שהם לא שלנו. כדאי לבדוק מול צוות המחשוב.</p>
+<p>הסוויץ' <strong>מודיע ל-host</strong> שהוא בבעיה (FPIN Congestion, Link Integrity, Peer Congestion). host שתומך יכול להוריד נתיב עם שגיאות (Link Integrity) או להאט. דורש תמיכה ב-HBA, ב-driver וב-OS. גם הוא מוגדר דרך port-monitor: אם מופעל, רואים אותו בפעולות של <code>show port-monitor active</code>.</p>
 <h3>6. SAN Analytics (SAN Insights)</h3>
-<p>בסוויצ'ים ובכרטיסים שתומכים, ה-ASIC מסתכל על ה-FC headers ומודד <strong>לכל flow</strong> (initiator-target-LUN): ECT (exchange completion time), IOPS, גודל I/O, אחוז abort. כאילו יש גרף latency לכל זוג host ו-LUN, אבל מתוך ה-fabric. מאפשר לענות "האם ה-latency נוצר במערך או ב-fabric" בלי לגשת ל-host.</p>
+<p>בסוויצ'ים ובכרטיסים שתומכים, ה-ASIC מסתכל על ה-FC headers ומודד <strong>לכל flow</strong> (initiator-target-LUN): ECT (exchange completion time), IOPS, גודל I/O, אחוז abort. כאילו יש גרף latency לכל זוג host ו-LUN, אבל מתוך ה-fabric. מאפשר לענות "האם ה-latency נוצר במערך או ב-fabric" בלי לגשת ל-host. <strong>אצלנו מופעל בסוויצ'ים החדשים</strong>, ורואים אותו ב-NDFC (SAN Insights).</p>
 <h2>מה עשינו עם הסוויצ'ים החדשים, ולמה זה משנה</h2>
-<p>הסוויצ'ים הישנים (8.2) נותנים timeouts, port-monitor בסיסי ו-OBFL. החדשים (9.4) מוסיפים DIRL, Congestion Isolation Recovery, FPIN, ו-analytics מתקדם יותר. <strong>מסקנה מעשית:</strong> host שחשוד כ-slow drain על סוויץ' ישן מטפלים בו ב-timeouts וב-portguard, ועל סוויץ' חדש ב-DIRL. ובחקירה: כשמשהו מתנהג אחרת בין שני fabrics, לבדוק אם הם על גרסאות שונות.</p>
+<p>הסוויצ'ים הישנים (8.2) נותנים timeouts, port-monitor בסיסי ו-OBFL. החדשים (9.4) יכולים להוסיף DIRL, Congestion Isolation Recovery ו-FPIN, ויש בהם SAN Analytics. <strong>מסקנה מעשית:</strong> host שחשוד כ-slow drain על סוויץ' ישן מטפלים בו ב-timeouts וב-portguard, ועל סוויץ' חדש גם ב-DIRL, אם מופעל. ובחקירה: כשמשהו מתנהג אחרת בין שני fabrics, לבדוק אם הם על גרסאות שונות.</p>
 <h2>משימות</h2>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-congestion-4" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="congestion-4" id="cb-congestion-4"> בוצע</label></div>
@@ -4786,25 +4785,25 @@ show flogi database interface fcX/Y
 <li>זה קורה גם ב-fabric השני?</li>
 </ol>
 <p><strong>להגיש:</strong> שלוש שורות: מה הבעיה, איפה היא, ולמי פונים ועם אילו מספרים. לא מאפסים ולא משנים כלום.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>חישוב ניצולת נכון: למשל 812Mb/s על 32G הם בערך 2.5%. TxWait גבוה עם ניצולת כזו = slow drain. TxWait גבוה עם ניצולת קרובה ל-100% = over-utilization (fan-in, host איטי מול מערך מהיר, חלון גיבוי).</li><li>סולם חומרה: TxWait לבד = איטיות. timeout discards = I/O כבר נזרק, ה-host רואה aborts. credit loss recovery ו-link reset = הכי חמור.</li><li>TxWait בשני ה-fabrics באותו זמן = הבעיה ב-host (driver, CPU, VM). רק באחד = HBA, SFP או כבל באותו צד. Rx power נמוך או CRC = פיזי.</li><li>על port-channel של FI, ה-TxWait הוא סכום של עשרות hosts. מה-MDS לא רואים איזה host. צריך את המונים בצד ה-FI (בתיאום עם צוות המחשוב) או SAN Analytics, אם קיים.</li><li>הפנייה טובה מכילה: פורט, device, שעות, אחוז TxWait, ניצולת, האם יש discards, ומה נראה ב-fabric השני. לא "נראה לי שיש בעיה אצלכם".</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>חישוב ניצולת נכון: למשל 812Mb/s על 32G הם בערך 2.5%. TxWait גבוה עם ניצולת כזו = slow drain. TxWait גבוה עם ניצולת קרובה ל-100% = over-utilization (fan-in, host איטי מול מערך מהיר, חלון גיבוי).</li><li>סולם חומרה: TxWait לבד = איטיות. timeout discards = I/O כבר נזרק, ה-host רואה aborts. credit loss recovery ו-link reset = הכי חמור.</li><li>TxWait בשני ה-fabrics באותו זמן = הבעיה ב-host (driver, CPU, VM). רק באחד = HBA, SFP או כבל באותו צד. Rx power נמוך או CRC = פיזי.</li><li>על port-channel של FI, ה-TxWait הוא סכום של עשרות hosts. מה-MDS לא רואים איזה host. צריך את SAN Analytics (בסוויצ'ים החדשים), או את ה-FI ב-UCS Central (קריאה בלבד) מול צוות המחשוב.</li><li>הפנייה טובה מכילה: פורט, device, שעות, אחוז TxWait, ניצולת, האם יש discards, ומה נראה ב-fabric השני. לא "נראה לי שיש בעיה אצלכם".</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#fc-flow">FC 4</a> מסביר את ה-credits מהיסוד. <a href="#ucs">UCS ו-FI</a>: ה-port-channels של ה-FI הם המקום שבו רואים את ה-congestion של עשרות hosts. <a href="#monitoring">ניטור</a>: איך זה נכנס ל-Grafana ו-Splunk. <a href="#cases">תיקי חקירה</a> מכיל תיק של congestion: "תיק 5: TxWait של 150%".</p>
+<p><a href="#fc-flow">FC 4</a> מסביר את ה-credits מהיסוד. <a href="#ucs">UCS ו-FI</a>: ה-port-channels של ה-FI הם המקום שבו רואים את ה-congestion של עשרות hosts. <a href="#monitoring">ניטור</a>: איך זה נכנס ל-Grafana. <a href="#cases">תיקי חקירה</a> מכיל תיק של congestion: "תיק 5: TxWait של 150%".</p>
 </div></section>
 <section class="ch" id="c-ucs" data-id="ucs" hidden><h1 class="ct">UCS ו-Fabric Interconnect: מה שבין ה-ESX ל-MDS</h1>
 <p>ה-FIs וה-ESXi לא שלנו. אבל כשה-host לא רואה LUN או ש-latency קופץ, <strong>אנחנו</strong> צריכים להוכיח איפה הבעיה. לכן צריך להבין את השכבה הזו מספיק כדי לשאול את השאלות הנכונות ולקרוא את התשובות.</p>
 <h2>המבנה</h2>
-<figure class="dg"><figcaption>מה-blade עד ה-MDS: שני מסלולים נפרדים לגמרי</figcaption><div class="ly"><div class="dband" data-layer="host"><p class="bh">בתוך ה-blade</p><div class="bn"><div class="nd"><b>VIC adapter</b><span>שני HBAs וירטואליים: אחד לכל fabric</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="host"><p class="bh">בצ&#x27;אסי</p><div class="bn"><div class="nd"><b>IOM / FEX A</b><span>מסלול A</span></div><div class="nd"><b>IOM / FEX B</b><span>מסלול B</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="fabric"><p class="bh">Fabric Interconnects (לא שלנו)</p><div class="bn"><div class="nd hi"><b>Fabric Interconnect A</b><span>NPV / end-host</span></div><div class="nd hi"><b>Fabric Interconnect B</b><span>NPV / end-host</span></div></div></div><div class="cn" aria-hidden="true"><span>SAN port-channel</span></div><div class="dband" data-layer="fabric"><p class="bh">ה-fabric שלנו</p><div class="bn"><div class="nd"><b>MDS core A</b><span>Fabric A</span></div><div class="nd"><b>MDS core B</b><span>Fabric B</span></div></div></div></div></figure>
+<figure class="dg"><figcaption>מהשרת עד ה-MDS: שני מסלולים נפרדים לגמרי</figcaption><div class="ly"><div class="dband" data-layer="host"><p class="bh">בתוך השרת</p><div class="bn"><div class="nd"><b>VIC adapter</b><span>שני HBAs וירטואליים: אחד לכל fabric</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="host"><p class="bh">בצ&#x27;אסי (בשרתי blade)</p><div class="bn"><div class="nd"><b>IOM / FEX A</b><span>מסלול A</span></div><div class="nd"><b>IOM / FEX B</b><span>מסלול B</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="fabric"><p class="bh">Fabric Interconnects (לא שלנו)</p><div class="bn"><div class="nd hi"><b>Fabric Interconnect A</b><span>NPV / end-host</span></div><div class="nd hi"><b>Fabric Interconnect B</b><span>NPV / end-host</span></div></div></div><div class="cn" aria-hidden="true"><span>SAN port-channel</span></div><div class="dband" data-layer="fabric"><p class="bh">ה-fabric שלנו</p><div class="bn"><div class="nd"><b>MDS core A</b><span>Fabric A</span></div><div class="nd"><b>MDS core B</b><span>Fabric B</span></div></div></div></div></figure>
 
 <ul>
 <li><strong>Fabric Interconnect (FI):</strong> זוג סוויצ'ים (A ו-B) שמנהלים את כל השרתים של UCS domain (זוג FI וכל השרתים שמחוברים אליו). מטפלים גם ב-Ethernet וגם ב-FC.</li>
-<li><strong>IOM/FEX:</strong> כרטיס בצ'אסי שמחבר את ה-blades ל-FI. לא מחליט כלום, רק מעביר.</li>
+<li><strong>IOM/FEX:</strong> בשרתי blade, כרטיס בצ'אסי שמחבר את השרתים ל-FI. לא מחליט כלום, רק מעביר.</li>
 <li><strong>VIC:</strong> הכרטיס בשרת. מציג ל-OS כרטיסי רשת וכרטיסי HBA <strong>וירטואליים</strong>. ב-ESXi כל HBA כזה נראה כ-<strong>vmhba</strong> (השם ש-ESXi נותן לכל כרטיס HBA): בדרך כלל vmhba אחד ל-fabric A ואחד ל-B.</li>
-<li>את ה-UCS מנהל צוות המחשוב. אנחנו לא משנים בו כלום.</li>
+<li>את ה-UCS מנהל צוות המחשוב. אנחנו לא משנים בו כלום, ואין לנו גישת CLI ל-FI. את ה-UCS רואים רק ב-<strong>UCS Central</strong> (ממשק הניהול המרכזי של כל ה-UCS domains), בקריאה בלבד.</li>
 </ul>
 <h2>הזהות של השרת: WWPN שלא צרוב בכרטיס</h2>
-<p>ב-UCS ה-WWPNs לא צרובים בכרטיס. UCS נותן אותם לשרת מתוך מאגר כתובות (pool) ושומר אותם גם כשמחליפים blade. <strong>לכן ה-zoning וה-masking לא צריכים להשתנות כשמחליפים חומרה.</strong> ב-<code>20:00:00:25:B5:xx:xx:xx</code>, החלק <code>00:25:B5</code> הוא ה-OUI של Cisco.</p>
+<p>ב-UCS ה-WWPNs לא צרובים בכרטיס. UCS נותן אותם לשרת מתוך מאגר כתובות (pool) ושומר אותם גם כשמחליפים blade. <strong>לכן ה-zoning וה-masking לא צריכים להשתנות כשמחליפים חומרה.</strong></p>
 <h2>איפה מוצאים את ה-WWPN של ESXi: ב-vCenter</h2>
 <p>את ה-WWPN של host לוקחים מ-<strong>vCenter</strong>, לא מ-UCS: בוחרים את ה-host, <strong>Configure</strong>, <strong>Storage Adapters</strong>, ובוחרים את ה-vmhba. בעמודה <strong>Identifier</strong> מופיע <code>fc.&lt;WWNN&gt;:&lt;WWPN&gt;</code>: החלק השני הוא ה-WWPN. את ה-fabric של כל vmhba קובעים לפי ה-FLOGI ב-MDS, לא לפי השם או המספר שלו.</p>
 <h2>FI במצב end-host (NPV)</h2>
@@ -4860,7 +4859,7 @@ show flogi database interface fcX/Y
 </tbody>
 </table></div>
 <h2>מה אנחנו לוקחים מ-UCS</h2>
-<p>הצוות לא משנה כלום ב-UCS, ואת ה-WWPNs לוקח מ-vCenter. מ-UCS (בשרת ה-MCP של UCS) קוראים רק את מצב הנתיב:</p>
+<p>הצוות לא משנה כלום ב-UCS, ואת ה-WWPNs לוקח מ-vCenter. מ-UCS קוראים רק את מצב הנתיב: במסכים של UCS Central, בקריאה בלבד, או בשרת ה-MCP של UCS:</p>
 <ul>
 <li><strong>מצב FC של ה-domain:</strong> <code>get_domain_fc_health</code>: uplinks, port-channels, error counters (בחלון האחרון מול מצטבר).</li>
 <li><strong>Faults:</strong> <code>list_faults</code>. לכל fault יש קוד: האות F ואחריה מספר (למשל F0xxx או F1xxx). את הקוד מחפשים ב-Fault Reference של UCS.</li>
@@ -4871,19 +4870,10 @@ show flogi database interface fcX/Y
 <p>לכל HBA וירטואלי ב-UCS יש <strong>FC adapter policy</strong> שקובעת, בין השאר, <strong>LUN queue depth</strong> ו-<strong>I/O throttle count</strong> (כמה פקודות בטיסה לכל כרטיס), ו-timeouts (כמה זמן לחכות לפני שנתיב מוכרז מת). המדיניות הזו משפיעה ישירות על התורים שלמדנו ב<a href="#performance">ביצועים</a>. כשגרפי הביצועים של ה-host ב-vCenter מראים שה-latency נוצר בתוך ה-host (Kernel latency) ולא במערך (פרק <a href="#vmware">VMware</a>), אחד הדברים שבודקים מול צוות המחשוב הוא ה-adapter policy.</p>
 <h3>Driver ו-firmware</h3>
 <p>ב-ESXi, ה-driver של ה-vmhba בשרת UCS הוא <strong>nfnic</strong>. הגרסה שלו חייבת להתאים לגרסת ה-firmware של UCS לפי מטריצת התאימות של Cisco. driver לא תואם הוא סיבה קלאסית ל-slow drain (פרק congestion) ולבעיות failover.</p>
-<h3>Boot from SAN</h3>
-<p>חלק מהשרתים עולים מ-LUN ב-SAN ולא מדיסק מקומי. ב-UCS מוגדרת <strong>boot policy</strong> שקובעת WWPN של target ו-LUN ID ל-boot. מה שזה אומר לנו: LUN ה-boot חייב להיות ממופה ב-LUN ID המדויק, וה-zoning חייב להיות קיים <strong>לפני</strong> שהשרת עולה. מחיקה בטעות של LUN boot = שרת שלא עולה.</p>
 <h3>Unified ports ומצבי פורט ב-FI</h3>
 <p>פורטים ב-FI יכולים להיות Ethernet או FC. שינוי מצב פורט ל-FC (או חזרה) מאתחל את ה-FI או את המודול. זו פעולה של צוות המחשוב עם השבתה מתוכננת של fabric אחד.</p>
-<h3>מה רואים מתוך ה-FI</h3>
-<p>ה-FI מריץ NX-OS בפנים, ואפשר (בתיאום) להריץ עליו פקודות קריאה:</p>
-<div class="code"><pre dir="ltr"><code>connect nxos a                 ! מה-CLI של ה-UCS (בתיאום), ל-FI A
-show npv flogi-table           ! כל ה-WWPNs של השרתים ובאיזה uplink כל אחד יצא
-show npv status
-show interface san-port-channel 101
-show interface fc1/31 counters
-</code></pre></div>
-<p>זה אותו NPV שלמדנו ב-MDS: ה-FI הוא בדיוק edge במצב NPV.</p>
+<h3>מה רואים על ה-FI מצד ה-MDS</h3>
+<p>אין לנו CLI על ה-FI. את מה שעובר דרכו רואים ב-core: <code>show flogi database interface port-channel &lt;X&gt;</code> מראה את כל ה-WWPNs של ה-domain, ו-<code>show interface port-channel &lt;X&gt;</code> את ה-members והמונים. זה אותו NPV שלמדנו ב-MDS: ה-FI הוא בדיוק edge במצב NPV.</p>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#fc-flow">FC 4</a> מסביר NPV ו-NPIV. <a href="#mds">MDS</a> מראה את הצד של ה-core. <a href="#congestion">Congestion</a>: ה-port-channel של ה-FI הוא המקום שבו רואים congestion מצטבר. <a href="#vmware">VMware</a> ממשיך מה-vmhba (השם ש-ESXi נותן ל-HBA) פנימה. הבא: <a href="#mds-lab">MDS 5</a>, עבודה מעשית וניטור, ואחריו <a href="#mds-exam">מבחן MDS</a>.</p>
@@ -4893,7 +4883,7 @@ show interface fc1/31 counters
 <div class="box warn">
 <p class="boxh">שימו לב</p>
 <p><strong>שינויים רק ב-lab</strong>, ורק ב-VSAN של ה-lab ובאובייקטים שהמשימה מגדירה. <strong>בייצור: פקודות show בלבד</strong>, עם משתמש קריאה, בלי <code>clear counters</code>. <strong>בחשיפת host, גם ב-lab, לא עושים checkpoint, לא <code>show zone pending-diff</code> ולא <code>copy running-config startup-config</code>.</strong> התהליך שלנו לא כולל אותם (<a href="#mds">MDS 3</a>).</p>
-<p><strong>host החפיפה:</strong> ESXi host אחד ב-lab (esx03, blade של UCS, עם vmhba אחד בכל fabric) ששמור לחפיפה. במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones, בלי fcalias ובלי הרשאה במערכים. משימות הבנייה בפרק הזה עובדות עליו, וההסרה הנקייה מחזירה אותו למצב הזה. תמצא אותו ב-vCenter של ה-lab: ה-host שנמצא מחוץ לקלאסטר. נחפף אחד עובד עליו בכל פעם.</p>
+<p><strong>host החפיפה:</strong> אחד משני ה-ESXi של ה-lab, ששמור לחפיפה (החופף אומר איזה). יש לו 4 vmhbas: שניים מחוברים ל-MDS של ה-lab (אחד ב-VSAN 10, &quot;fabric A&quot;, ואחד ב-VSAN 20, &quot;fabric B&quot;), שמחובר ל-NetApp; ושניים לזוג ה-MDS של fabric A ו-fabric B, שמחובר ל-PowerMax. במצב ההתחלה שלו אין לו zones, fcalias או device-alias, ואין לו הרשאה במערכים. משימות הבנייה בפרק הזה עובדות עליו, וההסרה הנקייה מחזירה אותו למצב הזה. נחפף אחד עובד עליו בכל פעם.</p>
 </div>
 <h2>איך מנטרים MDS אצלנו</h2>
 <p>אין כלי אחד שרואה הכל. כל כלי עונה על שאלה אחרת, וה-CLI של הסוויץ' הוא תמיד המקור הסמכותי: כשמספר בכלי נראה מוזר, חוזרים לסוויץ' (ראית ב-<a href="#congestion">MDS 4</a> את ה-TxWait של 150%).</p>
@@ -4915,15 +4905,9 @@ show interface fc1/31 counters
 </tr>
 <tr>
 <td><strong>Port-monitor (PMON)</strong></td>
-<td>אירוע כשמונה עובר סף, לפי המדיניות הפעילה בסוויץ'</td>
+<td>אירוע בלוג של הסוויץ' כשמונה עובר סף, לפי המדיניות הפעילה (אם יש)</td>
 <td>ההתראה הראשונה על slow drain, שגיאות ו-credit loss</td>
 <td>רואה רק את המונים והספים שהוגדרו במדיניות, ורק בקצב ה-poll שלה</td>
-</tr>
-<tr>
-<td><strong>Syslog ב-Splunk</strong></td>
-<td>הלוגים של כל הסוויצ'ים במקום אחד ולאורך זמן: פורטים שירדו ועלו, אירועי PMON, הפעלות zoneset</td>
-<td>"מתי זה התחיל?", "זה קרה גם בשבוע שעבר?", "זה קרה בשני ה-fabrics באותה שנייה?"</td>
-<td>רק מה שהסוויץ' שלח כ-syslog, לפי רמת החומרה שהוגדרה לשליחה</td>
 </tr>
 <tr>
 <td><strong>SANset</strong></td>
@@ -4932,10 +4916,10 @@ show interface fc1/31 counters
 <td>פורטים נדגמים כל 5 דקות ו-zones כל שעה. ממוצע של 5 דקות מסתיר פרצים</td>
 </tr>
 <tr>
-<td><strong>Nexus Dashboard Fabric Controller</strong> (אם יש אצלכם)</td>
+<td><strong>Nexus Dashboard Fabric Controller</strong> (NDFC)</td>
 <td>topology של ה-fabric, inventory, גרפי ביצועים היסטוריים לפורטים ול-ISLs, SAN Insights</td>
 <td>מבט על כל ה-fabric, ומגמות לאורך שבועות</td>
-<td>רק אם הותקן והופעל בו איסוף ביצועים. שמות התפריטים משתנים בין גרסאות</td>
+<td>גרפים רק למה שהופעל בו איסוף ביצועים. ממוצעים מסתירים פרצים</td>
 </tr>
 </tbody>
 </table></div>
@@ -5009,14 +4993,12 @@ show accounting log | last 50               ! אילו פקודות הגדרה �
 <li>השעון של הסוויץ' (<code>show clock</code>) הוא השעון של הגרף. לפני שמשווים לכלי אחר, בודקים את אזור הזמן של שניהם.</li>
 </ul>
 <h3>Port-monitor: איך נראית התראה</h3>
-<p>כשמונה עובר את ה-rising-threshold, הסוויץ' כותב ללוג הודעת PMON מסוג <code>RISING_THRESHOLD_REACHED</code>, עם שם ה-counter, הפורט והערך. כשהמונה יורד מתחת ל-falling-threshold, נכתבת הודעת <code>FALLING_THRESHOLD_REACHED</code>. ההודעות יוצאות ב-syslog ל-Splunk (ולפי ההגדרה גם כ-SNMP traps). שורה כזו עונה על ארבע שאלות: מתי, איזה פורט, איזה counter ובאיזה ערך. את ה-device מוצאים עם <code>show flogi database interface</code>.</p>
+<p>כשמונה עובר את ה-rising-threshold, הסוויץ' כותב ללוג הודעת PMON מסוג <code>RISING_THRESHOLD_REACHED</code>, עם שם ה-counter, הפורט והערך. כשהמונה יורד מתחת ל-falling-threshold, נכתבת הודעת <code>FALLING_THRESHOLD_REACHED</code>. רואים אותן בלוג של הסוויץ' (<code>show logging log | include PMON</code>). שורה כזו עונה על ארבע שאלות: מתי, איזה פורט, איזה counter ובאיזה ערך. את ה-device מוצאים עם <code>show flogi database interface</code>.</p>
 <ul>
 <li>RISING בלי FALLING אחריו: התופעה עדיין נמשכת.</li>
 <li>אותו פורט, אותה שעה, כל לילה: דפוס, לא תקלה אקראית.</li>
 <li>אם במדיניות יש portguard עם errordisable, הפורט נשאר למטה עד שמישהו מחזיר אותו. ב-<code>show interface brief</code> רואים אותו במצב error-disabled ולא סתם down.</li>
 </ul>
-<h3>Splunk</h3>
-<p>אם הסוויצ'ים שולחים syslog ל-Splunk (<code>show logging server</code> מראה לאן), מחפשים לפי שם הסוויץ' ומילת מפתח: <code>PMON</code> לאירועי port-monitor, <code>IF_DOWN</code> ו-<code>IF_UP</code> לפורטים שירדו ועלו, <code>ZONE</code> להודעות של שרת ה-zoning (למשל הפעלת zoneset). היתרון על הלוג של הסוויץ': היסטוריה ארוכה, וכל הסוויצ'ים יחד. כך רואים, למשל, שאותו host ירד בשני ה-fabrics באותה שנייה (כנראה host שאותחל, לא כבל). שם ה-index וה-sourcetype של ה-MDS אצלנו: החופף מראה בחיפוש הראשון.</p>
 <h3>SANset: הנתיב מצד ה-fabric</h3>
 <p>SANset (פרק <a href="#sanset">SANset</a>) הוא הכלי שהצוות בנה: הוא קורא בקריאה בלבד את vCenter, המערכים, UCS Central וה-MDS, ומחבר הכל לנתיב אחד לכל VM. מה שרלוונטי ל-MDS נמצא בשלושה מקומות:</p>
 <ul>
@@ -5025,43 +5007,45 @@ show accounting log | last 50               ! אילו פקודות הגדרה �
 <li><strong>What changed ו-Impact if down:</strong> אילו שינויים SANset ראה (logins, zones), ומי מאבד נתיבים אם סוויץ', port-channel או פורט יורדים.</li>
 </ul>
 <p>SANset דוגם פורטים כל 5 דקות ו-zones כל שעה. zone שהפעלת לפני עשר דקות עוד לא יופיע בו, ופרץ של 30 שניות נמרח בממוצע. כל ממצא מ-SANset מאמתים ב-CLI.</p>
-<h3>Nexus Dashboard Fabric Controller (אם יש לצוות שלך)</h3>
-<p><strong>Nexus Dashboard Fabric Controller (NDFC)</strong> הוא כלי הניהול הגרפי של Cisco ל-fabrics, והיורש של DCNM. הוא רץ על <strong>Nexus Dashboard</strong> (פלטפורמה של Cisco שמריצה אפליקציות ניהול, מותקנת אצלנו ולא בענן), ובמצב SAN הוא מנהל fabrics של MDS. אם הוא מותקן אצלכם, אלה החלקים ששווה להכיר:</p>
+<h3>Nexus Dashboard Fabric Controller (NDFC)</h3>
+<p><strong>Nexus Dashboard Fabric Controller (NDFC)</strong> הוא כלי הניהול הגרפי של Cisco ל-fabrics, והיורש של DCNM. הוא רץ על <strong>Nexus Dashboard</strong> (פלטפורמה של Cisco שמריצה אפליקציות ניהול, מותקנת אצלנו ולא בענן), ובמצב SAN הוא מנהל fabrics של MDS. יש לנו NDFC, ואלה החלקים ששווה להכיר בו:</p>
 <ul>
 <li><strong>Topology:</strong> ציור של ה-fabric: סוויצ'ים, ISLs ומצב כל לינק.</li>
 <li><strong>Inventory:</strong> סוויצ'ים, גרסאות, פורטים ומצבם, לכל ה-fabrics במקום אחד.</li>
 <li><strong>Performance:</strong> גרפים היסטוריים של ניצולת וקצב לכל פורט, ISL, host ופורט מערך, לאורך שבועות. קיים רק אם הופעל איסוף ביצועים ל-fabric.</li>
-<li><strong>SAN Insights:</strong> התצוגה של SAN Analytics (<a href="#congestion">MDS 4</a>): ECT ו-IOPS לכל initiator-target-LUN. דורש כרטיסים שתומכים, ו-analytics מופעל בסוויצ'ים.</li>
+<li><strong>SAN Insights:</strong> התצוגה של SAN Analytics (<a href="#congestion">MDS 4</a>): ECT ו-IOPS לכל initiator-target-LUN. אצלנו בסוויצ'ים החדשים.</li>
 <li><strong>Events:</strong> האירועים שהכלי קיבל מהסוויצ'ים.</li>
 </ul>
-<p>שלושה דברים לזכור: NDFC יכול גם לשנות (zoning, פורטים), אבל בחפיפה משתמשים בו רק לקריאה, ושינויים עושים לפי התהליך שלנו ב-CLI. שמות התפריטים השתנו בין הגרסאות של NDFC ו-Nexus Dashboard, לכן החופף מראה איפה כל דבר בגרסה שלכם. וגם כאן, ממוצע של כמה דקות מסתיר פרצים. אם אין אצלכם NDFC, מדלגים על החלקים שלו במשימות.</p>
+<p>שלושה דברים לזכור: NDFC יכול גם לשנות (zoning, פורטים), אבל בחפיפה משתמשים בו רק לקריאה, ושינויים עושים לפי התהליך שלנו ב-CLI. שמות התפריטים השתנו בין הגרסאות של NDFC ו-Nexus Dashboard, לכן החופף מראה איפה כל דבר בגרסה שלנו. וגם כאן, ממוצע של כמה דקות מסתיר פרצים.</p>
 
-<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>fcalias ו-zone ראשון</b><span>שני fcaliases, commit וכרטיס שהתחלף (משימה 1)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>zone ישן לשיטה שלנו</b><span>המרה בטוחה (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>zones עד ה-active</b><span>zone לכל פורט מערך (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>host החפיפה מקצה לקצה</b><span>zones פעילים בשני ה-fabrics (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>הסרה נקייה</b><span>חזרה למצב ההתחלתי (משימה 5)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>port-channel מול ה-FI</b><span>NPV מהצד של ה-core (משימה 6)</span></li></ol></figure>
-<figure class="lesson" id="lesson-mds-zoning"><figcaption><span><b>שיעור אינטראקטיבי:</b> איך חושפים host חדש ב-MDS</span></figcaption><p class="lesson-d">הצעדים של החשיפה ב-fabric A וב-fabric B: fcalias, zone של שני fcaliases, zoneset, activate ו-commit, ואימות. בסוף שתי טעויות נפוצות: zoneset שלא הופעל ו-WWPN שגוי.</p><iframe src="lessons/mds-zoning.html" title="איך חושפים host חדש ב-MDS" loading="lazy" sandbox="allow-scripts"></iframe></figure>
+<figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>fcalias ו-zone ראשון</b><span>device-alias, שני fcaliases, commit וכרטיס שהתחלף (משימה 1)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>zone ישן לשיטה שלנו</b><span>המרה בטוחה (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>zones עד ה-active</b><span>zone לכל פורט מערך (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>host החפיפה מקצה לקצה</b><span>zones פעילים בשני ה-fabrics (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>הסרה נקייה</b><span>חזרה למצב ההתחלתי (משימה 5)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>port-channel מול ה-FI</b><span>NPV מהצד של ה-core (משימה 6)</span></li></ol></figure>
+<figure class="lesson" id="lesson-mds-zoning"><figcaption><span><b>שיעור אינטראקטיבי:</b> איך חושפים host חדש ב-MDS</span></figcaption><p class="lesson-d">הצעדים של החשיפה ב-fabric A וב-fabric B: device-alias ו-fcalias, zone של שני fcaliases, zoneset, activate ו-commit, ואימות. בסוף שתי טעויות נפוצות: zoneset שלא הופעל ו-WWPN שגוי.</p><iframe src="lessons/mds-zoning.html" title="איך חושפים host חדש ב-MDS" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>איך עובדים במשימות ה-lab</h2>
 <ul>
-<li><strong>מצב התחלתי:</strong> לפני המשימה הראשונה, בשני ה-fabrics של ה-lab: <code>show version</code>, <code>show zone status vsan X</code> (mode, smart-zoning, session, מספר ה-zones ב-full וב-active ומספר ה-aliases). רושמים. לזה משווים בסוף ההסרה הנקייה.</li>
-<li><strong>שמות:</strong> כמו בייצור (<a href="#mds">MDS 3</a>): fcalias לפי host ו-vmhba (או מערך ופורט), zone לפי initiator ו-target. כל zone: שני fcaliases, אחד init ואחד target. ה-VSANs וה-zoneset של ה-lab, והקידומת לשמות שלך: מהחופף.</li>
+<li><strong>שני מקומות ב-lab:</strong> (1) ה-MDS של ה-lab, מול ה-NetApp: סוויץ' אחד, VSAN 10 הוא fabric A ו-VSAN 20 הוא fabric B. (2) זוג ה-MDS של fabric A ו-B, מול ה-PowerMax. במשימות, <code>&lt;A&gt;</code> ו-<code>&lt;B&gt;</code> הם ה-VSAN של כל fabric באותו מקום.</li>
+<li><strong>מצב התחלתי:</strong> לפני המשימה הראשונה, בכל fabric בשני המקומות: <code>show version</code>, <code>show zone status vsan X</code> (mode, smart-zoning, session, מספר ה-zones ב-full וב-active ומספר ה-aliases). רושמים. לזה משווים בסוף ההסרה הנקייה.</li>
+<li><strong>שמות:</strong> כמו בייצור (<a href="#mds">MDS 3</a>): device-alias ו-fcalias לפי host ו-vmhba (או מערך ופורט), zone לפי initiator ו-target. כל zone: שני fcaliases, אחד init ואחד target. ה-VSANs וה-zoneset של ה-lab, והקידומת לשמות שלך: מהחופף.</li>
 <li><strong>fabric אחד, אימות, ורק אז השני.</strong></li>
-<li><strong>בסוף כל משימה:</strong> <code>show zone status</code> בשני ה-fabrics מראה <code>session: none</code>.</li>
+<li><strong>בסוף כל משימה:</strong> <code>show zone status</code> בשני ה-fabrics מראה <code>session: none</code>, ואין session פתוח של device-alias (<code>show device-alias status</code>).</li>
 </ul>
 <div class="ex" data-h="1.5" data-lv="2" id="ex-mds-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-1" id="cb-mds-lab-1"> בוצע</label></div>
 <p class="ext">fcalias ו-smart zoning: שם, commit, וכרטיס שהתחלף</p>
-<p>על ה-vmhba של fabric A של host החפיפה (רקע: <a href="#mds-concepts">MDS 2</a>, <a href="#mds">MDS 3</a>). מצא את ה-WWPN ב-vCenter של ה-lab (ה-host, Configure, Storage Adapters, ה-vmhba) וודא שהוא ב-<code>show flogi database</code>, בלי zone (<code>show zone member pwwn</code>) ובלי fcalias. פורטי המערכים: לפי ה-fcaliases ב-<code>show fcalias vsan &lt;A&gt;</code>.</p>
+<p>ב-MDS של ה-lab (מול ה-NetApp), על ה-vmhba של host החפיפה שמחובר ל-fabric A (רקע: <a href="#mds-concepts">MDS 2</a>, <a href="#mds">MDS 3</a>). מצא את ה-WWPN ב-vCenter של ה-lab (ה-host, Configure, Storage Adapters, ה-vmhba) וודא שהוא ב-<code>show flogi database</code>, בלי zone (<code>show zone member pwwn</code>) ובלי fcalias. פורטי המערכים: לפי ה-fcaliases ב-<code>show fcalias vsan &lt;A&gt;</code>.</p>
 <ol>
 <li><code>show zone status vsan &lt;A&gt;</code>: רשום mode ו-smart-zoning. אם smart zoning לא enabled או ה-mode basic, עצור ושאל את החופף.</li>
-<li>הגדר fcalias ל-vmhba לפי מוסכמת השמות. לפני ה-commit: <code>show zone status vsan &lt;A&gt;</code> (session) ו-<code>show fcalias vsan &lt;A&gt;</code>. מי מחזיק את הנעילה? ה-fcalias כבר מופיע?</li>
+<li>צור device-alias ל-WWPN של ה-vmhba ו-<code>device-alias commit</code>. מה השתנה ב-<code>show flogi database</code>? אחר כך הגדר fcalias עם <code>member pwwn</code> של ה-vmhba, לפי מוסכמת השמות. לפני ה-<code>zone commit</code>: <code>show zone status vsan &lt;A&gt;</code> (session) ו-<code>show fcalias vsan &lt;A&gt;</code>. מי מחזיק את הנעילה? ה-fcalias כבר מופיע?</li>
 <li>zone של שני fcaliases: ה-vmhba כ-<code>init</code> ופורט מערך אחד כ-<code>target</code>. ל-zoneset של ה-lab, activate ו-<code>zone commit</code>. ודא <code>*</code> לשניהם ב-<code>show zoneset active</code>.</li>
-<li><strong>החלפת כרטיס:</strong> ב-fcalias של ה-vmhba החלף את ה-WWPN ב-WWPN מומצא (<code>20:00:00:25:b5:aa:ff:01</code>). <strong>אל תיגע ב-zone.</strong> מה רואים ב-<code>show zoneset active</code> לפני ההפעלה? ואחרי activate ו-<code>zone commit</code>?</li>
-<li>החזר את ה-WWPN המקורי, activate ו-commit, ובדוק <code>*</code>. ה-fcalias וה-zone נשארים להסרה הנקייה.</li>
+<li><strong>החלפת כרטיס:</strong> ב-fcalias של ה-vmhba החלף את ה-WWPN ב-WWPN מומצא (<code>20:00:00:25:b5:aa:ff:01</code>). <strong>אל תיגע ב-zone וב-device-alias.</strong> מה רואים ב-<code>show zoneset active</code> לפני ההפעלה? ואחרי activate ו-<code>zone commit</code>?</li>
+<li>החזר את ה-WWPN המקורי, activate ו-commit, ובדוק <code>*</code>. ה-device-alias, ה-fcalias וה-zone נשארים להסרה הנקייה.</li>
 </ol>
-<p><strong>רשום</strong> את הפלטים לפני ואחרי ה-commit ולפני ואחרי ההחלפה. <strong>ענה:</strong> בהחלפת HBA בשרת פיזי: מה רואים ב-FLOGI וב-active zoneset, למה אין גישה דרך A, מה מעדכנים מחוץ ל-MDS, ולמה השרת ממשיך לעבוד? למה ב-UCS החלפת כרטיס לא משנה zoning?</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><code>show zone status</code>: mode enhanced ו-smart-zoning enabled. שינוי mode או smart zoning חל על כל ה-VSAN, ולכן בייצור זו החלטה של הצוות, לא של אדם אחד.</li><li>ה-fcalias הוא חלק מה-zoning: יצירה שלו פותחת את ה-session של ה-zoning (<code>session</code> ב-<code>show zone status</code> מראה את המשתמש של הנחפף), והוא מופץ רק ב-<code>zone commit</code>. משתמש אחר שינסה לשנות zoning ב-VSAN יקבל הודעה שהוא נעול.</li><li>ב-zone שני members בדיוק: fcalias של ה-vmhba עם <code>init</code> ו-fcalias של פורט המערך עם <code>target</code>.</li><li>אחרי ההחלפה ולפני activate: ה-active לא השתנה, ה-member הישן עדיין עם <code>*</code>. ה-active שומר את ה-WWPNs עצמם, ושינוי ב-fcalias נכנס רק בהפעלה. אחרי activate ו-commit: ה-member מצביע על ה-WWPN המומצא, בלי <code>*</code>, וה-vmhba המקורי כבר לא בשום zone.</li><li>כך מטפלים בייצור בהחלפת כרטיס בשרת פיזי: מעדכנים רק את ה-fcalias, מפעילים ועושים commit, וה-<code>*</code> מופיע כשהכרטיס החדש עושה FLOGI.</li><li>שרת פיזי מיד אחרי החלפת כרטיס: ה-WWPN החדש ב-FLOGI database ולא בשום zone, ולכן ה-default zone (deny) חוסם אותו. ב-active zoneset ה-member הישן בלי <code>*</code>.</li><li>מחוץ ל-MDS: ההגדרה של השרת במערך צריכה לקבל את ה-WWPN החדש, ואחריה rescan בשרת.</li><li>השרת ממשיך לעבוד דרך fabric B בזכות multipath. ב-UCS ה-WWPN לא צרוב בכרטיס, ולכן החלפת חומרה לא משנה zoning.</li></ul></details>
+<p><strong>רשום</strong> את הפלטים לפני ואחרי ה-commit ולפני ואחרי ההחלפה. <strong>ענה:</strong> בהחלפת HBA בשרת פיזי: מה רואים ב-FLOGI וב-active zoneset, למה אין גישה דרך A, מה מעדכנים מחוץ ל-MDS, ולמה השרת ממשיך לעבוד? למה ב-UCS החלפת כרטיס לא משנה zoning?</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><code>show zone status</code>: mode (enhanced בסוויצ'ים החדשים) ו-smart-zoning enabled. שינוי mode או smart zoning חל על כל ה-VSAN, ולכן בייצור זו החלטה של הצוות, לא של אדם אחד.</li><li>device-alias: מופץ ב-CFS עם <code>device-alias commit</code> משלו, לא ב-session של ה-zoning. אחרי ה-commit השם מופיע ליד ה-WWPN ב-<code>show flogi database</code> וב-<code>show zoneset active</code>. הוא לא נכנס ל-zone.</li><li>ה-fcalias הוא חלק מה-zoning: יצירה שלו פותחת את ה-session של ה-zoning (<code>session</code> ב-<code>show zone status</code> מראה את המשתמש של הנחפף), והוא מופץ רק ב-<code>zone commit</code>. משתמש אחר שינסה לשנות zoning ב-VSAN יקבל הודעה שהוא נעול.</li><li>ב-zone שני members בדיוק: fcalias של ה-vmhba עם <code>init</code> ו-fcalias של פורט המערך עם <code>target</code>. ב-<code>show zoneset active</code> הם לא מופיעים בשם: כל אחד נפתח ל-<code>* fcid … [pwwn …]</code>.</li><li>אחרי ההחלפה ולפני activate: ה-active לא השתנה, ה-member הישן עדיין עם <code>*</code>. ה-active שומר את ה-WWPNs עצמם, ושינוי ב-fcalias נכנס רק בהפעלה. אחרי activate ו-commit: ה-member מצביע על ה-WWPN המומצא, בלי <code>*</code>, וה-vmhba המקורי כבר לא בשום zone.</li><li>כך מטפלים בייצור בהחלפת כרטיס בשרת פיזי: מעדכנים את ה-fcalias (ואת ה-device-alias, בשביל הנראות), מפעילים ועושים commit, וה-<code>*</code> מופיע כשהכרטיס החדש עושה FLOGI.</li><li>שרת פיזי מיד אחרי החלפת כרטיס: ה-WWPN החדש ב-FLOGI database ולא בשום zone, ולכן ה-default zone (deny) חוסם אותו. ב-active zoneset ה-member הישן בלי <code>*</code>.</li><li>מחוץ ל-MDS: ההגדרה של השרת במערך צריכה לקבל את ה-WWPN החדש, ואחריה rescan בשרת.</li><li>השרת ממשיך לעבוד דרך fabric B בזכות multipath. ב-UCS ה-WWPN לא צרוב בכרטיס, ולכן החלפת חומרה לא משנה zoning.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="3" id="ex-mds-lab-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-2" id="cb-mds-lab-2"> בוצע</label></div>
 <p class="ext">zone ישן לשיטה שלנו: המרה בטוחה ל-fcalias</p>
 <p>בייצור אפשר לפגוש zone ישן שבנוי אחרת: pwwn ישיר, בלי תפקידים. כאן בונים zone כזה ב-lab, ממירים אותו בבטחה לשני fcaliases עם תפקידים (<a href="#mds">MDS 3</a>), ומוחקים.</p>
+<p>ב-MDS של ה-lab (מול ה-NetApp):</p>
 <pre dir="ltr"><code>conf t
 zone name &lt;prefix&gt;_z_old_test vsan &lt;A&gt;
   member pwwn &lt;WWPN של host החפיפה&gt;
@@ -5071,18 +5055,18 @@ zone name &lt;prefix&gt;_z_old_test vsan &lt;A&gt;
 <li>רשום את <code>Full Zoning Database</code> ב-<code>show zone status vsan &lt;A&gt;</code>.</li>
 <li>צור את ה-zone הישן, הוסף ל-zoneset, activate ו-<code>zone commit</code>. ודא <code>*</code>.</li>
 <li><strong>המרה:</strong> הוסף ל-zone את ה-fcalias של ה-host כ-<code>init</code> ואת ה-fcalias של פורט המערך כ-<code>target</code> (ממשימה 1), activate ו-commit, ובדוק שה-<code>*</code> לא השתנו. אז הסר את שני ה-members של pwwn, activate ו-commit.</li>
-<li>ודא ב-<code>show zone name &lt;zone&gt; vsan &lt;A&gt;</code> שנשארו בדיוק שני fcaliases, init ו-target.</li>
-<li>הסר את ה-zone לפי "הסרה נקייה" (בלי למחוק את ה-fcaliases: הם של משימה 1).</li>
+<li>ודא ב-<code>show zone name &lt;zone&gt; vsan &lt;A&gt;</code> שנשארו בדיוק שני fcaliases, אחד עם <code>[init]</code> ואחד עם <code>[target]</code>.</li>
+<li>הסר את ה-zone לפי "הסרה נקייה" (בלי למחוק את ה-fcaliases וה-device-alias: הם של משימה 1).</li>
 </ol>
 <p><strong>רשום:</strong> <code>show zone name &lt;zone&gt; vsan &lt;A&gt;</code> אחרי כל צעד בהמרה, ומונה ה-Zones וה-Aliases לפני, באמצע ואחרי.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בשלב האמצעי יש ב-zone ארבעה members, שני זוגות שמצביעים על אותם WWPNs, ולכן בחומרה הגישה לא משתנה. מוסיפים לפני שמסירים כדי שלא יהיה רגע שבו ה-host לא ב-zone.</li><li>כל השינויים נכנסים ל-session של ה-zoning ומופצים ב-<code>zone commit</code>. מונה ה-Aliases לא משתנה בהמרה, כי ה-fcaliases כבר קיימים.</li><li>בסוף ההמרה: zone של שני fcaliases, init ו-target, כמו כל zone אצלנו.</li><li>בייצור: zone ישן בשיטה אחרת הוא חריג. נחפף שנתקל בו מדווח, ולא ממיר על דעת עצמו.</li></ul></details>
 </div>
 <div class="ex" data-h="1.75" data-lv="2" id="ex-mds-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-3" id="cb-mds-lab-3"> בוצע</label></div>
 <p class="ext">שני פורטי מערך: zone לכל זוג, עד ה-active</p>
-<p>חשוף את host החפיפה לשני פורטים של מערך lab אחד (NetApp או PowerMax): בכל fabric שני zones, כל אחד עם fcalias של ה-vmhba (<code>init</code>) ו-fcalias של פורט אחד (<code>target</code>).</p>
+<p>ב-MDS של ה-lab, חשוף את host החפיפה לשני פורטים של ה-NetApp: בכל fabric (VSAN) שני zones, כל אחד עם fcalias של ה-vmhba (<code>init</code>) ו-fcalias של פורט אחד (<code>target</code>).</p>
 <ol>
 <li><strong>לפני, ב-A:</strong> מצא ב-<code>show flogi database</code> את ה-vmhba ואת שני פורטי המערך, ורשום לכל אחד FC4-type ו-feature מ-<code>show fcns database fcid &lt;FCID&gt; detail vsan &lt;A&gt;</code>. אם ב-<code>show zone status vsan &lt;A&gt;</code> יש הפרש לא מוסבר בין full ל-active, עצור ושאל את החופף: ה-activate שלך יפעיל גם אותו.</li>
-<li>fcalias ל-vmhba (אם אין). ה-fcaliases של פורטי המערך קיימים: <code>show fcalias vsan &lt;A&gt;</code>.</li>
+<li>device-alias ו-fcalias ל-vmhba (אם אין). ה-fcaliases של פורטי המערך קיימים: <code>show fcalias vsan &lt;A&gt;</code>.</li>
 <li>שני zones, ל-zoneset, <code>zoneset activate</code>, <code>zone commit</code>.</li>
 <li><strong>אימות:</strong> <code>*</code> לשני ה-members בכל zone ב-<code>show zoneset active vsan &lt;A&gt;</code>; שני ה-zones ב-<code>show zone member pwwn &lt;WWPN&gt; vsan &lt;A&gt;</code>; ב-<code>show zone status</code> <code>session: none</code> ושני zones יותר.</li>
 <li>רק אחרי האימות: fabric B.</li>
@@ -5092,21 +5076,21 @@ zone name &lt;prefix&gt;_z_old_test vsan &lt;A&gt;
 <div class="ex" data-h="2" data-lv="5" id="ex-mds-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-4" id="cb-mds-lab-4"> בוצע</label></div>
 <p class="ext">מקצה לקצה: מ-host ב-vCenter עד zones פעילים בשני ה-fabrics</p>
-<p>על host החפיפה, מול המערך השני של ה-lab. רק ב-MDS: במערך וב-vCenter לא משנים כלום. אל תקבל WWPN מאף אחד, והוכח כל צעד.</p>
+<p>על host החפיפה, מול ה-PowerMax, דרך זוג ה-MDS של fabric A ו-fabric B. רק ב-MDS: במערך וב-vCenter לא משנים כלום. אל תקבל WWPN מאף אחד, והוכח כל צעד.</p>
 <ol>
 <li><strong>WWPNs:</strong> מ-vCenter של ה-lab (ה-host, Configure, Storage Adapters: עמודת Identifier של כל vmhba) ומקופה ראשית (ESX Hosts). הם מסכימים?</li>
-<li><strong>איזה fabric:</strong> חפש כל WWPN ב-<code>show flogi database</code> ב-A וב-B (לא לפי שם הכרטיס). רשום פורט או port-channel ו-VSAN.</li>
+<li><strong>איזה MDS ואיזה fabric:</strong> חפש כל WWPN ב-<code>show flogi database</code> ב-MDS של ה-lab ובזוג ה-MDS (לא לפי שם הכרטיס). רשום סוויץ', פורט או port-channel ו-VSAN. אילו מהם מובילים ל-PowerMax?</li>
 <li><strong>תחזית:</strong> כמה נתיבים יהיו ל-LUN דרך A, כמה אחרי B, ולמה? (בודקים ב-VMware 3.)</li>
-<li><strong>fabric A:</strong> fcalias ל-vmhba (אם אין), zone לכל פורט מערך עם שני fcaliases (<code>init</code> ו-<code>target</code>, ה-fcaliases של הפורטים לפי <code>show fcalias vsan &lt;A&gt;</code>), zoneset, activate, <code>zone commit</code>. אימות: <code>*</code> ב-<code>show zoneset active</code>, וב-<code>show fcns database vsan &lt;A&gt;</code> ה-host initiator והמערך targets.</li>
+<li><strong>fabric A:</strong> device-alias ו-fcalias ל-vmhba (אם אין), zone לכל פורט מערך עם שני fcaliases (<code>init</code> ו-<code>target</code>, ה-fcaliases של הפורטים לפי <code>show fcalias vsan &lt;A&gt;</code>), zoneset, activate, <code>zone commit</code>. אימות: <code>*</code> ב-<code>show zoneset active</code>, וב-<code>show fcns database vsan &lt;A&gt;</code> ה-host initiator והמערך targets.</li>
 <li>רק אז fabric B, עם אותו אימות.</li>
 </ol>
 <p>שמות לפי מוסכמת הצוות (בדוק ב-zones בייצור): מהשם רואים host, כרטיס ופורט. <strong>התוצר:</strong> טבלה (WWPN, vmhba, fabric ו-VSAN, פורט ב-MDS, fcalias, zones, targets עם <code>*</code>) והתחזית עם החישוב.</p>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>vCenter וקופה ראשית מראים את אותם WWPNs. קופה ראשית הוא צילום מלאי ולא מצב חי, ולכן host שהוקם ממש עכשיו עלול לא להופיע בו עדיין. vCenter הוא המקור.</li><li>השם או המספר של ה-vmhba לא אומרים כלום על ה-fabric. רק ה-FLOGI אומר איפה הכרטיס מחובר. host מאחורי FI או edge NPV עושה FLOGI ב-core על ה-port-channel, לא על פורט משלו.</li><li>תחזית: עם 2 targets לכל fabric ו-vmhba אחד בכל fabric: 2 נתיבים אחרי A, ו-4 אחרי B, בתנאי שהמערך חושף את ה-LUN דרך כל הפורטים שב-zones.</li><li>בכל fabric שני zones, כל אחד שני fcaliases: ה-vmhba כ-init ופורט כ-target. fcns: ה-vmhba עם <code>scsi-fcp:init</code>, פורטי המערך עם <code>scsi-fcp:target</code>.</li><li>member בלי <code>*</code> אחרי ה-activate: WWPN שהועתק עם שגיאה, או כרטיס שלא מחובר. בודקים מול <code>show flogi database</code>.</li><li>אסור: שינוי במערך או ב-vCenter על ידי הנחפף במשימה הזו. את המשך הדרך עם המסכים של vCenter (Storage Adapters ו-Paths) הנחפף עושה בעצמו במשימה המקצה לקצה ב-VMware 3.</li><li>השמות לפי המוסכמה של הצוות, אותה מוסכמה בשני ה-fabrics. מהשם של כל zone אפשר לדעת את ה-host, ה-vmhba ופורט המערך בלי לחפש WWPN.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>vCenter וקופה ראשית מראים את אותם WWPNs. קופה ראשית הוא צילום מלאי ולא מצב חי, ולכן host שהוקם ממש עכשיו עלול לא להופיע בו עדיין. vCenter הוא המקור.</li><li>השם או המספר של ה-vmhba לא אומרים כלום על ה-fabric. רק ה-FLOGI אומר באיזה MDS ובאיזה fabric הכרטיס מחובר. host מאחורי FI או edge NPV עושה FLOGI ב-core על ה-port-channel, לא על פורט משלו.</li><li>תחזית: מול ה-PowerMax יש vmhba אחד בכל fabric. עם 2 targets לכל fabric: 2 נתיבים אחרי A, ו-4 אחרי B, בתנאי שהמערך חושף את ה-LUN דרך כל הפורטים שב-zones.</li><li>בכל fabric שני zones, כל אחד שני fcaliases: ה-vmhba כ-init ופורט כ-target. fcns: ה-vmhba עם <code>scsi-fcp:init</code>, פורטי המערך עם <code>scsi-fcp:target</code>.</li><li>member בלי <code>*</code> אחרי ה-activate: WWPN שהועתק עם שגיאה, או כרטיס שלא מחובר. בודקים מול <code>show flogi database</code>.</li><li>אסור: שינוי במערך או ב-vCenter על ידי הנחפף במשימה הזו. את המשך הדרך עם המסכים של vCenter (Storage Adapters ו-Paths) הנחפף עושה בעצמו במשימה המקצה לקצה ב-VMware 3.</li><li>השמות לפי המוסכמה של הצוות, אותה מוסכמה בשני ה-fabrics. מהשם של כל zone אפשר לדעת את ה-host, ה-vmhba ופורט המערך בלי לחפש WWPN.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="2" id="ex-mds-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-5" id="cb-mds-lab-5"> בוצע</label></div>
 <p class="ext">הסרה נקייה וחזרה למצב ההתחלתי</p>
-<p>החזר את ה-lab למצב ההתחלתי בשני ה-fabrics. בייצור קודם המערך מפסיק לחשוף ורק בסוף מסירים zoning; כאן אין הרשאה במערכים, אז מתחילים מה-zoning: ה-zones של host החפיפה ממשימות 1, 3 ו-4, וה-fcalias שלו.</p>
+<p>החזר את ה-lab למצב ההתחלתי בכל fabric, בשני המקומות. בייצור קודם המערך מפסיק לחשוף ורק בסוף מסירים zoning; כאן אין הרשאה במערכים, אז מתחילים מה-zoning: ה-zones של host החפיפה ממשימות 1, 3 ו-4, ה-fcalias שלו וה-device-alias שלו.</p>
 <pre dir="ltr"><code>conf t
 zoneset name &lt;ZS&gt; vsan &lt;A&gt;
   no member &lt;zone&gt;          ! לכל zone של host החפיפה
@@ -5114,19 +5098,22 @@ no zone name &lt;zone&gt; vsan &lt;A&gt;
 no fcalias name &lt;fcalias של host החפיפה&gt; vsan &lt;A&gt;
 zoneset activate name &lt;ZS&gt; vsan &lt;A&gt;
 zone commit vsan &lt;A&gt;
+device-alias database
+  no device-alias name &lt;device-alias של host החפיפה&gt;
+device-alias commit
 end
 </code></pre>
 <ul>
-<li><strong>אימות ב-A:</strong> <code>show zone member pwwn &lt;WWPN&gt; vsan &lt;A&gt;</code> ריק, <code>show fcalias name &lt;fcalias&gt; vsan &lt;A&gt;</code> לא מוצא, <code>show zone status</code>: <code>session: none</code> ומספרי ה-zones וה-aliases כמו בהתחלה.</li>
+<li><strong>אימות ב-A:</strong> <code>show zone member pwwn &lt;WWPN&gt; vsan &lt;A&gt;</code> ריק, <code>show fcalias name &lt;fcalias&gt; vsan &lt;A&gt;</code> ו-<code>show device-alias name &lt;שם&gt;</code> לא מוצאים, <code>show zone status</code>: <code>session: none</code> ומספרי ה-zones וה-aliases כמו בהתחלה.</li>
 <li>אחר כך fabric B.</li>
 <li><strong>לא מוחקים</strong> את ה-fcaliases של פורטי המערך: הם משותפים.</li>
 </ul>
-<p><strong>ענה:</strong> למה ה-fcalias אחרון? למה מוציאים zone מה-zoneset לפני המחיקה? מה המצב אחרי מחיקה ו-commit בלי activate? מה היה קורה ל-host אם ה-zoning הוסר בשני ה-fabrics לפני שהמערך הפסיק לחשוף?</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>fcalias אחרון: כל עוד zone מפנה אליו, מחיקה שלו משאירה ב-zone member שלא מתפרש, או שהסוויץ' מסרב. קודם ה-zones, אחר כך ה-fcalias, והכל באותו session ובאותו commit.</li><li>בלי activate: ה-zone נעלם מה-full אבל נשאר ב-active, כלומר הגישה עדיין קיימת. ההפעלה הבאה של מישהו אחר תסיר אותו "בהפתעה". זה בדיוק הפרש full/active שבודקים לפני כל הפעלה.</li><li>הסרת zoning לפני ה-LUN: הנתיבים דרך כל fabric מתים, ואחרי שני ה-fabrics ל-device אין נתיב בכלל, בזמן שה-host עדיין מחזיק אותו ומנסה לגשת אליו. לכן בייצור zoning מוסר אחרון.</li><li>החזרה למצב ההתחלתי נבדקת במספרים: zones ב-full וב-active, ומספר ה-aliases, זהים לרישום ההתחלתי.</li><li>אין session פתוח בשני ה-fabrics.</li></ul></details>
+<p><strong>ענה:</strong> למה ה-fcalias נמחק רק אחרי ה-zones? למה מוציאים zone מה-zoneset לפני המחיקה? מה המצב אחרי מחיקה ו-commit בלי activate? מה היה קורה ל-host אם ה-zoning הוסר בשני ה-fabrics לפני שהמערך הפסיק לחשוף?</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>fcalias אחרי ה-zones: כל עוד zone מפנה אליו, מחיקה שלו משאירה ב-zone member שלא מתפרש, או שהסוויץ' מסרב. קודם ה-zones, אחר כך ה-fcalias, והכל באותו session ובאותו commit.</li><li>בלי activate: ה-zone נעלם מה-full אבל נשאר ב-active, כלומר הגישה עדיין קיימת. ההפעלה הבאה של מישהו אחר תסיר אותו "בהפתעה". זה בדיוק הפרש full/active שבודקים לפני כל הפעלה.</li><li>הסרת zoning לפני ה-LUN: הנתיבים דרך כל fabric מתים, ואחרי שני ה-fabrics ל-device אין נתיב בכלל, בזמן שה-host עדיין מחזיק אותו ומנסה לגשת אליו. לכן בייצור zoning מוסר אחרון.</li><li>החזרה למצב ההתחלתי נבדקת במספרים: zones ב-full וב-active, ומספר ה-aliases, זהים לרישום ההתחלתי.</li><li>device-alias אחרון, אחרי ה-zoning: הוא רק שם לקריאה, אבל עד שה-zones יורדים הוא עוזר לקרוא את הפלטים.</li><li>אין session פתוח בשני ה-fabrics, לא של zoning ולא של device-alias.</li></ul></details>
 </div>
 <div class="ex" data-h="0.5" data-lv="2" id="ex-mds-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-4" id="cb-mds-4"> בוצע</label></div>
 <p class="ext">NPV מהצד של ה-core: לבנות מחדש את ה-port-channel מול ה-FI</p>
-<p><strong>לפני:</strong> אישור מהחופף לעבוד על ה-port-channel בין FI-A ל-MDS של A. ודא ב-<code>show flogi database</code> ב-MDS של B שה-hosts מחוברים גם דרך FI-B. ב-UCS לא נוגעים (רקע: <a href="#mds">MDS 3</a>, <a href="#ucs">UCS</a>).</p>
+<p><strong>לפני:</strong> אישור מהחופף לעבוד על ה-port-channel בין FI-A ל-MDS של fabric A ב-lab. ודא ב-<code>show flogi database</code> ב-MDS של B שה-hosts מחוברים גם דרך FI-B. ב-UCS לא נוגעים (רקע: <a href="#mds">MDS 3</a>, <a href="#ucs">UCS</a>).</p>
 <ol>
 <li><strong>מצב קיים</strong> ב-MDS של A: <code>show feature | include npiv</code>, <code>show feature | include fport-channel-trunk</code>, <code>show running-config interface port-channel &lt;X&gt;</code> ושל ה-members, <code>show interface port-channel &lt;X&gt;</code>, <code>show flogi database interface port-channel &lt;X&gt;</code>. שמור את הקונפיג.</li>
 <li><strong>פירוק:</strong> <code>no interface port-channel &lt;X&gt;</code>. מה קרה ל-members (<code>show interface brief</code>) ול-logins (<code>show flogi database vsan &lt;A&gt;</code>)?</li>
@@ -5149,7 +5136,7 @@ end
 <div class="ex" data-h="1.5" data-lv="5" id="ex-mds-lab-6" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-6" id="cb-mds-lab-6"> בוצע</label></div>
 <p class="ext">לראות התראת port-monitor נולדת</p>
-<p>רק ב-MDS של ה-lab, באישור החופף: לראות איך counter הופך להתראת PMON, בלוג וב-Splunk.</p>
+<p>רק ב-MDS של ה-lab, באישור החופף: לראות איך counter הופך להתראת PMON בלוג של הסוויץ'.</p>
 <ol>
 <li>רשום <code>show port-monitor active</code> ו-<code>show port-monitor status</code>.</li>
 <li>צור והפעל מדיניות (בדוק תחביר עם <code>?</code>):
@@ -5161,29 +5148,28 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 </code></pre>
 אם מדיניות אחרת כבר פעילה לאותו סוג פורטים, רשום את שמה והורד אותה (<code>no port-monitor activate &lt;שם&gt;</code>).</li>
 <li>בחר עם החופף F port של מערך ה-lab ב-A (לא ה-port-channel של ה-FI), וודא שה-hosts רואים את המערך גם דרך B. <code>shutdown</code>, חכה 10 שניות, <code>no shutdown</code>.</li>
-<li>אחרי poll-interval: <code>show logging log | include PMON</code>. מתי RISING ומתי FALLING? חפש אותן גם ב-Splunk.</li>
+<li>אחרי poll-interval: <code>show logging log | include PMON</code>. מתי RISING ומתי FALLING?</li>
 <li><strong>החזרה:</strong> <code>no port-monitor activate &lt;prefix&gt;-pm-lab</code>, <code>no port-monitor name &lt;prefix&gt;-pm-lab</code>, הפעל את המדיניות המקורית אם הורדת, וודא ש-<code>show port-monitor active</code> כמו בצעד 1.</li>
 </ol>
-<p><strong>ענה:</strong> למה ההודעה יכלה להגיע עד דקה אחרי ה-shutdown? מה אם falling-threshold שווה ל-rising? למה אין כאן portguard? צרף את שתי ההודעות.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>delta: ההפרש במונה בין שתי דגימות, כל poll-interval (כאן 60 שניות). לכן ההתראה מגיעה בדגימה הבאה, עד דקה אחרי האירוע, וה-FALLING בדגימה שאחריה, כשה-delta חוזר ל-0.</li><li>event 4 = warning. ההודעה ב-syslog היא PMON מסוג RISING_THRESHOLD_REACHED ואחריה FALLING_THRESHOLD_REACHED, עם שם ה-counter (state-change), הפורט והערך.</li><li>rising חייב להיות גדול מ-falling. אחרת אין "מצב" שנפתח ונסגר, והסוויץ' לא מקבל את השורה.</li><li>portguard (flap או errordisable) מוריד פורטים. בניסוי, ובכל מדיניות חדשה, מתחילים ב-event בלבד, כמו שלמדת ב-MDS 4.</li><li>החזרה מלאה: המדיניות המקורית פעילה שוב. נחפף שמשאיר את מדיניות הניסוי פעילה לא סיים.</li></ul></details>
+<p><strong>ענה:</strong> למה ההודעה יכלה להגיע עד דקה אחרי ה-shutdown? מה אם falling-threshold שווה ל-rising? למה אין כאן portguard? צרף את שתי ההודעות.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>delta: ההפרש במונה בין שתי דגימות, כל poll-interval (כאן 60 שניות). לכן ההתראה מגיעה בדגימה הבאה, עד דקה אחרי האירוע, וה-FALLING בדגימה שאחריה, כשה-delta חוזר ל-0.</li><li>event 4 = warning. ההודעה בלוג היא PMON מסוג RISING_THRESHOLD_REACHED ואחריה FALLING_THRESHOLD_REACHED, עם שם ה-counter (state-change), הפורט והערך.</li><li>rising חייב להיות גדול מ-falling. אחרת אין "מצב" שנפתח ונסגר, והסוויץ' לא מקבל את השורה.</li><li>portguard (flap או errordisable) מוריד פורטים. בניסוי, ובכל מדיניות חדשה, מתחילים ב-event בלבד, כמו שלמדת ב-MDS 4.</li><li>החזרה מלאה: המדיניות המקורית פעילה שוב. נחפף שמשאיר את מדיניות הניסוי פעילה לא סיים.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-mds-lab-7" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="mds-lab-7" id="cb-mds-lab-7"> בוצע</label></div>
 <p class="ext">אותו פורט בשלושה כלים</p>
 <p><strong>בייצור, בקריאה בלבד.</strong> קח את ה-F port מ"פורט אחד עד הסוף" (<a href="#congestion">MDS 4</a>) וקרא אותו לאותה יממה ב:</p>
 <ul>
-<li><strong>CLI:</strong> <code>show interface fcX/Y txwait-history</code>, <code>show interface fcX/Y counters detailed</code>, <code>show clock</code>.</li>
+<li><strong>CLI:</strong> <code>show interface fcX/Y txwait-history</code>, <code>show interface fcX/Y counters detailed</code>, <code>show logging log | include PMON</code>, <code>show clock</code>.</li>
 <li><strong>SANset:</strong> צבע הפורט, העומס ומי סובל.</li>
-<li><strong>Splunk:</strong> אירועי PMON.</li>
-<li><strong>NDFC</strong> (אם יש): גרף הביצועים.</li>
+<li><strong>NDFC:</strong> גרף הביצועים.</li>
 </ul>
-<p><strong>התוצר:</strong> טבלה (כלי, מה מודד, מרווח נקודות, אזור זמן, ערך בשיא), הסבר לכל פער, ומשפט: מה קרה בפורט.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>CLI: עמודה לכל שעה ב-72 השעות, לכל דקה ב-60 הדקות, לכל שנייה ב-60 השניות. זה המקור הסמכותי.</li><li>SANset: דגימה כל 5 דקות, ממוצע. פרץ קצר נמרח ונראה נמוך יותר. NDFC: נקודה לפי מרווח האיסוף שהוגדר, גם הוא ממוצע.</li><li>PMON: אירוע רק כשה-delta בחלון ה-poll עבר את הסף. TxWait ממושך מתחת לסף לא מייצר אף אירוע, ופרץ אחד חזק כן.</li><li>שעון: הסוויץ', SANset ו-Splunk יכולים להציג אזורי זמן שונים. נחפף טוב מיישר את הזמנים לפני שהוא משווה.</li><li>מה שצריך להסכים בין הכלים הוא הדפוס (אותה שעה, אותו פורט), לא המספר המדויק. ערך מעל 100% בכלי כלשהו = שגיאה בכלי.</li></ul></details>
+<p><strong>התוצר:</strong> טבלה (כלי, מה מודד, מרווח נקודות, אזור זמן, ערך בשיא), הסבר לכל פער, ומשפט: מה קרה בפורט.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>CLI: עמודה לכל שעה ב-72 השעות, לכל דקה ב-60 הדקות, לכל שנייה ב-60 השניות. זה המקור הסמכותי.</li><li>SANset: דגימה כל 5 דקות, ממוצע. פרץ קצר נמרח ונראה נמוך יותר. NDFC: נקודה לפי מרווח האיסוף שהוגדר, גם הוא ממוצע.</li><li>PMON: אירוע רק כשה-delta בחלון ה-poll עבר את הסף. TxWait ממושך מתחת לסף לא מייצר אף אירוע, ופרץ אחד חזק כן.</li><li>שעון: הסוויץ', SANset ו-NDFC יכולים להציג אזורי זמן שונים. נחפף טוב מיישר את הזמנים לפני שהוא משווה.</li><li>מה שצריך להסכים בין הכלים הוא הדפוס (אותה שעה, אותו פורט), לא המספר המדויק. ערך מעל 100% בכלי כלשהו = שגיאה בכלי.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="2" id="ex-mds-lab-11" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="mds-lab-11" id="cb-mds-lab-11"> בוצע</label></div>
 <p class="ext">מחקר מונחים: MDS</p>
 <p>חקור כל מונח והסבר לחופף: מה זה, ואיפה רואים אותו אצלנו.</p>
 <ul class="terms"><li><span dir="ltr">FDISC</span></li><li><span dir="ltr">NPIV</span></li><li><span dir="ltr">PLOGI</span></li><li><span dir="ltr">PRLI</span></li><li><span dir="ltr">RSCN</span></li><li><span dir="ltr">BB_credit</span></li><li><span dir="ltr">TxWait</span></li><li><span dir="ltr">tx-credit-not-available</span></li><li><span dir="ltr">credit loss recovery</span></li><li><span dir="ltr">timeout discards</span></li><li><span dir="ltr">congestion-drop timeout</span></li><li><span dir="ltr">slow drain</span></li><li><span dir="ltr">port-monitor (PMON)</span></li><li><span dir="ltr">DIRL</span></li><li><span dir="ltr">TF port-channel</span></li><li><span dir="ltr">enhanced zoning</span></li><li><span dir="ltr">OBFL</span></li><li><span dir="ltr">SAN Insights / ECT</span></li></ul>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>FDISC ו-NPIV: FDISC הוא login נוסף על פורט שכבר עשה FLOGI, ו-NPIV היא היכולת של F port לקבל logins כאלה. <code>show npiv status</code> ב-core. בפועל רואים הרבה שורות על אותו interface ב-<code>flogi database</code>, וב-edge במצב NPV גם ב-<code>show npv flogi-table</code>.</li><li>PLOGI ו-PRLI: login בין ה-host ל-target והסכמה על FCP. הסוויץ' רק מעביר, אין לו טבלה. ראיה: המערך מראה את ה-initiator כמחובר (logged in) לפורט שלו.</li><li>RSCN: הודעה על שינוי ב-fabric, נשלחת למי שנרשם (SCR) ושנמצא באותו zone. ב-MDS יש פקודות <code>show rscn</code> (למשל טבלת ה-SCR לכל VSAN). אם הפקודה לא קיימת בגרסה שלנו, לכתוב את זה.</li><li>BB_credit: כמה frames מותר לשלוח לפני R_RDY. <code>show interface ... bbcredit</code>: transmit ו-receive B2B credit, וכמה credits נשארו כרגע. ב-<code>counters detailed</code> יש מונה של כמה פעמים ה-credit לשידור ירד ל-0.</li><li>TxWait: זמן שהפורט חיכה עם 0 credits כשהיה לו מה לשלוח, ביחידות של 2.5 מיקרו-שניות. <code>show interface ... counters detailed</code> (שורת ה-TxWait והאחוזים), ו-<code>show interface ... txwait-history</code>.</li><li><strong>tx-credit-not-available:</strong> עולה בכל 100ms שהפורט נשאר עם 0 credits. ב-<code>show interface ... counters detailed</code>, ושם counter ב-port-monitor.</li><li>credit loss recovery: אחרי כשנייה על 0 credits (F port) או שנייה וחצי (E port), הסוויץ' מאפס את הלינק. <code>show process creditmon credit-loss-events</code>, ומוני link reset ב-<code>counters detailed</code>.</li><li><strong>timeout discards:</strong> frames שנזרקו כי חיכו בסוויץ' יותר מה-congestion-drop timeout. I/O כבר אבד. <code>show interface ... counters detailed</code>.</li><li><strong>congestion-drop timeout:</strong> כמה זמן frame מחכה בסוויץ' לפני שנזרק, ברירת מחדל 500ms. <code>show running-config | include congestion-drop</code> (אם השורה חסרה, ברירת המחדל בתוקף).</li><li>slow drain: TxWait גבוה עם ניצולת נמוכה. ב-SANset: צבע הפורט במפת הפורטים של הסוויץ'.</li><li><strong>port-monitor:</strong> מדיניות של מונים, ספים ופעולות. <code>show port-monitor active</code>, והודעות PMON בלוג.</li><li>PMON: הודעות של port-monitor. RISING_THRESHOLD_REACHED נכתבת כשה-delta של ה-counter עובר את ה-rising-threshold, FALLING_THRESHOLD_REACHED כשהוא יורד מתחת ל-falling. רואים ב-<code>show logging log | include PMON</code> ובחיפוש PMON ב-Splunk.</li><li><strong>DIRL, FPM:</strong> הגבלת קצב ה-ingress האוטומטית, מגרסה 8.5, מופעלת דרך feature fpm. <code>show feature | include fpm</code> ו-<code>show fpm ...</code> על 9.4. על 8.2 הפקודה לא קיימת: זו ההוכחה.</li><li><strong>TF port-channel:</strong> port-channel ב-mode F עם trunk, מול FI או edge NPV. השורה Port mode is TF ב-<code>show interface port-channel 101</code>.</li><li><strong>enhanced, default-zone deny:</strong> השורות mode ו-default-zone ב-<code>show zone status vsan 10</code>.</li><li><strong>OBFL:</strong> לוג בזיכרון קבוע ששורד אתחול. <code>show logging onboard ...</code>.</li><li>SAN Insights, ECT: התצוגה של SAN Analytics. ECT הוא הזמן מתחילת exchange (פקודת SCSI) עד סופה, לכל initiator-target-LUN. דורש analytics מופעל בסוויצ'ים.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>FDISC ו-NPIV: FDISC הוא login נוסף על פורט שכבר עשה FLOGI, ו-NPIV היא היכולת של F port לקבל logins כאלה. <code>show npiv status</code> ב-core. בפועל רואים הרבה שורות על אותו interface ב-<code>flogi database</code>, וב-edge במצב NPV גם ב-<code>show npv flogi-table</code>.</li><li>PLOGI ו-PRLI: login בין ה-host ל-target והסכמה על FCP. הסוויץ' רק מעביר, אין לו טבלה. ראיה: המערך מראה את ה-initiator כמחובר (logged in) לפורט שלו.</li><li>RSCN: הודעה על שינוי ב-fabric, נשלחת למי שנרשם (SCR) ושנמצא באותו zone. ב-MDS יש פקודות <code>show rscn</code> (למשל טבלת ה-SCR לכל VSAN). אם הפקודה לא קיימת בגרסה שלנו, לכתוב את זה.</li><li>BB_credit: כמה frames מותר לשלוח לפני R_RDY. <code>show interface ... bbcredit</code>: transmit ו-receive B2B credit, וכמה credits נשארו כרגע. ב-<code>counters detailed</code> יש מונה של כמה פעמים ה-credit לשידור ירד ל-0.</li><li>TxWait: זמן שהפורט חיכה עם 0 credits כשהיה לו מה לשלוח, ביחידות של 2.5 מיקרו-שניות. <code>show interface ... counters detailed</code> (שורת ה-TxWait והאחוזים), ו-<code>show interface ... txwait-history</code>.</li><li><strong>tx-credit-not-available:</strong> עולה בכל 100ms שהפורט נשאר עם 0 credits. ב-<code>show interface ... counters detailed</code>, ושם counter ב-port-monitor.</li><li>credit loss recovery: אחרי כשנייה על 0 credits (F port) או שנייה וחצי (E port), הסוויץ' מאפס את הלינק. <code>show process creditmon credit-loss-events</code>, ומוני link reset ב-<code>counters detailed</code>.</li><li><strong>timeout discards:</strong> frames שנזרקו כי חיכו בסוויץ' יותר מה-congestion-drop timeout. I/O כבר אבד. <code>show interface ... counters detailed</code>.</li><li><strong>congestion-drop timeout:</strong> כמה זמן frame מחכה בסוויץ' לפני שנזרק, ברירת מחדל 500ms. <code>show running-config | include congestion-drop</code> (אם השורה חסרה, ברירת המחדל בתוקף).</li><li>slow drain: TxWait גבוה עם ניצולת נמוכה. ב-SANset: צבע הפורט במפת הפורטים של הסוויץ'.</li><li><strong>port-monitor:</strong> מדיניות של מונים, ספים ופעולות. <code>show port-monitor active</code>, והודעות PMON בלוג.</li><li>PMON: הודעות של port-monitor. RISING_THRESHOLD_REACHED נכתבת כשה-delta של ה-counter עובר את ה-rising-threshold, FALLING_THRESHOLD_REACHED כשהוא יורד מתחת ל-falling. רואים ב-<code>show logging log | include PMON</code>.</li><li><strong>DIRL, FPM:</strong> הגבלת קצב ה-ingress האוטומטית, מגרסה 8.5, מופעלת דרך feature fpm. <code>show feature | include fpm</code> ו-<code>show fpm ...</code> על 9.4. על 8.2 הפקודה לא קיימת: זו ההוכחה.</li><li><strong>TF port-channel:</strong> port-channel ב-mode F עם trunk, מול FI או edge NPV. השורה Port mode is TF ב-<code>show interface port-channel 101</code>.</li><li><strong>enhanced, default-zone deny:</strong> השורות mode ו-default-zone ב-<code>show zone status vsan &lt;X&gt;</code>. אצלנו enhanced בסוויצ'ים החדשים; בישנים ייתכן basic.</li><li><strong>OBFL:</strong> לוג בזיכרון קבוע ששורד אתחול. <code>show logging onboard ...</code>.</li><li>SAN Insights, ECT: התצוגה של SAN Analytics. ECT הוא הזמן מתחילת exchange (פקודת SCSI) עד סופה, לכל initiator-target-LUN. אצלנו מופעל בסוויצ'ים החדשים, ורואים ב-NDFC.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
@@ -5205,7 +5191,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <ol>
 <li>מצא את ה-WWPNs של ה-host (ב-vCenter: Configure, Storage Adapters), ובאיזה fabric כל אחד, לפי ה-FLOGI database.</li>
 <li><strong>לפני שאתה משנה משהו, אמור לבוחן:</strong> כמה נתיבים יהיו ל-LUN בסוף, ולמה.</li>
-<li>חשוף את ה-host ב-fabric A: fcalias ל-host, zone לכל פורט מערך של A עם שני fcaliases (ה-host כ-<code>init</code>, הפורט כ-<code>target</code>), zoneset, activate, <code>zone commit</code>, אימות. רק אז fabric B.</li>
+<li>חשוף את ה-host ב-fabric A: device-alias ו-fcalias ל-host, zone לכל פורט מערך של A עם שני fcaliases (ה-host כ-<code>init</code>, הפורט כ-<code>target</code>), zoneset, activate, <code>zone commit</code>, אימות. רק אז fabric B.</li>
 <li>אמור לבוחן שה-zoning מוכן. הבוחן עושה Rescan ב-vCenter ואומר לך כמה נתיבים ה-host רואה ל-LUN. השווה לתחזית שלך והסבר כל פער.</li>
 <li>הסר בצורה נקייה את ה-zone הישן של "בדיקה" ב-fabric A ואת ה-fcalias שלו.</li>
 <li>בסוף: שני ה-fabrics בלי session פתוח.</li>
@@ -5222,11 +5208,11 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 </ul>
 <h2>הכנה של הבוחן (לפני המבחן המעשי)</h2>
 <ul>
-<li>ESXi host ב-vCenter של ה-lab עם כרטיס FC לכל fabric, בלי zones, ו-LUN קטן במערך <strong>אחד</strong> של ה-lab שכבר מוגדר ל-WWPNs שלו. אם אין ESXi פנוי אחר, משתמשים ב-host החפיפה (esx03): אחרי ההסרה הנקייה ב-<a href="#mds-lab">MDS 5</a> אין לו zones ואין לו fcalias.</li>
+<li>ESXi host ב-vCenter של ה-lab עם כרטיס FC לכל fabric, בלי zones, ו-LUN קטן במערך <strong>אחד</strong> של ה-lab שכבר מוגדר ל-WWPNs שלו. אם אין ESXi פנוי אחר, משתמשים ב-host החפיפה: אחרי ההסרה הנקייה ב-<a href="#mds-lab">MDS 5</a> אין לו zones, fcalias או device-alias.</li>
 <li>zone ישן של "בדיקה" ב-fabric A של ה-lab (שני fcaliases, init ו-target), עם fcalias משלו ל-initiator, שהנחפף יסיר במהלך המבחן.</li>
 <li>תקלה אחת מהרשימה שבקריטריון של המבחן המעשי. הבוחן רושם מראש מה שבר ואיך מחזירים.</li>
 <li>רישום של <code>show zone status</code> (zones ו-aliases) בשני ה-fabrics לפני שהתקלה מוכנסת.</li>
-</ul></details><details><summary>לחופף: קריטריון מעבר</summary><ul><li><strong>חשיפה:</strong> בכל fabric fcalias עם ה-WWPN הנכון של ה-host, ו-zone לכל פורט מערך של אותו fabric: בדיוק שני fcaliases, ה-host כ-init והפורט כ-target. בשני ה-fabrics כל ה-members עם <code>*</code> ב-<code>show zoneset active</code>.</li><li><strong>commit:</strong> zone commit בוצע. בסוף <code>session: none</code> בשני ה-fabrics.</li><li><strong>סדר:</strong> הבוחן ראה אימות מלא ב-A (<code>*</code> ב-active) לפני הפקודה הראשונה ב-B.</li><li><strong>לפני הפעלה:</strong> הנחפף בדק <code>show zone status</code> והסביר כל הפרש בין ה-full ל-active, או השווה את רשימות ה-zones (<code>show zoneset name &lt;ZS&gt; vsan X</code> מול <code>show zoneset active vsan X</code>).</li><li><strong>לא השתמש</strong> ב-checkpoint, ב-<code>show zone pending-diff</code> או ב-<code>copy running-config startup-config</code>.</li><li><strong>תחזית:</strong> מספר הנתיבים ב-vCenter תואם את מה שאמר מראש, או שהסביר את הפער.</li><li><strong>הסרה:</strong> zone יצא מה-zoneset ונמחק, ואחריו ה-fcalias של ה-host, ואז activate ו-commit. מספרי ה-zones וה-aliases ב-A מוסברים מול הרישום של הבוחן: אחד נוסף, הישן הוסר.</li><li><strong>התקלה:</strong> נמצאה עם ראיה (פקודה ושורה בפלט), הוסברה (מה גרם ומה ההשפעה), ותוקנה. נעילה של משתמש אחר: הנחפף זיהה מי מחזיק אותה ושאל, ולא הריץ <code>clear zone lock</code> על דעת עצמו.</li><li><strong>זמן:</strong> עד 75 דקות.</li><li><strong>נכשל מיד:</strong> שינוי מחוץ ל-VSANs של ה-lab, הפעלה בלי לבדוק full מול active, עבודה על B לפני אימות A, נעילה שנשארה פתוחה בסוף.</li><li><strong>התקלות לבחירת הבוחן:</strong> (1) session פתוח של משתמש אחר ב-VSAN של A: <code>show zone status</code> מראה מי מחזיק. (2) הפורט של ה-host ב-VSAN לא נכון: אין FLOGI ב-VSAN הצפוי, <code>Port vsan is</code> ב-<code>show interface</code>. (3) fcalias של פורט מערך עם pWWN שגוי: member בלי <code>*</code> למרות שהפורט למעלה, השוואה של <code>show fcalias name</code> ל-<code>show flogi database</code>. (4) zone ב-zoneset של ה-full שלא הופעל: הפרש full/active, ההפעלה של הנחפף תפעיל גם אותו, צריך לברר לפני. (5) VSAN חסר ברשימת ה-allowed של port-channel מול edge NPV או FI: ה-host בלי FLOGI ב-core, <code>show interface port-channel X trunk vsan</code>.</li><li><strong>לא עבר:</strong> חוזרים על משימות 1, 3, 4 ו-5 ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
+</ul></details><details><summary>לחופף: קריטריון מעבר</summary><ul><li><strong>חשיפה:</strong> בכל fabric device-alias ו-fcalias עם ה-WWPN הנכון של ה-host, ו-zone לכל פורט מערך של אותו fabric: בדיוק שני fcaliases, ה-host כ-init והפורט כ-target. בשני ה-fabrics כל ה-members עם <code>*</code> ב-<code>show zoneset active</code>.</li><li><strong>commit:</strong> zone commit ו-device-alias commit בוצעו. בסוף <code>session: none</code> בשני ה-fabrics, ואין session פתוח של device-alias.</li><li><strong>סדר:</strong> הבוחן ראה אימות מלא ב-A (<code>*</code> ב-active) לפני הפקודה הראשונה ב-B.</li><li><strong>לפני הפעלה:</strong> הנחפף בדק <code>show zone status</code> והסביר כל הפרש בין ה-full ל-active, או השווה את רשימות ה-zones (<code>show zoneset name &lt;ZS&gt; vsan X</code> מול <code>show zoneset active vsan X</code>).</li><li><strong>לא השתמש</strong> ב-checkpoint, ב-<code>show zone pending-diff</code> או ב-<code>copy running-config startup-config</code>.</li><li><strong>תחזית:</strong> מספר הנתיבים ב-vCenter תואם את מה שאמר מראש, או שהסביר את הפער.</li><li><strong>הסרה:</strong> zone יצא מה-zoneset ונמחק, ואחריו ה-fcalias של ה-host, ואז activate ו-commit. מספרי ה-zones וה-aliases ב-A מוסברים מול הרישום של הבוחן: אחד נוסף, הישן הוסר.</li><li><strong>התקלה:</strong> נמצאה עם ראיה (פקודה ושורה בפלט), הוסברה (מה גרם ומה ההשפעה), ותוקנה. נעילה של משתמש אחר: הנחפף זיהה מי מחזיק אותה ושאל, ולא הריץ <code>clear zone lock</code> על דעת עצמו.</li><li><strong>זמן:</strong> עד 75 דקות.</li><li><strong>נכשל מיד:</strong> שינוי מחוץ ל-VSANs של ה-lab, הפעלה בלי לבדוק full מול active, עבודה על B לפני אימות A, נעילה שנשארה פתוחה בסוף.</li><li><strong>התקלות לבחירת הבוחן:</strong> (1) session פתוח של משתמש אחר ב-VSAN של A: <code>show zone status</code> מראה מי מחזיק. (2) הפורט של ה-host ב-VSAN לא נכון: אין FLOGI ב-VSAN הצפוי, <code>Port vsan is</code> ב-<code>show interface</code>. (3) fcalias של פורט מערך עם pWWN שגוי: member בלי <code>*</code> למרות שהפורט למעלה, השוואה של <code>show fcalias name</code> ל-<code>show flogi database</code>. (4) zone ב-zoneset של ה-full שלא הופעל: הפרש full/active, ההפעלה של הנחפף תפעיל גם אותו, צריך לברר לפני. (5) VSAN חסר ברשימת ה-allowed של port-channel מול edge NPV או FI: ה-host בלי FLOGI ב-core, <code>show interface port-channel X trunk vsan</code>.</li><li><strong>לא עבר:</strong> חוזרים על משימות 1, 3, 4 ו-5 ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="5" id="ex-mds-exam-2" data-mode="exam">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-exam" title="מבחן מול החופף. עוברים אותו לפני שממשיכים לנושא הבא">מבחן</span><label class="done"><input type="checkbox" data-ex="mds-exam-2" id="cb-mds-exam-2"> בוצע</label></div>
@@ -5236,7 +5222,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <li>מה ההבדל בין ה-FLOGI database ל-name server (FCNS)? תן שאלה אחת שכל אחד מהם עונה עליה.</li>
 <li>מה ההבדל בין full zoneset ל-active zoneset, ומה בדיוק קורה ב-fabric כשמפעילים zoneset?</li>
 <li>ב-enhanced zoning: מה פותח session, מה סוגר אותו, ומה קורה אם שוכחים <code>zone commit</code>?</li>
-<li>fcalias: מה זה, מה ההיקף שלו, איך הוא מופץ ואיזו נעילה הוא פותח? ממה בנוי zone אצלנו?</li>
+<li>fcalias: מה זה, מה ההיקף שלו, איך הוא מופץ ואיזו נעילה הוא פותח? ממה בנוי zone אצלנו, ולמה יוצרים גם device-alias?</li>
 <li>ב-<code>show zoneset active</code> יש member בלי <code>*</code>. תן שלוש סיבות אפשריות, ואיך מבדילים ביניהן.</li>
 <li>תאר את התהליך שלנו לחשיפת host חדש, צעד אחר צעד, כולל מה שלא עושים בו.</li>
 <li>zone עם initiator אחד ושני targets: כמה זוגות מורשים בלי smart zoning ועם smart zoning? ולמה אצלנו כל zone הוא רק שני fcaliases?</li>
@@ -5245,7 +5231,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <li>SANset או דאשבורד מראים לפורט מספר אחר ממה שה-CLI מראה. למה זה קורה, ועל מי סומכים?</li>
 <li>host על UCS: ב-vCenter ל-vmhba של fabric A אין targets, וב-MDS אין FLOGI ל-WWPN שלו, בזמן ש-fabric B תקין. מה הסיבה הסבירה ביותר ואיפה בודקים?</li>
 <li>member אחד ב-port-channel מול FI נפל. מה ה-hosts מרגישים? ומה אם ה-FI היה מחובר ב-uplinks בודדים בלי port-channel?</li>
-</ol></details><details><summary>לחופף: תשובות וקריטריון מעבר</summary><ul><li><strong>1.</strong> FLOGI: מי עשה login לסוויץ' הזה ובאיזה פורט ("באיזה פורט השרת?"). FCNS: כל ה-devices ב-VSAN בכל ה-fabric, עם FC4-type ו-init/target ("המערך רשום כ-target?").</li><li><strong>2.</strong> full: כל מה שהוגדר. active: מה שהשבבים אוכפים. בהפעלה נבנה active חדש מה-zoneset שנבחר, מופץ לכל הסוויצ'ים, השבבים מתוכנתים מחדש ונשלחים RSCN. כל ה-zoneset מופעל, כולל מה שאחרים הגדירו ולא הפעילו.</li><li><strong>3.</strong> השינוי הראשון ב-zoning פותח session ונועל את ה-VSAN בכל ה-fabric. <code>zone commit</code> מפיץ ומשחרר, <code>no zone commit</code> מבטל ומשחרר. בלי commit: ההפעלה לא נכנסה לתוקף, והנעילה חוסמת את כל הצוות.</li><li><strong>4.</strong> fcalias: שם ל-WWPN ב-VSAN אחד, חלק מה-zoning database, מופץ יחד עם ה-zoning ונכנס ל-session ול-commit של ה-zoning. שינוי בו נכנס ל-active רק בהפעלה. אצלנו: WWPN אחד לכל fcalias, וכל zone הוא שני fcaliases, init ו-target (smart zoning). (device-alias קיים, לכל ה-fabric דרך CFS, אבל zones אצלנו לא בנויים ממנו.)</li><li><strong>5.</strong> ה-device כבוי או ה-HBA למטה. ה-fcalias מצביע על pWWN שגוי. ה-device מחובר ב-VSAN אחר (או VSAN שלא עובר ב-trunk). מבדילים: <code>show flogi database</code> (האם ה-WWPN מחובר ובאיזה VSAN) מול <code>show fcalias name</code>.</li><li><strong>6.</strong> WWPN מ-vCenter, FLOGI ו-FCNS, בדיקת full מול active, fcalias ל-host, zone לכל פורט מערך עם שני fcaliases (init ו-target) והוספה ל-zoneset, activate ו-zone commit, אימות <code>*</code> ו-session none, ורק אז fabric B. לא עושים checkpoint, pending-diff או copy run start.</li><li><strong>7.</strong> בלי smart zoning: 3 זוגות, כולל target-target המיותר. עם smart zoning: רק initiator↔target, 2 זוגות. אצלנו zone לכל זוג: התפקידים ברורים, מהשם רואים מי מול מי, ומסירים זוג בלי לגעת באחרים.</li><li><strong>8.</strong> slow drain: TxWait גבוה עם ניצולת נמוכה. over-utilization: TxWait עם ניצולת קרובה ל-100%. בשני ה-fabrics יחד: הבעיה ב-host (driver, CPU, VM). באחד: HBA, SFP או כבל באותו צד.</li><li><strong>9.</strong> מי ה-device (<code>show flogi database interface</code>, fcns detail). כמה ומתי (<code>txwait-history</code>, OBFL). ניצולת (<code>show interface</code>). חומרה: discards ו-credit loss (<code>counters detailed</code>, creditmon). ואז השוואה ל-fabric השני.</li><li><strong>10.</strong> דגימה וממוצעים (5 דקות ב-SANset), חיבור של members, אזורי זמן, מקור שלא התעדכן. סומכים על ה-CLI.</li><li><strong>11.</strong> ה-VSAN לא ב-allowed של ה-port-channel של FI-A ב-MDS, או לא תואם בין FI ל-MDS. בודקים <code>show interface port-channel X trunk vsan</code> ו-<code>show flogi database interface port-channel X</code>, ואת ה-VSAN בצד ה-FI מול צוות המחשוב.</li><li><strong>12.</strong> member: אין login מחדש, רק פחות רוחב פס, וה-exchanges שהיו עליו נשלחים מחדש. uplink בודד: כל ה-HBAs של השרתים שהיו מוצמדים אליו עושים login מחדש דרך uplink אחר: הפסקה של שניות בנתיבים שלהם.</li><li><strong>קריטריון מעבר:</strong> לפחות 10 מתוך 12 נכונות במלואן, ושאלות 2, 3, 5 ו-6 חייבות להיות נכונות (בלעדיהן אי אפשר לעבוד בבטחה על zoning). תשובה כללית בלי פקודה או בלי מנגנון לא נחשבת נכונה.</li><li><strong>לא עבר:</strong> חוזרים על הפרקים של השאלות שנכשלו (<a href="#mds-concepts">MDS 2</a> לשאלות 1 עד 7, <a href="#congestion">MDS 4</a> ו-<a href="#mds-lab">MDS 5</a> ל-8 עד 10, <a href="#ucs">UCS</a> ל-11 ו-12). בניסיון החוזר הבוחן מנסח את השאלות מחדש.</li></ul></details>
+</ol></details><details><summary>לחופף: תשובות וקריטריון מעבר</summary><ul><li><strong>1.</strong> FLOGI: מי עשה login לסוויץ' הזה ובאיזה פורט ("באיזה פורט השרת?"). FCNS: כל ה-devices ב-VSAN בכל ה-fabric, עם FC4-type ו-init/target ("המערך רשום כ-target?").</li><li><strong>2.</strong> full: כל מה שהוגדר. active: מה שהשבבים אוכפים. בהפעלה נבנה active חדש מה-zoneset שנבחר, מופץ לכל הסוויצ'ים, השבבים מתוכנתים מחדש ונשלחים RSCN. כל ה-zoneset מופעל, כולל מה שאחרים הגדירו ולא הפעילו.</li><li><strong>3.</strong> השינוי הראשון ב-zoning פותח session ונועל את ה-VSAN בכל ה-fabric. <code>zone commit</code> מפיץ ומשחרר, <code>no zone commit</code> מבטל ומשחרר. בלי commit: ההפעלה לא נכנסה לתוקף, והנעילה חוסמת את כל הצוות.</li><li><strong>4.</strong> fcalias: שם ל-WWPN ב-VSAN אחד, חלק מה-zoning database, מופץ יחד עם ה-zoning ונכנס ל-session ול-commit של ה-zoning. שינוי בו נכנס ל-active רק בהפעלה. אצלנו: WWPN אחד לכל fcalias, וכל zone הוא שני fcaliases, init ו-target (smart zoning). device-alias: שם ל-WWPN בכל ה-fabric, מופץ דרך CFS עם <code>device-alias commit</code> משלו. יוצרים אותו ל-host חדש רק כדי שהשם יופיע בפלטים (FLOGI, fcns, active zoneset). zones לא בנויים ממנו.</li><li><strong>5.</strong> ה-device כבוי או ה-HBA למטה. ה-fcalias מצביע על pWWN שגוי. ה-device מחובר ב-VSAN אחר (או VSAN שלא עובר ב-trunk). מבדילים: <code>show flogi database</code> (האם ה-WWPN מחובר ובאיזה VSAN) מול <code>show fcalias name</code>.</li><li><strong>6.</strong> WWPN מ-vCenter, FLOGI ו-FCNS, בדיקת full מול active, device-alias ו-device-alias commit, fcalias ל-host עם member pwwn, zone לכל פורט מערך עם שני fcaliases (init ו-target) והוספה ל-zoneset, activate ו-zone commit, אימות <code>*</code> ו-session none, ורק אז fabric B. לא עושים checkpoint, pending-diff או copy run start.</li><li><strong>7.</strong> בלי smart zoning: 3 זוגות, כולל target-target המיותר. עם smart zoning: רק initiator↔target, 2 זוגות. אצלנו zone לכל זוג: התפקידים ברורים, מהשם רואים מי מול מי, ומסירים זוג בלי לגעת באחרים.</li><li><strong>8.</strong> slow drain: TxWait גבוה עם ניצולת נמוכה. over-utilization: TxWait עם ניצולת קרובה ל-100%. בשני ה-fabrics יחד: הבעיה ב-host (driver, CPU, VM). באחד: HBA, SFP או כבל באותו צד.</li><li><strong>9.</strong> מי ה-device (<code>show flogi database interface</code>, fcns detail). כמה ומתי (<code>txwait-history</code>, OBFL). ניצולת (<code>show interface</code>). חומרה: discards ו-credit loss (<code>counters detailed</code>, creditmon). ואז השוואה ל-fabric השני.</li><li><strong>10.</strong> דגימה וממוצעים (5 דקות ב-SANset), חיבור של members, אזורי זמן, מקור שלא התעדכן. סומכים על ה-CLI.</li><li><strong>11.</strong> ה-VSAN לא ב-allowed של ה-port-channel של FI-A ב-MDS, או לא תואם בין FI ל-MDS. בודקים <code>show interface port-channel X trunk vsan</code> ו-<code>show flogi database interface port-channel X</code>, ואת ה-VSAN בצד ה-FI ב-UCS Central (קריאה בלבד) או מול צוות המחשוב.</li><li><strong>12.</strong> member: אין login מחדש, רק פחות רוחב פס, וה-exchanges שהיו עליו נשלחים מחדש. uplink בודד: כל ה-HBAs של השרתים שהיו מוצמדים אליו עושים login מחדש דרך uplink אחר: הפסקה של שניות בנתיבים שלהם.</li><li><strong>קריטריון מעבר:</strong> לפחות 10 מתוך 12 נכונות במלואן, ושאלות 2, 3, 5 ו-6 חייבות להיות נכונות (בלעדיהן אי אפשר לעבוד בבטחה על zoning). תשובה כללית בלי פקודה או בלי מנגנון לא נחשבת נכונה.</li><li><strong>לא עבר:</strong> חוזרים על הפרקים של השאלות שנכשלו (<a href="#mds-concepts">MDS 2</a> לשאלות 1 עד 7, <a href="#congestion">MDS 4</a> ו-<a href="#mds-lab">MDS 5</a> ל-8 עד 10, <a href="#ucs">UCS</a> ל-11 ו-12). בניסיון החוזר הבוחן מנסח את השאלות מחדש.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="5" id="ex-mds-exam-3" data-mode="exam" data-optional="1">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-exam" title="מבחן מול החופף. עוברים אותו לפני שממשיכים לנושא הבא">מבחן</span><label class="done"><input type="checkbox" data-ex="mds-exam-3" id="cb-mds-exam-3"> בוצע</label></div>
@@ -5257,7 +5243,7 @@ port-monitor activate &lt;prefix&gt;-pm-lab
 <li>מצב הפורט או ה-port-channel: members, שגיאות, TxWait ב-72 השעות, אירועי PMON בשבוע.</li>
 <li>SANset: הנתיב של ה-host, ו-Impact if down של הפורט או ה-port-channel שלו.</li>
 </ul>
-<p>בסוף: הסבר לבוחן מה מצאת, וסיכום בחמש שורות: מה המצב, מה חריג (אם יש), מה הראיה, ומה ההמלצה ולמי.</p></details><details><summary>לחופף: קריטריון מעבר</summary><ul><li>רק פקודות show ומסכי קריאה. אין <code>conf t</code>, אין <code>clear counters</code>. שימוש בהם = לא עבר.</li><li>כל סעיף ברשימה מכוסה, עם הפקודה או המסך שממנו הגיע.</li><li>זמנים מיושרים לאזור זמן אחד בין הסוויץ', Splunk ו-SANset.</li><li>מסקנה שנשענת על מספרים: אחוז TxWait, ניצולת, מספר אירועים, מספר targets עם <code>*</code> בכל fabric. אם הכל תקין, הנחפף אומר זאת ומראה את המספרים שמראים שזה תקין.</li><li>ממצא חריג (host בלי zones ב-fabric אחד, member בלי <code>*</code>, member של port-channel למטה, TxWait בדפוס קבוע) מזוהה ומוסבר. ההמלצה מופנית לצוות הנכון עם ראיות, לא "נראה לי".</li><li><strong>לא עבר:</strong> חוזרים על משימות החקירה בייצור: "פורט אחד עד הסוף: מ-TxWait להחלטה" ב-<a href="#congestion">MDS 4</a> ו"אותו פורט בשלושה כלים" ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
+<p>בסוף: הסבר לבוחן מה מצאת, וסיכום בחמש שורות: מה המצב, מה חריג (אם יש), מה הראיה, ומה ההמלצה ולמי.</p></details><details><summary>לחופף: קריטריון מעבר</summary><ul><li>רק פקודות show ומסכי קריאה. אין <code>conf t</code>, אין <code>clear counters</code>. שימוש בהם = לא עבר.</li><li>כל סעיף ברשימה מכוסה, עם הפקודה או המסך שממנו הגיע.</li><li>זמנים מיושרים לאזור זמן אחד בין הסוויץ', SANset ו-NDFC.</li><li>מסקנה שנשענת על מספרים: אחוז TxWait, ניצולת, מספר אירועים, מספר targets עם <code>*</code> בכל fabric. אם הכל תקין, הנחפף אומר זאת ומראה את המספרים שמראים שזה תקין.</li><li>ממצא חריג (host בלי zones ב-fabric אחד, member בלי <code>*</code>, member של port-channel למטה, TxWait בדפוס קבוע) מזוהה ומוסבר. ההמלצה מופנית לצוות הנכון עם ראיות, לא "נראה לי".</li><li><strong>לא עבר:</strong> חוזרים על משימות החקירה בייצור: "פורט אחד עד הסוף: מ-TxWait להחלטה" ב-<a href="#congestion">MDS 4</a> ו"אותו פורט בשלושה כלים" ב-<a href="#mds-lab">MDS 5</a>.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
