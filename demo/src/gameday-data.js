@@ -178,7 +178,7 @@ window.ONB_GAMEDAY = {
      "pattern": "^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$",
      "object": true,
      "required": true,
-     "example": "lab_esx03_hba1",
+     "example": "lab_esx02_hba1",
      "help": "",
      "choices": null,
      "range": null
@@ -667,9 +667,9 @@ window.ONB_GAMEDAY = {
   "01-mds-zone-member": {
    "defaults": {
     "vsan": "20",
-    "zone": "z_esx03_pmax",
+    "zone": "z_esx02_pmax",
     "member_type": "fcalias",
-    "member": "lab_esx03_hba1"
+    "member": "lab_esx02_hba1"
    },
    "plan": {
     "break": {

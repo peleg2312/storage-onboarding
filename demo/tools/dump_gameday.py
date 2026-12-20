@@ -58,7 +58,7 @@ BY_KIND = {t["kind"]: t for t in TARGETS}
 
 # realistic values that work against the fake lab (same as tests/test_gameday.py)
 DEFAULTS = {
-    "01-mds-zone-member": {"vsan": "20", "zone": "z_esx03_pmax", "member_type": "fcalias", "member": "lab_esx03_hba1"},
+    "01-mds-zone-member": {"vsan": "20", "zone": "z_esx02_pmax", "member_type": "fcalias", "member": "lab_esx02_hba1"},
     "02-mds-port-shut": {"interface": "fc1/5"},
     "03-ontap-fc-lif-down": {"vserver": "lab_svm1", "lif": "lab_fc_lif1"},
     "04-ontap-qos-throttle": {"vserver": "lab_svm1", "volume": "lab_vol1", "iops": "100"},

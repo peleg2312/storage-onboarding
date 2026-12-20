@@ -77,7 +77,7 @@ class MdsZoneMember(Scenario):
                 help="אצלנו fcalias (smart zoning: התפקיד init או target נשמר ומוחזר כמו שהיה)",
                 choices=["fcalias", "pwwn", "device-alias"]),
               P("member", "Member (שם ה-fcalias, או pwwn / device-alias)",
-                r"^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$", obj=True, example="lab_esx03_hba1"),
+                r"^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$", obj=True, example="lab_host1_hba1"),
               P("zoneset", "Zoneset (לא חובה, ברירת מחדל: הפעיל)", NAME, required=False, example="ZS_FAB_B")]
     confirm = "member"
 

@@ -28,8 +28,8 @@ Optional:
                                     VSAN; if given, it must be the active one)
 
 Example:
-  01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 \
-      --member-type fcalias --member lab_esx03_hba2
+  01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 \
+      --member-type fcalias --member lab_host1_hba2
 U
   gd_usage_common
 }

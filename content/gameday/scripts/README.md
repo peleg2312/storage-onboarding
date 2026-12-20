@@ -38,11 +38,11 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 Command lines (break, then the matching restore):
 
 ```
-01-mds-zone-member/break.sh   --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
-01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
+01-mds-zone-member/break.sh   --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba2
+01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba2
 
-02-mds-port-shut/break.sh     --target lab-mds-b --interface fc1/5
-02-mds-port-shut/restore.sh   --target lab-mds-b --interface fc1/5
+02-mds-port-shut/break.sh     --target lab-mds --interface fc1/5
+02-mds-port-shut/restore.sh   --target lab-mds --interface fc1/5
 
 03-ontap-fc-lif-down/break.sh   --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1
 03-ontap-fc-lif-down/restore.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1
@@ -124,8 +124,8 @@ Scenario notes:
 The mentor runs one break per trainee, each with its own scenario and object.
 
 - State is kept per scenario and target. Different scenarios on one target run side by side;
-  the same scenario twice at once needs two different targets (for example 01 on `lab-mds-a`
-  and on `lab-mds-b`).
+  the same scenario twice at once needs two different targets (two lines in lab-targets.conf
+  that point to different switches).
 - Give each trainee different hosts, volumes, datastores and VMs, so one trainee's symptom does
   not show on another's screens. 03 affects every host of the SVM: run it on an SVM no other
   trainee uses. OpenShift: one labeled namespace per trainee.

@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T18:00:59Z",
+  "generated_at": "2026-12-20T18:24:45Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "7eda7a73ae8e091c1ebdaa8e4e67c9287e387a9fb08139639fa40fb89335e529",
-    "html_bytes": 1999042,
-    "scripts_folder": "gameday",
+    "html_sha256": "73ff5b42f71f8c9ea4263878487aeaef7247afe275cb6bb983024f17e539e5ec",
+    "html_bytes": 1981041,
+    "scripts_folder": "gds3",
     "scripts_files": 32,
-    "scripts_sha256": "5165bd383df4152d238613311d8ccf0d27705ea5dfddce1989680804f2c9c87c"
+    "scripts_sha256": "35eb765b810001777c61d3ba0712e16715578f4c04448defb33fad80278efa2c"
   },
   "course": {
     "title": "חפיפת צוות אחסון",
@@ -18,38 +18,38 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 157,
-    "tasks_site_ch_total": 157,
+    "tasks": 156,
+    "tasks_site_ch_total": 156,
     "tasks_by_level": {
       "1": 19,
       "2": 34,
       "3": 15,
-      "4": 43,
+      "4": 42,
       "5": 46
     },
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 55,
-      "read_only": 41,
-      "paper": 18,
-      "unspecified": 28
+      "lab": 54,
+      "read_only": 44,
+      "paper": 17,
+      "unspecified": 26
     },
     "tasks_by_mode": {
       "lab": 54,
-      "readonly": 55,
+      "readonly": 54,
       "paper": 18,
       "gameday": 11,
       "sanset": 4,
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 157,
+    "tasks_mode_from_site": 156,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
-    "glossary_terms": 138,
+    "glossary_terms": 137,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11745
+    "task_minutes_total_estimate": 11685
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -133,8 +133,8 @@
       "chapters_text": "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1",
       "hours_raw": null,
       "hours_approx": null,
-      "milestone": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-SRDF/A",
-      "milestone_html": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-SRDF/A"
+      "milestone": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-Host I/O Limit",
+      "milestone_html": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-Host I/O Limit"
     },
     {
       "week": 5,
@@ -242,8 +242,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 196,
-    "total_hours_approx": 247,
+    "tasks_hours_approx": 195,
+    "total_hours_approx": 246,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -546,7 +546,7 @@
         {
           "id": "pmax-data",
           "order": 32,
-          "title": "PowerMax 3: SnapVX, SRDF והגירה",
+          "title": "PowerMax 3: SnapVX, הגירה והצפנה",
           "minutes": 40,
           "task_count": 2,
           "file": "chapters/32-pmax-data.json"
@@ -617,9 +617,9 @@
         {
           "id": "ontap-data",
           "order": 40,
-          "title": "NetApp 3: snapshots, efficiency ו-SnapMirror",
+          "title": "NetApp 3: snapshots, clones, efficiency ו-QoS",
           "minutes": 40,
-          "task_count": 2,
+          "task_count": 1,
           "file": "chapters/40-ontap-data.json"
         },
         {
@@ -884,7 +884,7 @@
         {
           "id": "processes",
           "order": 69,
-          "title": "תהליכים ו-MOP",
+          "title": "תהליכים: הקצאה, הסרה, שינויים ותקלות",
           "minutes": 40,
           "task_count": 1,
           "file": "chapters/69-processes.json"

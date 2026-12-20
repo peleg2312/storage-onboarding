@@ -18,7 +18,7 @@ Required options:
   --interface fcX/Y    the FC interface, for example fc1/5
 
 Example:
-  02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5
+  02-mds-port-shut/break.sh --target lab-mds --interface fc1/5
 U
   gd_usage_common
 }

@@ -14,22 +14,22 @@
     {
       "path": "gameday/scripts/README.md",
       "source_name": "README.md",
-      "bytes": 16367,
-      "sha256": "4ed6af27059832a4278b8d083bfbdae6c645bf37971023856d1e488fe0610944",
+      "bytes": 16373,
+      "sha256": "4011537077de6e4d951fffdfbde6ea2e8c00db015b884ed20cc105aa2ab6c4f4",
       "executable": false
     },
     {
       "path": "gameday/scripts/gameday-install.sh",
       "source_name": "gameday-install.sh.txt",
       "bytes": 160204,
-      "sha256": "60026e706e4a4ca46dc7fd97b95577d001eca60b58456451742e6de3904f6986",
+      "sha256": "34523818825f3da0670956b6c8db01c292f1fa3968c9e21357ce65a535d681ef",
       "executable": true
     },
     {
       "path": "gameday/scripts/lab-targets.example.conf",
       "source_name": "lab-targets.example.conf.txt",
-      "bytes": 1949,
-      "sha256": "0d800bcd6e72b28d2f3d43a8173e0e117252d309bbf365048556050936f0a37d",
+      "bytes": 1947,
+      "sha256": "d73aeb03d294cb74b3a98a7db94ecd5ba1ca667b8244806031e84335bdc994ab",
       "executable": false
     },
     {
@@ -84,24 +84,24 @@
           "html": "<p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוואה של ה-zone של ה-host הזה ל-zone של host שכן.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד ב-zone אחד, ב-VSAN אחד: ה-fcalias של ה-initiator (ה-vmhba של ה-host). ה-zone הוא smart zone עם שני fcaliases, initiator ו-target. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2\n./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד <code>init</code>, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_esx03_hba2 init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend\n</code></pre></div>\n<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה שני members (ה-fcalias של ה-initiator וה-fcalias של ה-target), וב-<code>show zoneset active vsan 20</code> שניהם מסומנים כמחוברים. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>\n<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>\n<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד ב-zone אחד, ב-VSAN אחד: ה-fcalias של ה-initiator (ה-vmhba של ה-host). ה-zone הוא smart zone עם שני fcaliases, initiator ו-target. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b\n./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b\n./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד <code>init</code>, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_host1_hba_b init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend\n</code></pre></div>\n<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה שני members (ה-fcalias של ה-initiator וה-fcalias של ה-target), וב-<code>show zoneset active vsan 20</code> שניהם מסומנים כמחוברים. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>\n<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>\n<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>\n</ul>",
       "what_the_script_changes": "מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם zone commit). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם --zoneset שניתן הוא לא הפעיל.",
       "commands": {
         "break_dry_run": [
-          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2"
+          "./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b"
         ],
         "break_apply": [
-          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply"
+          "./01-mds-zone-member/break.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply"
         ],
         "restore_dry_run": [
-          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2"
+          "./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b"
         ],
         "restore_apply": [
-          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply"
+          "./01-mds-zone-member/restore.sh --target lab-mds --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_host1_hba_b --apply"
         ]
       },
       "manual_fix_commands": [
-        "show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_esx03_hba2 init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend"
+        "show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_host1_hba_b init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend"
       ],
       "manual_fix_notes": [
         "מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד init, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.",
@@ -162,20 +162,20 @@
           "html": "<p><code>show interface fc1/5 brief</code>, ואז <code>show logging log | include fc1/5</code> כדי לראות מתי ולמה הפורט ירד.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> פורט F אחד (פורט שמחובר ל-host או למערך). החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים ב-port-channel.</p>\n<p><strong>מה הסקריפט משנה:</strong> מריץ <code>shutdown</code> על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5\n./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5\n./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-HBA. ב-vCenter: Rescan Storage על ה-host, וכל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בפלט בין \"Administratively down\" לבין לינק שנפל בגלל כבל?</li>\n<li>איך מוצאים מי ביצע shutdown ומתי?</li>\n<li>אם הפורט היה של המערך ולא של host, כמה hosts היו נפגעים?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> פורט F אחד (פורט שמחובר ל-host או למערך). החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים ב-port-channel.</p>\n<p><strong>מה הסקריפט משנה:</strong> מריץ <code>shutdown</code> על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-HBA. ב-vCenter: Rescan Storage על ה-host, וכל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בפלט בין \"Administratively down\" לבין לינק שנפל בגלל כבל?</li>\n<li>איך מוצאים מי ביצע shutdown ומתי?</li>\n<li>אם הפורט היה של המערך ולא של host, כמה hosts היו נפגעים?</li>\n</ul>",
       "what_the_script_changes": "מריץ shutdown על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.",
       "commands": {
         "break_dry_run": [
-          "./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5"
+          "./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5"
         ],
         "break_apply": [
-          "./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5 --apply"
+          "./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5 --apply"
         ],
         "restore_dry_run": [
-          "./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5"
+          "./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5"
         ],
         "restore_apply": [
-          "./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5 --apply"
+          "./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5 --apply"
         ]
       },
       "manual_fix_commands": [
@@ -310,7 +310,7 @@
           "html": "<p><code>volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group</code>, ואז <code>qos policy-group show</code>.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> volume אחד. QoS policy group היא תקרה של IOPS או throughput שמוגדרת על volume או על LUN.</p>\n<p><strong>מה הסקריפט משנה:</strong> יוצר QoS policy group בשם <code>gd_throttle</code> עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם <code>gd_throttle</code> כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100\n./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group\nvolume modify -vserver lab_svm1 -volume lab_vol1 -qos-policy-group none\nqos policy-group show -policy-group gd_throttle\n</code></pre></div>\n<p>מספיק להוריד את ה-policy מה-volume. אם הנחפף לא מחק את <code>gd_throttle</code>, <code>restore.sh</code> מוחק אותה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>volume show ... -fields qos-policy-group</code> מראה <code>-</code>. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?</li>\n<li>איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?</li>\n<li>מי אצלנו רשאי לשים QoS, ואיפה זה צריך להיות מתועד?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> volume אחד. QoS policy group היא תקרה של IOPS או throughput שמוגדרת על volume או על LUN.</p>\n<p><strong>מה הסקריפט משנה:</strong> יוצר QoS policy group בשם <code>gd_throttle</code> עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם <code>gd_throttle</code> כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100\n./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group\nvolume modify -vserver lab_svm1 -volume lab_vol1 -qos-policy-group none\nqos policy-group show -policy-group gd_throttle\n</code></pre></div>\n<p>מספיק להוריד את ה-policy מה-volume. אם הנחפף לא מחק את <code>gd_throttle</code>, <code>restore.sh</code> מוחק אותה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>volume show ... -fields qos-policy-group</code> מראה <code>-</code>. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?</li>\n<li>איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?</li>\n<li>מה היית בודק לפני שאתה מוריד QoS שמישהו אחר שם?</li>\n</ul>",
       "what_the_script_changes": "יוצר QoS policy group בשם gd_throttle עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם gd_throttle כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.",
       "commands": {
         "break_dry_run": [
@@ -336,7 +336,7 @@
       "debrief_questions": [
         "מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?",
         "איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?",
-        "מי אצלנו רשאי לשים QoS, ואיפה זה צריך להיות מתועד?"
+        "מה היית בודק לפני שאתה מוריד QoS שמישהו אחר שם?"
       ],
       "related_sanset_cases": [
         "Case 01",
@@ -447,7 +447,7 @@
       "object_detail": null,
       "object_detail_html": null,
       "what_breaks": "מגבלת IOPS על המיפוי",
-      "trainee_view_html": "צוות אפליקציה ב-OpenShift: \"pod אחד שלנו, עם PVC של PowerFlex, איטי מאוד. pods אחרים על אותו מערך בסדר, וגם ה-node לא עמוס.\"",
+      "trainee_view_html": "בעלי VM של Linux ב-lab: \"דיסק אחד שלנו מ-PowerFlex איטי מאוד. volumes אחרים על אותה מערכת בסדר, וגם ה-VM לא עמוס.\"",
       "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
@@ -460,10 +460,10 @@
         },
         {
           "label": "רמז 3",
-          "html": "<p><code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code> נותן system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>"
+          "html": "<p>ב-VM, <code>ls -l /dev/disk/by-id/ | grep emc-vol</code> נותן system ID ו-volume ID לכל דיסק. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> מיפוי אחד של volume אחד ל-SDC אחד. SDC הוא הדרייבר של PowerFlex ב-host. מגבלה על מיפוי חלה רק על ה-SDC הזה. החופף בוחר PVC של PowerFlex ב-lab שיש עליו pod שרץ, ומשתמש ב-volume שלו וב-IP של ה-SDC ב-node של ה-pod.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>; הסקריפט לא נוגע בסיסמה.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50\n./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41\nscli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0\n</code></pre></div>\n<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.</p>\n<p><strong>מה בודקים בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":</p>\n<ol>\n<li>לפני ה-break מריצים ביד, על המיפוי שנבחר, את <code>scli --query_sdc_volume_limits</code> (רק קריאה). רושמים איך הפלט מראה מיפוי בלי מגבלה: 0, או מילה כמו unlimited. אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code> ולא משנה כלום.</li>\n<li>במדריך ה-CLI של scli לגרסה שלכם מוודאים ש-<code>--limit_iops 0</code> מבטל מגבלה. אם בגרסה שלכם ערך אחר עושה את זה, מתקנים את השורה המסומנת ב-<code>restore.sh</code> לפני ה-<code>--apply</code> הראשון, ומשתמשים באותו ערך בתיקון ביד.</li>\n<li>ב-dry run של <code>restore.sh</code> השורה שמודפסת היא <code>scli --set_sdc_volume_limits ... --limit_iops &lt;saved-limit_iops&gt;</code>. הערך נשמר ב-break: המגבלה שהייתה לפני, או 0 אם לא הייתה.</li>\n<li>אחרי ה-<code>--apply</code> הראשון של <code>restore.sh</code> מריצים שוב את הקריאה משלב 1. הפלט צריך להיות בדיוק מה שנרשם שם.</li>\n</ol>\n<p><strong>איך בודקים שהתיקון עבד:</strong> הפקודה <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). ה-pod חוזר למהירות רגילה.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה volumes אחרים על אותו SDC לא הושפעו?</li>\n<li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li>\n<li>איך היית מוצא את כל המיפויים עם מגבלה במערכת?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> מיפוי אחד של volume אחד ל-SDC אחד. SDC הוא הדרייבר של PowerFlex ב-host. מגבלה על מיפוי חלה רק על ה-SDC הזה. החופף בוחר volume במערכת PowerFlex של ה-lab (שלושת שרתי ה-R650, לא המערכת שמאחורי ה-CSI של OpenShift), שממופה ל-SDC של VM Linux ב-lab, ומשתמש ב-IP של ה-SDC הזה.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>; הסקריפט לא נוגע בסיסמה.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50\n./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41\nscli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0\n</code></pre></div>\n<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.</p>\n<p><strong>מה בודקים בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":</p>\n<ol>\n<li>לפני ה-break מריצים ביד, על המיפוי שנבחר, את <code>scli --query_sdc_volume_limits</code> (רק קריאה). רושמים איך הפלט מראה מיפוי בלי מגבלה: 0, או מילה כמו unlimited. אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code> ולא משנה כלום.</li>\n<li>במדריך ה-CLI של scli לגרסה שלכם מוודאים ש-<code>--limit_iops 0</code> מבטל מגבלה. אם בגרסה שלכם ערך אחר עושה את זה, מתקנים את השורה המסומנת ב-<code>restore.sh</code> לפני ה-<code>--apply</code> הראשון, ומשתמשים באותו ערך בתיקון ביד.</li>\n<li>ב-dry run של <code>restore.sh</code> השורה שמודפסת היא <code>scli --set_sdc_volume_limits ... --limit_iops &lt;saved-limit_iops&gt;</code>. הערך נשמר ב-break: המגבלה שהייתה לפני, או 0 אם לא הייתה.</li>\n<li>אחרי ה-<code>--apply</code> הראשון של <code>restore.sh</code> מריצים שוב את הקריאה משלב 1. הפלט צריך להיות בדיוק מה שנרשם שם.</li>\n</ol>\n<p><strong>איך בודקים שהתיקון עבד:</strong> הפקודה <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). הדיסק ב-VM חוזר למהירות רגילה.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה volumes אחרים על אותו SDC לא הושפעו?</li>\n<li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li>\n<li>איך היית מוצא את כל המיפויים עם מגבלה במערכת?</li>\n</ul>",
       "what_the_script_changes": "מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (scli --set_sdc_volume_limits). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם scli --login; הסקריפט לא נוגע בסיסמה.",
       "commands": {
         "break_dry_run": [
@@ -486,7 +486,7 @@
         "--limit_iops 0 מבטל את המגבלה. זו גם השורה ש-restore.sh שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.",
         "מה בודקים בהרצה הראשונה של 06 (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-restore.sh מסומנת VERIFY, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":"
       ],
-      "verify_fix": "הפקודה scli --query_sdc_volume_limits מראה את הערך שהיה לפני ה-break (restore.sh מדפיס אותו). ה-pod חוזר למהירות רגילה.",
+      "verify_fix": "הפקודה scli --query_sdc_volume_limits מראה את הערך שהיה לפני ה-break (restore.sh מדפיס אותו). הדיסק ב-VM חוזר למהירות רגילה.",
       "debrief_questions": [
         "למה volumes אחרים על אותו SDC לא הושפעו?",
         "איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?",
@@ -660,7 +660,7 @@
       "chapter_id": "gameday",
       "level": 5,
       "title": "VM איטי, והמערך אומר שהוא רגוע",
-      "environment": "vCenter, דרך PowerCLI ב-pwsh",
+      "environment": "vCenter, ב-vSphere Client",
       "environment_short": "vCenter",
       "object": "דיסק וירטואלי אחד של VM אחד",
       "object_detail": null,
@@ -739,7 +739,7 @@
       "chapter_id": "gameday",
       "level": 5,
       "title": "datastore שמתמלא לאט",
-      "environment": "vCenter, דרך PowerCLI ב-pwsh",
+      "environment": "vCenter, ב-vSphere Client",
       "environment_short": "vCenter",
       "object": "snapshot אחד של VM אחד",
       "object_detail": null,
@@ -818,7 +818,7 @@
       "chapter_id": "gameday",
       "level": 5,
       "title": "datastore אחד איטי, והשכנים שלו בסדר",
-      "environment": "PowerMax, דרך Unisphere או symcli (ה-CLI של Solutions Enabler). הנחפף מתחיל מ-vCenter ומ-vROps",
+      "environment": "PowerMax, דרך Unisphere. הנחפף מתחיל מ-vCenter ומ-vROps",
       "environment_short": "PowerMax",
       "object": "storage group אחד ב-lab",
       "object_detail": null,
@@ -837,10 +837,10 @@
         },
         {
           "label": "רמז 3",
-          "html": "<p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits. או: <code>symsg -sid &lt;SID&gt; show &lt;SG&gt;</code> והשורות Host I/O Limit.</p>"
+          "html": "<p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) אחד של ה-lab, ששמו מתאים לתבנית של ה-lab ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף בוחר SG שמחזיק רק את ה-devices של datastore אחד ב-lab (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (<code>symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max N</code>). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק ש-<code>symcfg list -sid &lt;SID&gt;</code> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). או ב-symcli:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>symsg -sid &lt;SID&gt; show gd_lab_sg1\nsymsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max NOLIMIT\n</code></pre></div>\n<p>בלי <code>-noprompt</code>: קוראים מה הפקודה מציגה ורק אז מאשרים. מורידים את המגבלה רק מה-SG הזה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>symsg -sid &lt;SID&gt; show gd_lab_sg1</code> מראה בשורות Host I/O Limit שאין מגבלה. ב-Unisphere ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>\n<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>\n<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>\n<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>\n<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) אחד של ה-lab, ששמו מתאים לתבנית של ה-lab ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף בוחר SG שמחזיק רק את ה-devices של datastore אחד ב-lab (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (<code>symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max N</code>). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק ש-<code>symcfg list -sid &lt;SID&gt;</code> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>שימו לב:</strong> הסקריפט הזה רץ ב-symcli (Solutions Enabler) על ה-jump host של החופף, מול מערך ה-lab בלבד. הצוות עובד ב-Unisphere ולא ב-symcli, ולכן לפני ההרצה הראשונה בודקים שיש Solutions Enabler עם גישה למערך ה-lab. אם אין, התרחיש לא רץ עד שהסקריפט ייכתב מחדש מול Unisphere.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). מורידים את המגבלה רק מה-SG הזה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Unisphere, בפרטי ה-SG, אין Host I/O Limit, ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>\n<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>\n<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>\n<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>\n<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>\n</ul>",
       "what_the_script_changes": "מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (symsg -sid <SID> -sg gd_lab_sg1 set -iops_max N). ה-SID נלקח תמיד מ-lab-targets.conf, ולפני --apply הסקריפט בודק ש-symcfg list -sid <SID> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.",
       "commands": {
         "break_dry_run": [
@@ -856,14 +856,11 @@
           "./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply"
         ]
       },
-      "manual_fix_commands": [
-        "symsg -sid <SID> show gd_lab_sg1\nsymsg -sid <SID> -sg gd_lab_sg1 set -iops_max NOLIMIT"
-      ],
+      "manual_fix_commands": [],
       "manual_fix_notes": [
-        "ב-Unisphere: Storage > Storage Groups, בוחרים את gd_lab_sg1, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). או ב-symcli:",
-        "בלי -noprompt: קוראים מה הפקודה מציגה ורק אז מאשרים. מורידים את המגבלה רק מה-SG הזה."
+        "ב-Unisphere: Storage > Storage Groups, בוחרים את gd_lab_sg1, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). מורידים את המגבלה רק מה-SG הזה."
       ],
-      "verify_fix": "symsg -sid <SID> show gd_lab_sg1 מראה בשורות Host I/O Limit שאין מגבלה. ב-Unisphere ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של gd_lab_ds1 חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. restore.sh מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.",
+      "verify_fix": "ב-Unisphere, בפרטי ה-SG, אין Host I/O Limit, ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של gd_lab_ds1 חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. restore.sh מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.",
       "debrief_questions": [
         "למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?",
         "באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?",

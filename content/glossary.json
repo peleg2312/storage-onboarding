@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "chapter_id": "glossary",
-  "count": 138,
+  "count": 137,
   "terms": [
     {
       "term": "Access modes (RWO / RWX / RWOP)",
@@ -158,8 +158,8 @@
     {
       "term": "DataVolume (CDI)",
       "term_html": "DataVolume (CDI)",
-      "explanation_html": "PVC + איך למלא אותו, ב-OpenShift Virtualization",
-      "explanation": "PVC + איך למלא אותו, ב-OpenShift Virtualization",
+      "explanation_html": "PVC + איך למלא אותו, ב-OpenShift Virtualization. לא בשימוש אצלנו",
+      "explanation": "PVC + איך למלא אותו, ב-OpenShift Virtualization. לא בשימוש אצלנו",
       "chapter_id": "ocp-storage",
       "chapter_label": "OpenShift 3"
     },
@@ -174,8 +174,8 @@
     {
       "term": "device-alias",
       "term_html": "device-alias",
-      "explanation_html": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו ה-zones בנויים מ-fcaliases ולא מ-device-alias",
-      "explanation": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו ה-zones בנויים מ-fcaliases ולא מ-device-alias",
+      "explanation_html": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו יוצרים device-alias ל-host חדש רק כדי שפלטי show יראו שם. ה-zones בנויים מ-fcaliases, ולא מ-device-alias",
+      "explanation": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו יוצרים device-alias ל-host חדש רק כדי שפלטי show יראו שם. ה-zones בנויים מ-fcaliases, ולא מ-device-alias",
       "chapter_id": "mds",
       "chapter_label": "MDS"
     },
@@ -254,16 +254,16 @@
     {
       "term": "Fault set",
       "term_html": "Fault set",
-      "explanation_html": "SDSs שעלולים ליפול יחד",
-      "explanation": "SDSs שעלולים ליפול יחד",
+      "explanation_html": "SDSs שעלולים ליפול יחד. לא בשימוש אצלנו",
+      "explanation": "SDSs שעלולים ליפול יחד. לא בשימוש אצלנו",
       "chapter_id": "powerflex",
       "chapter_label": "PowerFlex 1"
     },
     {
       "term": "fcalias",
       "term_html": "fcalias",
-      "explanation_html": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones. אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
-      "explanation": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones. אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
+      "explanation_html": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones (עם <code>member pwwn</code>). אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
+      "explanation": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones (עם member pwwn). אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
       "chapter_id": "mds-concepts",
       "chapter_label": "MDS 2"
     },
@@ -446,8 +446,8 @@
     {
       "term": "KubeVirt / OpenShift Virtualization",
       "term_html": "KubeVirt / OpenShift Virtualization",
-      "explanation_html": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC",
-      "explanation": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC",
+      "explanation_html": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC. לא בשימוש אצלנו",
+      "explanation": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC. לא בשימוש אצלנו",
       "chapter_id": "ocp-storage",
       "chapter_label": "OpenShift 3"
     },
@@ -510,8 +510,8 @@
     {
       "term": "MOP",
       "term_html": "MOP",
-      "explanation_html": "Method of Procedure: מסמך צעדים מאושר לשינוי, כולל בדיקות לפני ואחרי ודרך חזרה",
-      "explanation": "Method of Procedure: מסמך צעדים מאושר לשינוי, כולל בדיקות לפני ואחרי ודרך חזרה",
+      "explanation_html": "Method of Procedure: מסמך צעדים לשינוי, עם בדיקות לפני ואחרי ודרך חזרה. אצלנו לא כותבים MOP לכל שינוי",
+      "explanation": "Method of Procedure: מסמך צעדים לשינוי, עם בדיקות לפני ואחרי ודרך חזרה. אצלנו לא כותבים MOP לכל שינוי",
       "chapter_id": "processes",
       "chapter_label": "תהליכים"
     },
@@ -566,8 +566,8 @@
     {
       "term": "NDFC (DCNM)",
       "term_html": "NDFC (DCNM)",
-      "explanation_html": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט",
-      "explanation": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט",
+      "explanation_html": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט. יש אצלנו",
+      "explanation": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט. יש אצלנו",
       "chapter_id": "monitoring",
       "chapter_label": "ניטור ולוגים"
     },
@@ -606,8 +606,8 @@
     {
       "term": "OCI / DII",
       "term_html": "OCI / DII",
-      "explanation_html": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן; אצלנו SANset ממלא את המקום",
-      "explanation": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן; אצלנו SANset ממלא את המקום",
+      "explanation_html": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
+      "explanation": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII",
       "chapter_id": "monitoring",
       "chapter_label": "ניטור ולוגים"
     },
@@ -678,8 +678,8 @@
     {
       "term": "PowerCLI",
       "term_html": "PowerCLI",
-      "explanation_html": "מודול PowerShell של VMware. אצלנו רק מול vCenter, אף פעם לא מול host",
-      "explanation": "מודול PowerShell של VMware. אצלנו רק מול vCenter, אף פעם לא מול host",
+      "explanation_html": "מודול PowerShell של VMware. אצלנו רק בסקריפטים של החופף (GameDay), מול vCenter בלבד. הנחפף עובד ב-vSphere Client",
+      "explanation": "מודול PowerShell של VMware. אצלנו רק בסקריפטים של החופף (GameDay), מול vCenter בלבד. הנחפף עובד ב-vSphere Client",
       "chapter_id": "vmware",
       "chapter_label": "VMware 1"
     },
@@ -710,8 +710,8 @@
     {
       "term": "RCG",
       "term_html": "RCG",
-      "explanation_html": "Replication Consistency Group ב-PowerFlex",
-      "explanation": "Replication Consistency Group ב-PowerFlex",
+      "explanation_html": "Replication Consistency Group ב-PowerFlex. אצלנו אין רפליקציה",
+      "explanation": "Replication Consistency Group ב-PowerFlex. אצלנו אין רפליקציה",
       "chapter_id": "pflex-services",
       "chapter_label": "PowerFlex 3"
     },
@@ -782,16 +782,16 @@
     {
       "term": "SDC / SDS / SDT / SDR",
       "term_html": "SDC / SDS / SDT / SDR",
-      "explanation_html": "Client / Server / NVMe Target / Replicator ב-PowerFlex",
-      "explanation": "Client / Server / NVMe Target / Replicator ב-PowerFlex",
+      "explanation_html": "Client / Server / NVMe Target / Replicator ב-PowerFlex. SDT ו-SDR לא בשימוש אצלנו",
+      "explanation": "Client / Server / NVMe Target / Replicator ב-PowerFlex. SDT ו-SDR לא בשימוש אצלנו",
       "chapter_id": "powerflex",
       "chapter_label": "PowerFlex 1"
     },
     {
       "term": "SDR / Journal",
       "term_html": "SDR / Journal",
-      "explanation_html": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים",
-      "explanation": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים",
+      "explanation_html": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים. אצלנו אין רפליקציה",
+      "explanation": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים. אצלנו אין רפליקציה",
       "chapter_id": "pflex-services",
       "chapter_label": "PowerFlex 3"
     },
@@ -830,40 +830,32 @@
     {
       "term": "SnapMirror",
       "term_html": "SnapMirror",
-      "explanation_html": "רפליקציה של ONTAP בין volumes, בדרך כלל בין אתרים",
-      "explanation": "רפליקציה של ONTAP בין volumes, בדרך כלל בין אתרים",
+      "explanation_html": "רפליקציה של ONTAP בין volumes. אצלנו לא בשימוש ל-volumes של SAN",
+      "explanation": "רפליקציה של ONTAP בין volumes. אצלנו לא בשימוש ל-volumes של SAN",
       "chapter_id": "ontap-data",
       "chapter_label": "NetApp 3"
     },
     {
       "term": "SnapVX",
       "term_html": "SnapVX",
-      "explanation_html": "snapshots של PowerMax",
-      "explanation": "snapshots של PowerMax",
+      "explanation_html": "snapshots של PowerMax. אצלנו לא בשימוש ברוב ה-SGs",
+      "explanation": "snapshots של PowerMax. אצלנו לא בשימוש ברוב ה-SGs",
       "chapter_id": "powermax",
       "chapter_label": "PowerMax 1"
     },
     {
       "term": "Solutions Enabler / symcli",
       "term_html": "Solutions Enabler / symcli",
-      "explanation_html": "ה-CLI של PowerMax (פקודות sym*), מותקן על שרת ניהול",
-      "explanation": "ה-CLI של PowerMax (פקודות sym*), מותקן על שרת ניהול",
+      "explanation_html": "ה-CLI של PowerMax (פקודות sym*). אצלנו עובדים ב-Unisphere ולא ב-symcli",
+      "explanation": "ה-CLI של PowerMax (פקודות sym*). אצלנו עובדים ב-Unisphere ולא ב-symcli",
       "chapter_id": "powermax-ops",
       "chapter_label": "PowerMax 2"
     },
     {
-      "term": "Splunk",
-      "term_html": "Splunk",
-      "explanation_html": "מערכת הלוגים המרכזית: syslog מה-MDS וממערכות אחרות נשמר בה לטווח ארוך",
-      "explanation": "מערכת הלוגים המרכזית: syslog מה-MDS וממערכות אחרות נשמר בה לטווח ארוך",
-      "chapter_id": "monitoring",
-      "chapter_label": "ניטור ולוגים"
-    },
-    {
       "term": "SRDF",
       "term_html": "SRDF",
-      "explanation_html": "רפליקציה של PowerMax",
-      "explanation": "רפליקציה של PowerMax",
+      "explanation_html": "רפליקציה של PowerMax. לא בשימוש אצלנו",
+      "explanation": "רפליקציה של PowerMax. לא בשימוש אצלנו",
       "chapter_id": "powermax",
       "chapter_label": "PowerMax 1"
     },
