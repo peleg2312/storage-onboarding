@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T19:51:39Z",
+  "generated_at": "2026-12-20T21:21:45Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "39975c628017c85273280b0f8c432d9871215e0bcbd27811605a0d7950164b88",
-    "html_bytes": 1960721,
+    "html_sha256": "c453d48f3743ebe493fe02a62a2b471b0ead2aa770bd6fac34b8bd497228e57a",
+    "html_bytes": 1958564,
     "scripts_folder": "gds3",
     "scripts_files": 32,
     "scripts_sha256": "c4a63ee4ff48ddb3100f0aff286c55e8b2b91368e2410c0413870436107c0fd7"
@@ -1183,7 +1183,6 @@
     "task mds-exam-2: 2 mentor <details>; joined in mentor_html",
     "task mds-exam-3: 2 mentor <details>; joined in mentor_html",
     "task vmware-lab-1: <details> with unknown summary 'רמז: איך מזהים את ה-device הנכון באשף' kept in mentor_extra",
-    "task vmware-lab-6: <details> with unknown summary 'רמז: איזה vmhba מחובר לאיזה MDS' kept in mentor_extra",
     "task pmax-lab-1: <details> with unknown summary 'רמז: איך יודעים איזה פורט PowerMax באיזה fabric' kept in mentor_extra",
     "task pmax-exam-1: 4 mentor <details>; joined in mentor_html",
     "task pmax-exam-2: 2 mentor <details>; joined in mentor_html",

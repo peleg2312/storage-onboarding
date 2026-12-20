@@ -279,20 +279,20 @@ def main():
           for tname, items in groups:
             parts.append("<h3>%s</h3><ol>" % html.escape(tname))
             for a in items:
-                parts.append('<li id="%s"><div><span class="aq">%s</span>%s</div><div class="meta">מה הנחתי: %s</div><div class="meta">איפה זה משפיע: %s</div>'
+                parts.append('<li id="%s"><div><span class="aq">%s</span>%s</div><div class="meta">%s: %s</div><div class="meta">%s: %s</div>'
                              '<div class="ak" data-id="%s"><span class="seg" role="group" aria-label="תשובה">'
                              '<button type="button" data-v="yes" aria-pressed="false">נכון</button>'
                              '<button type="button" class="no" data-v="no" aria-pressed="false">לא נכון</button>'
                              '<button type="button" data-v="unsure" aria-pressed="false">לא בטוח</button></span>'
                              '<textarea aria-label="תשובה חופשית" placeholder="מה נכון אצלכם (לא חובה)"></textarea></div></li>'
                              % (html.escape(a["id"]), tx(a["q"]), '<span class="w">חשוב</span>' if a.get("weight") == "high" else "",
-                                tx(a.get("assumed", "")), html.escape(a.get("where", "")), html.escape(a["id"])))
+                                "למה" if a.get("round", 1) >= 3 else "מה הנחתי", tx(a.get("assumed", "")), "משימות" if a.get("round", 1) >= 3 else "איפה זה משפיע", html.escape(a.get("where", "")), html.escape(a["id"])))
             parts.append("</ol>")
           return "".join(parts)
         fresh = [a for a in A if a.get("round", 1) > 1]
         done = [a for a in A if a.get("round", 1) == 1]
         if fresh:
-            body = ('<p><b>%d שאלות חדשות</b>, שעלו כשעדכנתי את החומר לפי התשובות שלך.</p>%s'
+            body = ('<p><b>%d שאלות חדשות</b>, שמחכות לך. "נכון" = כן, לעשות.</p>%s'
                     '<details class="old"><summary>%d השאלות הקודמות (כבר ענית, אפשר לשנות)</summary>%s</details>') % (len(fresh), render(fresh), len(done), render(done))
         else:
             body = render(A)
