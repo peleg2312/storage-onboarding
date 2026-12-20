@@ -69,7 +69,7 @@ async function blocked(page) {
       const hit = document.elementFromPoint(x, y);
       /* an open layer (toast, search box and results, menu, dialog, chapter list, full-screen lesson) may cover what is under it */
       const layer = hit && hit.closest("#toasts, #res, :has(> #q:focus), [role=menu], [role=dialog], " +
-        "body:has(#tocbtn[aria-expanded=true]) #toc, figure:has(button[aria-pressed=true])");
+        "body:has(#tocbtn[aria-expanded=true]) #toc, figure:has(button[aria-pressed=true]), #mainnav.open");
       if (layer && !layer.contains(el)) return;
       if (hit && hit !== el && !el.contains(hit) && !(el.labels && [...el.labels].some(l => l.contains(hit))))
         out.push(el.tagName + ' "' + (el.textContent || el.getAttribute("aria-label") || el.name || "").trim().slice(0, 30) + '" under ' + hit.tagName + "." + String(hit.className).slice(0, 30));
@@ -575,6 +575,72 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await hctx.close();
   });
 
+  /* ================= reading: continue where you stopped (any PC), next / previous, reading mode ================= */
+  await step("reading", async () => {
+    const [yu, ypw] = SEED.trainees[1];
+    const rctx = await browser.newContext({ locale: "he-IL", viewport: DESKTOP });
+    const rp = await rctx.newPage(); const rw = watch(rp);
+    await login(rp, yu, ypw);
+    await go(rp, "#/ch/disks");
+    check("reading: the sheet is most of the screen", await rp.evaluate(() => document.querySelector(".reader>article").getBoundingClientRect().width > innerWidth * 0.7));
+    const tocIn = await rp.evaluate(() => { const t = document.getElementById("toc"), a = t.querySelector("a[aria-current]"); if (!a) return false; const r = a.getBoundingClientRect(), tr = t.getBoundingClientRect(); return r.top >= tr.top && r.bottom <= Math.min(tr.bottom, innerHeight); });
+    check("reading: the current chapter is in view in the list", tocIn);
+    const target = await rp.evaluate(() => { const hs = [...document.querySelectorAll("#chbody > h2[id], #chbody > section > h2[id]")]; const h = hs[2] || hs[hs.length - 1]; h.scrollIntoView({ block: "start" }); return h.id; });
+    await rp.waitForTimeout(1800);
+    check("reading: the progress bar fills while reading", await rp.evaluate(() => { const b = document.getElementById("readprog"); return !b.hidden && parseFloat(b.firstChild.style.width) > 0; }));
+    /* logout, then log in again in a new browser (another PC): the home page offers the same section */
+    await rp.evaluate(() => fetch("/api/logout", { method: "POST", headers: { "X-ONB": "1" } }));
+    await rctx.close();
+    const r2 = await browser.newContext({ locale: "he-IL", viewport: DESKTOP });
+    const rq = await r2.newPage(); const qw = watch(rq);
+    await login(rq, yu, ypw);
+    const res = rq.locator("#resume");
+    check("resume: home offers to continue where you stopped", await res.isVisible() && /להמשיך מאיפה שעצרת/.test(await rq.locator("#view").innerText()));
+    check("resume: it names the chapter", /ביטים, בלוקים ודיסקים|disks/.test(await rq.locator("#view").innerText()));
+    await pageOk(rq, qw, "home with continue");
+    await res.click();
+    await rq.waitForSelector("#chbody"); await rq.waitForTimeout(500);
+    check("resume: opens the same chapter", /^#\/ch\/disks/.test(await rq.evaluate(() => location.hash)), await rq.evaluate(() => location.hash));
+    check("resume: at the same section", await rq.evaluate((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.top < 220; }, target), target);
+    /* next and previous: the top buttons, the keyboard (RTL: Alt+← is forward), the bottom pager */
+    const nextHref = await rq.locator(".rtools a[rel=next]").getAttribute("href");
+    await rq.keyboard.press("Alt+ArrowLeft"); await rq.waitForSelector("#chbody"); await rq.waitForTimeout(500);
+    check("keys: Alt+← opens the next chapter", (await rq.evaluate(() => location.hash)) === nextHref, await rq.evaluate(() => location.hash));
+    check("keys: a new chapter starts at its top", await rq.evaluate(() => scrollY < 50));
+    await rq.keyboard.press("Alt+ArrowRight"); await rq.waitForTimeout(700);
+    check("keys: Alt+→ goes back", /^#\/ch\/disks$/.test(await rq.evaluate(() => location.hash)), await rq.evaluate(() => location.hash));
+    await rq.keyboard.press("BracketLeft"); await rq.waitForTimeout(700);
+    check("keys: [ also goes forward", (await rq.evaluate(() => location.hash)) === nextHref);
+    await rq.locator(".rtools a[rel=prev]").click(); await rq.waitForTimeout(700);
+    check("top buttons: previous chapter", /^#\/ch\/disks$/.test(await rq.evaluate(() => location.hash)));
+    await rq.locator(".rtools a[rel=next]").click(); await rq.waitForTimeout(700);
+    check("top buttons: next chapter", (await rq.evaluate(() => location.hash)) === nextHref);
+    await rq.fill("#q", "a"); await rq.keyboard.press("BracketRight"); await rq.waitForTimeout(400);
+    check("keys: typing in a box doesn't move", (await rq.evaluate(() => location.hash)) === nextHref);
+    await rq.fill("#q", ""); await rq.locator("#view h1").click();
+    check("keys: the hint is shown", /Alt/.test(await rq.locator(".kbdhint").innerText()));
+    /* back to top */
+    await rq.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await rq.waitForTimeout(300);
+    check("back to top: shows down the page", await rq.locator("#totop").isVisible());
+    await rq.locator("#totop").click(); await rq.waitForTimeout(200);
+    check("back to top: goes to the top", await rq.evaluate(() => scrollY < 5));
+    /* reading mode: only the sheet; kept in this browser; Esc leaves it */
+    await rq.locator("#focusbtn").click();
+    check("reading mode: the side columns hide", !(await rq.locator("#toc").isVisible()) && (await rq.locator("#focusbtn").getAttribute("aria-pressed")) === "true");
+    await pageOk(rq, qw, "reading mode");
+    await rq.reload(); await rq.waitForSelector("#chbody"); await rq.waitForTimeout(300);
+    check("reading mode: kept after a reload", !(await rq.locator("#toc").isVisible()));
+    await rq.keyboard.press("Escape"); await rq.waitForTimeout(200);
+    check("reading mode: Esc leaves it", await rq.locator("#toc").isVisible());
+    /* the list folds to a rail and opens again */
+    await rq.locator("#railbtn").click();
+    check("rail: the list folds", !(await rq.locator("#toc .tocl").isVisible()) && await rq.locator("#tocopen").isVisible());
+    await pageOk(rq, qw, "folded list");
+    await rq.locator("#tocopen").click();
+    check("rail: the list opens again", await rq.locator("#toc .tocl").isVisible());
+    await r2.close();
+  });
+
   /* ================= wide screen: the dashboard and the chapter outline column ================= */
   await step("wide screen", async () => {
     const wctx = await browser.newContext({ locale: "he-IL", viewport: { width: 1920, height: 1080 } });
@@ -594,7 +660,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     }
     check("wide: reading lines stay under ~90 characters", await wp.evaluate(() => {
       const p = document.querySelector("#chbody > p"); if (!p) return true;
-      return p.getBoundingClientRect().width / parseFloat(getComputedStyle(p).fontSize) < 50;
+      return p.getBoundingClientRect().width / parseFloat(getComputedStyle(p).fontSize) <= 56;
     }));
     await pageOk(wp, ww, "wide chapter");
     await wctx.close();

@@ -49,6 +49,19 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     ok(B.storageOk === true, "storageOk");
   });
 
+  await section("last reading place", async function () {
+    var r = await as("yael", "GET", "/api/me");
+    eq(r.json.last, null, "no place saved yet");
+    eq((await as("yael", "POST", "/api/me/last", {route: "/ch/disks", anchor: "sec-2", label: "בלוק"})).status, 200, "place saved");
+    r = await as("yael", "GET", "/api/me");
+    eq([r.json.last.chapter, r.json.last.anchor, r.json.last.label], ["disks", "sec-2", "בלוק"], "/api/me gives the place back");
+    ok(!!r.json.last.title, "with the chapter's title");
+    eq((await as("yael", "POST", "/api/me/last", {route: "/course"})).status, 400, "only a chapter");
+    eq((await as("yael", "POST", "/api/me/last", {route: "/ch/disks", anchor: "<x>"})).status, 400, "anchor checked");
+    eq((await as("yael", "POST", "/api/me/last", {route: "/ch/nope"})).status, 404, "unknown chapter");
+    eq((await as("omer", "GET", "/api/me")).json.last, null, "each user has his own place");
+  });
+
   await section("roles", async function () {
     eq((await as("noam", "GET", "/api/manager/overview")).status, 403, "trainee can't see overview");
     eq((await as("noam", "GET", "/api/manager/queue")).status, 403, "trainee can't see the queue");

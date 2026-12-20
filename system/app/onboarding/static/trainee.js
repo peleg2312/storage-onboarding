@@ -178,12 +178,14 @@
       var at = tp ? tp.chapters.map(function (x) { return x.id; }).indexOf(ch.id) : -1, ofN = tp && !tp.lib ? tp.chapters.length : 0;
       var posTxt = ofN ? "פרק " + (at + 1) + " מתוך " + ofN : "";
       var nApproved = c.tasks.filter(function (t) { return t.status === "approved"; }).length;
-      v.innerHTML = '<div class="reader' + (staff ? "" : " mine") + '"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>' + (staff ? "כל הפרקים" : "הפרקים") + '</b><button type="button" class="btn sm" id="tocx">סגירה</button></div><div class="tocl">' + tocHtml(d, ch.id, user) + "</div></nav>" +
-        '<article class="prose" id="c-' + esc(ch.id) + '">' + viewing +
+      var view = readerView();
+      v.innerHTML = '<div class="reader' + (staff ? "" : " mine") + (view.rail ? " rail" : "") + (view.focus ? " focus" : "") + '"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>' + (staff ? "כל הפרקים" : "הפרקים") + '</b><button type="button" class="btn sm" id="tocx">סגירה</button></div>' +
+        '<button type="button" class="tocopen" id="tocopen" title="הצגת רשימת הפרקים">' + H.icon("book") + '<span class="sr">הצגת רשימת הפרקים</span></button><div class="tocl">' + tocHtml(d, ch.id, user) + "</div></nav>" +
+        '<article class="prose" id="c-' + esc(ch.id) + '">' + (staff ? topTools(c, user, view) : "") + viewing +
         (staff ? '<div class="row between" style="margin-top:10px"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/course' + (user ? "?user=" + user : "") + '">תוכנית החפיפה</a><span aria-hidden="true">›</span><a href="#/course' + (tp && !tp.lib ? "?" + (user ? "user=" + user + "&" : "") + "topic=" + tp.idx : user ? "?user=" + user : "") + '">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + '</a><span aria-hidden="true">›</span><span aria-current="page">' + esc(ch.title) + "</span></div>" +
         '<button type="button" class="btn sm tocbtn" id="tocbtn" aria-expanded="false" aria-controls="toc">כל הפרקים</button></div>' :
         /* trainee: the topic above the title (like the course site), and on a phone one bar that opens the chapter list */
-        '<button type="button" class="tocbtn chbar" id="tocbtn" aria-expanded="false" aria-controls="toc">' + H.icon("book") + '<span class="cbt">פרקים</span><span class="cbp">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + (posTxt ? " · " + posTxt : "") + '</span><span class="cbc" aria-hidden="true"></span></button>' +
+        '<button type="button" class="tocbtn chbar" id="tocbtn" aria-expanded="false" aria-controls="toc">' + H.icon("book") + '<span class="cbt">פרקים</span><span class="cbp">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + (posTxt ? " · " + posTxt : "") + '</span><span class="cbc" aria-hidden="true"></span></button>' + topTools(c, user, view) +
         '<div class="crumbs kicker" role="navigation" aria-label="מיקום"><a href="#/course">תוכנית החפיפה</a><span aria-hidden="true">›</span><a href="#/course' + (tp && !tp.lib ? "?topic=" + tp.idx : "") + '">' + esc(tp && !tp.lib ? tp.label : "ספרייה") + "</a></div>") +
         '<h1 class="chtitle">' + esc(ch.title) + "</h1>" +
         (!staff ? '<div class="chpos">' + (posTxt ? '<span class="mp">' + esc(posTxt) + " בנושא</span>" : "") +
@@ -191,7 +193,8 @@
           (c.read ? H.pill("ok", "נקרא") : "") + "</div>" : '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
         (wk && staff ? "<span>" + esc(wk.label) + " · " + esc(wk.descr) + "</span>" : "") + (c.read ? H.pill("ok", "נקרא") : "") + "</div>") +
         '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article>" +
-        '<aside class="chside" id="chside" aria-label="בפרק הזה"></aside></div>';
+        '<aside class="chside" id="chside" aria-label="בפרק הזה"></aside></div>' +
+        '<button type="button" class="totop" id="totop" hidden title="חזרה לראש הפרק">' + upIcon() + '<span class="sr">חזרה לראש הפרק</span></button>';
       var body = $("#chbody");
       H.enhanceContent(body);
       if (user) $$("a[href^='#/ch/']", body).forEach(function (a) { a.setAttribute("href", a.getAttribute("href") + "?user=" + user); });
@@ -226,10 +229,14 @@
       var cur = toc.querySelector("[aria-current]");
       if (cur) toc.scrollTop += cur.getBoundingClientRect().top - toc.getBoundingClientRect().top - toc.clientHeight / 2 + cur.offsetHeight / 2;
       bindReadBar(v, c);
+      bindView(v, toc);
       readProgress();
       /* a link to a task jumps straight to it (no long animated scroll that could still run after leaving the page) */
       var still = App.stillHere;
       if (q.task && !App.current.refresh) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
+      /* "continue where you stopped": back to the saved section */
+      else if (q.at && !App.current.refresh) { var aEl = document.getElementById(q.at); if (aEl) setTimeout(function () { if (still && !still()) return; aEl.scrollIntoView({block: "start"}); }, 60); }
+      if (!staff && App.me.user.role === "trainee") trackPlace(ch, body, q.at || "");
     });
   }, {nav: "course"});
 
@@ -278,21 +285,123 @@
     var u = user ? "?user=" + user : "";
     return '<nav class="pn" aria-label="מעבר בין פרקים">' + (c.prev ? '<a href="#/ch/' + esc(c.prev.id) + u + '"><small>הפרק הקודם</small><b>' + esc(c.prev.title) + "</b></a>" : "<span></span>") +
       (c.next ? (c.next.locked && !user ? '<span class="nx locked"><small>הפרק הבא נעול</small><b>' + lockIcon() + esc(c.next.title) + "</b><small>נפתח אחרי שהחופף מאשר את הבוחן</small></span>" :
-        '<a class="nx" href="#/ch/' + esc(c.next.id) + u + '"><small>הפרק הבא</small><b>' + esc(c.next.title) + '</b><span class="nxgo" aria-hidden="true">←</span></a>') : "") + "</nav>";
+        '<a class="nx" href="#/ch/' + esc(c.next.id) + u + '"><small>הפרק הבא</small><b>' + esc(c.next.title) + '</b><span class="nxgo" aria-hidden="true">←</span></a>') : "") + "</nav>" +
+      (c.prev || c.next ? '<p class="kbdhint">במקלדת: ' + KEY_HINT.replace(/Alt\+([←→])/g, "<kbd>Alt</kbd>+<kbd>$1</kbd>") + "</p>" : "");
   }
   var progUpd = null;
+  /* the bar under the header shows how far into this chapter's sheet the reader is; past the middle of the page
+     a "back to top" button shows */
   function readProgress() {
     var bar = $("#readprog"); if (!bar) return;
     bar.hidden = false;
     /* one listener at a time, even when moving from chapter to chapter */
-    if (progUpd) window.removeEventListener("scroll", progUpd);
+    if (progUpd) { window.removeEventListener("scroll", progUpd); window.removeEventListener("resize", progUpd); }
     function upd() {
-      if (!document.getElementById("chbody")) { bar.hidden = true; window.removeEventListener("scroll", upd); progUpd = null; return; }
-      var h = document.documentElement.scrollHeight - window.innerHeight;
-      bar.firstChild.style.width = (h > 0 ? Math.min(100, 100 * window.scrollY / h) : 0) + "%";
+      var art = document.querySelector(".reader>article");
+      if (!art) { bar.hidden = true; window.removeEventListener("scroll", upd); window.removeEventListener("resize", upd); progUpd = null; return; }
+      var top = art.getBoundingClientRect().top + window.scrollY - topH(), end = top + art.offsetHeight - window.innerHeight + topH();
+      var pct = end > top ? 100 * (window.scrollY - top) / (end - top) : 100;
+      bar.firstChild.style.width = Math.max(0, Math.min(100, pct)) + "%";
+      var tt = document.getElementById("totop"); if (tt) tt.hidden = window.scrollY < Math.max(900, window.innerHeight * 1.2);
     }
     progUpd = upd;
-    window.addEventListener("scroll", upd, {passive: true}); upd();
+    window.addEventListener("scroll", upd, {passive: true}); window.addEventListener("resize", upd, {passive: true}); upd();
+  }
+  function topH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top")) || 60; }
+  function upIcon() { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'; }
+
+  /* ---------- the reading view: list beside the sheet, folded to a rail, or reading mode (sheet only).
+     Kept per browser. ---------- */
+  function readerView() {
+    var v = {rail: false, focus: false};
+    try { v.rail = localStorage.getItem("onb-reader-rail") === "1"; v.focus = localStorage.getItem("onb-reader-focus") === "1"; } catch (e) {}
+    return v;
+  }
+  function saveView(k, on) { try { localStorage.setItem("onb-reader-" + k, on ? "1" : "0"); } catch (e) {} }
+  /* RTL: the next chapter is to the left. Alt+← (or the key on the left, [) goes forward, Alt+→ (or ]) back */
+  var KEY_HINT = "Alt+← לפרק הבא · Alt+→ לפרק הקודם";
+  function topTools(c, user, view) {
+    var u = user ? "?user=" + user : "";
+    var prev = c.prev ? '<a class="rtnav prev" rel="prev" href="#/ch/' + esc(c.prev.id) + u + '" title="הפרק הקודם: ' + esc(c.prev.title) + ' (Alt+→)"><span aria-hidden="true">→</span> הקודם</a>' : '<span class="rtnav off" aria-hidden="true"><span>→</span> הקודם</span>';
+    var nl = c.next && c.next.locked && !user;
+    var next = c.next && !nl ? '<a class="rtnav next" rel="next" href="#/ch/' + esc(c.next.id) + u + '" title="הפרק הבא: ' + esc(c.next.title) + ' (Alt+←)">הבא <span aria-hidden="true">←</span></a>'
+      : '<span class="rtnav off"' + (nl ? ' title="הפרק הבא נעול עד שהחופף מאשר את הבוחן"' : ' aria-hidden="true"') + ">" + (nl ? lockIcon() : "") + 'הבא <span aria-hidden="true">←</span></span>';
+    return '<div class="rtools" role="toolbar" aria-label="ניווט בפרק">' +
+      '<button type="button" class="rtbtn railbtn" id="railbtn" aria-pressed="' + view.rail + '" title="' + (view.rail ? "הצגת רשימת הפרקים" : "קיפול רשימת הפרקים") + '">' + H.icon("book") + '<span class="rtl">' + (view.rail ? "הצגת הרשימה" : "קיפול הרשימה") + "</span></button>" +
+      '<span class="grow"></span><nav class="rtpn" aria-label="פרק קודם והבא">' + prev + next + "</nav>" +
+      '<button type="button" class="rtbtn focusbtn" id="focusbtn" aria-pressed="' + view.focus + '" title="מצב קריאה: רק הטקסט, בלי העמודות שבצדדים">' + focusIcon() + '<span class="rtl">' + (view.focus ? "יציאה ממצב קריאה" : "מצב קריאה") + "</span></button></div>";
+  }
+  function focusIcon() { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'; }
+  function bindView(v, toc) {
+    var rd = $(".reader", v), rb = $("#railbtn"), fb = $("#focusbtn");
+    function centre() { var cur = toc.querySelector("[aria-current]"); if (cur) toc.scrollTop += cur.getBoundingClientRect().top - toc.getBoundingClientRect().top - toc.clientHeight / 2 + cur.offsetHeight / 2; }
+    function setRail(on) {
+      rd.classList.toggle("rail", on); saveView("rail", on);
+      rb.setAttribute("aria-pressed", on); rb.title = on ? "הצגת רשימת הפרקים" : "קיפול רשימת הפרקים"; $(".rtl", rb).textContent = on ? "הצגת הרשימה" : "קיפול הרשימה";
+      if (!on) centre();
+    }
+    function setFocus(on) {
+      rd.classList.toggle("focus", on); saveView("focus", on);
+      fb.setAttribute("aria-pressed", on); $(".rtl", fb).textContent = on ? "יציאה ממצב קריאה" : "מצב קריאה";
+      if (!on) centre();
+    }
+    rb.addEventListener("click", function () { if (rd.classList.contains("focus")) setFocus(false); setRail(!rd.classList.contains("rail")); });
+    $("#tocopen").addEventListener("click", function () { if (rd.classList.contains("focus")) setFocus(false); setRail(false); });
+    fb.addEventListener("click", function () { setFocus(!rd.classList.contains("focus")); });
+    $("#totop").addEventListener("click", function () {
+      window.scrollTo({top: 0, behavior: "instant"});
+      var h = $(".chtitle", v); if (h) { if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1"); h.focus({preventScroll: true}); }
+    });
+  }
+  /* chapter keys, once for the app: only on a chapter page and never while typing */
+  document.addEventListener("keydown", function (e) {
+    if (!document.querySelector(".reader .rtools") || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    var t = e.target, tag = (t && t.tagName) || "";
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) return;
+    var dir = null;
+    if (e.altKey && e.key === "ArrowLeft") dir = "next";
+    else if (e.altKey && e.key === "ArrowRight") dir = "prev";
+    else if (!e.altKey && e.code === "BracketLeft") dir = "next";
+    else if (!e.altKey && e.code === "BracketRight") dir = "prev";
+    else if (!e.altKey && e.key === "Escape" && document.querySelector(".reader.focus") && !document.querySelector(".toc.open")) { e.preventDefault(); $("#focusbtn").click(); return; }
+    if (!dir) return;
+    var a = document.querySelector('.reader .rtools a[rel="' + dir + '"]');
+    e.preventDefault();
+    if (a) location.hash = a.getAttribute("href");
+    else H.toast(dir === "next" ? (document.querySelector(".reader .rtools .rtnav.off .lockic") ? "הפרק הבא נעול" : "זה הפרק האחרון") : "זה הפרק הראשון");
+  });
+
+  /* ---------- where the trainee stopped: the chapter and the section at the top of the screen, saved on the
+     server (so "continue" works on any PC) a moment after scrolling stops ---------- */
+  var placeUpd = null, placeSent = "";
+  function trackPlace(ch, body, start) {
+    if (placeUpd) window.removeEventListener("scroll", placeUpd);
+    var still = App.stillHere;
+    function here() {
+      var line = topH() + 90, best = null;
+      $$(":scope > h2[id], :scope > section > h2[id], :scope > section[id], .task[id]", body).forEach(function (el) {
+        if (el.getBoundingClientRect().top <= line) best = el;
+      });
+      return best;
+    }
+    function label(el) {
+      if (!el) return "";
+      var h = el.classList.contains("task") ? el.querySelector(".tt") : el.tagName === "SECTION" ? el.querySelector("h2,h3") : el;
+      return h ? h.textContent.trim().slice(0, 120) : "";
+    }
+    function save() {
+      if (still && !still()) { window.removeEventListener("scroll", placeUpd); placeUpd = null; return; }
+      var el = here(), a = el ? el.id : "", key = ch.id + "#" + a;
+      if (key === placeSent) return;
+      placeSent = key;
+      var lb = label(el);
+      App.me.last = {chapter: ch.id, title: ch.title, anchor: a, label: lb};
+      App.post("/api/me/last", {route: "/ch/" + ch.id, anchor: a, label: lb}).catch(function () {});
+    }
+    placeUpd = H.debounce(save, 900);
+    window.addEventListener("scroll", placeUpd, {passive: true});
+    /* the first save waits for a jump to a task or a saved section */
+    setTimeout(save, start ? 400 : 150);
   }
 
   /* ---------- task card ---------- */
@@ -441,9 +550,19 @@
       d.drills.forEach(function (dr) {
         html += '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
       });
+      /* where the trainee stopped reading last time (saved on the server, so on any PC): straight back to that section */
+      var last = App.me.last, lastHref = last && last.chapter ? "#/ch/" + esc(last.chapter) + (last.anchor ? "?at=" + encodeURIComponent(last.anchor) : "") : "";
+      /* stopped in the chapter that is also the next step: one card, that opens at the same section */
+      if (last && !fx && next && !next.task && next.id === last.chapter) {
+        now = {k: "להמשיך מאיפה שעצרת", t: next.title, s: last.label && last.label !== last.title ? "עצרת ב: " + last.label : now.s, href: lastHref, b: "להמשיך מאיפה שעצרת", resume: true};
+        last = null;
+      }
+      if (last && last.chapter) html += '<a class="resume" id="resume" href="' + lastHref + '">' +
+        '<span class="rsic" aria-hidden="true">' + H.icon("book") + '</span><span class="grow"><span class="k">להמשיך מאיפה שעצרת</span><b>' + esc(last.title) + "</b>" +
+        (last.label && last.label !== last.title ? '<span class="s">' + esc(last.label) + "</span>" : "") + '</span><span class="btn pri" aria-hidden="true">חזרה לאותו מקום</span></a>';
       html += '<section class="hero today" aria-labelledby="hi"><div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1>" + (lead ? "<p>" + esc(lead) + "</p>" : "") + "</div>" +
         '<div class="now"><div class="nowt"><span class="k">' + esc(now.k) + "</span><b>" + esc(now.t) + '</b><span class="s">' + esc(now.s) + "</span></div>" +
-        '<a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
+        '<a class="btn pri"' + (now.resume ? ' id="resume"' : "") + ' href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
       /* what waits, without the answer already shown as the next step */
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; })} : box);
       /* the topics as cards, like the course site: number, name, how much is done, one status word */
