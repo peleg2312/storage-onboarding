@@ -46,7 +46,7 @@
   {
    "id": "course-mds-lab",
    "title": "קורס החפיפה · MDS 5",
-   "location": "פרק 24-mds-lab: host החפיפה, סדר העבודה בשני ה-fabrics, ומשימה mds-lab-4",
+   "location": "פרק 24-mds-lab: קלאסטר הבדיקות, סדר העבודה בשני ה-fabrics, ומשימה mds-lab-4",
    "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
    "sha256": "46ead302aed77e48690b81f5c6128cd56859bea1a2ab9fa692a7adbbf43c2efd"
   },
@@ -118,7 +118,7 @@
   "המודל מראה host אחד של ESXi עם vHBA אחד בכל fabric, SVM של NetApp במצב ALUA עם LIF אחד לכל node בכל fabric, ו-PG של PowerMax עם 4 פורטים, שניים בכל fabric.",
   "ה-zone ב-fabric A בכוונון מייצג את כל ה-zones של אותו vmhba, מול שני המערכים יחד.",
   "בשבירת ה-SDC המודל מניח שה-pod כבר תוזמן ל-worker-1. לפי פרק OpenShift 6, אותה תקלה יכולה להיראות גם כ-device שלא מופיע בנוד, לפי הגרסה והמצב.",
-  "ה-VM של Linux רץ על קלאסטר ה-lab, ולכן הוא תלוי ב-zones וב-igroup של ה-hosts שלו. החשיפה מאפס נעשית על host החפיפה, באותו סדר.",
+  "ה-VM של Linux רץ על קלאסטר ה-lab, ולכן הוא תלוי ב-zones וב-igroup של ה-hosts שלו. החשיפה מאפס נעשית על שני ה-hosts של קלאסטר הבדיקות, באותו סדר.",
   "השמות (svm_lab_fc, ig_lab_<host>, PG_LAB_XX, IG/SG/MV_LAB_XX_<host>, pflex-lab-xfs, lab-pvc-1, lab-writer) הם השמות מפרקי ה-lab בקורס. השמות האמיתיים, ה-VSANs והפורטים באים מהחופף."
  ],
  "claims": [
@@ -302,8 +302,8 @@
    "sources": [
     "course-mds-lab"
    ],
-   "text": "host החפיפה הוא blade שמור ב-lab שמתחיל מחוץ לקלאסטר ובלי zones.",
-   "basis": "MDS 5, תיאור host החפיפה. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "text": "את החשיפה מאפס מתרגלים על שני ה-hosts של קלאסטר הבדיקות, שמתחילים בלי zones.",
+   "basis": "MDS 5, תיאור קלאסטר הבדיקות. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
    "passages": {
     "course-mds-lab": "במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones"
    }

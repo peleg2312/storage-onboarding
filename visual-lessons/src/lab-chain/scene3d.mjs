@@ -165,7 +165,7 @@ function mount3d(canvas, ctx) {
   reg("esx", chassis, "esx", new THREE.Vector3(UX - 1.3, 0.35, ZC - 0.1), label("ESXi · lab cluster", "UCS blades"));
   const trainee = new THREE.Group();
   trainee.position.set(UX, 0, ZC);
-  reg("trainee", trainee, "esx", new THREE.Vector3(UX - 0.55, -0.1, ZC + 1.3), label("host החפיפה", "spare blade · no zones at start"));
+  reg("trainee", trainee, "esx", new THREE.Vector3(UX - 0.55, -0.1, ZC + 1.3), label("esxcluster test", "2 hosts · no zones at start"));
   const hbaA = box(0.18, 0.18, 0.12, C.dark);
   hbaA.position.set(UX, 0.7, ZC - 0.56);
   reg("vhba_a", hbaA, "esx", new THREE.Vector3(UX + 0.75, 0.3, ZA - 0.35), label("vmhba-A", ""));

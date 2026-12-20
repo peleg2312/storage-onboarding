@@ -8,7 +8,7 @@ SRC=[
  ("course-ucs","קורס החפיפה · UCS ו-Fabric Interconnect","פרק 23-ucs: vHBA לכל fabric, FI במצב NPV"),
  ("course-mds","קורס החפיפה · MDS 3","פרק 21-mds: device-alias, zone, zoneset activate, zone commit"),
  ("course-ontap","קורס החפיפה · NetApp 1","פרק 38-ontap: ALUA, Selective LUN Map"),
- ("course-mds-lab","קורס החפיפה · MDS 5","פרק 24-mds-lab: host החפיפה, סדר העבודה בשני ה-fabrics, ומשימה mds-lab-4"),
+ ("course-mds-lab","קורס החפיפה · MDS 5","פרק 24-mds-lab: קלאסטר הבדיקות, סדר העבודה בשני ה-fabrics, ומשימה mds-lab-4"),
  ("course-vmware-ops","קורס החפיפה · VMware 2","פרק 27-vmware-ops: datastore לפי NAA, RDM ו-pRDM"),
  ("course-vmware-lab","קורס החפיפה · VMware 3","פרק 28-vmware-lab ומשימות vmware-lab-1, vmware-lab-3, vmware-lab-6"),
  ("course-ontap-lab","קורס החפיפה · NetApp 7","פרק 44-ontap-lab ומשימות ontap-lab-2, ontap-lab-3, ontap-lab-4"),
@@ -38,7 +38,7 @@ C=[
  S("zoning-cmds",[2],None,"ב-MDS מפעילים את ה-zoneset ועושים zone commit.","MDS 3: device-alias, zone, zoneset, activate ו-commit.",{"course-mds":"zoneset activate name ZS_FAB_A vsan 10"}),
  S("fabric-order",[2],None,"עובדים ב-fabric אחד, מאמתים, ורק אז עוברים לשני.","MDS 5, איך עובדים במשימות ה-lab.",{"course-mds-lab":"fabric אחד, אימות, ורק אז השני."}),
  S("zone-members",[2],None,"ב-NetApp נכנסים ל-zone ה-WWPNs של ה-LIFs, וב-PowerMax zone לכל vHBA ופורט של ה-PG באותו fabric.","NetApp 7 משימה 4 ו-PowerMax 6 משימה 4.",{"course-ontap-lab":"ב-zone נכנסים ה-WWPNs של ה-LIFs, לא של הפורט הפיזי.","course-pmax-lab":"zone לכל זוג של vHBA ופורט של PG_LAB_XX באותו fabric (שני zones בכל fabric)"}),
- S("trainee-host",[2],None,"host החפיפה הוא blade שמור ב-lab שמתחיל מחוץ לקלאסטר ובלי zones.","MDS 5, תיאור host החפיפה.",{"course-mds-lab":"במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones"}),
+ S("trainee-host",[2],None,"את החשיפה מאפס מתרגלים על שני ה-hosts של קלאסטר הבדיקות, שמתחילים בלי zones.","MDS 5, תיאור קלאסטר הבדיקות.",{"course-mds-lab":"במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones"}),
  S("initiator-check",[3],None,"לפני ה-igroup בודקים ב-vserver fcp initiator show שה-WWPNs של ה-host מחוברים ל-LIFs.","NetApp 7 משימה 4.",{"course-ontap-lab":"כל WWPN של ה-host צריך להופיע מחובר לשני LIFs"}),
  S("igroup-map",[3],None,"lun map ממפה את ה-LUN ל-igroup עם LUN ID 10.","NetApp 7 משימה 4.",{"course-ontap-lab":"-igroup ig_lab_<host> -lun-id 10"}),
  S("naa-ntap",[3],None,"NAA של LUN ב-NetApp מתחיל ב-600a0980.","מסע הבלוק.",{"course-journey":"LUN בתוך FlexVol, NAA 600a0980"}),
@@ -113,7 +113,7 @@ limits=[
  "המודל מראה host אחד של ESXi עם vHBA אחד בכל fabric, SVM של NetApp במצב ALUA עם LIF אחד לכל node בכל fabric, ו-PG של PowerMax עם 4 פורטים, שניים בכל fabric.",
  "ה-zone ב-fabric A בכוונון מייצג את כל ה-zones של אותו vmhba, מול שני המערכים יחד.",
  "בשבירת ה-SDC המודל מניח שה-pod כבר תוזמן ל-worker-1. לפי פרק OpenShift 6, אותה תקלה יכולה להיראות גם כ-device שלא מופיע בנוד, לפי הגרסה והמצב.",
- "ה-VM של Linux רץ על קלאסטר ה-lab, ולכן הוא תלוי ב-zones וב-igroup של ה-hosts שלו. החשיפה מאפס נעשית על host החפיפה, באותו סדר.",
+ "ה-VM של Linux רץ על קלאסטר ה-lab, ולכן הוא תלוי ב-zones וב-igroup של ה-hosts שלו. החשיפה מאפס נעשית על שני ה-hosts של קלאסטר הבדיקות, באותו סדר.",
  "השמות (svm_lab_fc, ig_lab_<host>, PG_LAB_XX, IG/SG/MV_LAB_XX_<host>, pflex-lab-xfs, lab-pvc-1, lab-writer) הם השמות מפרקי ה-lab בקורס. השמות האמיתיים, ה-VSANs והפורטים באים מהחופף.",
 ]
 ev=dict(version=2,sources=[dict(id=i,title=t,location=l,revision=REV,sha256="") for i,t,l in SRC],limits=limits,claims=C,coverage=cov,cases=cases)
