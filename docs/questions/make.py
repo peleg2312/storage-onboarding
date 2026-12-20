@@ -13,6 +13,7 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(HERE, "..", "..", "system", "app", "onboarding", "seed", "content.json")
 OUT = os.path.join(HERE, "index.html")
+ASSUME = os.path.join(HERE, "assumptions.json")
 
 MODE = {"readonly": "קריאה וחקירה", "lab": "ב-lab", "paper": "עבודה כתובה", "exam": "מבחן חופף",
         "gameday": "GameDay", "sanset": "SANset"}
@@ -69,6 +70,19 @@ section.m-ok h4 .n::after{content:" ✓"}
 .bar2 b{color:#fff}
 #out{display:none;margin:0 0 20px}#out.show{display:block}#out textarea{width:100%;min-height:180px;font:14px/1.5 ui-monospace,monospace;direction:rtl;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}
 .hide{display:none!important}
+.asks{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:12px;padding:8px 28px 18px;margin:0 0 26px}
+.asks>p{color:var(--soft);margin:0 0 8px}
+.asks h3{color:var(--ink);font-size:18px;margin:20px 0 4px}
+.asks ol{margin:0;padding-inline-start:24px}.asks li{padding:12px 0;border-bottom:1px solid var(--line)}
+.asks .aq{font-weight:600;font-size:17.5px}.asks .meta{color:var(--faint);font-size:14px;margin:2px 0}
+.asks .w{font-size:12px;border:1px solid var(--red);color:var(--redink);border-radius:999px;padding:0 7px;margin-inline-start:6px;font-weight:600}
+.asks li.answered .aq::after{content:" ✓";color:var(--ink)}
+.ak{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:8px}
+.ak .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ak .seg button{background:var(--sheet);color:var(--ink);border:0;border-inline-start:1px solid var(--line);border-radius:0;padding:8px 14px;font-size:14.5px}
+.ak .seg button:first-child{border-inline-start:0}.ak .seg button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.ak .seg button.no[aria-pressed=true]{background:var(--red);color:#fff}
+.ak textarea{flex:1 1 320px;min-height:40px;font:15px/1.5 inherit;font-family:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
 body.only-unmarked section.marked{display:none}
 @media print{header{position:static}nav,.tools{display:none}.topic{border:0;padding:0}body{background:#fff}}
 @media(max-width:640px){.topic{padding:6px 16px 14px}.tools{margin:0}input[type=search]{width:100%}}
@@ -145,6 +159,48 @@ MJS = r"""
 })();
 """
 
+AJS = r"""
+(function(){
+  var LABEL={yes:"נכון",no:"לא נכון",unsure:"לא בטוח"},KEY="qanswers-v1",LS=null;
+  try{LS=window.localStorage;LS.getItem(KEY);}catch(e){LS=null;}
+  var rec={};try{rec=JSON.parse((LS&&LS.getItem(KEY))||"{}")||{};}catch(e){rec={};}
+  var boxes={},st=document.getElementById("ast");
+  document.querySelectorAll(".ak").forEach(function(m){boxes[m.getAttribute("data-id")]=m;});
+  function clean(r){var o={};if(r&&LABEL[r.v])o.v=r.v;if(r&&r.text&&String(r.text).trim())o.text=String(r.text);return o;}
+  function empty(r){return !r.v&&!r.text;}
+  function same(a,b){a=clean(a);b=clean(b);return a.v===b.v&&(a.text||"")===(b.text||"");}
+  function paint(id,keep){var m=boxes[id];if(!m)return;var r=rec[id]||{};
+    m.querySelectorAll(".seg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===r.v));});
+    var ta=m.querySelector("textarea");if(!keep&&document.activeElement!==ta)ta.value=r.text||"";
+    m.parentNode.classList.toggle("answered",!empty(r));}
+  function count(){var n=0;Object.keys(rec).forEach(function(k){if(boxes[k]&&!empty(rec[k]))n++;});document.getElementById("a-done").textContent=n;}
+  function keepLocal(){try{LS&&LS.setItem(KEY,JSON.stringify(rec));}catch(e){}}
+  var db=null,inflight={},want={};
+  function push(id){if(!db)return;if(inflight[id]){want[id]=true;return;}inflight[id]=true;
+    var r=clean(rec[id]),ref=db.doc("answers/"+id),li=boxes[id].parentNode;
+    var o={q:li.querySelector(".aq").textContent,at:new Date().toISOString()};if(r.v){o.v=r.v;o.label=LABEL[r.v];}if(r.text)o.text=r.text;
+    Promise.resolve(empty(r)?ref.delete():ref.set(o)).then(function(){st.textContent="נשמר";})
+      .catch(function(){st.textContent="השמירה נכשלה. התשובות נשמרות במכשיר הזה.";})
+      .then(function(){inflight[id]=false;if(want[id]){want[id]=false;push(id);}});}
+  function update(id,patch,keep){var r=Object.assign({},rec[id]||{});Object.keys(patch).forEach(function(k){if(patch[k]==null||patch[k]==="")delete r[k];else r[k]=patch[k];});
+    r=clean(r);if(empty(r))delete rec[id];else rec[id]=r;paint(id,keep);count();keepLocal();push(id);}
+  Object.keys(boxes).forEach(function(id){var m=boxes[id],ta=m.querySelector("textarea"),tm=null;
+    m.querySelectorAll(".seg button").forEach(function(b){b.addEventListener("click",function(){var v=b.getAttribute("data-v");update(id,{v:(rec[id]||{}).v===v?null:v});});});
+    ta.addEventListener("input",function(){clearTimeout(tm);tm=setTimeout(function(){update(id,{text:ta.value},true);},600);});
+    ta.addEventListener("blur",function(){clearTimeout(tm);if(((rec[id]||{}).text||"")!==ta.value)update(id,{text:ta.value},true);});
+    paint(id);});
+  count();
+  var pending=Object.keys(rec);
+  window.claude&&claude.use&&claude.use("db").then(function(d){if(!d)return;var first=true;
+    d.collection("answers").onSnapshot(function(snap){if(first&&snap.metadata&&snap.metadata.fromCache)return;
+      var seen={};snap.docs.forEach(function(x){var r=clean(x.data());if(!empty(r))seen[x.id]=r;});
+      if(first){first=false;db=d;Object.keys(seen).forEach(function(id){if(!boxes[id])return;rec[id]=pending.indexOf(id)>=0?clean(Object.assign({},seen[id],rec[id])):seen[id];});
+        pending.forEach(function(id){if(boxes[id]&&!same(rec[id],seen[id]))push(id);});Object.keys(boxes).forEach(function(id){paint(id);});count();keepLocal();return;}
+      Object.keys(seen).forEach(function(id){if(boxes[id]&&!inflight[id]&&!same(rec[id],seen[id])&&document.activeElement!==boxes[id].querySelector("textarea")){rec[id]=seen[id];paint(id);}});count();keepLocal();
+    },function(){});}).catch(function(){});
+})();
+"""
+
 JS = """
 (function(){
   var b=document.body,ans=document.getElementById('ans'),th=document.getElementById('th'),q=document.getElementById('q');
@@ -208,6 +264,32 @@ def main():
                            % (html.escape(t["id"]), n, n, html.escape(t["title"]), tags, body, hints, ans, mk))
         out.append("</div>")
 
+    asks = ""
+    if os.path.exists(ASSUME):
+        A = json.load(open(ASSUME, encoding="utf-8"))
+        def tx(v):
+            return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(v))
+        groups = []
+        for a in A:
+            if not groups or groups[-1][0] != a["topic"]:
+                groups.append((a["topic"], []))
+            groups[-1][1].append(a)
+        parts = []
+        for tname, items in groups:
+            parts.append("<h3>%s</h3><ol>" % html.escape(tname))
+            for a in items:
+                parts.append('<li id="%s"><div><span class="aq">%s</span>%s</div><div class="meta">מה הנחתי: %s</div><div class="meta">איפה זה משפיע: %s</div>'
+                             '<div class="ak" data-id="%s"><span class="seg" role="group" aria-label="תשובה">'
+                             '<button type="button" data-v="yes" aria-pressed="false">נכון</button>'
+                             '<button type="button" class="no" data-v="no" aria-pressed="false">לא נכון</button>'
+                             '<button type="button" data-v="unsure" aria-pressed="false">לא בטוח</button></span>'
+                             '<textarea aria-label="תשובה חופשית" placeholder="מה נכון אצלכם (לא חובה)"></textarea></div></li>'
+                             % (html.escape(a["id"]), tx(a["q"]), '<span class="w">חשוב</span>' if a.get("weight") == "high" else "",
+                                tx(a.get("assumed", "")), html.escape(a.get("where", "")), html.escape(a["id"])))
+            parts.append("</ol>")
+        asks = ('<div class="asks" id="asks"><h2><bdi>שאלות פתוחות אליך</bdi></h2><p>%d דברים שהחומר, המשימות והתשובות מניחים על הסביבה שלכם, ולא אישרת. '
+                'מסמנים נכון / לא נכון / לא בטוח, ואם לא נכון כותבים מה כן. ענית על <b id="a-done">0</b>. <span id="ast" role="status"></span></p>%s</div>') % (len(A), "".join(parts))
+        nav.insert(0, '<a href="#asks">שאלות פתוחות אליך</a>')
     page = ('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>השאלות בחפיפה</title>'
             '<style>%s</style></head><body><header><div class="hin"><div class="brand">Block<small>השאלות בחפיפה</small></div>'
@@ -216,7 +298,7 @@ def main():
             '<div class="bar2"><span>סומנו <b id="c-all">0</b> מתוך %d · רלוונטי <b id="c-ok">0</b> · ככה ככה <b id="c-half">0</b> · לא רלוונטי <b id="c-no">0</b></span><button id="unm" aria-pressed="false">רק מה שלא סומן</button><button id="copy">העתקת סיכום</button><span id="st" role="status"></span></div>'
             '<nav aria-label="נושאים">%s</nav></header><main><h1>השאלות בחפיפה</h1>'
             '<p class="lead">כל %d המשימות בנוסח שהנחפף מקבל, לפי הנושאים ובסדר שבו לומדים. ליד כל משימה מסמנים רלוונטי, ככה ככה או לא רלוונטי, ואפשר להוסיף הערה. הסימונים נשמרים, ו-Claude קורא אותם. התשובות של החופף מוסתרות מאחורי "הצגת תשובות".</p>'
-            '<div id="out"><textarea id="outText" readonly aria-label="סיכום הסימונים"></textarea><p id="outNote"></p></div>%s</main><script>%s</script></body></html>\n') % (CSS, n, "".join(nav), n, "".join(out), JS + MJS)
+            '<div id="out"><textarea id="outText" readonly aria-label="סיכום הסימונים"></textarea><p id="outNote"></p></div>%s</main><script>%s</script></body></html>\n') % (CSS, n, "".join(nav), n, asks + "".join(out), JS + MJS + AJS)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(page)
     print("wrote %s: %d tasks, %d topics, %d bytes" % (OUT, n, len(topics), len(page)))

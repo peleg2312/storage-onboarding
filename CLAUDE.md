@@ -39,7 +39,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 # run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
 cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
 
-# unit and API tests (194)
+# unit and API tests (201)
 cd system && python3 -m unittest discover -s tests
 
 # UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server
@@ -93,6 +93,8 @@ The repo is the only source of truth. The project started in a claude.ai channel
 - The trainee does the setup himself; the mentor prepares things only in exams, GameDay, case files, one-line approvals and end checks.
 - Hands-on missions right after each part (MDS zone / fcalias / device-alias; NetApp SVM / FC LIF / vol / LUN / igroup / mapping; PowerMax SG and host mapping; PowerFlex 4.6.2 install via PFMP; PowerFlex CSI on OpenShift; vCenter datastore / RDM; VolumeAttachment), investigation in monitoring tools (vROps, OCUM, OCI, SANset, Unisphere charts, Grafana), end-to-end path tasks, and a mentor exam to pass after each main subject: MDS, PowerMax, PowerFlex, NetApp, OpenShift. vRO: mention only, no practical.
 - The lab: end-to-end paths NetApp → MDS → UCS FI → ESXi, and the same with PowerMax. Linux is a VM on that ESXi (NetApp via MDS, no Linux FC HBA). Lab OpenShift uses PowerFlex CSI only (no FC workers). A dedicated unzoned lab host "host החפיפה" = esx03.
+- Zoning is MDS smart zoning: every zone has exactly 2 members, both fcaliases, one target and one initiator (`member fcalias X init` / `member fcalias Y target`). No device-alias in zones (Peleg, 2026-12-20: «אנחנו עובדים עם smart zoning שבכל zone 2 fcalias אחד של טארגט אחד של אינישיאטור»).
+- ESXi host WWPNs are found in the vCenter UI (Host > Configure > Storage Adapters), not in UCS (Peleg, 2026-12-20). UCS/FI stays part of the path only.
 - "NAA" means only the LUN identifier (NetApp `naa.600a0980…`, PowerMax `naa.60000970…`). The first hex digit of a WWN is "סוג ה-WWN", never NAA.
 - The UI must be professional and very readable for many hours a day.
 

@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T16:05:14Z",
+  "generated_at": "2026-12-20T17:27:16Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "3d87ca1747d7d1b5c27387f93867cc667ae6bda1fcf507627734c543bf1bd080",
-    "html_bytes": 2003877,
+    "html_sha256": "d8d85ec6e89162c693f759751146b2e38cb5de33e7a53e8baa8a0c3416221b62",
+    "html_bytes": 1999693,
     "scripts_folder": "gameday",
     "scripts_files": 32,
     "scripts_sha256": "5165bd383df4152d238613311d8ccf0d27705ea5dfddce1989680804f2c9c87c"
@@ -18,38 +18,38 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 161,
-    "tasks_site_ch_total": 161,
+    "tasks": 157,
+    "tasks_site_ch_total": 157,
     "tasks_by_level": {
-      "1": 21,
+      "1": 19,
       "2": 34,
-      "3": 16,
-      "4": 44,
+      "3": 15,
+      "4": 43,
       "5": 46
     },
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 54,
-      "read_only": 43,
-      "paper": 20,
-      "unspecified": 29
+      "lab": 55,
+      "read_only": 41,
+      "paper": 18,
+      "unspecified": 28
     },
     "tasks_by_mode": {
       "lab": 54,
-      "readonly": 57,
-      "paper": 20,
+      "readonly": 55,
+      "paper": 18,
       "gameday": 11,
       "sanset": 4,
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 161,
+    "tasks_mode_from_site": 157,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
     "glossary_terms": 138,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11865
+    "task_minutes_total_estimate": 11745
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -242,8 +242,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 198,
-    "total_hours_approx": 249,
+    "tasks_hours_approx": 196,
+    "total_hours_approx": 247,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -305,7 +305,7 @@
           "order": 6,
           "title": "ביצועים: IOPS, latency ותורים",
           "minutes": 40,
-          "task_count": 2,
+          "task_count": 1,
           "file": "chapters/06-performance.json"
         },
         {
@@ -352,7 +352,7 @@
           "order": 11,
           "title": "FC 2: שמות, כתובות ו-frames",
           "minutes": 35,
-          "task_count": 1,
+          "task_count": 0,
           "file": "chapters/11-fc-names.json"
         },
         {
@@ -407,7 +407,7 @@
           "order": 17,
           "title": "וירטואליזציה מאפס",
           "minutes": 35,
-          "task_count": 1,
+          "task_count": 0,
           "file": "chapters/17-virt.json"
         },
         {
@@ -415,7 +415,7 @@
           "order": 18,
           "title": "Kubernetes ו-OpenShift מאפס",
           "minutes": 40,
-          "task_count": 2,
+          "task_count": 0,
           "file": "chapters/18-k8s-basics.json"
         }
       ]
@@ -462,7 +462,7 @@
           "order": 23,
           "title": "UCS ו-Fabric Interconnect",
           "minutes": 40,
-          "task_count": 2,
+          "task_count": 0,
           "file": "chapters/23-ucs.json"
         },
         {
@@ -493,7 +493,7 @@
           "order": 26,
           "title": "VMware 1: ה-storage stack",
           "minutes": 75,
-          "task_count": 1,
+          "task_count": 2,
           "file": "chapters/26-vmware.json"
         },
         {
@@ -761,7 +761,7 @@
           "order": 56,
           "title": "OpenShift 2: אחסון ב-K8s",
           "minutes": 35,
-          "task_count": 1,
+          "task_count": 3,
           "file": "chapters/56-k8s.json"
         },
         {

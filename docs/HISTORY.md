@@ -63,7 +63,8 @@ everything from the old account is now in this repo.
 | 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. | 192, 222, 215 + 280 browser |
 | 1.5.0 | 12-20 | Block theme, bigger logo, resume and reading mode, oral exam flow, new home. | 196, 250, 264 + 294 browser |
 | 1.5.1 | 12-20 | One calm Block palette: black, white, greys, red only as the accent (no green, amber or blue). | 196, 250, 264 + 294 browser |
-| 1.5.2 | 12-20 | Shorter task text (140 tasks), page "השאלות בחפיפה" by topic. Current. | 196, 250, 264 + 294 browser |
+| 1.5.2 | 12-20 | Shorter task text (140 tasks), page "השאלות בחפיפה" by topic. | 196, 250, 264 + 294 browser |
+| 1.6.0 | 12-20 | Smart zoning (2 fcaliases per zone), WWPN from vCenter, Peleg's first marks (157 tasks), 80 open questions to him on the questions page. Current. | 201, 250, 264 + 294 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -555,6 +556,13 @@ onboarding ESXi host has one name everywhere, **esx03**.
 - 140 task bodies shortened (5 parallel passes by topic): trainee prose about a third shorter (about 150K → 110K chars incl. commands). Kept every step and order, command, needed link, lab object, safety and cleanup note, question and deliverable; mentor notes, exams and case-file outputs untouched. "שלב N" dropped from PowerFlex install task titles; leftover clock times in trainee text reworded.
 - `docs/questions/make.py` builds `docs/questions/index.html` from the seed: all 161 tasks by topic (successor of the archived stage-ordered questions doc), search, hints folded, mentor answers hidden behind "הצגת תשובות". Made as a new artifact "השאלות בחפיפה".
 - Package **1.5.2**; both artifacts updated.
+
+
+**16:16–16:55 – marks, smart zoning, WWPN from vCenter, open questions.** Peleg: «תביא לי באותו מסמך שאלות גם לסמן לך את דעתי על כל שאלה», «אנחנו עובדים עם smart zoning שבכל zone 2 fcalias אחד של טארגט אחד של אינישיאטור וגם אנחנו מחפשים ומוצאים pwwn של שרתי esx דרך הvc עצמו בui לא ucs», «ותשאל אותי עוד דברים שניחשת ואתה לא בטוח עליהם».
+- Questions page: each task gets רלוונטי / ככה ככה / לא רלוונטי + note, saved in the artifact's db (`marks`, one doc per task id). First 16 marks applied: removed performance-2, fc-names-2, fc-flow-8, ucs-1 (marked not relevant); mds-5 rewritten as a smart-zoning audit; performance-1 items 3–4 dropped; capacity-1 in plain correct terms; capacity-3 simplified (why SAN space may not return, why NAS doesn't have it); virt-1 moved to VMware; k8s-basics-1 and -5 moved to OpenShift (k8s). 161 → 157 tasks.
+- **Rules:** smart zoning with exactly 2 fcaliases per zone; ESXi WWPN from the vCenter UI. Applied across all chapters, tasks, hints, mentor answers, lessons, cheats, glossary, GameDay 01 (bash scripts and the system runner now handle fcalias members with roles), demo answers. Smart-zoning CLI output formats are marked VERIFY.
+- 80 open questions about his environment (models, versions, access, tools, procedures) at the top of the questions page, each with נכון / לא נכון / לא בטוח + free text, saved in db `answers`. Source: `docs/questions/assumptions.json`.
+- Package **1.6.0**; all artifacts updated.
 
 ---
 

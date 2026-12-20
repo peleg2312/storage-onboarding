@@ -486,7 +486,7 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 
 | # | Environment | The one object it touches | What break.sh does |
 |---|---|---|---|
-| 01-mds-zone-member | Cisco MDS (ssh) | one member of one zone, in one VSAN | removes the member from the zone, activates the active zoneset (`zone commit` with enhanced zoning) |
+| 01-mds-zone-member | Cisco MDS (ssh) | one member of one zone, in one VSAN (smart zoning: the host fcalias) | removes the member from the zone, activates the active zoneset (`zone commit` with enhanced zoning); restore puts it back with the same init/target role |
 | 02-mds-port-shut | Cisco MDS (ssh) | one F port | `shutdown` on the port (E, TE, NP and port-channel members refused) |
 | 03-ontap-fc-lif-down | NetApp ONTAP (ssh) | one FC LIF (fcp or fc-nvme) | `status-admin down` |
 | 04-ontap-qos-throttle | NetApp ONTAP (ssh) | one volume | creates QoS policy group `gd_throttle` (max N IOPS) and assigns it to the volume |
@@ -501,8 +501,8 @@ Values below are fake examples. Run from this folder. Add `--apply` to make the 
 Command lines (break, then the matching restore):
 
 ```
-01-mds-zone-member/break.sh   --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01
-01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01
+01-mds-zone-member/break.sh   --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
+01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2
 
 02-mds-port-shut/break.sh     --target lab-mds-b --interface fc1/5
 02-mds-port-shut/restore.sh   --target lab-mds-b --interface fc1/5
@@ -688,22 +688,24 @@ usage() {
   cat <<'U'
 Scenario 01-mds-zone-member (break)
   Environment: Cisco MDS (NX-OS CLI over ssh)
-  Removes one member (pwwn or device-alias) from a zone on a LAB Cisco MDS switch,
+  Removes one member (fcalias, pwwn or device-alias) from a zone on a LAB Cisco MDS switch,
   then activates the zoneset (and commits, when the VSAN uses enhanced zoning).
   Running config only: nothing is saved to startup-config.
 
 Required options:
   --vsan N                          VSAN number (1-4094)
   --zone NAME                       zone name
-  --member-type pwwn|device-alias   how the member is written in the zone
-  --member VALUE                    the pWWN (aa:bb:cc:dd:ee:ff:00:11) or device-alias name
+  --member-type fcalias|pwwn|device-alias   how the member is written in the zone
+                                    (smart zoning: fcalias, with its init/target role)
+  --member VALUE                    the fcalias name, the pWWN (aa:bb:cc:dd:ee:ff:00:11)
+                                    or the device-alias name
 Optional:
   --zoneset NAME                    zoneset to activate (default: the active zoneset of the
                                     VSAN; if given, it must be the active one)
 
 Example:
   01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 \
-      --member-type pwwn --member 10:00:00:00:c9:00:00:01
+      --member-type fcalias --member lab_esx03_hba2
 U
   gd_usage_common
 }
@@ -736,6 +738,17 @@ end_break() {
 GD_CHANGING=0
 trap 'rc=$?; if [ "$rc" -ne 0 ] && [ "$GD_CHANGING" -eq 1 ]; then echo "GAMEDAY: break.sh stopped part-way (exit $rc). Saved state is kept: run restore.sh with the same options to undo." >&2; fi' EXIT
 
+# member_line MTYPE MEMBER: print the role of the member in 'show zone name' output on stdin
+# ("init", "target", "both", or "-" when the zone has no roles); exit 1 if the member is not there.
+# Lines look like "pwwn X [init]", "device-alias X [init]" or "fcalias name X vsan N [init]".
+# VERIFY in first dry-run on your version: the layout of smart-zone member lines.
+member_line() {
+  awk -v t="$1" -v m="$2" '
+    tolower($1)==t { n = ($2=="name") ? $3 : $2
+      if (tolower(n)==tolower(m)) { r = tolower($NF); if (r!="init" && r!="target" && r!="both") r="-"; print r; f=1; exit } }
+    END { exit !f }'
+}
+
 # ---- options ------------------------------------------------------------------------
 gd_parse "$@"
 gd_need vsan zone member-type member
@@ -748,8 +761,8 @@ VSAN=$((10#$VSAN))
 gd_match "$ZONE" "$NAME_RE" "--zone"
 case "$MTYPE" in
   pwwn)         gd_match "$MEMBER" '^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$' "--member (pwwn)"; MEMBER="${MEMBER,,}" ;;
-  device-alias) gd_match "$MEMBER" "$NAME_RE" "--member (device-alias)" ;;
-  *)            gd_die "--member-type must be pwwn or device-alias" ;;
+  device-alias|fcalias) gd_match "$MEMBER" "$NAME_RE" "--member ($MTYPE)" ;;
+  *)            gd_die "--member-type must be fcalias, pwwn or device-alias" ;;
 esac
 [ -z "$ZONESET" ] || gd_match "$ZONESET" "$NAME_RE" "--zoneset"
 
@@ -769,7 +782,7 @@ guard_note "refuse if 'show zone status' shows a session other than 'none' (some
 guard_note "refuse unless zone $ZONE exists in VSAN $VSAN and lists $MTYPE $MEMBER"
 guard_note "refuse unless zone $ZONE is in the active zoneset (and --zoneset, if given, is the active one)"
 
-MODE="<basic-or-enhanced>"
+MODE="<basic-or-enhanced>" ROLE="<init-or-target>"
 if [ "$APPLY" -eq 1 ]; then
   if grep -Eiq 'mode:[[:space:]]*enhanced' <<<"$ZSTATUS"; then MODE=enhanced; else MODE=basic; fi
   SESSION="$(sed -n 's/.*[Ss]ession:[[:space:]]*\([^[:space:]]*\).*/\1/p' <<<"$ZSTATUS" | head -n1)"
@@ -778,7 +791,7 @@ if [ "$APPLY" -eq 1 ]; then
     gd_die "a zoning session is open in VSAN $VSAN (session: $SESSION). Someone else is editing; try later."
   fi
   grep -Fq "zone name $ZONE vsan $VSAN" <<<"$ZONEOUT" || { printf '%s\n' "$ZONEOUT"; gd_die "zone $ZONE does not exist in VSAN $VSAN"; }
-  awk -v t="$MTYPE" -v m="$MEMBER" 'tolower($1)==t && tolower($2)==tolower(m) {f=1} END {exit !f}' <<<"$ZONEOUT" \
+  ROLE="$(member_line "$MTYPE" "$MEMBER" <<<"$ZONEOUT")" \
     || { printf '%s\n' "$ZONEOUT"; gd_die "zone $ZONE has no member '$MTYPE $MEMBER'"; }
   ACTIVE_ZS="$(sed -n 's/^[[:space:]]*zoneset name \([^[:space:]]*\) vsan .*/\1/p' <<<"$ACTIVE" | head -n1)"
   [ -n "$ACTIVE_ZS" ] || gd_die "no active zoneset in VSAN $VSAN"
@@ -790,7 +803,7 @@ if [ "$APPLY" -eq 1 ]; then
   fi
   grep -Fq "zone name $ZONE vsan $VSAN" <<<"$ACTIVE" \
     || gd_die "zone $ZONE is not in the active zoneset $ZONESET, so removing a member would change nothing the trainee can see"
-  gd_info "zoning mode: $MODE, active zoneset: $ZONESET, member found in zone"
+  gd_info "zoning mode: $MODE, active zoneset: $ZONESET, member found in zone (smart-zoning role: $ROLE)"
 fi
 [ -n "$ZONESET" ] || ZONESET="<active-zoneset-name>"
 
@@ -803,6 +816,7 @@ gd_state_put vsan "$VSAN"
 gd_state_put zone "$ZONE"
 gd_state_put member-type "$MTYPE"
 gd_state_put member "$MEMBER"
+gd_state_put role "$ROLE"
 gd_state_put zoneset "$ZONESET"
 gd_state_put mode "$MODE"
 
@@ -847,7 +861,8 @@ Scenario 01-mds-zone-member (restore)
   Running config only: nothing is saved to startup-config.
 
 Required options (the same values as break.sh):
-  --vsan N  --zone NAME  --member-type pwwn|device-alias  --member VALUE
+  --vsan N  --zone NAME  --member-type fcalias|pwwn|device-alias  --member VALUE
+  (the smart-zoning role init/target is taken from what break.sh saved)
 Optional:
   --zoneset NAME     default: the zoneset saved by break.sh (must match it if given)
 U
@@ -882,6 +897,17 @@ end_restore() {
   else echo "DRY RUN only: nothing changed. With --apply this ends with: Restored. Check the output above."; fi
 }
 
+# member_line MTYPE MEMBER: print the role of the member in 'show zone name' output on stdin
+# ("init", "target", "both", or "-" when the zone has no roles); exit 1 if the member is not there.
+# Lines look like "pwwn X [init]", "device-alias X [init]" or "fcalias name X vsan N [init]".
+# VERIFY in first dry-run on your version: the layout of smart-zone member lines.
+member_line() {
+  awk -v t="$1" -v m="$2" '
+    tolower($1)==t { n = ($2=="name") ? $3 : $2
+      if (tolower(n)==tolower(m)) { r = tolower($NF); if (r!="init" && r!="target" && r!="both") r="-"; print r; f=1; exit } }
+    END { exit !f }'
+}
+
 # ---- options ------------------------------------------------------------------------
 gd_parse "$@"
 gd_need vsan zone member-type member
@@ -894,8 +920,8 @@ VSAN=$((10#$VSAN))
 gd_match "$ZONE" "$NAME_RE" "--zone"
 case "$MTYPE" in
   pwwn)         gd_match "$MEMBER" '^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$' "--member (pwwn)"; MEMBER="${MEMBER,,}" ;;
-  device-alias) gd_match "$MEMBER" "$NAME_RE" "--member (device-alias)" ;;
-  *)            gd_die "--member-type must be pwwn or device-alias" ;;
+  device-alias|fcalias) gd_match "$MEMBER" "$NAME_RE" "--member ($MTYPE)" ;;
+  *)            gd_die "--member-type must be fcalias, pwwn or device-alias" ;;
 esac
 [ -z "$ZONESET" ] || gd_match "$ZONESET" "$NAME_RE" "--zoneset"
 
@@ -907,6 +933,9 @@ st_check vsan "$VSAN"
 st_check zone "$ZONE"
 st_check member-type "$MTYPE"
 st_check member "$MEMBER"
+# smart zoning: put the member back with the role it had (init or target)
+ROLE="$(st_get role 2>/dev/null || echo -)"
+case "$ROLE" in init|target|both) ROLE_ARG=" $ROLE" ;; "<"*">") ROLE_ARG=" <saved-role>" ;; *) ROLE_ARG="" ;; esac
 SAVED_ZS="$(st_get zoneset)"
 if [ -z "$ZONESET" ]; then
   ZONESET="$SAVED_ZS"
@@ -935,9 +964,9 @@ if [ "$APPLY" -eq 1 ]; then
     gd_die "a zoning session is open in VSAN $VSAN (session: $SESSION). Ask who is editing, then run restore again."
   fi
   grep -Fq "zone name $ZONE vsan $VSAN" <<<"$ZONEOUT" || { printf '%s\n' "$ZONEOUT"; gd_die "zone $ZONE does not exist in VSAN $VSAN any more; fix by hand"; }
-  if awk -v t="$MTYPE" -v m="$MEMBER" 'tolower($1)==t && tolower($2)==tolower(m) {f=1} END {exit !f}' <<<"$ZONEOUT"; then IN_ZONE=1; fi
+  if member_line "$MTYPE" "$MEMBER" <<<"$ZONEOUT" >/dev/null; then IN_ZONE=1; fi
   # Inside the active zoneset, look only at the lines of this zone.
-  if awk -v z="zone name $ZONE vsan $VSAN" -v m="$MTYPE $MEMBER" '
+  if awk -v z="zone name $ZONE vsan $VSAN" -v m="$( [ "$MTYPE" = fcalias ] && echo "$MEMBER" || echo "$MTYPE $MEMBER" )" '
        index($0, "zone name ") { inz = (index($0, z) > 0); next }
        inz && index(tolower($0), tolower(m)) { f = 1 }
        END { exit !f }' <<<"$ACTIVE"; then IN_ACTIVE=1; fi
@@ -950,7 +979,7 @@ if [ "$APPLY" -eq 1 ] && [ "$IN_ZONE" -eq 1 ] && [ "$IN_ACTIVE" -eq 1 ]; then
   gd_info "the member is already back in the zone and in the active zoneset (the trainee fixed it). No change sent."
 else
   CMD="configure terminal"
-  [ "$IN_ZONE" -eq 1 ] || CMD="$CMD ; zone name $ZONE vsan $VSAN ; member $MTYPE $MEMBER ; exit"
+  [ "$IN_ZONE" -eq 1 ] || CMD="$CMD ; zone name $ZONE vsan $VSAN ; member $MTYPE $MEMBER$ROLE_ARG ; exit"
   CMD="$CMD ; zoneset activate name $ZONESET vsan $VSAN"
   [ "$MODE" = basic ] || CMD="$CMD ; zone commit vsan $VSAN"
   CMD="$CMD ; end"
@@ -963,7 +992,7 @@ fi
 echo "--- Verify (read-only)"
 gd_read "show zone name $ZONE vsan $VSAN" || echo "  (read failed; check by hand)"
 gd_read "show zoneset active vsan $VSAN" || echo "  (read failed; check by hand)"
-echo "Mentor should see: '$MTYPE $MEMBER' in zone $ZONE, and the zone in active zoneset $ZONESET"
+echo "Mentor should see: '$MTYPE $MEMBER$ROLE_ARG' in zone $ZONE, and the zone in active zoneset $ZONESET"
 echo "  with the member marked '*' once the port is logged in. Compare with state/*zone-before.txt."
 echo "  In vCenter (Host > Configure > Storage Devices > Paths) the paths through this fabric come back; Rescan Storage if needed."
 

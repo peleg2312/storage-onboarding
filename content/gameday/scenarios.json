@@ -14,15 +14,15 @@
     {
       "path": "gameday/scripts/README.md",
       "source_name": "README.md",
-      "bytes": 16293,
-      "sha256": "7904fc990e7fd31e10e1799e1faf16c49f00ee5c913889b1c0a2b29f440f6a5f",
+      "bytes": 16367,
+      "sha256": "4ed6af27059832a4278b8d083bfbdae6c645bf37971023856d1e488fe0610944",
       "executable": false
     },
     {
       "path": "gameday/scripts/gameday-install.sh",
       "source_name": "gameday-install.sh.txt",
-      "bytes": 158375,
-      "sha256": "e89263f1ba3d1ff6a63898deea3851e5e92e9bc2c329c00a06744c5c8cf75e05",
+      "bytes": 160204,
+      "sha256": "60026e706e4a4ca46dc7fd97b95577d001eca60b58456451742e6de3904f6986",
       "executable": true
     },
     {
@@ -69,7 +69,7 @@
       "object_detail_html": null,
       "what_breaks": "ה-member יוצא מה-zone",
       "trainee_view_html": "vCenter מתריע על host של lab: אובדן redundancy של נתיבים ל-datastores. ב-Host &gt; Configure &gt; Storage Devices, בלשונית Paths, חצי מהנתיבים Dead או חסרים. ה-VMs עובדים.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -77,37 +77,37 @@
         },
         {
           "label": "רמז 2",
-          "html": "<p>אם ה-HBA של אותו fabric מחובר לסוויץ' ועשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שה-HBA יראה את הפורט של המערך?</p>"
+          "html": "<p>אם ה-HBA עשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שיראה את הפורט של המערך?</p>"
         },
         {
           "label": "רמז 3",
           "html": "<p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוואה של ה-zone של ה-host הזה ל-zone של host שכן.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד (pWWN או device-alias) ב-zone אחד, ב-VSAN אחד. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01\n./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>מחזירים את ה-member ל-zone ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member pwwn 10:00:00:00:c9:00:00:01\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend\n</code></pre></div>\n<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה את ה-member, וב-<code>show zoneset active vsan 20</code> הוא מסומן כמחובר. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>\n<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>\n<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>\n</ul>",
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד ב-zone אחד, ב-VSAN אחד: ה-fcalias של ה-initiator (ה-vmhba של ה-host). ה-zone הוא smart zone עם שני fcaliases, initiator ו-target. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2\n./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד <code>init</code>, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_esx03_hba2 init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend\n</code></pre></div>\n<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה שני members (ה-fcalias של ה-initiator וה-fcalias של ה-target), וב-<code>show zoneset active vsan 20</code> שניהם מסומנים כמחוברים. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>\n<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>\n<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>\n</ul>",
       "what_the_script_changes": "מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם zone commit). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם --zoneset שניתן הוא לא הפעיל.",
       "commands": {
         "break_dry_run": [
-          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01"
+          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2"
         ],
         "break_apply": [
-          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply"
+          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply"
         ],
         "restore_dry_run": [
-          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01"
+          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2"
         ],
         "restore_apply": [
-          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply"
+          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type fcalias --member lab_esx03_hba2 --apply"
         ]
       },
       "manual_fix_commands": [
-        "show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member pwwn 10:00:00:00:c9:00:00:01\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend"
+        "show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member fcalias lab_esx03_hba2 init\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend"
       ],
       "manual_fix_notes": [
-        "מחזירים את ה-member ל-zone ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.",
+        "מחזירים את ה-fcalias של ה-initiator ל-zone, עם התפקיד init, ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.",
         "zone commit רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host."
       ],
-      "verify_fix": "ב-MDS show zone name z_lab_host1 vsan 20 מראה את ה-member, וב-show zoneset active vsan 20 הוא מסומן כמחובר. ב-vCenter, בלשונית Paths, כל הנתיבים Active.",
+      "verify_fix": "ב-MDS show zone name z_lab_host1 vsan 20 מראה שני members (ה-fcalias של ה-initiator וה-fcalias של ה-target), וב-show zoneset active vsan 20 שניהם מסומנים כמחוברים. ב-vCenter, בלשונית Paths, כל הנתיבים Active.",
       "debrief_questions": [
         "איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?",
         "למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?",
@@ -147,7 +147,7 @@
       "object_detail_html": null,
       "what_breaks": "הפורט ב-shutdown",
       "trainee_view_html": "צוות VMware: \"ב-host אחד של lab נעלמו כל הנתיבים שעוברים דרך HBA אחד. ה-HBA השני עובד.\" ב-vCenter, בלשונית Paths של ה-devices, הנתיבים דרך ה-HBA הזה Dead.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -221,7 +221,7 @@
       "object_detail_html": null,
       "what_breaks": "ה-LIF ב-admin down",
       "trainee_view_html": "צוות VMware: \"ל-hosts של lab שמחוברים ל-NetApp יש פחות נתיבים, ו-vCenter מראה פחות נתיבים Active (I/O) מבדרך כלל. אין השבתה.\"",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -295,7 +295,7 @@
       "object_detail_html": null,
       "what_breaks": "QoS עם תקרת IOPS נמוכה",
       "trainee_view_html": "בעלי VM ב-lab: \"ה-VM איטי מאז הבוקר. לא שינינו כלום.\" ב-vCenter, ב-VM &gt; Monitor &gt; Performance, ה-latency של הדיסק גבוה וה-IOPS עומד כמעט על קו ישר. אם ה-VM מופיע ב-SANset, רואים שם latency גבוה על ה-LUN ב-NetApp בזמן שה-node לא עמוס.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -372,7 +372,7 @@
       "object_detail_html": null,
       "what_breaks": "ה-host יוצא מה-subsystem",
       "trainee_view_html": "צוות VMware: \"ב-host אחד של lab ה-datastore שעל NVMe/FC לא זמין. בשאר ה-hosts בקלאסטר הוא כן.\" ב-vCenter, ב-Host &gt; Configure &gt; Storage Devices, ה-device של ה-namespace חסר ב-host הזה.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -380,7 +380,7 @@
         },
         {
           "label": "רמז 2",
-          "html": "<p>השוו את רשימת ה-hosts של ה-subsystem ל-NQN של ה-host. את ה-NQN הנכון מוצאים ב-subsystem אחר שאותו host מחובר אליו, או ברישום של הצוות. השוו תו אחרי תו.</p>"
+          "html": "<p>השוו תו אחרי תו את ה-hosts של ה-subsystem ל-NQN של ה-host (את ה-NQN הנכון מוצאים ב-subsystem אחר שה-host מחובר אליו, או ברישום של הצוות).</p>"
         },
         {
           "label": "רמז 3",
@@ -448,7 +448,7 @@
       "object_detail_html": null,
       "what_breaks": "מגבלת IOPS על המיפוי",
       "trainee_view_html": "צוות אפליקציה ב-OpenShift: \"pod אחד שלנו, עם PVC של PowerFlex, איטי מאוד. pods אחרים על אותו מערך בסדר, וגם ה-node לא עמוס.\"",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -460,7 +460,7 @@
         },
         {
           "label": "רמז 3",
-          "html": "<p>מוצאים את ה-volume: <code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code>. ה-volumeHandle בנוי מ-system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume במערך (בדוגמה <code>lab_vol1</code>). אחר כך <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>"
+          "html": "<p><code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code> נותן system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume (בדוגמה <code>lab_vol1</code>), ואז <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>"
         }
       ],
       "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> מיפוי אחד של volume אחד ל-SDC אחד. SDC הוא הדרייבר של PowerFlex ב-host. מגבלה על מיפוי חלה רק על ה-SDC הזה. החופף בוחר PVC של PowerFlex ב-lab שיש עליו pod שרץ, ומשתמש ב-volume שלו וב-IP של ה-SDC ב-node של ה-pod.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>; הסקריפט לא נוגע בסיסמה.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50\n./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41\nscli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0\n</code></pre></div>\n<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.</p>\n<p><strong>מה בודקים בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":</p>\n<ol>\n<li>לפני ה-break מריצים ביד, על המיפוי שנבחר, את <code>scli --query_sdc_volume_limits</code> (רק קריאה). רושמים איך הפלט מראה מיפוי בלי מגבלה: 0, או מילה כמו unlimited. אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code> ולא משנה כלום.</li>\n<li>במדריך ה-CLI של scli לגרסה שלכם מוודאים ש-<code>--limit_iops 0</code> מבטל מגבלה. אם בגרסה שלכם ערך אחר עושה את זה, מתקנים את השורה המסומנת ב-<code>restore.sh</code> לפני ה-<code>--apply</code> הראשון, ומשתמשים באותו ערך בתיקון ביד.</li>\n<li>ב-dry run של <code>restore.sh</code> השורה שמודפסת היא <code>scli --set_sdc_volume_limits ... --limit_iops &lt;saved-limit_iops&gt;</code>. הערך נשמר ב-break: המגבלה שהייתה לפני, או 0 אם לא הייתה.</li>\n<li>אחרי ה-<code>--apply</code> הראשון של <code>restore.sh</code> מריצים שוב את הקריאה משלב 1. הפלט צריך להיות בדיוק מה שנרשם שם.</li>\n</ol>\n<p><strong>איך בודקים שהתיקון עבד:</strong> הפקודה <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). ה-pod חוזר למהירות רגילה.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה volumes אחרים על אותו SDC לא הושפעו?</li>\n<li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li>\n<li>איך היית מוצא את כל המיפויים עם מגבלה במערכת?</li>\n</ul>",
@@ -523,7 +523,7 @@
       "object_detail_html": null,
       "what_breaks": "שם StorageClass עם שגיאת כתיב",
       "trainee_view_html": "צוות אפליקציה: \"פתחנו PVC בשם gd-app-data ב-namespace gd-lab, והוא תקוע ב-Pending כבר רבע שעה. ה-StorageClass עובד אצל אחרים.\"",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -595,7 +595,7 @@
       "object_detail_html": null,
       "what_breaks": "access mode שה-StorageClass לא נותן",
       "trainee_view_html": "צוות אפליקציה: \"ביקשנו volume משותף בשם gd-shared-data ב-namespace gd-lab, לכמה pods. הוא לא נוצר, ועם אותו StorageClass PVCs רגילים נוצרים לנו בלי בעיה.\"",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -667,11 +667,11 @@
       "object_detail_html": null,
       "what_breaks": "מגבלת IOPS על הדיסק",
       "trainee_view_html": "בעלי <code>gd-lab-app01</code>: \"האפליקציה איטית מאז הבוקר. צוות האחסון אומר שהמערך רגוע.\" ב-VM &gt; Monitor &gt; Performance, ה-IOPS של דיסק אחד עומד על קו ישר.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
-          "html": "<p>אם המערך רגוע וה-VM לא מצליח לעבור מספר קבוע של IOPS, חפשו הגדרה על ה-VM עצמו.</p>"
+          "html": "<p>מערך רגוע ו-VM שלא עובר מספר קבוע של IOPS: חפשו הגדרה על ה-VM עצמו.</p>"
         },
         {
           "label": "רמז 2",
@@ -746,7 +746,7 @@
       "object_detail_html": null,
       "what_breaks": "snapshot שנשכח",
       "trainee_view_html": "צוות הגיבוי שואל למה ה-datastore של <code>gd-lab-db01</code> מתמלא לאט. מישהו זוכר \"גיבוי ידני\" מלפני כמה ימים. ה-VM עובד.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
@@ -825,15 +825,15 @@
       "object_detail_html": null,
       "what_breaks": "host I/O limit נמוך על ה-SG",
       "trainee_view_html": "בעלי <code>gd-lab-app02</code>: \"האפליקציה איטית מאז הצהריים.\" ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.",
-      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "trainee_task_html": "מצאו את הסיבה ותקנו ביד. רשמו את הפלט או המסך שהוכיח אותה, ואת הפעולה שתיקנה.",
       "hints": [
         {
           "label": "רמז 1",
-          "html": "<p>אם רק datastore אחד איטי, והשכנים שלו על אותו מערך ועל אותם hosts בסדר, הבעיה כנראה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>"
+          "html": "<p>אם רק datastore אחד איטי והשכנים שלו בסדר, הבעיה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>"
         },
         {
           "label": "רמז 2",
-          "html": "<p>מ-Datastore &gt; Configure &gt; Device Backing לוקחים את ה-NAA, ומוצאים ב-PowerMax את ה-device ואת ה-SG שהוא חבר בו. בביצועים של ה-SG ב-Unisphere: ה-IOPS עולה ונעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>"
+          "html": "<p>מה-NAA (Datastore &gt; Configure &gt; Device Backing) מוצאים ב-PowerMax את ה-device ואת ה-SG שלו. בביצועי ה-SG ב-Unisphere: ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>"
         },
         {
           "label": "רמז 3",

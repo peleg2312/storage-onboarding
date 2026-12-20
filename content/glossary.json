@@ -174,8 +174,8 @@
     {
       "term": "device-alias",
       "term_html": "device-alias",
-      "explanation_html": "שם ל-WWPN ברמת fabric ב-MDS",
-      "explanation": "שם ל-WWPN ברמת fabric ב-MDS",
+      "explanation_html": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו ה-zones בנויים מ-fcaliases ולא מ-device-alias",
+      "explanation": "שם ל-WWPN ברמת fabric ב-MDS. אצלנו ה-zones בנויים מ-fcaliases ולא מ-device-alias",
       "chapter_id": "mds",
       "chapter_label": "MDS"
     },
@@ -262,8 +262,8 @@
     {
       "term": "fcalias",
       "term_html": "fcalias",
-      "explanation_html": "שם לקבוצת WWPNs ב-MDS, בתוך VSAN, לשימוש ב-zones",
-      "explanation": "שם לקבוצת WWPNs ב-MDS, בתוך VSAN, לשימוש ב-zones",
+      "explanation_html": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones. אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
+      "explanation": "שם ל-WWPN ב-MDS, בתוך VSAN, לשימוש ב-zones. אצלנו כל zone בנוי משני fcaliases: אחד של ה-initiator ואחד של ה-target (smart zoning)",
       "chapter_id": "mds-concepts",
       "chapter_label": "MDS 2"
     },
