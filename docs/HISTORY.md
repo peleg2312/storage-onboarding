@@ -58,9 +58,9 @@ everything from the old account is now in this repo.
 | 1.2.0 | 12-19 23:08 | Submissions and mentor review (inline highlights, pass/fail on exams), all 8 lessons, 4 content fixes. | 189, 222 |
 | 1.2.1 | 12-20 04:25 | Improvement round from Peleg's marks → 231 tasks. | 189, 222 |
 | 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. | all pass |
-| 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. |
+| 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. | 191, 222, 202 + 253 browser |
 | 1.3.1 | 12-20 | Design pass 2 (normal colours, wide), topics instead of stages, mentor answers page, 230/230 answers. | 192, 222, 210 + 280 browser |
-| 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. Current. | 192, 222, 215 + 280 browser | 191, 222, 202 + 253 browser |
+| 1.4.0 | 12-20 | Simpler trainee side like the course site, 161 tasks, Block logo. Current. | 192, 222, 215 + 280 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
