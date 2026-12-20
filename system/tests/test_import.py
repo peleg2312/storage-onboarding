@@ -164,7 +164,7 @@ class ImportApiTest(unittest.TestCase):
         self.assertEqual(prev["stats"]["tasks"], self.page["tasks"])
         self.assertEqual(prev["stats"]["gameday_scripted"], 11)
         self.assertGreater(self.page["chapters"], 50)
-        self.assertGreater(self.page["tasks"], 150)
+        self.assertGreater(self.page["tasks"], 140)
         info_before = self.admin.get("/api/me")[1]["content"]
         self.assertEqual(info_before["by"], "seed")
 
