@@ -125,6 +125,14 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(my["gate"]["locked_chapters"], 3)
         self.assertEqual([e["id"] for e in my["exams"]], ["mds-exam", "pmax-exam"])
         self.assertFalse(any(e["passed"] for e in my["exams"]))
+        # what people see is topics (a chapter's part), in chapter order, library left out
+        parts = my["progress"]["parts"]
+        self.assertEqual([p["part"] for p in parts], ["פתיחה", "Cisco MDS", "PowerMax", "NetApp ONTAP", "OpenShift"])
+        self.assertEqual({p["part"]: (p["chapters"], p["tasks"]) for p in parts}["Cisco MDS"], (1, 2))
+        self.assertEqual(parts[0]["first"], "intro")
+        self.assertEqual(my["progress"]["current_part"], "פתיחה")
+        self.assertEqual(my["next"]["part"], "פתיחה")
+        self.assertIn("part", self.t.get("/api/outline")[1]["chapters"][0])
         # reading week 1 and doing its task: the next step is the exam, not a locked chapter
         for cid in ("intro", "mds"):
             self.assertEqual(self.t.post("/api/my/read/" + cid, {})[0], 200)
@@ -132,6 +140,10 @@ class ExamGatingTest(unittest.TestCase):
         self.review(sid, "approved")
         st, my = self.t.get("/api/my")
         self.assertEqual(my["next"]["task"]["id"], "mds-exam")
+        self.assertEqual(my["progress"]["current_part"], "Cisco MDS", "the topic follows the next step")
+        mds = next(p for p in my["progress"]["parts"] if p["part"] == "Cisco MDS")
+        self.assertEqual((mds["read"], mds["approved"], mds["complete"]), (1, 1, False))
+        self.assertTrue(my["progress"]["parts"][0]["complete"])
 
     def test_30_pending_and_returned_exam_stays_locked(self):
         sid = self.submit("mds-exam", "my exam answers")

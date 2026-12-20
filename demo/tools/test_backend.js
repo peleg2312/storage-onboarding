@@ -109,8 +109,10 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.json.gate, {task_id: "pmax-exam-1", title: "חלק 1: מעשי ב-lab", chapter_id: "pmax-exam", status: null,
                      chapter_title: "מבחן PowerMax", parts: 2, locked_chapters: r.json.gate.locked_chapters}, "noam's gate: the PowerMax exam, 2 parts");
     eq([r.json.progress.current_week, r.json.progress.expected_week, r.json.progress.flag], [3, 3, "on_track"], "noam is in week 3, on time");
+    eq(r.json.progress.parts.map(function (x) { return x.part; }).slice(0, 3), ["פתיחה", "יסודות אחסון", "Fibre Channel"], "/api/my: progress per topic, in chapter order");
+    eq(r.json.progress.current_part, (r.json.next.task ? r.json.next.task.part : r.json.next.part), "the current topic follows the next step");
     eq(r.json.progress.weeks.slice(0, 2).map(function (w) { return w.complete; }), [true, true], "weeks 1 and 2 complete, kupa, SANset and PaaS included");
-    eq(r.json.next, {id: "vmware-ops", title: r.json.next.title, minutes: r.json.next.minutes}, "his next is the VMware reading the MDS exam opened");
+    eq(r.json.next, {id: "vmware-ops", title: r.json.next.title, minutes: r.json.next.minutes, part: "VMware"}, "his next is the VMware reading the MDS exam opened");
     eq(r.json.exams.length, 10, "/api/my lists the exam parts");
     ok(!("mentor" in r.json), "no mentor on /api/my");
     r = await as("yael", "GET", "/api/my");

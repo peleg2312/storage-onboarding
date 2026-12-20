@@ -715,6 +715,42 @@ def file_download(req, fid):
 
 # ---------- progress ----------
 
+def topic_progress(chapters, tasks, reads, st):
+    """Progress per topic (a chapter's `part`), topics in chapter order. What people see is topics; the weeks stay
+    internal (exam gating and the manager's tracking). The current topic is the one of the first chapter, in plan
+    order (week, ord), that still has something to read or to send. Library chapters (no week) are left out."""
+    by_ch = {}
+    for t in tasks:
+        by_ch.setdefault(t["chapter_id"], []).append(t)
+    parts, idx = [], {}
+    for ch in chapters:
+        if ch["week"] is None:
+            continue
+        name = ch["part"] or ""
+        if name not in idx:
+            idx[name] = len(parts)
+            parts.append({"part": name, "first": ch["id"], "chapters": 0, "read": 0, "tasks": 0,
+                          "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0})
+        p = parts[idx[name]]
+        p["chapters"] += 1
+        p["read"] += 1 if ch["id"] in reads else 0
+        for t in by_ch.get(ch["id"], []):
+            p["tasks"] += 1
+            if t["id"] in st:
+                p[st[t["id"]]["status"]] += 1
+    for p in parts:
+        units = p["chapters"] + p["tasks"]
+        p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
+        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
+    current = None
+    for ch in sorted((c for c in chapters if c["week"] is not None), key=lambda c: (c["week"], c["ord"])):
+        sent = all(t["id"] in st and st[t["id"]]["status"] in ("submitted", "approved") for t in by_ch.get(ch["id"], []))
+        if ch["id"] not in reads or not sent:
+            current = ch["part"] or ""
+            break
+    return parts, current
+
+
 def progress(uid, start_date=None):
     weeks, chapters = outline_data()
     reads = {r["chapter_id"]: r["read_at"] for r in db.q("SELECT chapter_id,read_at FROM chapter_reads WHERE user_id=?", (uid,))}
@@ -739,6 +775,7 @@ def progress(uid, start_date=None):
         p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
         p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
     current = next((p["week"] for p in sorted(per.values(), key=lambda x: x["week"]) if not p["complete"]), None)
+    parts, current_part = topic_progress(chapters, tasks, reads, st)
     expected = None
     if start_date:
         try:
@@ -764,7 +801,7 @@ def progress(uid, start_date=None):
     else:
         flag = "on_track"
     return {"pct": round(100 * done / total), "weeks": [per[k] for k in sorted(per)], "current_week": current,
-            "expected_week": expected, "last_activity": last, "flag": flag, "counts": counts}
+            "parts": parts, "current_part": current_part, "expected_week": expected, "last_activity": last, "flag": flag, "counts": counts}
 
 
 @route("GET", "/api/my", roles=("trainee",))
@@ -776,11 +813,11 @@ def my_dashboard(req):
     wk = p["current_week"]
     nxt = None
     if wk:
-        nxt = next((c for c in db.q("""SELECT c.id,c.title,c.minutes FROM chapters c WHERE c.week=? AND c.id NOT IN
+        nxt = next((c for c in db.q("""SELECT c.id,c.title,c.minutes,c.part FROM chapters c WHERE c.week=? AND c.id NOT IN
                        (SELECT chapter_id FROM chapter_reads WHERE user_id=?) ORDER BY c.ord""", (wk, u["id"]))
                     if c["id"] not in locks), None)
         if not nxt:
-            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=? AND t.id NOT IN
+            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=? AND t.id NOT IN
                          (SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')) ORDER BY c.ord,t.ord""",
                                       (wk, u["id"])) if t["chapter_id"] not in locks), None)
             if t:
@@ -794,6 +831,12 @@ def my_dashboard(req):
                 "chapter_title": g.get("exam_chapter_title"), "parts": g.get("exam_parts", 1), "locked_chapters": len(locks)}
         if not nxt and g["exam_status"] not in ("submitted", "approved"):
             nxt = {"task": {"id": g["exam_id"], "title": g["exam_title"], "chapter_id": g["exam_chapter"], "kind": "exam"}}
+    if nxt:
+        # the topic shown as "now" follows the one next step
+        ncid = nxt["task"]["chapter_id"] if "task" in nxt else nxt["id"]
+        r = db.q1("SELECT part FROM chapters WHERE id=?", (ncid,))
+        if r:
+            p["current_part"] = r["part"]
     fixes = db.q("""SELECT ts.task_id, t.title, t.chapter_id FROM task_status ts JOIN tasks t ON t.id=ts.task_id
                     WHERE ts.user_id=? AND ts.status='needs_work' ORDER BY ts.updated_at DESC""", (u["id"],))
     feedback = db.q("""SELECT s.id, s.task_id, s.status, s.reviewed_at, t.title FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id

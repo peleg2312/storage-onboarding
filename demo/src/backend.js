@@ -831,6 +831,34 @@
   });
 
   /* ---------- progress ---------- */
+  /* progress per topic (a chapter's part), mirrors api.topic_progress */
+  function topicProgress(o, reads, st) {
+    var cc = content(), parts = [], idx = {};
+    var chs = o.chapters.filter(function (c) { return c.week !== null; }).sort(function (a, b) { return a.ord - b.ord; });
+    chs.forEach(function (ch) {
+      var name = ch.part || "";
+      if (!has(idx, name)) {
+        idx[name] = parts.length;
+        parts.push({part: name, first: ch.id, chapters: 0, read: 0, tasks: 0, approved: 0, submitted: 0, needs_work: 0, in_progress: 0});
+      }
+      var p = parts[idx[name]];
+      p.chapters += 1; p.read += has(reads, ch.id) ? 1 : 0;
+      cc.byChapter[ch.id].forEach(function (t) { p.tasks += 1; if (has(st, t.id)) p[st[t.id].status] += 1; });
+    });
+    parts.forEach(function (p) {
+      var units = p.chapters + p.tasks;
+      p.pct = units ? pyRound(100 * (p.read + p.approved) / units) : 0;
+      p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted) === p.tasks;
+    });
+    var current = null;
+    chs.slice().sort(function (a, b) { return (a.week - b.week) || (a.ord - b.ord); }).some(function (ch) {
+      var sent = cc.byChapter[ch.id].every(function (t) { return has(st, t.id) && (st[t.id].status === "submitted" || st[t.id].status === "approved"); });
+      if (!has(reads, ch.id) || !sent) { current = ch.part || ""; return true; }
+      return false;
+    });
+    return {parts: parts, current: current};
+  }
+
   function progress(uid, startDate) {
     var cc = content(), o = outlineData();
     var reads = {}, st = {};
@@ -879,8 +907,9 @@
     else if (expected && current < expected) flag = "behind";
     else if (now() - last > 3 * 86400) flag = "idle";
     else flag = "on_track";
+    var tp = topicProgress(o, reads, st);
     return {pct: pyRound(100 * done / total), weeks: order.map(function (k) { return per[k]; }), current_week: current,
-            expected_week: expected, last_activity: last, flag: flag, counts: counts};
+            parts: tp.parts, current_part: tp.current, expected_week: expected, last_activity: last, flag: flag, counts: counts};
   }
 
   route("GET", "/api/my", function (req) {
@@ -890,7 +919,7 @@
       var readSet = {};
       readsOf(u.id).forEach(function (r) { readSet[r.chapter_id] = 1; });
       cc.chapters.some(function (c) {
-        if (c.week === wk && !readSet[c.id] && !has(locks, c.id)) { nxt = {id: c.id, title: c.title, minutes: c.minutes === undefined ? null : c.minutes}; return true; }
+        if (c.week === wk && !readSet[c.id] && !has(locks, c.id)) { nxt = {id: c.id, title: c.title, minutes: c.minutes === undefined ? null : c.minutes, part: c.part}; return true; }
         return false;
       });
       if (!nxt) {
@@ -899,7 +928,7 @@
           return cc.byChapter[c.id].some(function (t) {
             var st = statusRow(u.id, t.id);
             if (st && (st.status === "submitted" || st.status === "approved")) return false;
-            nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task"}}; return true;
+            nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task", part: c.part}}; return true;
           });
         });
       }
@@ -917,6 +946,7 @@
       if (!nxt && g.exam_status !== "submitted" && g.exam_status !== "approved")
         nxt = {task: {id: g.exam_id, title: g.exam_title, chapter_id: g.exam_chapter, kind: "exam"}};
     }
+    if (nxt) { var nch = cc.ch[nxt.task ? nxt.task.chapter_id : nxt.id]; if (nch) p.current_part = nch.part; }
     var fixes = S.status.filter(function (r) { return r.user_id === u.id && r.status === "needs_work" && cc.task[r.task_id]; })
       .sort(function (a, b) { return b.updated_at - a.updated_at; })
       .map(function (r) { var t = cc.task[r.task_id]; return {task_id: r.task_id, title: t.title, chapter_id: t.chapter_id}; });
