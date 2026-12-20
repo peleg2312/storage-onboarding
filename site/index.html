@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>חפיפת צוות אחסון</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2b33'/%3E%3Cpath d='M7 11h18M7 16h18M7 21h18' stroke='%232bbccb' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("site-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="claude:search" content="אתר חפיפה בעברית לצוות אחסון SAN: פרקים על Fibre Channel, Cisco MDS, UCS, VMware, PowerMax, NetApp ONTAP, PowerFlex, PFMP, OpenShift ו-CSI, עם משימות בחמש רמות, תיקי חקירה, תרגילי lab, תרחישי GameDay, סיכומי מסמכי ונדור ודפי שליפה. עיצוב שחור-לבן עם שדה מנטה, תפריט צד, חיפוש וסימון התקדמות. מדריך onboarding, handbook, קורס פנימי.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--soft:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#d9d9d9,#2c2c2c);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0a0a0a);--fieldink:light-dark(#0a0a0a,#b8f5d0);--card:light-dark(#f6f6f6,#151515);--hd:system-ui,"Segoe UI","Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;--bd:system-ui,"Segoe UI","Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace}
@@ -59,9 +61,11 @@ body.lock{overflow:hidden}
   <button id="menu" type="button" aria-expanded="false" aria-controls="drawer" aria-label="תפריט פרקים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span>פרקים</span></button>
   <a class="brand" href="#home">חפיפת אחסון</a>
   <span class="sp"></span>
-  <input id="q" type="search" placeholder="חיפוש בכל החפיפה" aria-label="חיפוש">
+  <input id="q" type="search" placeholder="חיפוש בכל החפיפה" aria-label="חיפוש" autocomplete="off" aria-controls="res">
   <div id="res" hidden></div>
+  <button id="theme" type="button" aria-label="מצב כהה" title="מצב כהה"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg></button>
 </header>
+<div id="store-note" class="store-note" role="status" hidden><span>בתצוגה הזו הסימון "בוצע" נשמר רק עד שסוגרים את הדף. כדי שיישמר, פותחים את הקובץ index.html ישירות בדפדפן.</span><button type="button" class="sn-x">הבנתי</button></div>
 <div id="drawer" role="dialog" aria-modal="true" aria-label="פרקים"><div class="bk"></div><nav class="pn"><div class="dh"><b>פרקים</b><button class="x" type="button" aria-label="סגירה">✕</button></div><div class="dl"></div></nav></div>
 
 <style>
@@ -17511,8 +17515,13 @@ const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פ
 const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל"]];
 const KEY="san-handover-v1";
 let done={};
-try{done=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){done={}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+/* Storage: localStorage when the page may use it. In a sandboxed frame without allow-same-origin (claude.ai) it throws,
+   so the marks live in memory and #store-note says so; if the host offers per-person storage (claude.use("db")), use that. */
+let store="local";
+try{localStorage.setItem(KEY+"-t","1");localStorage.removeItem(KEY+"-t");done=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){store="memory";done={}}
+let dbDoc=null,dbReady=false,dbBusy=false,dbAgain=false;
+const dbSave=()=>{if(!dbDoc||!dbReady)return;if(dbBusy){dbAgain=true;return}dbBusy=true;Promise.resolve(dbDoc.set({done:done})).catch(()=>{}).then(()=>{dbBusy=false;if(dbAgain){dbAgain=false;dbSave()}})};
+const save=()=>{if(store==="local"){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}else if(store==="db")dbSave()};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cnt=(()=>{const m=new Map();CH.forEach(c=>{const sec=document.getElementById("c-"+c.id);const ks=sec?[...sec.querySelectorAll("[data-ex]")].map(e=>e.dataset.ex):[];m.set(c.id,ks);c.n=ks.length});return id=>(m.get(id)||[]).filter(k=>done[k]).length})();/*design-v2: count only tasks on the page, saved data untouched*/
@@ -17521,6 +17530,15 @@ const pdn=cs=>[cs.reduce((a,c)=>a+cnt(c.id),0),cs.reduce((a,c)=>a+c.n,0)],pct=([
 const metaH=c=>{const pi=CH.filter(x=>x.p===c.p),k=pi.indexOf(c)+1,d=cnt(c.id);return `<span>פרק <b>${k}</b> מתוך ${pi.length} בחלק</span>${c.n?`<span class="mp${d===c.n?" full":""}">בוצעו <b>${d}</b> מתוך ${c.n} משימות</span>`:""}`};
 const pgt=c=>c.n?`<span class="pg${cnt(c.id)===c.n?" full":""}">${cnt(c.id)}/${c.n}</span>`:"";
 const parts=[...new Set(CH.map(c=>c.p))];
+/* Clipboard: the async API is refused in a sandboxed frame without clipboard permission; execCommand("copy") still works
+   there on a user click. If both fail, the code is selected so Ctrl+C copies it. */
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+  document.body.appendChild(ta);const ae=document.activeElement;ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();if(ae&&ae.focus)ae.focus({preventScroll:true});return ok;
+}
+function selectIn(el){if(!el)return;try{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}catch(e){}}
 
 function drawHome(){
   $("#weeks").innerHTML=WEEKS.map(w=>`<div class="wk"><b>${w[0]}</b><span>${w[1]}</span></div>`).join("");
@@ -17540,7 +17558,7 @@ document.querySelectorAll("section.ch").forEach(sec=>{
     h2.forEach(h=>{const b=document.createElement("button");b.type="button";b.textContent=h.textContent;b.addEventListener("click",()=>h.scrollIntoView({behavior:(matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"),block:"start"}));row.appendChild(b)});
     const h1=sec.querySelector("h1");(h1||sec.firstChild).after(row);
   }
-  sec.querySelectorAll(".code").forEach(d=>{const b=document.createElement("button");b.type="button";b.className="cp";b.textContent="העתקה";b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(d.querySelector("code").textContent);b.textContent="הועתק"}catch(e){b.textContent="לא הועתק"}setTimeout(()=>b.textContent="העתקה",1500)});d.appendChild(b)});
+  sec.querySelectorAll(".code").forEach(d=>{const b=document.createElement("button");b.type="button";b.className="cp";b.textContent="העתקה";b.addEventListener("click",async()=>{const ok=await copyText((d.querySelector("code")||d.querySelector("pre")).textContent);if(ok)b.textContent="הועתק";else{selectIn(d.querySelector("pre"));b.textContent="מסומן: Ctrl+C"}b.classList.toggle("is-ok",ok);clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent="העתקה";b.classList.remove("is-ok")},ok?1600:4000)});d.appendChild(b)});
 });
 document.querySelectorAll(".done input").forEach(cb=>{
   const id=cb.dataset.ex;cb.checked=!!done[id];cb.closest(".ex").classList.toggle("ok",cb.checked);
@@ -17583,10 +17601,48 @@ $("#q").addEventListener("input",e=>{
   for(const c of idx){for(const el of c.els){const tx=el.textContent;const k=tx.toLowerCase().indexOf(q);if(k>=0){out.push({c,el,snip:tx.slice(Math.max(0,k-40),k+80)});break}}}
   res.innerHTML=out.length?out.map((r,i)=>`<a href="#${r.c.id}" data-i="${i}"><b>${esc(r.c.t)}</b><span>${esc(r.snip)}</span></a>`).join(""):`<a><span>לא נמצא</span></a>`;
   res.hidden=false;
-  res.querySelectorAll("a[data-i]").forEach(a=>a.addEventListener("click",()=>{const r=out[+a.dataset.i];res.hidden=true;setTimeout(()=>{let d=r.el.closest("details");if(d)d.open=true;r.el.scrollIntoView({block:"center"})},60)}));
+  res.querySelectorAll("a[data-i]").forEach(a=>a.addEventListener("click",ev=>{ev.preventDefault();const r=out[+a.dataset.i];res.hidden=true;$("#q").blur();
+    if(location.hash!=="#"+r.c.id)history.pushState(null,"","#"+r.c.id);route();
+    requestAnimationFrame(()=>{let d=r.el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}r.el.scrollIntoView({block:"center"});r.el.classList.add("hit");setTimeout(()=>r.el.classList.remove("hit"),2200)})}));
 });
+const resLinks=()=>[...res.querySelectorAll("a[data-i]")];
+$("#q").addEventListener("keydown",e=>{
+  if(res.hidden)return;const ls=resLinks();if(!ls.length)return;
+  if(e.key==="ArrowDown"){e.preventDefault();ls[0].focus()}
+  else if(e.key==="Enter"){e.preventDefault();ls[0].click()}
+});
+res.addEventListener("keydown",e=>{
+  const ls=resLinks(),i=ls.indexOf(document.activeElement);if(i<0)return;
+  if(e.key==="ArrowDown"){e.preventDefault();(ls[i+1]||ls[i]).focus()}
+  else if(e.key==="ArrowUp"){e.preventDefault();(i?ls[i-1]:$("#q")).focus()}
+  else if(e.key==="Escape"){res.hidden=true;$("#q").focus()}
+});
+$("#q").addEventListener("focus",()=>{if($("#q").value.trim().length>1&&res.innerHTML)res.hidden=false});
 addEventListener("keydown",e=>{if(e.key==="Escape"){res.hidden=true;if($("#nav").classList.contains("open")){$("#nav").classList.remove("open");$("#menu").setAttribute("aria-expanded","false");$("#menu").focus()}}});
 document.addEventListener("click",e=>{if(!e.target.closest("#res,#q"))res.hidden=true});
+
+/* Theme: follows the OS until the button is used; the choice is kept when storage allows. */
+const themeBtn=$("#theme");
+const isDark=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+const paintTheme=()=>{const d=isDark();themeBtn.setAttribute("aria-pressed",d?"true":"false");const l=d?"מצב בהיר":"מצב כהה";themeBtn.setAttribute("aria-label",l);themeBtn.title=l};
+themeBtn.addEventListener("click",()=>{const t=isDark()?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("site-theme",t)}catch(e){}paintTheme()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintTheme);paintTheme();
+
+const note=$("#store-note");
+const showNote=()=>{let seen=false;try{seen=sessionStorage.getItem("store-note")==="1"}catch(e){}note.hidden=store!=="memory"||seen||note.dataset.closed==="1"};
+note.querySelector(".sn-x").addEventListener("click",()=>{note.dataset.closed="1";note.hidden=true});
+showNote();
+if(store==="memory"&&window.claude&&typeof window.claude.use==="function"){
+  Promise.all([window.claude.use("db"),window.claude.use("user")]).then(async([db,user])=>{
+    if(!db||!user)return;const id=await user.id();if(!id)return;
+    dbDoc=db.doc("data/users/"+id+"/marks/site");
+    const snap=await dbDoc.get();const saved=snap&&snap.exists&&snap.data()&&snap.data().done||{};
+    const merged=Object.assign({},saved,done);done=merged;store="db";dbReady=true;
+    document.querySelectorAll(".done input").forEach(cb=>{cb.checked=!!done[cb.dataset.ex];cb.closest(".ex").classList.toggle("ok",cb.checked)});
+    drawNav(cur);drawHome();const m=cur&&document.getElementById("meta-"+cur);if(m)m.innerHTML=metaH(CH.find(x=>x.id===cur));
+    note.hidden=true;if(Object.keys(done).length!==Object.keys(saved).length)dbSave();
+  }).catch(()=>{});
+}
 
 addEventListener("claude:export",e=>{e.detail.setRows("#parts",CH.map(c=>({"חלק":c.p,"פרק":c.t,"משימות":c.n,"בוצעו":cnt(c.id)})))});
 }
@@ -17597,6 +17653,15 @@ addEventListener("claude:export",e=>{e.detail.setRows("#parts",CH.map(c=>({"חל
 .gd-dl:hover{filter:brightness(1.05)}
 .gd-dl[disabled]{opacity:.6;cursor:default}
 .gd-dl-msg{font-size:.95em}
+
+/*site-fixes: theme button, storage note, search hit (restyled by the design layer below)*/
+#theme{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+#theme svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#theme .sun{display:none}#theme[aria-pressed=true] .sun{display:inline}#theme[aria-pressed=true] .moon{display:none}
+.store-note{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+.store-note button{min-height:36px;padding:0 14px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;font-weight:600}
+.hit{outline:3px solid var(--ring,currentColor);outline-offset:3px;border-radius:4px}
+/*site-fixes-end*/
 
 /*design-v3-start: shell polish (header, nav, home, chapter header, task cards, boxes, tables, code, print).
   Appended before the darkmode-fix block, so every darkmode-fix rule still wins. Same tokens as before plus a few new ones.
