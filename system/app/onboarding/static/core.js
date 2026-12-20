@@ -123,7 +123,8 @@ function modal(html, opts) {
   }
   document.addEventListener("keydown", key);
   m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) close(); });
-  var f = m.querySelector("input,textarea,select,button.pri,button"); if (f) setTimeout(function () { f.focus(); }, 30);
+  /* first field, unless the user already clicked or typed into the dialog (the delayed focus moved their typing to it) */
+  var f = m.querySelector("input,textarea,select,button.pri,button"); if (f) setTimeout(function () { if (!m.contains(document.activeElement)) f.focus(); }, 30);
   return {el: m, close: close};
 }
 function confirmBox(title, text, okLabel, danger) {
