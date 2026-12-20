@@ -277,8 +277,15 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     check("note: reply sent", await toast(page, "התשובה נשלחה"));
     await page.waitForTimeout(700);
     check("note: reply shows under the note", /אין reclaim/.test(await page.locator("[data-note]").first().innerText()));
+    /* after leaving and coming back, one click still sends one request */
+    await go(page, "#/my"); await go(page, "#/sub/" + newSub);
+    const sent = [];
+    const onReq = r => { if (r.method() === "POST" && /\/resolve$/.test(r.url())) sent.push(r.url()); };
+    page.on("request", onReq);
     await page.locator("[data-note]").first().getByRole("button", { name: "סימון שטופל" }).click();
     check("note: marked handled", await toast(page, "ההערה סומנה כמטופלת"));
+    await page.waitForTimeout(400); page.off("request", onReq);
+    check("note: one click sends one request", sent.length === 1, sent.length + " requests");
     await page.waitForTimeout(700);
     check("note: button now says handled", (await page.locator("[data-resolve]").first().getAttribute("aria-pressed")) === "true");
     check("note: focus stays on the handled button", await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-resolve")));

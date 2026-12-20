@@ -646,7 +646,9 @@ App.bindThread = function (root, s, opts, after) {
   after = after || App.render;
   var body = root.querySelector("[data-body]");
   function flash(el) { if (!el) return; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
-  root.addEventListener("click", function (e) {
+  /* listen on the thread itself, which every drawing of the page replaces: `root` is usually #view, which stays,
+     and a listener there was added again on each visit, so one click sent the same request several times */
+  (root.querySelector(".thread") || root).addEventListener("click", function (e) {
     var g = e.target.closest("[data-goto]");
     if (g) {
       var m = body && body.querySelector('mark[data-notes~="' + g.dataset.goto + '"]');

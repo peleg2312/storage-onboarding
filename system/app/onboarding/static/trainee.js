@@ -427,7 +427,7 @@
         '<label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div><div><button class="btn pri" type="submit">שליחה</button></div></form></div>';
       /* after a reply, a "handled" switch or a message, stay at the same place on the page */
       var back = null;
-      v.addEventListener("click", function (e) {
+      v.firstElementChild.addEventListener("click", function (e) {
         var b = e.target.closest("[data-resolve],[data-reply],.rform [type=submit]"), n = b && b.closest("[data-note]");
         if (n) back = "#note-" + n.dataset.note + (b.hasAttribute("data-resolve") ? " [data-resolve]" : " [data-reply]");
       }, true);
