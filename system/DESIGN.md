@@ -5,6 +5,7 @@
 - Titles in Plex Sans 700 (`--disp` now equals `--sans`); no serif. Frank Ruhl files stay vendored but unused.
 - Use the screen: `.wrap` up to 1680px; side columns ~400px; reading text up to ~85ch at 17-18px on wide screens; multi-column layouts on wide screens instead of one narrow column.
 - Clear for the trainee: one obvious next step, plain labels, no decoration.
+- Mentor screens: the dashboard roster is a real table from 1180px (trainee, stage now vs plan, week bar, state, done, last activity), stacked rows below; queue/replies and activity sit under it in two columns. The week bar is plain segments, no couplers; the plan's week is a dark tick with its number underlined. Review queue is wide with replies in a 440px side column; the review page answer uses the full main column next to a 420px decision column.
 
 The table and sections below are the first pass, kept for history; the tokens in app.css are the truth.
 

@@ -7,50 +7,56 @@
 .sigtag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sig);flex:none}
 .wrap .ph p{text-wrap:pretty}
 
-/* the fibre run, mentor version: weeks as cable segments with couplers, the plan's week marked */
-.frun{list-style:none;margin:0;padding:10px 0 0;display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));column-gap:10px}
-.frun li{position:relative;display:flex;flex-direction:column;gap:5px;margin:0}
-.frun .cab{position:relative;display:block;height:6px;border-radius:3px;background:var(--line2);box-shadow:inset 0 0 0 1px var(--line)}
-.frun .cab>i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:3px;background:var(--acc)}
-.frun li.done .cab>i{width:100%!important}
-.frun li+li .cab::before{content:"";position:absolute;inset-inline-end:calc(100% + 2px);top:-3px;width:6px;height:12px;border-radius:2px;background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--line3)}
-.frun li.done+li .cab::before,.frun li.done .cab::before{box-shadow:inset 0 0 0 1.5px var(--acc)}
-.frun li.cur .cab>i{min-width:4px}
-.frun li.cur .cab>i::after{content:"";position:absolute;inset-inline-end:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+/* progress by week: one plain segment per week, filled as far as the trainee got; the plan's week is marked
+   with a dark tick and its number underlined, so "behind" reads as the gap between the fill and the tick */
+.frun{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));column-gap:3px}
+.frun li{position:relative;display:flex;flex-direction:column;gap:4px;margin:0}
+.frun .cab{position:relative;display:block;height:8px;background:var(--line);overflow:hidden}
+.frun li:first-child .cab{border-start-start-radius:4px;border-end-start-radius:4px}
+.frun li:last-child .cab{border-start-end-radius:4px;border-end-end-radius:4px}
+.frun .cab>i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--acc)}
+.frun li.done .cab>i{width:100%!important;background:var(--acc)}
+.frun li.cur .cab{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.frun li.cur .cab>i{min-width:3px}
 .frun .fw{display:flex;justify-content:center;gap:6px;font:500 12px/1.2 var(--sans);color:var(--faint);font-variant-numeric:tabular-nums}
-.frun li.cur .fw{color:var(--accink);font-weight:600}
+.frun li.cur .fw{color:var(--accink);font-weight:700}
 .frun li.done .fw{color:var(--soft)}
-/* the week the plan expects: a small caret over its segment */
-.frun li.exp::before{content:"";position:absolute;top:-10px;inset-inline-start:50%;transform:translateX(50%);border:5px solid transparent;border-top:6px solid var(--warn)}
-.frun li.exp .fw{color:var(--warn);font-weight:600}
+/* the week the plan expects */
+.frun li.exp::after{content:"";position:absolute;top:-4px;height:16px;inset-inline-start:50%;width:2px;margin-inline-start:-1px;background:var(--ink);border-radius:1px}
+.frun li.exp .fw{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 .frun .pc{display:none}
-.frun.big{column-gap:14px;padding-top:14px}
-.frun.big .cab{height:9px;border-radius:5px}
-.frun.big .cab>i{border-radius:5px}
-.frun.big li+li .cab::before{inset-inline-end:calc(100% + 3px);width:8px;height:15px;top:-3px}
-.frun.big .fw{font-size:13.5px;flex-direction:column;align-items:center;gap:1px}
-.frun.big .pc{display:block;font-size:12px;color:var(--faint);font-weight:400}
-@media(max-width:560px){.frun{column-gap:6px}.frun li+li .cab::before{width:4px;inset-inline-end:calc(100% + 1px)}.frun.big .pc{display:none}.frun.big .fw{justify-content:center}}
+.frun.big{column-gap:4px;padding-top:8px}
+.frun.big .cab{height:12px}
+.frun.big li.exp::after{top:-6px;height:24px;width:3px}
+.frun.big .fw{font-size:14px;flex-direction:column;align-items:center;gap:1px;margin-top:2px}
+.frun.big .pc{display:block;font-size:12.5px;color:var(--faint);font-weight:400;text-decoration:none}
+@media(max-width:560px){.frun.big .pc{display:none}}
 
 /* ---------- dashboard ---------- */
 .mdash .ph{margin-bottom:20px}
-.duty{margin-bottom:18px}
+.duty{margin-bottom:22px}
 .duty>.stat{padding:16px 20px 18px;gap:2px}
-.duty>.stat .v{font-size:34px;line-height:1.1;color:var(--faint)}
-.duty>.stat .l{font-size:15px;font-weight:600}
-.readout.duty>.stat.sig{box-shadow:inset 0 3px 0 var(--sig)}
+.duty>.stat .v{font-size:36px;line-height:1.1;color:var(--faint)}
+.duty>.stat .l{font-size:16px;font-weight:600}
+.duty>.stat .s{font-size:13.5px}
+.readout.duty>.stat.sig{box-shadow:inset 0 4px 0 var(--sig)}
 .readout.duty>.stat.sig .v{color:var(--sigink)}
+.readout.duty>.stat.alert{box-shadow:inset 0 4px 0 var(--bad)}
 .readout.duty>.stat.alert .v{color:var(--bad)}
 .readout.duty>a.stat.sig:hover{background:var(--sigbg)}
 .mfault{text-decoration:none;align-items:center;margin-bottom:18px}
 .mfault svg{width:20px;height:20px;flex:none}
 .mfault .go{font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .mfault:hover{border-color:var(--bad)}
+.mroster{margin-bottom:24px}
 .mroster .rhd{display:flex;align-items:center;gap:8px 14px;margin:0 0 12px;flex-wrap:wrap}
-.mroster .rhd h2{margin:0;font-size:18px;margin-inline-end:auto}
-.mdash .tcards{display:flex;flex-direction:column;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mroster .rhd h2{margin:0;font-size:20px;margin-inline-end:auto}
+/* the roster: one row per trainee; a real table with a header on wide screens, stacked cards on narrow ones */
+.mdash .tcards{display:flex;flex-direction:column;gap:0;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .mdash .tcards>.card{border:0}
-.mdash .tcard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"id" "run" "foot";gap:12px;border:0;border-radius:0;border-bottom:1px solid var(--line2);padding:16px 20px 14px;background:none}
+.tc-head{display:none}
+.mdash .tcard{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id id" "stage when" "run run" "marks marks" "nums nums";gap:10px 16px;border:0;border-radius:0;
+  border-bottom:1px solid var(--line2);padding:16px 18px;background:none;text-decoration:none;color:var(--ink);align-items:center}
 .mdash .tcard:last-child{border-bottom:0}
 .mdash .tcard:hover{background:var(--hover)}
 .mdash .tcard:focus-visible{outline-offset:-3px;border-radius:var(--r)}
@@ -58,41 +64,60 @@
 .tc-id .grow{flex:1}
 .tc-id .nm{display:block;font:600 17px/1.3 var(--sans)}
 .tc-id .sub{display:block;font-size:14px;color:var(--soft);line-height:1.45}
-.tc-run{grid-area:run;display:block}
-.tc-foot{grid-area:foot;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
-.tc-marks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.mdash .tcard .nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--soft);border:0;padding:0}
-.mdash .tcard .nums b{display:inline;font:600 14.5px/1.3 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
-.mdash .tcard .nums .nw b{color:var(--warn)}
-.tc-foot .when{margin-inline-start:auto}
-@media(min-width:1100px){
-  .mdash .tcard{grid-template-columns:230px minmax(0,1fr);grid-template-areas:"id run" "id foot";column-gap:28px;row-gap:10px;align-items:start}
-  .tc-id{align-items:flex-start;padding-top:2px}
+.tc-stage{grid-area:stage;display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.tc-stage b{font:600 16px/1.3 var(--sans);color:var(--ink)}
+.tc-stage .behind{color:var(--bad);font-weight:600}
+.tc-run{grid-area:run;display:flex;align-items:flex-start;gap:12px}
+.tc-run .frun{flex:1;padding-top:4px}
+.tc-pct{font:600 15px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);min-width:3.2ch;text-align:end;padding-top:2px}
+.tc-marks{grid-area:marks;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mdash .tcard .nums{grid-area:nums;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft);border:0;padding:0;font-variant-numeric:tabular-nums}
+.mdash .tcard .nums b{display:inline;font:600 15px/1.3 var(--sans);color:var(--ink)}
+.mdash .tcard .nums .nw b{color:var(--bad)}
+.mdash .tcard .when{grid-area:when;font-size:13.5px;color:var(--soft);white-space:nowrap}
+@media(min-width:1180px){
+  .mdash .tcards{--tcols:minmax(220px,1.3fr) minmax(130px,.6fr) minmax(260px,2fr) minmax(190px,1.15fr) minmax(170px,1fr) minmax(110px,.55fr)}
+  .tc-head{display:grid;grid-template-columns:var(--tcols);column-gap:24px;padding:11px 22px;background:var(--bg2);border-bottom:1px solid var(--line);
+    font:600 13.5px/1.3 var(--sans);color:var(--soft)}
+  .mdash .tcard{grid-template-columns:var(--tcols);grid-template-areas:"id stage run marks nums when";column-gap:24px;padding:16px 22px;min-height:76px}
+  .tc-stage{flex-direction:column;gap:1px}
+  .mdash .tcard .nums{flex-direction:column;gap:1px}
+  .mdash .tcard .when{white-space:normal}
 }
-.mq .li .old{color:var(--warn);font-weight:600}
+/* below the roster: what waits, new replies and recent activity, side by side on wide screens */
+.mside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.mside .card{margin:0}
+@media(max-width:1000px){.mside{grid-template-columns:minmax(0,1fr)}}
+.mq .li .old{color:var(--bad);font-weight:600}
 .mq .hd a,.mfeed .hd a{font-variant-numeric:tabular-nums}
 .mfeed .li{padding-block:9px;font-size:14.5px}
 .mfeed .li .t{font-weight:400;color:var(--soft)}
 .mfeed .li .t b{color:var(--ink);font-weight:600}
 
 /* ---------- one trainee ---------- */
-.mtrainee .thead{margin:12px 0 18px;padding:22px 24px 8px}
+.mtrainee .thead{margin:12px 0 20px;padding:22px 26px 8px}
+.mtrainee>.grid.side{grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
+@media(max-width:1000px){.mtrainee>.grid.side{grid-template-columns:minmax(0,1fr)}}
+.mexams .hd{flex-direction:column;align-items:flex-start;gap:2px}
+.mexams .li .t{font-size:15px}
+.wtbl tr.cur td{background:var(--acctint)}
+.wtbl .planw{background:var(--ink);color:var(--raise);font-weight:600}
 .mtrainee .thid{gap:16px;align-items:center}
 .mtrainee .thid .grow{flex:1 1 260px}
-.mtrainee .thid h1{margin:0 0 4px;font-family:var(--disp);font-weight:700;font-size:clamp(28px,2.8vw,34px);line-height:1.15}
+.mtrainee .thid h1{margin:0 0 4px;font-family:var(--sans);font-weight:700;font-size:clamp(26px,2.4vw,32px);line-height:1.2}
 .mtrainee .tacts{gap:8px}
 .mtrainee .trun{margin:22px 0 6px;padding:6px 0 0;border-top:1px solid var(--line2)}
 .mtrainee .trun .frun{padding-top:20px}
 .mtrainee .legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;align-items:center}
 .mtrainee .legend i{display:inline-block;vertical-align:middle;margin-inline-end:7px}
-.mtrainee .legend .lg-cur{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
-.mtrainee .legend .lg-exp{border:5px solid transparent;border-top:6px solid var(--warn);margin-top:5px}
+.mtrainee .legend .lg-cur{width:16px;height:10px;border-radius:2px;background:var(--acctint);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.mtrainee .legend .lg-exp{width:3px;height:16px;border-radius:1px;background:var(--ink)}
 .mtrainee .legend .pct{margin-inline-start:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .mtrainee .thead .readout{margin-top:10px;border-top:1px solid var(--line2);padding-top:6px}
 .mtrainee .thead .readout>.stat{padding:12px 18px}
 .mtrainee .thead .readout .v{font-size:24px}
 .mtrainee .thead .readout .l{color:var(--soft);font-weight:500;font-size:14px}
-.mtrainee .twait{border-color:color-mix(in srgb,var(--sig) 60%,var(--line));box-shadow:inset 0 3px 0 var(--sig)}
+.mtrainee .twait{border-color:color-mix(in srgb,var(--sig) 45%,var(--line));box-shadow:inset 0 4px 0 var(--sig)}
 .mtrainee .twait h2{display:flex;align-items:center;gap:10px}
 .mtrainee .twait .sigtag::before{display:none}
 .mexams .li{padding-block:9px}
@@ -103,7 +128,7 @@
 @media(max-width:720px){.mtrainee .thead{padding:18px 16px 6px}.mtrainee .tacts{width:100%}.mtrainee .tacts .btn{flex:1 1 auto}}
 
 /* ---------- review one submission: the answer and the decision side by side ---------- */
-.rvgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.rvgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:24px;align-items:start}
 .rvside{display:flex;flex-direction:column;gap:14px}
 .rvside>*{flex-shrink:0}
 @media(min-width:1001px){
@@ -148,8 +173,8 @@
 @media(max-width:1000px){.mnotes .mentorbox{max-height:none}}
 
 /* the answer reads like a sheet; marked passages and their numbered notes line up */
-.mreview .msg.answer{padding:18px 22px;box-shadow:none;border-color:var(--line);border-top:3px solid var(--acc)}
-.mreview .msg.answer .mb{font-size:16.5px;line-height:1.85;max-width:75ch}
+.mreview .msg.answer{max-width:none;padding:18px 22px;box-shadow:none;border-color:var(--line);border-top:3px solid var(--acc)}
+.mreview .msg.answer .mb{font-size:17px;line-height:1.8;max-width:92ch}
 .mreview .msg .mh .ncount{font-weight:600;color:var(--warn)}
 .mreview .hl-tip{margin:12px 0 0;display:flex;align-items:center;gap:6px}
 .mreview .hl-tip svg{width:15px;height:15px}
@@ -174,6 +199,10 @@
 }
 
 /* ---------- review queue ---------- */
+.mreviews .ph p{max-width:90ch}
+.mrvgrid{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
+@media(max-width:1000px){.mrvgrid{grid-template-columns:minmax(0,1fr)}.mrvgrid>.mrep{order:-1}.mrvgrid>.mrep.none{display:none}}
+.mreviews #ql .li .s{font-size:14px}
 .mreviews .card>.hd h2,.mq .hd h2{display:flex;align-items:center;gap:10px}
 .mreviews .hd .sigtag::before{display:none}
 .mreviews .li{padding-block:14px}
@@ -235,3 +264,20 @@
 .confirm .in.match{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
 .confirm .btn.danger[disabled]{background:var(--raise);color:var(--soft);border-color:var(--line3);opacity:1}
 @media(max-width:560px){#scpanel>.card{padding:16px}}
+/* the by-week table on a phone: one block per week, topic on its own line, then the bar and the counts */
+@media(max-width:720px){
+  .wtbl thead{display:none}
+  .wtbl,.wtbl tbody{display:block}
+  .wtbl tr{display:grid;grid-template-columns:minmax(28px,auto) minmax(0,1fr) auto auto;grid-template-areas:"w d d d" "w b p t";gap:6px 14px;padding:12px 12px;border-bottom:1px solid var(--line2)}
+  .wtbl td{padding:0;border:0;background:none!important}
+  .wtbl tr.cur{background:var(--acctint)}
+  .wtbl td:nth-child(1){grid-area:w;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+  .wtbl td:nth-child(2){grid-area:d}
+  .wtbl td:nth-child(3){grid-area:b;align-self:center}
+  .wtbl td:nth-child(3) .bar{margin-top:0}
+  .wtbl td:nth-child(4){grid-area:p;font-size:14px}
+  .wtbl td:nth-child(5){grid-area:t;font-size:14px}
+  .wtbl td:nth-child(4)::before{content:"פרקים ";color:var(--soft)}
+  .wtbl td:nth-child(5)::before{content:"משימות ";color:var(--soft)}
+  .wtbl .planw{display:inline-block;font-size:11px;padding:3px 6px}
+}

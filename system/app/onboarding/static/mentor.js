@@ -37,14 +37,14 @@
         tile(rep.length, "תגובות חדשות", rep.length ? "נחפפים ענו על הערות" : "אין תגובות שלא נקראו", "#/reviews", rep.length ? "sig" : "") +
         tile(behind, "צריכים תשומת לב", "מאחרים, בלי פעילות 3 ימים, מחכים לבדיקה או בתרגיל", behind ? "attn" : null, behind ? "alert" : "") + "</div>" +
         (o.faults ? '<a class="alert bad mfault" href="#/gameday">' + WARN + '<span class="grow"><b>' + (o.faults === 1 ? "תקלה פתוחה אחת במעבדה" : o.faults + " תקלות פתוחות במעבדה") + "</b> · צריך לשחזר לפני סגירת התרגיל.</span><span class=\"go\">ל-GameDay</span></a>" : "") +
-        '<div class="grid side"><section class="mroster"><div class="rhd"><h2>' + (o.trainees.length === 1 ? "נחפף פעיל אחד" : o.trainees.length + " נחפפים פעילים") + '</h2><span class="small muted" id="cnt" aria-live="polite"></span><div class="seg" role="group" aria-label="סינון נחפפים">' +
+        '<section class="mroster"><div class="rhd"><h2>' + (o.trainees.length === 1 ? "נחפף פעיל אחד" : o.trainees.length + " נחפפים פעילים") + '</h2><span class="small muted" id="cnt" aria-live="polite"></span><div class="seg" role="group" aria-label="סינון נחפפים">' +
         segBtn("all", "כולם", filter) + segBtn("attn", "צריכים תשומת לב", filter) + '</div></div><div class="tcards" id="tcards"></div></section>' +
-        '<aside class="stack"><section class="card mq"><div class="hd"><h2>ממתין לבדיקה</h2>' + (q.length ? '<a href="#/reviews">הכל (' + q.length + ")</a>" : "") + "</div>" +
+        '<div class="mside"><div class="stack"><section class="card mq"><div class="hd"><h2>ממתין לבדיקה</h2>' + (q.length ? '<a href="#/reviews">הכל (' + q.length + ")</a>" : "") + "</div>" +
         (q.length ? '<div class="list">' + q.slice(0, 6).map(queueItem).join("") + "</div>" : H.emptyState("אין הגשות פתוחות", "כל ההגשות נבדקו.")) + "</section>" +
-        (rep.length ? '<section class="card mq"><div class="hd"><h2>תגובות חדשות</h2></div><div class="list">' + rep.slice(0, 5).map(replyItem).join("") + "</div></section>" : "") +
+        (rep.length ? '<section class="card mq"><div class="hd"><h2>תגובות חדשות</h2></div><div class="list">' + rep.slice(0, 5).map(replyItem).join("") + "</div></section>" : "") + "</div>" +
         '<section class="card mfeed"><div class="hd"><h2>מה קרה לאחרונה</h2></div>' + (act.length ? '<div class="list feed">' + act.slice(0, 8).map(function (a) {
           return '<a class="li" href="' + esc(a.link) + '"><span class="grow"><span class="t"><b>' + esc(a.who) + "</b> " + esc(a.text) + '</span></span><span class="when">' + H.ago(a.at) + "</span></a>";
-        }).join("") + "</div>" : H.emptyState("עוד אין פעילות", "קריאות, הגשות ומשובים יופיעו כאן.")) + "</section></aside></div></div>";
+        }).join("") + "</div>" : H.emptyState("עוד אין פעילות", "קריאות, הגשות ומשובים יופיעו כאן.")) + "</section></div></div>";
       v.innerHTML = html;
       function draw(f) {
         try { sessionStorage.setItem("onb-filter", f); } catch (e) {}
@@ -56,7 +56,7 @@
         var rank = function (t) { var g = H.progFlag(t); return (t.pending || t.live_drills ? 0 : g === "behind" ? 1 : g === "idle" ? 2 : 3); };
         list = list.slice().sort(function (x, y) { return rank(x) - rank(y); });
         $("#cnt").textContent = f === "all" ? "" : list.length + " מתוך " + o.trainees.length;
-        $("#tcards").innerHTML = list.length ? list.map(card).join("") : '<div class="card">' + (o.trainees.length ?
+        $("#tcards").innerHTML = list.length ? '<div class="tc-head" aria-hidden="true"><span>נחפף</span><span>שלב</span><span>התקדמות לפי שבועות</span><span>מצב</span><span>נעשה</span><span>פעילות אחרונה</span></div>' + list.map(card).join("") : '<div class="card">' + (o.trainees.length ?
           H.emptyState("אין נחפפים בסינון הזה", "") : H.emptyState("עוד אין נחפפים", "מוסיפים נחפף עם שם משתמש וסיסמה, ומעבירים לו אותם.")) + "</div>";
       }
       $$(".seg button", v).forEach(function (b) { b.addEventListener("click", function () { draw(b.dataset.f); }); });
@@ -78,14 +78,19 @@
     return t.current_week ? "בשבוע " + t.current_week + (t.expected_week && t.expected_week !== t.current_week ? " · לפי התוכנית שבוע " + t.expected_week : " · בקצב התוכנית") : "";
   }
   function card(t) {
-    var u = t.user, ex = t.exams || {};
+    var u = t.user, ex = t.exams || {}, c = t.counts;
     var marks = H.flagPill(H.progFlag(t)) + (t.pending ? '<span class="sigtag">' + t.pending + " לבדיקה</span>" : "") + (ex.waiting ? '<span class="gdk exam">' + (ex.waiting === 1 ? "בוחן מחכה" : ex.waiting + " בחנים מחכים") + "</span>" : "") +
       (t.live_drills ? H.pill("bad", "בתרגיל") : "");
+    var gap = t.current_week && t.expected_week && t.current_week < t.expected_week;
+    var stage = t.flag === "done" ? "<b>סיים</b>" : t.current_week ? "<b>שבוע " + t.current_week + "</b>" : "<b>לא התחיל</b>";
+    stage += '<span class="' + (gap ? "behind" : "") + '">' + (t.expected_week ? "תוכנית: שבוע " + t.expected_week : "אין תאריך התחלה") + "</span>";
     return '<a class="tcard" href="#/trainee/' + u.id + '"><span class="tc-id">' + H.avatar(u.display_name, true) + '<span class="grow"><span class="nm">' + esc(u.display_name) + '</span><span class="sub">' + esc(startLine(t, u)) + "</span></span></span>" +
-      '<span class="tc-run">' + fibre(t) + "</span>" +
-      '<span class="tc-foot"><span class="tc-marks">' + marks + '</span><span class="nums"><span><b>' + t.counts.read + "</b> פרקים</span><span><b>" + t.counts.approved + "</b> אושרו</span>" +
-      (t.counts.needs_work ? '<span class="nw"><b>' + t.counts.needs_work + "</b> לתיקון</span>" : "") + (ex.total ? "<span><b>" + ex.passed + "/" + ex.total + "</b> בחנים</span>" : "") + "</span>" +
-      '<span class="when">' + (t.last_activity ? "פעיל " + H.ago(t.last_activity) : "בלי פעילות") + "</span></span></a>";
+      '<span class="tc-stage" data-h="שלב">' + stage + "</span>" +
+      '<span class="tc-run" data-h="התקדמות">' + fibre(t) + '<span class="tc-pct">' + (t.pct || 0) + "%</span></span>" +
+      '<span class="tc-marks" data-h="מצב">' + marks + "</span>" +
+      '<span class="nums" data-h="נעשה"><span><b>' + c.read + "</b>/" + c.chapters + " פרקים</span><span><b>" + c.approved + "</b>/" + c.tasks + " אושרו</span>" +
+      (c.needs_work ? '<span class="nw"><b>' + c.needs_work + "</b> לתיקון</span>" : "") + (ex.total ? "<span><b>" + ex.passed + "/" + ex.total + "</b> בחנים</span>" : "") + "</span>" +
+      '<span class="when" data-h="פעילות">' + (t.last_activity ? "פעיל " + H.ago(t.last_activity) : "בלי פעילות") + "</span></a>";
   }
   function age(ts) { return Date.now() / 1000 - ts > 2 * 86400; }
   function queueItem(s) {
@@ -120,7 +125,6 @@
         App.stat(pr.counts.approved + "/" + pr.counts.tasks, "משימות אושרו") + App.stat(pr.counts.read + "/" + pr.counts.chapters, "פרקים נקראו") + "</div></section>" +
         '<div class="grid side"><div class="stack">' +
         (waiting.length ? '<section class="card twait"><div class="hd"><h2>מחכה לבדיקה שלך <span class="sigtag">' + waiting.length + '</span></h2></div><div class="list">' + waiting.map(subLi).join("") + "</div></section>" : "") +
-        examsCard(d, u) +
         '<section class="card"><div class="tabs" role="tablist" aria-label="פעילות הנחפף">' + tab("subs", "הגשות", d.submissions.length, true) + tab("reads", "קריאה", d.reads.length) + tab("hints", "רמזים שנפתחו", d.hints.length) + tab("drills", "תרגילים", d.drills.length) + "</div>" +
         '<div data-pane="subs">' + (d.submissions.length ? '<div class="list">' + d.submissions.map(subLi).join("") + "</div>" : H.emptyState("עוד אין הגשות", "")) + "</div>" +
         '<div data-pane="reads" hidden>' + (d.reads.length ? '<div class="list">' + d.reads.map(function (x) { return '<a class="li" href="#/ch/' + esc(x.chapter_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title) + '</span></span><span class="when">' + H.ago(x.read_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("עוד לא סימן פרקים כנקראו", "")) + "</div>" +
@@ -128,14 +132,14 @@
         '<div data-pane="drills" hidden>' + (d.drills.length ? '<div class="list">' + d.drills.map(function (x) { return '<a class="li" href="#/drill/' + x.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">' + H.fmtDate(x.created_at) + "</span></span>" + App.drillPill(x.state) + "</a>"; }).join("") + "</div>" : H.emptyState("עוד לא היו תרגילים", "")) + "</div></section>" +
         '<section class="card"><div class="hd"><h2>לפי שבוע</h2></div><div class="tblwrap" style="box-shadow:none"><table class="tbl wtbl"><thead><tr><th scope="col">שבוע</th><th scope="col">נושא</th><th scope="col" style="width:22%">התקדמות</th><th scope="col" class="num">פרקים</th><th scope="col" class="num">משימות</th></tr></thead><tbody>' +
         pr.weeks.map(function (w) {
-          return "<tr" + (w.week === pr.current_week ? ' class="cur"' : "") + "><td><b>" + w.week + "</b>" + (w.week === pr.expected_week ? ' <span class="pill warn nodot">לפי התוכנית</span>' : "") + "</td><td>" + esc(w.descr) +
+          return "<tr" + (w.week === pr.current_week ? ' class="cur"' : "") + "><td><b>" + w.week + "</b>" + (w.week === pr.expected_week ? ' <span class="pill nodot planw">לפי התוכנית</span>' : "") + "</td><td>" + esc(w.descr) +
             "</td><td>" + H.bar(w.pct, w.complete ? "mint" : "") + '</td><td class="num">' + w.read + "/" + w.chapters + '</td><td class="num">' + w.approved + "/" + w.tasks +
             (w.submitted ? '<span class="tiny wsub">' + (w.submitted === 1 ? "אחת ממתינה" : w.submitted + " ממתינות") + " לבדיקה</span>" : "") + "</td></tr>";
         }).join("") + "</tbody></table></div></section></div>" +
         '<aside class="stack"><form class="card form" id="tform"><h2 style="margin:0">פרטי החפיפה</h2>' +
         '<label class="f">תאריך התחלה<span class="h">לפיו מחושב באיזה שבוע הנחפף אמור להיות</span><input class="in" type="date" name="start_date" value="' + esc(u.start_date || "") + '"></label>' +
         '<label class="f">הערות של החופף<span class="h">הנחפף לא רואה את זה</span><textarea class="in" name="note" rows="8" dir="auto" placeholder="חוזקות, מה לחזק, מה סוכם">' + esc(u.note || "") + "</textarea></label>" +
-        '<div><button class="btn pri" type="submit">שמירה</button></div></form></aside></div></div>';
+        '<div><button class="btn pri" type="submit">שמירה</button></div></form>' + examsCard(d, u) + "</aside></div></div>";
       v.innerHTML = html;
       H.bindTabs(v);
       $("#tform").addEventListener("submit", function (e) {
@@ -183,12 +187,13 @@
     return App.get("/api/manager/queue").then(function (d) {
       var all = d.items, exams = all.filter(function (s) { return s.kind === "exam"; }).length;
       var rep = d.replies || [];
-      v.innerHTML = '<div class="wrap narrow mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את הנקודות לחופף ואת התשובה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
-        (exams ? " בחנים מסומנים, ו\"עבר\" פותח לנחפף את הפרקים הבאים." : "") + "</p></div></div>" +
-        (rep.length ? '<section class="card" style="margin-bottom:16px"><div class="hd"><h2>תגובות חדשות מנחפפים <span class="sigtag">' + rep.length + '</span></h2></div><div class="list">' + rep.map(function (r) {
+      var repHtml = rep.length ? '<section class="card mrep"><div class="hd"><h2>תגובות חדשות מנחפפים <span class="sigtag">' + rep.length + '</span></h2></div><div class="list">' + rep.map(function (r) {
           return '<a class="li" href="#/review/' + r.id + '">' + H.avatar(r.trainee, true) + '<span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" + H.subPillFor(r.status, r.kind === "exam") + "</a>";
-        }).join("") + "</div></section>" : "") +
-        '<div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="sigtag">' + all.length + '</span></h2><span class="small muted">מהישנה לחדשה</span></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div></div>";
+        }).join("") + "</div></section>" : '<section class="card mrep none"><div class="hd"><h2>תגובות חדשות מנחפפים</h2></div>' + H.emptyState("אין תגובות שלא נקראו", "כשנחפף עונה על הערה, זה מופיע כאן.") + "</section>";
+      v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את הנקודות לחופף ואת התשובה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
+        (exams ? " בחנים מסומנים, ו\"עבר\" פותח לנחפף את הפרקים הבאים." : "") + "</p></div></div>" +
+        '<div class="mrvgrid"><div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="sigtag">' + all.length + '</span></h2><span class="small muted">מהישנה לחדשה</span></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div>" +
+        repHtml + "</div></div>";
     });
   }, {nav: "reviews", roles: STAFF});
 
