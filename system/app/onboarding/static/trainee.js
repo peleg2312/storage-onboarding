@@ -441,7 +441,8 @@
       html += '<section class="hero today" aria-labelledby="hi"><div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1>" + (lead ? "<p>" + esc(lead) + "</p>" : "") + "</div>" +
         '<div class="now"><div class="nowt"><span class="k">' + esc(now.k) + "</span><b>" + esc(now.t) + '</b><span class="s">' + esc(now.s) + "</span></div>" +
         '<a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div></section>";
-      html += waitingCard(box);
+      /* what waits, without the answer already shown as the next step */
+      html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; })} : box);
       html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages">' +
         ts.map(function (x) {
           return "<li>" + topicRow(x, "a", ' href="#/course?topic=' + x.i + '"' + (x.cls === "cur" ? ' aria-current="step"' : "")) + "</li>";

@@ -266,8 +266,9 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await go(page, "#/");
     await page.evaluate(() => App.refreshMe());
     await page.waitForTimeout(300);
-    const wait = page.locator("section").filter({ has: page.getByRole("heading", { name: "מחכה לך" }) });
-    check("home: 'מחכה לך' lists the returned answer", await wait.count() === 1 && /לתיקון/.test(await wait.innerText()));
+    /* the returned answer is the one next step (and is not listed twice under "מחכה לך") */
+    const wait = page.locator("#view .hero .now");
+    check("home: the next step is the returned answer", /לתקן תשובה/.test(await wait.innerText()) && await page.getByRole("heading", { name: "מחכה לך" }).count() === 0);
     check("bell: shows a new notification", /חדש/.test(await page.locator("#bell").getAttribute("aria-label")));
     await wait.getByRole("link").first().click();
     await page.waitForSelector("[data-body]");

@@ -221,7 +221,7 @@ async function click(ctx, sel, root) {
   }
 
   ctx = await open(await login("yael", TPW), "trainee2");
-  await visit(ctx, "#/", "מחכה לך");
+  await visit(ctx, "#/", "לתיקון ההגשה");
   {
     // the returned answer: two marked parts, numbered notes, the corrected file, and a reply
     const sv = await visit(ctx, "#/sub/" + E.subs[1], "החופף ביקש תיקון");
