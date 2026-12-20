@@ -103,3 +103,21 @@ Where a "נכון" answered a "which/what" question, it means the course's curre
 4. a8/a17: which MDS models (core/edge) and which FI generation — or leave generic?
 5. a12: naming convention for fcalias / zone / zoneset / device-alias?
 6. a5: which case files really happened?
+
+## Round 2 (Peleg, 18:37–18:41)
+- a81 The lab test cluster ("esxcluster test") has 2 ESXi; the trainee exposes storage to BOTH (the cluster), not one host.
+- a82 The trainee also does the zoning of the PowerMax-side vmhbas.
+- a83 Lab ESXi are behind UCS FIs. Keep the FI in the path.
+- a84 FI generation not critical; keep models generic.
+- a85 No fixed naming convention in the course: tell the trainee to check the existing convention and follow it.
+- a86 Smart-zoning output formats unconfirmed: keep them marked "check on the switch".
+- a87 SnapVX: not used in general; keep as added-value knowledge only. No task and no UI walk-through → remove pmax-data-2.
+- a88 GameDay script 11: rewrite against Unisphere REST (no Solutions Enabler). The PowerMax is NOT a lab array: it must never be broken. Only a dedicated GameDay SG of the lab test cluster.
+- a89 ONTAP lab = one HA pair (2 nodes).
+- a90 PowerFlex lab: 4 data networks with MTU 9000, plus 2 management networks (one management, one iDRAC).
+- a91 CSI via plain `helm install`, no fixed release name.
+- a92 CSM Resiliency (podmon) not installed, but the trainee learns what it is, what it solves and why.
+- a93 The trainee also has `scli` (read) on the operational PowerFlex.
+- a94 OCI exists, less used.
+- a95 Splunk is used a little for scripts and is being replaced by Elastic, which holds the logs of all CSIs in all OpenShift clusters (via the Logging Operator).
+- a96 Real cases: unsure; keep neutral wording.
