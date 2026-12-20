@@ -4,10 +4,15 @@ Keeps only the rules that style course content (tables, code, boxes, diagrams, g
 and rewrites light-dark() into plain custom properties so older browsers on the closed network
 still get both themes. Run: python3 tools/build_content_css.py path/to/index.html
 """
+import os
 import re
 import sys
 
-KEEP_BLOCKS = (5, 6, 7)   # content blocks of the course page (see the page's <style> elements)
+# the course page's content blocks, found by what they start with (indexes shift when the page gains a <style>)
+KEEP_MARKS = ("#chapter{display:grid", ".scroll{margin", "/* diagrams */")
+BASE_ARTICLE = {"article{max-width:78ch;padding:18px0 60px}".replace(" ", ""), "articleh2{font-size:clamp(23px,2.6vw,28px);padding-top:10px}",
+                "articleh3{font-size:19px}", "articleli{margin:4px0}"}
+EXTRA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "content_extra.css")
 DROP = re.compile(r"^(\.top|\.brand|#q|#menu|#res|\.hero|\.cta|\.map|\.band|\.weeks|\.wk|\.parts|\.part|\.pg|\.legend|#chapter|#nav|\.crumb|\.ct\b|\.secs|\.nav2|\.foot|\.done|\.ex\.ok)")
 
 
@@ -28,11 +33,16 @@ def rules(css):
 def main(path, out):
     html = open(path, encoding="utf-8").read()
     blocks = re.findall(r"<style[^>]*>(.*?)</style>", html, re.S)
-    css = "\n".join(blocks[i] for i in KEEP_BLOCKS if i < len(blocks))
+    keep = [b for b in blocks if b.strip().startswith(KEEP_MARKS)]
+    if len(keep) != len(KEEP_MARKS):
+        sys.exit("content blocks not found in %s (found %d of %d)" % (path, len(keep), len(KEEP_MARKS)))
+    css = "\n".join(keep)
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     kept = []
     for r in rules(css):
         sel = r.split("{", 1)[0].strip()
+        if re.sub(r"\s+", "", r) in BASE_ARTICLE:
+            continue   # the page's base measure and headings: the system's reader sets its own
         if sel.startswith(":root") and "--hd" in r:
             continue
         if sel.startswith("@media"):
@@ -61,7 +71,8 @@ def main(path, out):
     head += ":root[data-theme=dark]{%s}\n" % ";".join(dark)
     head += "@media(prefers-color-scheme:dark){:root:not([data-theme=light]){%s}}\n" % ";".join(dark)
     head += ":root[data-theme=dark] .code pre{background:#161616}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .code pre{background:#161616}}\n"
-    open(out, "w", encoding="utf-8").write(head + css + "\n")
+    extra = open(EXTRA, encoding="utf-8").read().split("\n", 1)[1]
+    open(out, "w", encoding="utf-8").write(head + css + "\n" + extra)
     print("wrote %s (%d rules, %d light-dark values)" % (out, len(kept), n[0]))
 
 

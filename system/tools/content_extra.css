@@ -1,0 +1,22 @@
+/* system-only content rules appended by build_content_css.py (GameDay cards inside chapters, interactive lessons) */
+#c-gameday .gd-meta{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+#c-gameday .gdk{display:inline-block;font:700 12.5px/1.4 var(--hd);border-radius:999px;padding:2px 10px;border:1.5px solid var(--ink);white-space:nowrap}
+#c-gameday .gdk.hands{background:var(--mint);color:#0a0a0a;border-color:#0a0a0a}
+#c-gameday .gdk.theory{background:transparent;color:var(--ink);border-style:dashed}
+#c-gameday .gd-card{background:var(--card);border-inline-start:4px solid var(--ink);border-radius:8px;padding:10px 14px}
+#c-gameday details.hint>summary{color:var(--soft)}
+#c-gameday details.hint[open]>summary{color:var(--ink)}
+
+/* interactive lessons (a sandboxed page from /static/lessons/) */
+.lesson{margin:26px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.lesson figcaption{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;font:700 15px/1.4 var(--hd);color:var(--ink)}
+.lesson figcaption span{flex:1}
+.lesson .lesson-d{margin:0;padding:0 16px 12px;color:var(--soft);font-size:14px;line-height:1.6}
+.lesson iframe{display:block;width:100%;height:min(74vh,660px);border:0;border-top:1px solid var(--line);background:var(--bg)}
+.lesson .lfs{flex:none;font:600 13px var(--bd);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:34px;cursor:pointer}
+.lesson .lfs:hover{border-color:var(--ink)}
+.lesson .lfs:focus-visible{outline:2px solid var(--ring,var(--ink));outline-offset:2px}
+.lesson.max{position:fixed;inset:0;z-index:10000;margin:0;border:0;border-radius:0;display:flex;flex-direction:column}
+.lesson.max .lesson-d{display:none}
+.lesson.max iframe{flex:1;height:auto}
+body.lesson-open{overflow:hidden}
