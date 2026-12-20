@@ -1,0 +1,8 @@
+Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x, chapter "Configuring N Port Virtualization"
+(www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html). Excerpts retrieved 2026-12-19:
+The N port identifier virtualization (NPIV) feature provides a means to assign multiple FCIDs to a single N port.
+Subsequent FLOGIs from end devices in this NP link are converted to FDISCs.
+NPV makes use of the NPIV feature on the core switch to get multiple FCIDs allocated on the NP port.
+Switches operating in the Cisco NPV mode do not join a fabric which eliminates the need for domain IDs for these switches.
+Zoning is not enforced at the NPV device (rather, it is enforced on the core switch to which NPV devices are connected to).
+On the NPV device, selects the interfaces that will be connected to the aggregator switch and configure them as NP ports.

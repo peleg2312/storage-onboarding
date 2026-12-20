@@ -1,0 +1,113 @@
+===== 24-mds-lab.json MDS 5: עבודה מעשית וניטור
+MDS 5: עבודה מעשית וניטור
+בארבעת פרקי ה-MDS למדת איך הסוויץ' בנוי, איך zoning עובד ומה זה congestion. הפרק הזה הוא הידיים: קודם קריאה קצרה על איך מנטרים וחוקרים MDS אצלנו, אחר כך משימות בנייה ב-lab (aliases, zone, הפעלה, אימות והסרה נקייה), ובסוף משימות חקירה בייצור, בקריאה בלבד. אחרי הפרק מגיע מבחן MDS מול החופף.
+שימו לב
+שינויים רק ב-lab, ורק ב-VSAN של ה-lab ובאובייקטים שהמשימה מגדירה. בייצור: פקודות show בלבד, עם משתמש קריאה, בלי clear counters. בחשיפת host, גם ב-lab, לא עושים checkpoint, לא show zone pending-diff ולא copy running-config startup-config. התהליך שלנו לא כולל אותם (MDS 3).
+host החפיפה: ESXi host אחד ב-lab (blade של UCS, עם vHBA אחד בכל fabric) ששמור לחפיפה. במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones, בלי device-alias ובלי הרשאה במערכים. משימות הבנייה בפרק הזה עובדות עליו, וההסרה הנקייה מחזירה אותו למצב הזה. תמצא אותו ב-vCenter של ה-lab: ה-host שנמצא מחוץ לקלאסטר. נחפף אחד עובד עליו בכל פעם.
+איך מנטרים MDS אצלנו
+אין כלי אחד שרואה הכל. כל כלי עונה על שאלה אחרת, וה-CLI של הסוויץ' הוא תמיד המקור הסמכותי: כשמספר בכלי נראה מוזר, חוזרים לסוויץ' (ראית ב-MDS 4 את ה-TxWait של 150%).
+כלי
+מה הוא מראה
+מתי פונים אליו
+המגבלה
+CLI של ה-MDS (SSH, משתמש קריאה)
+הכל, עכשיו: פורטים, logins, zoning, מונים, txwait-history, OBFL
+אימות של כל ממצא, וכל חקירה שמגיעה לרמת הפורט
+סוויץ' אחד בכל פעם. היסטוריה קצרה: 72 שעות ב-txwait-history, ומה שנשמר ב-OBFL
+Port-monitor (PMON)
+אירוע כשמונה עובר סף, לפי המדיניות הפעילה בסוויץ'
+ההתראה הראשונה על slow drain, שגיאות ו-credit loss
+רואה רק את המונים והספים שהוגדרו במדיניות, ורק בקצב ה-poll שלה
+Syslog ב-Splunk
+הלוגים של כל הסוויצ'ים במקום אחד ולאורך זמן: פורטים שירדו ועלו, אירועי PMON, הפעלות zoneset
+"מתי זה התחיל?", "זה קרה גם בשבוע שעבר?", "זה קרה בשני ה-fabrics באותה שנייה?"
+רק מה שהסוויץ' שלח כ-syslog, לפי רמת החומרה שהוגדרה לשליחה
+SANset
+הנתיב של כל VM עד פורט ה-MDS, מפת פורטים צבועה לפי בעיה, מי יוצר עומס ומי סובל, What changed
+חקירה שמתחילה מ-VM, host או LUN. תכנון תחזוקה
+פורטים נדגמים כל 5 דקות ו-zones כל שעה. ממוצע של 5 דקות מסתיר פרצים
+Nexus Dashboard Fabric Controller (אם יש אצלכם)
+topology של ה-fabric, inventory, גרפי ביצועים היסטוריים לפורטים ול-ISLs, SAN Insights
+מבט על כל ה-fabric, ומגמות לאורך שבועות
+רק אם הותקן והופעל בו איסוף ביצועים. שמות התפריטים משתנים בין גרסאות
+CLI: הפקודות של הניטור
+show interface brief                        ! כל הפורטים: מצב, mode, VSAN, מהירות
+show port-channel summary                   ! port-channels וה-members שלהם
+show interface fc1/5 counters detailed      ! כל המונים: שגיאות, discards, TxWait
+show interface fc1/5 txwait-history         ! גרפים: 60 שניות, 60 דקות, 72 שעות
+show logging onboard txwait                 ! OBFL: פורטים שנרשם להם TxWait, שורד reboot
+show logging onboard error-stats            ! OBFL: היסטוריית שגיאות
+show port-monitor active                    ! המדיניות שפועלת עכשיו
+show port-monitor status
+show logging log | include PMON             ! אירועי port-monitor בלוג של הסוויץ'
+show accounting log | last 50               ! אילו פקודות הגדרה הורצו, מתי ועל ידי מי
+מה נורמלי ומה לא
+מה בודקים
+נורמלי
+חשוד
+איפה רואים
+TxWait על F port
+0%, או אחוזים בודדים לרגעים
+אחוזים גבוהים לאורך דקות, או עמודה גבוהה באותה שעה כל יום
+txwait-history, OBFL txwait
+ניצולת (tx/rx)
+תלויה בעומס, רחוקה מ-100%
+קרובה ל-100% לאורך זמן
+show interface: ה-rate של 5 הדקות חלקי ה-Operating Speed
+CRC, invalid words, link failures
+0, או מספר ישן שלא זז
+מונה שעולה בין שתי קריאות
+counters detailed, OBFL error-stats
+timeout discards, credit loss recovery
+0
+כל ערך: I/O כבר אבד
+counters detailed, show process creditmon credit-loss-events
+port-channel
+כל ה-members למעלה
+member למטה
+show port-channel summary
+zoning
+session: none. הפרש בין ה-zones ב-full לבין ה-active שאתה יודע להסביר
+session פתוח זמן רב, או הפרש שאף אחד לא יודע מה הוא
+show zone status vsan X
+לקרוא את txwait-history
+הפקודה מציירת שלושה גרפים בתווים: לכל שנייה ב-60 השניות האחרונות, לכל דקה ב-60 הדקות האחרונות, ולכל שעה ב-72 השעות האחרונות. כל עמודה היא כמה זמן הפורט חיכה ל-credits באותו פרק זמן. לפני שקוראים, מסתכלים בכותרת של כל גרף מה היחידה (מילישניות או שניות) ומה טווח הציר, ומתרגמים לאחוז: 300ms בתוך שנייה אחת = 30% מהזמן בלי credits.
+גרף ה-72 שעות הוא המקום לזהות דפוס: עמודה גבוהה כל לילה באותה שעה היא כנראה חלון גיבוי.
+גרף השניות שימושי רק כשהתופעה קורית עכשיו.
+ב-port-channel מול FI, ההמתנה על ה-members היא של כל ה-vHBAs שעוברים בהם יחד. מכאן לא רואים איזה vHBA אשם (MDS 4).
+השעון של הסוויץ' (show clock) הוא השעון של הגרף. לפני שמשווים לכלי אחר, בודקים את אזור הזמן של שניהם.
+Port-monitor: איך נראית התראה
+כשמונה עובר את ה-rising-threshold, הסוויץ' כותב ללוג הודעת PMON מסוג RISING_THRESHOLD_REACHED, עם שם ה-counter, הפורט והערך. כשהמונה יורד מתחת ל-falling-threshold, נכתבת הודעת FALLING_THRESHOLD_REACHED. ההודעות יוצאות ב-syslog ל-Splunk (ולפי ההגדרה גם כ-SNMP traps). שורה כזו עונה על ארבע שאלות: מתי, איזה פורט, איזה counter ובאיזה ערך. את ה-device מוצאים עם show flogi database interface.
+RISING בלי FALLING אחריו: התופעה עדיין נמשכת.
+אותו פורט, אותה שעה, כל לילה: דפוס, לא תקלה אקראית.
+אם במדיניות יש portguard עם errordisable, הפורט נשאר למטה עד שמישהו מחזיר אותו. ב-show interface brief רואים אותו במצב error-disabled ולא סתם down.
+Splunk
+אם הסוויצ'ים שולחים syslog ל-Splunk (show logging server מראה לאן), מחפשים לפי שם הסוויץ' ומילת מפתח: PMON לאירועי port-monitor, IF_DOWN ו-IF_UP לפורטים שירדו ועלו, ZONE להודעות של שרת ה-zoning (למשל הפעלת zoneset). היתרון על הלוג של הסוויץ': היסטוריה ארוכה, וכל הסוויצ'ים יחד. כך רואים, למשל, שאותו host ירד בשני ה-fabrics באותה שנייה (כנראה host שאותחל, לא כבל). שם ה-index וה-sourcetype של ה-MDS אצלנו: החופף מראה בחיפוש הראשון.
+SANset: הנתיב מצד ה-fabric
+SANset (פרק SANset) הוא הכלי שהצוות בנה: הוא קורא בקריאה בלבד את vCenter, המערכים, UCS Central וה-MDS, ומחבר הכל לנתיב אחד לכל VM. מה שרלוונטי ל-MDS נמצא בשלושה מקומות:
+הנתיב בעמוד של VM או host: לכל HBA, דרך איזה FI, איזה פורט MDS ואיזה פורט מערך הוא עובר. התיבה האדומה היא התחנה שבה הזמן הולך.
+Fabric → לחיצה על סוויץ': מפת פורטים שצובעת כל פורט לפי הבעיה שלו (שגיאות, slow drain, flapping, לא ב-zone). לחיצה על פורט מראה מי יוצר עליו עומס ומי סובל ממנו.
+What changed ו-Impact if down: אילו שינויים SANset ראה (logins, zones), ומי מאבד נתיבים אם סוויץ', port-channel או פורט יורדים.
+SANset דוגם פורטים כל 5 דקות ו-zones כל שעה. zone שהפעלת לפני עשר דקות עוד לא יופיע בו, ופרץ של 30 שניות נמרח בממוצע. כל ממצא מ-SANset מאמתים ב-CLI.
+Nexus Dashboard Fabric Controller (אם יש לצוות שלך)
+Nexus Dashboard Fabric Controller (NDFC) הוא כלי הניהול הגרפי של Cisco ל-fabrics, והיורש של DCNM. הוא רץ על Nexus Dashboard (פלטפורמה של Cisco שמריצה אפליקציות ניהול, מותקנת אצלנו ולא בענן), ובמצב SAN הוא מנהל fabrics של MDS. אם הוא מותקן אצלכם, אלה החלקים ששווה להכיר:
+Topology: ציור של ה-fabric: סוויצ'ים, ISLs ומצב כל לינק.
+Inventory: סוויצ'ים, גרסאות, פורטים ומצבם, לכל ה-fabrics במקום אחד.
+Performance: גרפים היסטוריים של ניצולת וקצב לכל פורט, ISL, host ופורט מערך, לאורך שבועות. קיים רק אם הופעל איסוף ביצועים ל-fabric.
+SAN Insights: התצוגה של SAN Analytics (MDS 4): ECT ו-IOPS לכל initiator-target-LUN. דורש כרטיסים שתומכים, ו-analytics מופעל בסוויצ'ים.
+Events: האירועים שהכלי קיבל מהסוויצ'ים.
+שלושה דברים לזכור: NDFC יכול גם לשנות (zoning, פורטים), אבל בחפיפה משתמשים בו רק לקריאה, ושינויים עושים לפי התהליך שלנו ב-CLI. שמות התפריטים השתנו בין הגרסאות של NDFC ו-Nexus Dashboard, לכן החופף מראה איפה כל דבר בגרסה שלכם. וגם כאן, ממוצע של כמה דקות מסתיר פרצים. אם אין אצלכם NDFC, מדלגים על החלקים שלו במשימות.
+מה בונים, ובאיזה סדרdevice-aliasשם, commit וכרטיס שהתחלף (משימה 1)
+fcalias ל-device-aliasהמרה בטוחה (משימה 2)
+zone עד ה-activeinitiator אחד וכמה targets (משימה 3)
+host החפיפה מקצה לקצהzones פעילים בשני ה-fabrics (משימה 4)
+הסרה נקייהחזרה למצב ההתחלתי (משימה 5)
+port-channel מול ה-FINPV מהצד של ה-core (משימה 6)
+איך עובדים במשימות ה-lab
+מצב התחלתי: לפני המשימה הראשונה, בשני ה-fabrics של ה-lab: show version, show zone status vsan X (mode, session, מספר ה-zones ב-full וב-active), show device-alias status (mode ומספר ה-aliases). רושמים. לזה משווים בסוף ההסרה הנקייה.
+שמות: כמו בייצור (MDS 3): device-alias לפי host ו-HBA, zone לפי initiator ו-target. ה-VSANs וה-zoneset של ה-lab, והקידומת לשמות שלך: מהחופף.
+fabric אחד, אימות, ורק אז השני.
+בסוף כל משימה: show zone status בשני ה-fabrics מראה session: none, ו-show device-alias status לא מראה נעילה.
+חיבורים
+הפקודות עצמן ב-MDS 3, ה-congestion ב-MDS 4, ה-FI ב-UCS ו-FI. הכלים: SANset ו-ניטור. תרחישי ה-MDS לשבירה ותיקון ב-GameDay. את המשך הנתיב, חשיפת LUN במערך ויצירת datastore, תעשה בפרקי VMware 2 והמערכים. הבא: מבחן MDS.
+

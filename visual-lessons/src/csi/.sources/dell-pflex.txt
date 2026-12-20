@@ -1,0 +1,12 @@
+Dell Container Storage Modules documentation, CSI PowerFlex: "Prerequisites" (OpenShift), "Features" and "CSM Operator: PowerFlex" (dell.github.io/csm-docs). Excerpts retrieved 2026-12-19:
+The CSI Driver for PowerFlex requires you to have installed the PowerFlex Storage Data Client (SDC)
+SDC could be installed automatically by CSI driver install on Kubernetes nodes
+The operator sets the MDM value for initContainers in the driver CR from the mdm attributes in config.yaml.
+provisioner: csi-vxflexos.dellemc.com
+volumeBindingMode: WaitForFirstConsumer
+the ControllerPublishVolume will set the QoS limits for the volumes mapped to SDC.
+CSI PowerFlex driver will detect the SDC mode set on the PowerFlex array and will request SDC approval
+Currently, the CSI-PowerFlex driver only supports GUID for the restricted SDC mode.
+X_CSI_APPROVE_SDC_ENABLED: Enable this to to approve restricted SDC by GUID during setup
+Raw Block volumes are presented as a block device to the pod by using a bind mount
+The driver does not format or check the format of any file system on the block device.

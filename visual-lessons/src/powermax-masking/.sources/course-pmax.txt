@@ -1,0 +1,235 @@
+===== 29-pmax-family.json PowerMax 0: משפחה, דגמים וחומרה
+PowerMax 0: המשפחה, הדגמים והחומרה
+PowerMax הוא המערך הארגוני (high-end) של Dell. הוא נבנה לעומסים הכי קריטיים: הרבה שרתים, latency נמוך, זמינות קיצונית. זה פרק הכרות: מאיפה הוא בא, אילו דורות יש, ומה יש בתוך הארון. אל תשווה אותו לשום מערך אחר שתלמד בהמשך. PowerMax חושב אחרת, וכדאי ללמוד אותו כעולם בפני עצמו.
+מאיפה הוא בא
+תקופה
+שם
+מערכת הפעלה
+מה השתנה
+שנות ה-90 עד 2000s
+Symmetrix, DMX
+Enginuity
+המערך הארגוני של EMC
+2009
+VMAX
+Enginuity
+ארכיטקטורת engines
+2014
+VMAX3 (100K/200K/400K)
+HYPERMAX OS (5977)
+pool אחד לכל המערך (SRP), ורמות שירות לביצועים (service levels)
+2016
+VMAX All Flash (250F/450F/850F/950F)
+HYPERMAX OS
+כולו flash
+2018
+PowerMax 2000 / 8000
+PowerMaxOS 5978
+NVMe מקצה לקצה, דחיסה ו-dedup
+2022
+PowerMax 2500 / 8500
+PowerMaxOS 10 (קוד 6079)
+ארכיטקטורה מפורקת (disaggregated), Dynamic Fabric
+למה ההיסטוריה חשובה: הרבה מהשמות שתראה (symcli, "Symmetrix ID", SYMAPI, "sym") הם מהשם הישן. ה-OUI בתוך ה-WWPN של הפורטים וה-NAA של ה-devices עדיין של EMC. ומסמכים ישנים בספריית המסמכים מדברים על VMAX, ולפעמים לא מתאימים לגרסה שלנו.
+דור 1: PowerMax 2000 / 8000 (PowerMaxOS 5978)
+Brick של PowerMax 2000/8000Engine
+Director 1CPU, cache, I/O modules
+Director 2CPU, cache, I/O modules
+DAE
+מגירת דיסקים NVMe
+PowerMax 2000
+PowerMax 8000
+Bricks (engines)
+1–2
+1–8
+Cache לכל brick
+512GB / 1TB / 2TB
+1TB / 2TB
+Cache מקסימלי
+4TB
+16TB
+פורטי front end
+עד 64
+עד 256
+חיבור בין engines
+ישיר
+מתגי InfiniBand פנימיים (MIBE)
+Brick = engine יחד עם מגירות הדיסקים שלו. Engine = שני directors. כל director הוא מחשב: מעבדים, זיכרון (שהוא חלק מה-cache הגלובלי), ומודולי I/O.
+I/O modules (SLICs): כרטיסים בכל director: front end (החיבור ל-hosts: FC 16/32G, FC-NVMe, iSCSI), back end (החיבור לדיסקים), ומודולי flash ל-vault (שמירת ה-cache בנפילת חשמל).
+DAE (Disk Array Enclosure): מגירת דיסקים NVMe. דיסקים שייכים ל-brick שלהם.
+Cache ב-mirror: כל כתיבה נשמרת ב-cache של שני directors. במערכת עם engine אחד, בשני ה-directors שלו. ב-8000 עם כמה engines, בין directors של engines שונים, ליתירות גבוהה יותר.
+דור 2: PowerMax 2500 / 8500 (PowerMaxOS 10)
+PowerMax 2500/8500: מחשוב ואחסון נפרדיםמחשוב nodes
+Node pair (3U)
+Node pair (3U)
+Node pair …
+Dynamic Fabric NVMe over RDMA, 100Gb: כל node מגיע לכל דיסק
+אחסון
+DME48 דיסקים
+DME48 דיסקים
+DME …
+PowerMax 2500
+PowerMax 8500
+Node pairs
+1–2 (2 או 4 nodes)
+1–8 (2 עד 16 nodes)
+מגירות דיסקים
+עד 2 DME (כל DME הוא מגירה של 48 דיסקי NVMe), עד 96 דיסקים
+עד 8 DME, עד 384 דיסקים
+קיבולת אפקטיבית מקסימלית
+כ-8PBe (פטה-בייט אפקטיבי: אחרי דחיסה ו-dedup)
+כ-18PBe
+devices / snapshots
+עד 64K devices, 65M snapshots
+אותו דבר
+מה השתנה מהותית
+הפרדה בין מחשוב לאחסון (disaggregated): ב-2000/8000 דיסק שייך ל-brick. ב-2500/8500 כל node רואה כל דיסק דרך ה-Dynamic Fabric (רשת NVMe פנימית על RDMA, גישה ישירה לזיכרון של צד אחר דרך הרשת). אפשר להוסיף nodes בלי להוסיף דיסקים, ולהפך.
+Flexible RAID: הגדלת קיבולת בצעדים של דיסק בודד, במקום קבוצות שלמות.
+שמות חדשים לאותם דברים:
+PowerMax 2500/8500
+PowerMax 2000/8000
+Node
+Director
+Node pair
+Engine
+DME
+DAE
+מתג Dynamic Fabric
+מתג InfiniBand (MIBE)
+PowerMax File
+eNAS
+PowerMax File: שירותי קבצים (NAS) על המערך. לא בשימוש הצוות ב-SAN.
+מודולי I/O: עד 8 לכל node pair. Front end: FC, FC-NVMe, NVMe/TCP, iSCSI.
+הערה
+החופף משלים: אילו מערכים יש לנו מכל דור, כמה engines או node pairs בכל אחד, כמה cache, ואיזה Unisphere מנהל כל אחד.
+PowerMaxOS וכלי הניהול
+רכיב
+מה הוא
+איך הוא קשור לגרסה
+PowerMaxOS
+מערכת ההפעלה של המערך. 5978 בדור 1, 10.x בדור 2
+נקבע לפי החומרה
+Unisphere for PowerMax
+ממשק ניהול: GUI ו-REST API
+גרסת Unisphere חייבת להיות שווה או גבוהה מזו שהמערך דורש
+Solutions Enabler (SE)
+ה-CLI (symcli) והספרייה שמתחתיו
+גם כאן, גרסה תואמת
+Embedded management
+Unisphere ו-SE שרצים בתוך המערך
+בכל המערכים החדשים
+מופע Unisphere אחד יכול לנהל כמה מערכים. אצלנו יש כ-10 מופעים, כל אחד מנהל כמה מערכים, בגרסאות 10.x שונות. כשמחפשים מערך, צריך לדעת איזה Unisphere מנהל אותו.
+SID (Symmetrix ID): המספר הסידורי של המערך, 12 ספרות (למשל 000197600786). בשיחה משתמשים ב-4 האחרונות ("0786"). כל פקודה ב-symcli מקבלת -sid.
+מה זה אומר לעבודה שלנו
+אותם עקרונות, הבדלי חומרה. כל מה שתלמד בפרקים הבאים (SRP, storage groups, masking views, SnapVX, SRDF) קיים בשני הדורות. מה שמשתנה: גבולות, שמות חומרה, ויכולות חדשות בגרסה 10.
+ביצועים: בדור 2 ה-nodes מהירים יותר ופחות תלויים בדיסקים "שלהם". מגבלות שהיו ב-2000/8000 (למשל עומס על DAE של brick אחד) מתנהגות אחרת.
+תמיכה ומסמכים: תמיד לבדוק שהמסמך שאתה קורא מתאים לגרסת ה-PowerMaxOS של המערך.
+משימות
+חיבורים
+הבא: PowerMax 1: ארכיטקטורה לוגית: cache, SRP, devices, storage groups ו-masking views.
+
+===== 30-powermax.json PowerMax 1: הארכיטקטורה הלוגית
+PowerMax 1: הארכיטקטורה הלוגית
+אחרי שהכרת את החומרה ב-PowerMax 0, הפרק הזה מסביר איך PowerMax מארגן דאטה: cache, SRP, devices, storage groups ו-masking views. כדי לחקור בו תקלות צריך להבין איפה הזמן הולך בתוכו. בסביבה שלנו יש הרבה מערכים (SIDs) שמנוהלים על ידי כ-10 מופעי Unisphere שונים.
+חומרה בקצרה
+Engine = שני directors (בקרים) עם CPU, זיכרון ופורטים. מערך מכיל 1 עד 8 engines.
+כל ה-directors מחוברים ביניהם ב-fabric פנימי (InfiniBand / NVMe fabric בדורות החדשים), וכל director יכול לגשת לכל ה-cache ולכל הדיסקים.
+Global memory (cache) מפוזר על כל ה-directors, וכל כתיבה נשמרת פעמיים (mirror), בשני directors שונים. מה שמדווח כ-"mirrored usable cache" הוא הגודל אחרי שמורידים את העותק השני.
+Back end: מגירות NVMe, עם RAID ברמת ה-SRP.
+Emulations: התפקידים של ה-director
+כל director מריץ כמה "emulations" שחולקות את ה-CPU cores שלו:
+Emulation
+תפקיד
+מה מסתכלים
+FA
+front end FC (SCSI)
+% busy, port utilization, queue
+FN
+front end FC-NVMe
+אותו דבר, ל-NVMe
+SE
+iSCSI
+DN / DS / DX
+DN / DS: back end לדיסקים (NVMe / SAS). DX: חיבור ל-Data Domain לגיבוי ישיר מהמערך (Storage Direct, לשעבר ProtectPoint), לא ל-hosts ולא לרפליקציה
+back end response time
+RF / RE
+SRDF על FC / על IP
+רק אם יש רפליקציה
+EM
+eManagement: Unisphere וה-Solutions Enabler המוטמעים, מחוץ לנתיב הדאטה
+% busy גבוה בדרך כלל לא סיבה ל-latency
+ED / IM
+שירותי דאטה ותשתית פנימית
+בדור 2 (PowerMaxOS 10) הטבלה קצרה יותר: emulation אחת בשם OR מחליפה את FA, FN, SE, RF ו-RE. היא מטפלת גם ב-hosts (FC, FC-NVMe, iSCSI, NVMe/TCP) וגם ב-SRDF, והתפקיד נקבע לכל פורט. ה-back end נשאר DN. לכן במערך מדור 2 לא תמצא director מסוג FA ב-Unisphere או ב-symcli, אלא OR.
+הערה
+מתוך תקלה אמיתית: ראינו EM ב-87% busy בזמן תקלת latency. EM לא בנתיב הדאטה, והוא כנראה היה עמוס בגלל החקירה עצמה (שאילתות Unisphere). מצד שני הוא חולק cores עם ה-FA באותו director, אז לא מתעלמים לגמרי. הלקח: לפני שמאשימים רכיב, לשאול אם הוא בכלל בנתיב.
+SRP ו-TDEVs: איך המקום מנוהל
+SRP (Storage Resource Pool) = מאגר אחד של כל הדיסקים, עם RAID. בדרך כלל SRP אחד למערך. כל ה-devices נמשכים ממנו.
+TDEV (thin device) = ה-volume שמוצג ל-host. thin תמיד. המקום מוקצה ב-tracks (128KB) רק כשנכתבים.
+Data reduction (compression + dedup) ברמת ה-SRP וה-SG (storage group, מוסבר בהמשך הפרק), בחומרה ייעודית. היחס נקרא DRR (Data Reduction Ratio: פי כמה הדאטה הצטמצם), ומוצג ברמת מערך ו-SG.
+Subscription: סכום הגדלים של כל ה-TDEVs (מה שהבטחנו ל-hosts) מול הקיבולת שיש באמת. Unisphere מתריע לפי ספים.
+מזהה device: מספר hex של 5 ספרות (001FD). יחד עם ה-SID (12 ספרות) הוא מזהה ייחודי. ה-NAA מכיל את שניהם (פענוח מלא ב-PowerMax 2).
+Tracks, cylinders וגדלים
+PowerMax מנהל מקום ב-tracks של 128KB. זו יחידת ההקצאה ב-SRP וגם יחידת הניהול ב-cache.
+גודל device מוצג לפעמים ב-cylinders (שריד מימי הדיסקים המכניים): cylinder = 15 tracks = 1,920KB. ב-Unisphere וב-symcli אפשר לבקש גודל ב-GB/TB, אבל כשרואים מספר מוזר של "cyl" זה המקור.
+כש-host כותב בלוק של 4KB לאזור שעוד לא נכתב, המערך מקצה track שלם של 128KB מה-SRP (thin).
+RAID בתוך ה-SRP
+הדיסקים מאורגנים בקבוצות RAID, וה-SRP בנוי מהן. בדור 1 (2000/8000): RAID 5 של 3+1 או 7+1, RAID 6 של 6+2, ו-RAID 1 (מראה, 1+1). בדור 2 (2500/8500) הקבוצות רחבות יותר, למשל RAID 5 של 8+1 או 12+1 ו-RAID 6 של 12+2 או 24+2. את ההגנה שמוגדרת בפועל במערך שלכם רואים בפרטי ה-SRP ב-Unisphere. ה-devices לא יושבים על קבוצת RAID מסוימת: ה-tracks של כל device מתפזרים על כל ה-SRP. בדור 2 נוסף Flexible RAID, שמאפשר להגדיל בצעדים של דיסק אחד.
+Data reduction
+דחיסה נעשית בחומרה ייעודית במערך, כדי לא לגזול CPU.
+Dedup ברמת המערך.
+Activity-based compression: החלק הכי "חם" של הדאטה (בערך ה-20% עם הכי הרבה פעילות) נשמר בלי דחיסה, כדי לחסוך את זמן פתיחת הדחיסה (decompression) בכל קריאה. השאר נדחס.
+מפעילים ומכבים ברמת storage group. יחס הצמצום (DRR) מוצג למערך, ל-SRP ול-SG.
+Devices מיוחדים
+Gatekeepers: devices קטנים מאוד (כמה MB) שממופים לשרת שמריץ Solutions Enabler. דרכם הוא שולח פקודות ניהול למערך. נראים "לא בשימוש", אבל אסור למחוק אותם.
+Targets של snapshots ושל רפליקציה: devices שמקבלים עותק. נראים כמו devices רגילים, אבל יש להם תפקיד (פרק PowerMax 3).
+NAA: לזהות device בלי לחפש
+naa.60000970000197600786533030314644
+     6                                  ← סוג NAA 6 (registered extended)
+      0000970                           ← OUI של Dell EMC (000097)
+             000197600786               ← מספר המערך (SID) המלא, 12 ספרות
+                         533030314644   ← ASCII ב-hex של "S001FD"
+53=S, 30=0, 30=0, 31=1, 46=F, 44=D → S001FD → device 001FD (התו הראשון הוא קידומת). לכן מה-NAA לבד יודעים באיזה מערך ובאיזה device מדובר, ואם יש לך 10 מופעי Unisphere, יודעים לאיזה לפנות.
+Storage groups
+Storage Group (SG) = קבוצת devices. היחידה של: masking, host I/O limits, service level, snapshots, ניטור ביצועים.
+Cascaded SG: parent עם children. ה-parent ב-masking view, ה-children מאפשרים service level / limits שונים לסוגי דיסקים (DB, logs).
+Host I/O limits על SG (IOPS ו/או MB/s). זה ה-QoS של PowerMax.
+Service level (רמת שירות, למשל Diamond): בגרסאות החדשות משפיע על עדיפות I/O בתוך המערך, לא על מיקום הדאטה (הכל NVMe).
+Masking view: הלב של ההקצאה
+Masking view = Initiator Group + Port Group + Storage Group.
+Masking view: שלושה רכיבים, וכל אחד עונה על שאלה אחרתשלושת הרכיבים
+IG: מיWWPNs של ה-hosts
+PG: דרך איפהפורטי FA במערך
+SG: מהה-devices
+שלושתם ביחד
+התוצאה
+MV (Masking View)כל initiator ב-IG רואה כל device ב-SG דרך כל פורט ב-PG
+Initiator Group (IG): WWPNs. Cascaded IG: IG של קלאסטר שמכיל IGs של hosts. כך מוסיפים host לקלאסטר פעם אחת.
+IG flags: למשל consistent LUN (אותו HLU, כלומר אותו LUN ID, בכל ה-hosts). מגדירים לפי Host Connectivity Guide.
+Port Group (PG): אילו FA ports. בדרך כלל פורטים משני directors שונים ומשני fabrics. מספר הפורטים ב-PG × מספר ה-HBAs = מספר הנתיבים (פלוס/מינוס zoning).
+HLU (Host LUN ID): נקבע ב-masking view. ה-LUN ID שה-host רואה.
+כלל: WWPN יכול להיות רק ב-IG אחד, ו-cascading הוא ברמה אחת בלבד: parent מכיל child IGs, ו-child לא מכיל IGs נוספים. חיפוש "באיזה MV ה-host הזה" מתחיל מה-WWPN.
+Cache ו-Write Pending: המנגנון שחשוב להבין לעומק
+Host כותב. הכתיבה נכנסת ל-cache בשני directors → ACK מיידי.
+הדאטה הוא עכשיו write pending (WP): ב-cache, עדיין לא בדיסק.
+ברקע, destage לדיסקים.
+אם הכתיבות מגיעות מהר יותר ממה שה-back end מוריד, WP גדל.
+שתי תקרות:
+System WP limit: תקרה לכל המערך (למשל 300GB מתוך cache של ~1.2TB בסביבה שלנו). כשמתקרבים אליה, המערך מאט את כל הכתיבות.
+Device WP limit: תקרה לכל device בודד. device שמגיע לתקרה שלו מתחיל לקבל latency כתיבה גם כשהמערכת כולה רגועה.
+שימו לב
+התקלה שלנו: שני volumes עלו ל-latency, ה-WP שלהם "השתטח" על תקרה של כ-24GB לכל device, בזמן שה-system WP היה רק כ-30%. הטריגר: Storage vMotion של VMs כבדים ל-SG אחר באותו מערך. הלקח: "ה-cache של המערך בסדר" לא אומר שה-device בסדר. תמיד לבדוק WP per device, ולזכור שממוצע 5 דקות של Unisphere יכול להסתיר burst.
+רפליקציה ו-snapshots: בקצרה
+SnapVX: snapshots ברמת storage group, בלי לצרוך devices נוספים.
+SRDF: רפליקציה למערך אחר, סינכרונית, אסינכרונית או active/active.
+אם אין SRDF מוגדר במערך, ההגדרות שלו (למשל אחוז ה-cache ש-SRDF/A, הרפליקציה האסינכרונית, רשאי לתפוס) לא רלוונטיות. ראינו את זה מושך חקירה לכיוון לא נכון.
+שניהם לעומק ב-PowerMax 3.
+ממשקי ניהול
+Unisphere for PowerMax (UI + REST API, /univmax/restapi/<version>/...). אצלנו כ-10 מופעים, כל אחד מנהל כמה SIDs, בגרסאות 10.x שונות.
+Embedded management: Unisphere יכול לרוץ על המערך עצמו (EM emulation).
+Solutions Enabler (symcli): ה-CLI. symcfg, symdev, symsg, symaccess, symsnapvx, symrdf.
+ה-MCP שלנו עובד מול ה-REST, קריאה בלבד, עם משתמש Monitor, ויודע לנתב NAA ל-Unisphere הנכון לפי ה-SID.
+משימות
+חיבורים
+PowerMax 2: הקצאה, ביצועים ותקלות בפועל. מערך ו-קיבולת: cache ו-thin. VMware 1: XCOPY. תיקי חקירה: "תיק 4: 24GB", תיק ה-WP המלא.
+

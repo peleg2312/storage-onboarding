@@ -1,0 +1,3 @@
+Dell KB 000187271, "Solutions Enabler: How to allocate storage to a host using CLI" (dell.com/support/kbdoc/en-us/000187271/how-to-allocate-storage-to-host). Excerpts retrieved 2026-12-19:
+symaccess -sid 1234 -type port -name <PG name> -dirport xx:x,xx:x,xx:x,xx:x create
+symaccess -sid 1234 create view -name <masking view> -sg <SG name> -pg <pg name> -ig <Ig name>

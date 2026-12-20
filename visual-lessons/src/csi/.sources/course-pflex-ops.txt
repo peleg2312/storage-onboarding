@@ -1,0 +1,128 @@
+===== /mnt/project-files/onboarding-content/chapters/51-powerflex-ops.json PowerFlex 5: תפעול, scli ו-SDC
+PowerFlex 5: תפעול, scli, SDC ותקלות
+scli: ה-CLI של ה-MDM
+רץ על ה-MDM (או מכל מקום שמותקן בו CLI). ב-4.x ה-login עובר דרך מערכת הניהול, ולכן התחביר שונה מ-3.x. תמיד scli --help על הגרסה שמולך.
+scli --login --username admin [--management_system_ip <pfmp>]   # 4.x
+scli --query_cluster                 # MDM cluster: primary, secondary, tiebreakers, מצב
+scli --query_all                     # סיכום: PDs, pools, קיבולת, SDS, SDC, volumes
+scli --query_all_sds                 # כל ה-SDS: מצב, IPs, devices
+scli --query_sds --sds_name sds07    # פירוט: devices, שגיאות, latency
+scli --query_storage_pool --protection_domain_name pd1 --storage_pool_name sp1
+scli --query_all_volumes
+scli --query_volume --volume_id d8ab7145000003ed     # למי ממופה, גודל, pool
+scli --query_all_sdc                 # כל ה-SDCs: GUID, IP, מצב חיבור, גרסה
+scli --query_sdc --sdc_ip 10.20.30.41
+scli --query_all_fault_sets
+כתיבה (רק בתהליך, ב-lab או בחלון):
+scli --add_volume --protection_domain_name pd1 --storage_pool_name sp1 --size_gb 512 --volume_name vol_x --thin_provisioned
+scli --map_volume_to_sdc --volume_id <id> --sdc_ip <ip>     # --allow_multi_map: volume אחד לכמה hosts (cluster, או RWX ב-OpenShift)
+scli --unmap_volume_from_sdc --volume_id <id> --sdc_ip <ip>
+scli --enter_maintenance_mode --sds_name sds07    # IMM. ל-PMM יש אפשרות נפרדת: שם הדגל לפי scli --help של הגרסה, או מ-PowerFlex Manager
+scli --exit_maintenance_mode --sds_name sds07
+Maintenance mode: שני סוגים
+Instant Maintenance Mode (IMM)
+Protected Maintenance Mode (PMM)
+מה קורה
+ה-SDS יוצא מיד, בלי rebuild. המערכת רושמת אילו בלוקים השתנו, וכשה-SDS חוזר מעדכנים אותו רק בהם (backward rebuild, PowerFlex 2)
+לפני שה-SDS יוצא, נבנה לדאטה שלו עותק שלישי זמני על SDSים אחרים (rebalance מכולם לכולם)
+במהלך התחזוקה
+יש עותק אחד לחלק מהדאטה. כשל נוסף = סיכון
+שני עותקים לכל הדאטה
+זמן כניסה
+מיידי
+ארוך (העתקה). צריך מקום: פנוי + spare, פחות 5% מה-pool, לפחות בגודל ה-SDS, והמערכת עדיין צריכה לשרוד כשל נוסף
+מתי
+reboot קצר (עד כחצי שעה), ורק ל-node בלי תקלה ידועה
+החלפת חומרה, תחזוקה ארוכה
+SDC: הצד של ה-host
+Linux / RHCOS (RHCOS היא מערכת ההפעלה של נודי OpenShift):
+/opt/emc/scaleio/sdc/bin/drv_cfg --query_version
+/opt/emc/scaleio/sdc/bin/drv_cfg --query_guid       # ה-GUID שה-MDM מכיר
+/opt/emc/scaleio/sdc/bin/drv_cfg --query_mdms       # לאילו MDMs מחובר
+/opt/emc/scaleio/sdc/bin/drv_cfg --query_vols       # אילו volumes ממופים לנוד
+/opt/emc/scaleio/sdc/bin/drv_cfg --rescan
+lsmod | grep scini ; ls -l /dev/scini*
+journalctl -k | grep -i scini        # או /var/log/messages
+בנוד של OpenShift: oc debug node/<node> → chroot /host → אותן פקודות. ה-SDC בנודים מותקן על ידי ה-CSI, ה-driver שמחבר את OpenShift ל-PowerFlex: בכל נוד רץ container מיוחד (init container) לפני ה-driver, והוא טוען את ה-SDC. ראו CSI.
+ESXi: ה-SDC הוא VIB (חבילת תוכנה שמותקנת על ESXi). אנחנו לא מריצים פקודות על ESXi, ולכן את ה-GUID, ה-IP, הגרסה ומצב החיבור של SDC ב-ESXi רואים מצד PowerFlex: scli --query_all_sdc או רשימת ה-SDCs ב-PowerFlex Manager, לפי ה-IP של ה-host.
+ה-GUID: כל SDC מזוהה ב-MDM לפי GUID. התקנה מחדש או reimage של נוד יכולים לייצר GUID חדש. אז ה-MDM רואה SDC "חדש", ה-mappings של ה-SDC הישן לא עוברים, וב-OpenShift ה-CSINode (אובייקט ששומר לכל נוד את המזהה שלו מול ה-driver, כאן ה-GUID) עדיין מחזיק את ה-nodeID הישן. התוצאה: volume "לא מתפרסם" לנוד. ראו OpenShift 6.
+Restricted SDC mode: אם מופעל, SDC חדש לא יכול לקבל volumes עד שמאשרים אותו (approve לפי GUID). ב-CSI יש לזה הגדרה (X_CSI_APPROVE_SDC_ENABLED ב-CR של ה-operator).
+ביצועים: איפה מסתכלים
+שכבה
+מה
+איפה
+volume / SDC
+IOPS, bandwidth, latency
+PFxM UI, REST, CSM Observability (מודול של Dell שמייצא את המדדים ל-Prometheus)
+SDS
+latency per device, IOPS, שגיאות
+--query_sds, UI
+דיסק פיזי
+await, %util
+iostat -x 1 על ה-SDS, או /proc/diskstats (שדה 10 = ms ב-I/O)
+רשת
+retransmits, drops, pause, CRC
+ethtool -S, netstat -s, ip -s link, מונים בסוויצ'ים
+rebuild/rebalance
+פעיל? קצב?
+--query_storage_pool, UI
+MDM
+CPU, re-election
+--query_cluster, לוגים
+הכלל: latency גבוה ב-PowerFlex עם דיסקים פיזיים שקטים (iostat) = הבעיה ברשת או בתיאום, לא בדיסק.
+לוגים
+MDM: /opt/emc/scaleio/mdm/logs/ (trc files). SDS: /opt/emc/scaleio/sds/logs/.
+איסוף לתמיכה: get_info.sh (או דרך PFxM).
+בנוד: scini ב-kernel log. ב-CSI: לוגים של ה-driver container ב-controller וב-node pods.
+תקלות שחוזרות
+סימפטום
+כנראה
+בדיקה
+volume לא מופיע בנוד
+לא ממופה ל-SDC, SDC לא מחובר ל-MDM, GUID mismatch
+--query_volume, drv_cfg --query_mdms/--query_guid
+latency בכל ה-pool בזמן כשל
+rebuild
+מצב pool, throttling
+latency "אקראי" על SDS שונים
+רשת (MTU, NIC errors), או volumes שמתחברים ומתנתקים שוב ושוב בצד ה-SDC
+NIC counters, logs של SDC
+spare capacity alert
+spare קטן מה-fault unit הגדול
+חישוב spare
+SDC disconnected לסירוגין
+רשת data, MDM failover
+--query_all_sdc, לוגי MDM
+מחיקה המונית ואז latency מתמשך
+אובייקטים יתומים ולולאת attach/detach בצד ה-CSI
+OpenShift 6
+העמקה: התקנה, volumes, NVMe/TCP ו-SDC ב-ESXi
+איך מערכת PowerFlex נבנית (4.x)
+PFMP מותקן קודם (שלושה MVMs) (PFMP).
+ב-PFMP מגדירים resource groups מתוך templates: אילו nodes, איזה תפקיד (storage-only, compute-only, hyperconverged), רשתות.
+PFMP מתקין על ה-nodes את המרכיבים: MDM, SDS (או PDS ב-5.x), SDC, LIA, ומגדיר protection domains, fault sets ו-pools.
+ה-SDCs בצד הצרכנים (ESXi, Linux, נודים של OpenShift) מותקנים בנפרד: ב-ESXi כ-VIB, ב-OpenShift על ידי ה-CSI.
+Volumes ו-snapshots
+scli --add_volume --protection_domain_name pd1 --storage_pool_name sp1 --size_gb 1024 --volume_name vol_db01 --thin_provisioned
+scli --query_volume --volume_name vol_db01
+scli --snapshot_volume --volume_name vol_db01 --snapshot_name vol_db01_snap1
+scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip <ip> --limit_iops 20000   # QoS ל-SDC (תחביר לפי גרסה)
+גודל volume ב-PowerFlex Gen1 הוא בכפולות של 8GB. בקשה של 100GB תקבל 104GB. (ב-CSI היה באג בעיגול הזה שתוקן בגרסאות חדשות.)
+QoS אפשר לשים per volume per SDC (IOPS, bandwidth).
+NVMe/TCP (SDT)
+במקום הדרייבר הייעודי (SDC), host יכול להתחבר דרך NVMe/TCP (מה שלמדנו באחסון על IP) ל-SDT:
+ב-host מגדירים NVMe/TCP רגיל (NQN, discovery), בלי להתקין scini.
+ב-PowerFlex מגדירים את ה-host לפי ה-NQN שלו וממפים לו volumes.
+יתרון: אין מודול קרנל להתאים בכל שדרוג. חיסרון: עוד שכבה (SDT) ופחות ניסיון תפעולי אצלנו.
+SDC ב-ESXi
+ה-SDC עצמו: רואים אותו מצד PowerFlex (scli --query_all_sdc, או רשימת ה-SDCs ב-PowerFlex Manager): GUID, IP, גרסה, ואם הוא מחובר ל-MDM.
+ה-volumes ב-vCenter: Host → Configure → Storage Devices. volume של PowerFlex מופיע שם כ-device רגיל, ומעליו VMFS כמו בכל datastore. כדי לדעת איזה device הוא איזה volume, משווים את המזהה שלו למה שרואים ב-PowerFlex Manager.
+volume שמופה עכשיו ועוד לא מופיע: Rescan Storage מה-UI של vCenter, על ה-host או על ה-cluster.
+הרשתות של PowerFlex
+Data networks (SDS↔SDC ו-SDS↔SDS): בדרך כלל 2–4, נפרדות, jumbo frames.
+Management: ל-MDM, ל-PFMP, ל-iDRAC.
+בכל חקירת ביצועים: MTU ושגיאות בכל ה-nodes, בדיוק כמו בפרק אחסון על IP. node אחד עם MTU שגוי יוצר latency "אקראי" בכל המערכת.
+משימות
+חיבורים
+PowerFlex 1 ו-PFMP הם הבסיס. CSI מתקין ומנהל את ה-SDC בנודים. OpenShift 6 מכיל את שתי התקלות האמיתיות בפירוט.
+

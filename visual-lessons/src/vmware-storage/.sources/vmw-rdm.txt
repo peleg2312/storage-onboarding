@@ -1,0 +1,15 @@
+Broadcom / VMware vSphere 8.0 Storage documentation, "Raw Device Mapping", "RDM Virtual and Physical Compatibility Modes", "Add an RDM to a Virtual Machine"
+(docs.vmware.com/en/VMware-vSphere/8.0/vsphere-storage/GUID-9E206B41-4B2D-48F0-85A3-B8715D78E846.html,
+ GUID-8CBB7166-5EC4-4C25-B3A5-93366FB2F5C6.html, GUID-D06EC5D3-FCE6-4E07-8967-0D146A12FEA0.html). Excerpts retrieved 2026-12-19:
+An RDM is a mapping file in a separate vSphere VMFS volume that acts as a proxy for a raw physical storage device.
+The mapping makes LUNs appear as files in a VMFS volume.
+The RDM, not the raw LUN, is referenced in the virtual machine configuration.
+The RDM contains metadata for managing and redirecting disk access to the physical device.
+In physical mode, the VMkernel passes all SCSI commands to the device, with one exception:
+the REPORT LUNs command is virtualized so that the VMkernel can isolate the LUN to the owning virtual machine.
+Otherwise, all physical characteristics of the underlying hardware are exposed.
+Click Add New Devices and select RDM Disk from the list.
+From the list of LUNs, select a target raw LUN and click OK.
+Select a location for the RDM.
+Select a compatibility mode.
+Physical compatibility is useful if you are using SAN-aware applications on the virtual machine.

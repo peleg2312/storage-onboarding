@@ -1,0 +1,12 @@
+Broadcom / VMware vSphere 8.0 Storage documentation, "View Storage Device Paths"
+(docs.vmware.com/en/VMware-vSphere/8.0/vsphere-storage/GUID-98F0851E-12F2-4FB2-A794-7643DD2E6F9B.html). Excerpts retrieved 2026-12-19:
+In the vSphere Client, navigate to the ESXi host.
+Click the Configure tab.
+Under Storage, click Storage Devices.
+Select the storage device whose paths you want to view.
+Click the Paths tab to review all paths available for the storage device and the status of each path.
+Active (I/O): Working path or multiple paths that currently transfer data.
+Standby: Paths that are inactive.
+If the active path fails, they can become operational and start transferring I/O.
+Disabled: Paths that are deactivated by the administrator.
+Dead: Paths that are no longer available for processing I/O.

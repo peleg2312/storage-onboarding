@@ -1,0 +1,109 @@
+===== 47-powerflex.json PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2
+PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2
+את הרעיון הכללי, הדורות וצורות הפריסה פגשת ב-PowerFlex 0. כאן נכנסים לארכיטקטורה: הרכיבים, איך הדאטה מפוזר, ומה קורה כשמשהו נופל.
+שני דורות, שתי ארכיטקטורות
+Dell מחלקים היום את PowerFlex לשני דורות:
+Gen1: הגנה ב-mirroring (שני עותקים). זה PowerFlex 3.x ו-4.x (core 4.5.x). רוב מה שיש לנו בייצור.
+Gen2: הגנה ב-erasure coding מבוזר, ארכיטקטורה חדשה בשם SAE (Scalable Availability Engine). זה PowerFlex 5.x. אין שדרוג במקום מ-4.x ל-5.x. Gen2 הוא התקנה חדשה (greenfield), ומעבר אליו הוא מיגרציה.
+שימו לב לשני מספרי גרסה: יש גרסת core (התוכנה של ה-MDM/SDS/SDC) וגרסת PowerFlex Manager (PFxM) (פלטפורמת הניהול). PFxM 4.6 ו-4.8 מנהלים core 4.5.x. PFxM 5.x יכול לנהל גם Gen1 (core 4.5.x) וגם Gen2 (core 5.x). כשמישהו אומר "4.8", צריך לשאול: Manager או core?
+הרכיבים, Gen1
+רכיב
+מה הוא
+איפה רץ
+בנתיב הדאטה?
+MDM (Metadata Manager)
+המוח: יודע איזו חתיכה (chunk) של איזה volume יושבת על איזה SDS. מנהל את ה-rebuild וה-rebalance (שחזור עותקים ופיזור מחדש, בהמשך הפרק) ואת ההרשאות
+3 או 5 nodes: Primary, Secondary, TieBreaker(s)
+לא
+SDS (Storage Data Server)
+מחזיק דיסקים מקומיים ומגיש אותם
+כל storage node
+כן
+SDC (Storage Data Client)
+kernel driver (scini) שמציג volumes כ-block devices (/dev/sciniX)
+כל host שצורך: ESXi, Linux, נוד OpenShift
+כן
+SDT (Storage Data Target)
+מתרגם NVMe/TCP לפרוטוקול של PowerFlex, ל-hosts בלי SDC
+storage nodes (4.x ומעלה)
+כן
+SDR
+רפליקציה אסינכרונית בין מערכות
+nodes ייעודיים או HCI
+לרפליקציה
+LIA
+Light Installation Agent, משמש להתקנות ושדרוגים
+כל node
+לא
+ה-SDC מדבר ישירות עם כל ה-SDS שמחזיקים חלקים מה-volume. ה-MDM נותן לו את "המפה" פעם אחת ונשאר בצד. לכן: MDM שנופל לא עוצר I/O מיידית, אבל SDC שלא מצליח לדבר עם MDM לא יכול לקבל מפה חדשה (volume חדש, rebuild, שינוי).
+איך הדאטה מפוזר (Gen1)
+Protection Domain (PD): קבוצת SDS שמגנים זה על זה. כשל ב-PD אחד לא נוגע ב-PD אחר.
+Fault Set: קבוצת SDS שעלולים ליפול ביחד (אותו rack, אותו מקור חשמל). PowerFlex דואג ששני העותקים לא יהיו באותו fault set. כשמשתמשים ב-fault sets, צריך לפחות 3 ב-PD.
+Storage Pool: קבוצת devices בתוך PD. volume נלקח מ-pool אחד ומפוזר על כל ה-devices שלו.
+MG (Medium Granularity): chunks של 1MB. ביצועים, בלי compression.
+FG (Fine Granularity): הקצאה ביחידות של 4KB, עם compression, רק על SSD/NVMe. volume ב-FG תמיד thin. ה-metadata שלו יושב ב-acceleration pool: מאגר של זיכרון קבוע ב-SDS (NVDIMM בשרתים ישנים, SDPM, Software Defined Persistent Memory, בשרתי PowerEdge 16G).
+Mesh mirroring: כל chunk כתוב פעמיים, על שני SDS שונים (ובשני fault sets אם יש). כתיבה מאושרת רק אחרי ששני העותקים נכתבו.
+איך volume מתפזר (Gen1, MG)volume של 1TB
+1,048,576 chunks של 1MB
+שני עותקים לכל chunkעותק ראשי על SDS אחד, עותק שני על SDS אחר
+ה-volume "נמצא" על כל ה-SDS ב-pool
+Protection domain, fault sets ו-pool: מה בתוך מהprotection domain קבוצת SDSים שהדאטה שלה לא יוצא מהם
+fault set 1SDSים שנופלים ביחד, למשל אותו rack
+fault set 2SDSים אחרים
+fault set 3SDSים אחרים
+storage pool: devices בתוך ה-PD
+storage pool
+volumeמפוזר על כל ה-devices ב-pool
+שני עותקיםכל חתיכה בשני SDSים, בשני fault sets
+spareמקום שמור ל-rebuild
+map ל-SDC
+השרת
+SDCמדבר ישירות עם כל ה-SDSים של ה-volume
+Rebuild ו-rebalance: מה קורה כשמשהו נופל
+SDS (או דיסק) נופל. לחלק מה-chunks יש עכשיו עותק אחד בלבד.
+ה-MDM מתחיל rebuild: כל SDS שמחזיק עותק יחיד מעתיק אותו ל-SDS אחר. many-to-many: עשרות SDS מעתיקים במקביל לעשרות SDS. לכן rebuild מהיר מאוד.
+אבל: ה-rebuild עובר ברשת ובדיסקים של כולם, ולכן כל ה-pool מרגיש אותו.
+כשה-SDS חוזר או מוחלף, rebalance מפזר את הדאטה מחדש.
+Spare capacity: מקום שמור (באחוזים מה-pool) כדי שתמיד יהיה לאן לעשות rebuild. חייב להיות לפחות בגודל ה-fault unit הגדול ביותר (SDS או fault set). אחרת: התראה, וב-כשל אמיתי אין לאן לבנות מחדש.
+Rebuild/rebalance throttling: אפשר להגביל (concurrent I/O לכל device, bandwidth, "favor application I/O"). יש פה trade-off אמיתי: rebuild איטי = תקופה ארוכה יותר עם עותק יחיד. rebuild מהיר = latency לאפליקציות.
+Zero padding
+מדיניות ברמת storage pool: האם בלוקים שמוקצים בפעם הראשונה מאופסים. נקבעת ביצירת ה-pool ואי אפשר לשנות אחרי. משפיעה על התנהגות בכתיבה ראשונה, במחיקה והחזרת מקום. בחקירת "מחיקת volume גרמה ל-latency" זה אחד הדברים שבודקים.
+הרשת היא ה-fabric
+אין SAN switch, ולכן הרשת היא הכל:
+Data networks: בדרך כלל 2 או 4 רשתות נפרדות בין SDS ו-SDC. ה-SDC מאזן ביניהן (native multipathing: ה-SDC עצמו מפזר את ה-I/O על כל הרשתות).
+MTU: jumbo frames (9000) בכל הנתיב. node אחד עם MTU שונה = תקיעות לסירוגין שנראות כמו תקלה בדיסקים.
+שגיאות NIC, retransmits, pause frames, CRC בסוויץ': הסיבה הקלאסית ל-"latency בכל ה-SDS אבל לא תמיד אותם".
+שלוש שכבות של latency: latency של volume (מה שה-SDC מרגיש) כולל את הרשת, ובכתיבה גם את ההמתנה לעותק השני. latency של device ב-PowerFlex Manager הוא מה שה-SDS מודד מול הדיסק שלו, כולל המתנה בתור בתוך ה-SDS. את זמן הדיסק הפיזי עצמו רואים רק במערכת ההפעלה של ה-SDS: iostat -x או /proc/diskstats. volume איטי עם devices שקטים מצביע על רשת או על עומס ב-SDS, לא על הדיסק.
+Gen2 (5.x): מה השתנה
+Gen1 (3.x/4.x)
+Gen2 (5.x, SAE)
+הגנה
+mirror, 2 עותקים (50% יעילות)
+erasure coding: 2+2 או 8+2 (עד 80% יעילות)
+שרת הדאטה
+SDS
+Storage Node = PDS (PowerFlex Data Server) + DGWT (Device Gateway Target)
+קיבולת
+storage pool מתוך devices
+Device Group (קיבולת גולמית) ← storage pool מעליו
+מינימום nodes
+3
+5 ל-2+2, 11 ל-8+2
+גישה
+SDC, NVMe/TCP
+SDC (נשאר), NVMe/TCP דרך SDT
+שדרוג מ-4.x
+–
+אין. התקנה חדשה + מיגרציה
+PDS מנהל את ה-EC ואת ה-pool ומציג volumes ל-SDCs. DGWT מטפל ב-I/O לדיסקים, מקומית וברשת.
+SDC 5.x תואם לאחור ל-4.x. חשוב לנו: ה-CSI הוא ה-driver שדרכו OpenShift מקבל volumes מ-PowerFlex (OpenShift 4). בגרסה 2.18 שלו, ה-image שמתקין את ה-SDC בנודים הוא מקו 5.x, והוא אמור לעבוד מול מערכות 4.x. תמיד לאמת במטריצת התאימות.
+ב-EC, כתיבה קטנה יקרה יותר (parity), ו-rebuild הוא חישוב ולא רק העתקה. אבל היעילות והשרידות (שני כשלים) גבוהות יותר.
+איפה אנחנו
+3.6: מערכות ישנות. ניהול דרך gateway ו-PowerFlex Manager 3.x נפרד.
+4.6 / 4.8 (Manager), core 4.5.x: PFMP על Kubernetes (PFMP). רוב הייצור.
+5.x (Gen2): התקנות חדשות.
+ה-CSI שלנו ב-OpenShift עובד מול המערכות האלה. ה-SDC בנודים צריך להתאים לגרסה ולקרנל.
+משימות
+חיבורים
+הבא: PowerFlex 2: מה קורה בפנים: MDM cluster, מסלול כתיבה וקריאה, MG מול FG, rebuild וקיבולת. אחר כך שירותי דאטה, PFMP, תפעול ורשת וביצועים. CSI PowerFlex: איך OpenShift מדבר עם כל זה. הגנה: mirror מול EC.
+

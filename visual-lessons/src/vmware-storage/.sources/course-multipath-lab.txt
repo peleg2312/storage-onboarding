@@ -1,0 +1,171 @@
+===== 09-multipath.json Multipathing ו-ALUA
+Multipathing: כמה נתיבים, דיסק אחד
+ב-SAN כל LUN מגיע לשרת בכמה דרכים במקביל: דרך שני כרטיסים, שתי רשתות, ופורטים בשני בקרים. בלי תוכנה מתאימה, השרת היה רואה כל נתיב כדיסק נפרד, ושני "דיסקים" שהם בעצם אותו LUN זה מתכון להשחתה. Multipathing היא התוכנה שמאחדת אותם לדיסק אחד, ובוחרת דרך איזה נתיב לשלוח כל פקודה.
+מה זה נתיב
+זוכרים את ה-nexus מפרק SCSI? נתיב = initiator + target + LUN.
+ארבעה נתיבים לאותו LUNשרת
+כרטיס 1initiator A
+כרטיס 2initiator B
+כל כרטיס מגיע לשני הבקרים
+פורטים במערך (targets)
+פורט 1בקר A
+פורט 2בקר B
+פורט 3בקר A
+פורט 4בקר B
+LUN 5 אותו LUN, ארבע דרכים להגיע אליו
+שני initiators × שני targets כל אחד = 4 נתיבים ל-LUN 5. השרת רואה 4 devices (למשל sdb, sdc, sdd, sde), כולם עם אותו NAA. תוכנת ה-multipath מזהה את זה לפי ה-NAA ומציגה device אחד.
+חישוב מספר הנתיבים: (מספר ה-initiators) × (מספר ה-targets שכל initiator רואה). מה שקובע "רואה" זה ההרשאות ברשת ובמערך (נלמד אותן בפרקי FC). כמה נתיבים זה טוב? בדרך כלל 4 עד 8. יותר מדי = עומס ניהולי ומגבלות של מערכת ההפעלה (יש תקרה על מספר הנתיבים לשרת).
+למה multipathing
+שרידות: כבל, כרטיס, פורט, סוויץ' או בקר נופל → ה-I/O ממשיך בנתיב אחר.
+ביצועים: פיזור I/O על כמה נתיבים במקביל.
+תחזוקה: אפשר להוריד חצי מהרשת או בקר אחד בשדרוג בלי להפיל שרתים.
+מצבי נתיב
+מצב
+משמעות
+Active
+מעביר I/O
+Standby
+תקין, מחכה, לא בשימוש כרגע
+Failed / Dead
+לא עובד
+Disabled
+הושבת ידנית
+ALUA: כשנתיבים לא שווים
+זוכרים במערך שיש מערכים שבהם LUN "שייך" לבקר אחד? נתיב לבקר הבעלים מהיר. נתיב לבקר השני עובד, אבל הבקשה עוברת פנימית לבעלים ועולה זמן. ALUA (Asymmetric Logical Unit Access) הוא הסטנדרט שבו המערך אומר לשרת איזה נתיב איזה:
+מצב ALUA
+משמעות
+האם לשלוח I/O
+Active/Optimized (AO)
+דרך הבקר הבעלים
+כן, לכאן
+Active/Non-optimized (ANO)
+דרך בקר אחר, עובד אבל איטי
+רק אם אין AO
+Standby
+לא מקבל I/O כרגע
+לא
+Unavailable
+לא זמין
+לא
+Transitioning
+באמצע מעבר (failover)
+לחכות
+המערך מקבץ פורטים ל-Target Port Groups (TPG), ולכל קבוצה יש מצב ALUA לכל LUN.
+השרת שואל ב-REPORT TARGET PORT GROUPS ומעדכן כשמגיע Unit Attention שהמצב השתנה.
+בזמן failover בין בקרים, מקבלים NOT READY / ALUA transition (זוכרים את ה-sense מפרק SCSI?) לכמה שניות, ואז הנתיבים מתהפכים.
+שלושה מודלים של מערכים:
+Active/passive: רק בקר אחד עובד ל-LUN, השני standby. (ישן.)
+Asymmetric active/active (ALUA): שניהם עובדים, אחד אופטימלי.
+Symmetric active/active: כל הנתיבים optimized. אין בעלות, או שההעברה הפנימית זולה מאוד. failover כמעט שקוף.
+בפרקי הוונדורים נראה שיש לנו את כל המודלים, ושזה משנה איך נראית תקלה.
+בחירת נתיב לכל פקודה
+כשיש כמה נתיבים תקינים, תוכנת ה-multipath מחליטה לאיזה מהם לשלוח כל פקודה. הכלל הבסיסי: מפזרים את ה-I/O על כל הנתיבים ה-optimized, ושולחים לנתיבים non-optimized רק כשאין ברירה. איך בדיוק מפזרים (בסבב, לפי אורך התור, או לפי זמן התגובה של כל נתיב) נקבע בהגדרות של מערכת ההפעלה, לפי מסמך ה-"host connectivity" של יצרן המערך. ב-Linux רואים את זה בשדה policy בפלט של multipath -ll (בהמשך).
+הגדרה שגויה לא מייצרת שגיאות. היא שולחת את כל ה-I/O בנתיב אחד, או גם לנתיבים non-optimized, והתוצאה היא "רק איטי".
+זיהוי כשל וזמני failover
+נתיב מוכרז מת כשפקודות נכשלות או לא חוזרות בזמן (timeout), או כש-path checker (בדיקה תקופתית, למשל TEST UNIT READY) נכשל.
+failover מהיר: כבל נותק → הכרטיס מדווח מיד "link down" → מעבר תוך שניות.
+failover איטי: הנתיב "חי" אבל לא עונה (סוויץ' תקוע, congestion) → מחכים ל-timeout (עשרות שניות), aborts, retries.
+הנתיב הכי מסוכן הוא נתיב חצי-חי (flapping): עולה ויורד, או עובד עם שגיאות. הוא לא מוכרז מת, אבל כל פקודה שנשלחת אליו איטית או נכשלת. ה-latency של כל ה-device מושפע.
+כשכל הנתיבים נופלים
+queue_if_no_path / no_path_retry queue: מערכת ההפעלה מחזיקה את ה-I/O בזיכרון ומחכה שנתיב יחזור. האפליקציה תקועה, לא נכשלת. טוב לתקלה קצרה. מסוכן אם הנתיבים לא יחזרו: תהליכים תקועים לנצח, ואי אפשר לכבות את השרת נקי.
+fail immediately: מחזירים שגיאה לאפליקציה מיד. היא יכולה להחליט (למשל לעבור לשרת אחר בקלאסטר).
+הבחירה בין השניים היא החלטה עם השלכות. ברוב המקרים מגדירים queue לזמן מוגבל (למשל 12 ניסיונות × 5 שניות) ואז כישלון.
+Linux: dm-multipath
+multipath -ll
+mpatha (36xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) dm-2 VENDOR,PRODUCT
+size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
+`-+- policy='service-time 0' prio=50 status=active
+  |- 1:0:0:5 sdb 8:16 active ready running
+  |- 1:0:1:5 sdc 8:32 active ready running
+  |- 2:0:0:5 sdd 8:48 active ready running
+  `- 2:0:1:5 sde 8:64 active ready running
+חלק
+משמעות
+mpatha
+שם ידידותי (user_friendly_names). בלי זה השם הוא ה-WWID
+36xxxx...
+ה-WWID: 3 + NAA. זה המזהה
+dm-2
+ה-device שהאפליקציה משתמשת בו (/dev/mapper/mpatha)
+hwhandler='1 alua'
+המערך עובד ב-ALUA
+policy=... prio=50
+קבוצת נתיבים, מדיניות בחירה ועדיפות (optimized מקבל prio גבוה)
+1:0:0:5 sdb
+host:channel:target:lun של כל נתיב, וה-device של אותו נתיב
+active ready running
+מצב הנתיב
+מסנים את ה-devices הבודדים (sdb...) מעין המשתמשים. עובדים רק עם /dev/mapper/.... כתיבה ל-sdb ישירות עוקפת את ה-multipath.
+הגדרות לפי יצרן ב-/etc/multipath.conf (section devices), לפי המסמך של היצרן.
+multipathd show paths, multipath -v3 לדיבאג.
+ב-Windows זה נקרא MPIO. ב-VMware ה-multipathing מובנה ב-ESXi. אנחנו לא נוגעים בהגדרות שלו, ורואים את התוצאה ב-vCenter: כמה נתיבים יש לכל device ובאיזה מצב (VMware 1).
+משימות
+חיבורים
+סיימת את יסודות האחסון. הבא: Fibre Channel: הרשת שעליה כל זה עובר, מהשכבה הפיזית.
+
+===== 28-vmware-lab.json VMware 3: עבודה מעשית וניטור
+VMware 3: עבודה מעשית וניטור
+ב-VMware 1 ראית איך ESXi רואה LUN, וב-VMware 2 מה עושים איתו: datastore, RDM, והליך ההסרה. בפרק הזה עושים את כל זה בידיים ב-lab, ולומדים לחקור עם הכלים שיש לנו: החיפוש של vCenter, Tasks ו-Events, Alarms, גרפי הביצועים, ו-vROps. גם כאן הכל דרך vCenter (vSphere Client), vROps ו-PowerCLI מול vCenter. לא נכנסים ל-host עצמו.
+חלוקת העבודה במשימות: את צד המערך (יצירת LUN והרשאה ל-hosts) עוד לא למדת, ולכן במשימות כאן החופף עושה אותו ונותן לך את ה-NAA. את ה-zoning ב-MDS כבר למדת (MDS 3), ואותו תעשה בעצמך במשימה מקצה לקצה. אחרי פרקי המערכים תעשה גם את צד המערך: ב-PowerMax 2 וב-NetApp 2, כל אחד בנפרד.
+חיפוש ב-vCenter
+תיבת החיפוש בראש המסך מחפשת לפי שם של אובייקט: VM, host, datastore, cluster, ומספיק חלק מהשם. התוצאות מחולקות לפי סוג. היא לא מוצאת NAA, כי device הוא לא אובייקט בעץ של vCenter.
+מ-NAA ל-datastore: Host > Configure > Storage Devices, מסננים בשדה ה-Filter לפי חלק מה-NAA, ועמודת Datastore אומרת אם יש עליו datastore. אם העמודה ריקה, ייתכן שזה RDM (VMware 2). לכל ה-cluster בבת אחת: PowerCLI או קופה ראשית.
+רשימות: Cluster > Datastores (או VMs, Hosts) היא טבלה. ממיינים בלחיצה על כותרת עמודה, מסננים בשדה Filter, ומוסיפים או מסתירים עמודות בתפריט העמודות של הטבלה. ככה רואים בשנייה את ה-datastores הכי מלאים בקלאסטר (מיון לפי Free).
+קשרים בין אובייקטים: VM > Datastores, Datastore > VMs, Datastore > Hosts. VM מופיעה ב-Datastore > VMs גם אם רק קובץ ISO שמחובר לכונן ה-CD שלה יושב שם, לא רק הדיסקים שלה.
+Tasks ו-Events: מי עשה מה ומתי
+כל פעולה ב-vCenter נרשמת כ-task (משימה שמישהו או משהו הפעיל), וכל דבר שקרה נרשם כ-event (גם דברים שאף אחד לא הפעיל, כמו נתיב שנפל). זה המקור היחיד שעונה על "מי" ו"מתי".
+איפהמה רואיםשימו לב
+Recent Tasks (החלונית בתחתית המסך)ה-tasks האחרונים, שלך ושל אחריםרק האחרונים. לחקירה לא מספיק
+אובייקט > Monitor > TasksTask Name, Target, Status, Initiator (מי הפעיל), Queued For, Start Time, Completion Timeעל אובייקט vCenter עצמו רואים את כל ה-tasks. על datastore או host רק את אלה שנוגעים בו
+אובייקט > Monitor > EventsDescription, Type (Information, Warning, Error), Date Time, Task, Target, Userלחיצה על שורה פותחת פרטים. מסננים לפי טקסט (שם VM, שם datastore, NAA)
+כמה זמן אחורה: vCenter מוחק tasks ו-events ישנים. התקופה מוגדרת ב-vCenter > Configure > Settings > General, בחלק Database (Task retention ו-Event retention, בברירת מחדל 30 יום). מה שישן יותר, נעלם. לכן בחקירה רושמים מיד את הזמן המדויק ואת השורה.
+חשבונות שירות: בעמודת User או Initiator מופיע חשבון. אם זה חשבון של מערכת (גיבוי, סקריפט, אוטומציה), הפעולה באה מאותה מערכת ולא מאדם, וממשיכים לחקור שם.
+PowerCLI טוב לחיפוש רחב: Get-VIEvent מחזיר events מ-vCenter. ברירת המחדל שלו היא 100 events בלבד, ולכן תמיד מגבילים זמן עם -Start ומעלים את -MaxSamples. שאילתה רחבה מעמיסה על vCenter: מגבילים לימים שצריך.
+Alarms
+Alarm היא הגדרה ב-vCenter: תנאי (ערך של מדד, או event מסוים) שהופך אובייקט לצהוב (Warning) או אדום (Critical). רואים את מה שפתוח עכשיו ב-Monitor > Issues and Alarms > Triggered Alarms, ואת ההגדרות עצמן ב-Configure > Alarm Definitions (על אובייקט vCenter רואים את כולן).
+שתי ה-alarms המובנות שהכי חשובות לנו: Datastore usage on disk (לפי אחוז המקום התפוס, בברירת מחדל צהוב מ-75% ואדום מ-85%, ואצלנו ייתכן שהשתנה: בודקים ב-Alarm Definitions), ו-Cannot connect to storage (מופעלת מ-events: אובדן חיבור ל-device, ואובדן או פגיעה ביתירות הנתיבים).
+alarm שחזרה לירוק לא אומרת שלא קרה כלום. השינוי במצב שלה נרשם ב-Events (למשל מירוק לצהוב), וה-events נשארים.
+Acknowledge ו-Reset to Green הם שינויים. ב-production אנחנו לא נוגעים בהם.
+גרפי ביצועים ב-vCenter
+בכל אובייקט: Monitor > Performance. Overview מראה גרפים מוכנים. Advanced הוא המקום לחקירה: ב-Chart Options בוחרים קבוצת מדדים, טווח זמן (Timespan), את המופעים (instances, למשל NAA מסוים מתוך כל ה-devices של ה-host), ואת המדדים (counters).
+טווחי זמן: מה כל נקודה בגרף אומרת
+Timespanנקודה כלאיפה נשמר
+Real-time20 שניות, שעה אחורהב-host עצמו, ו-vCenter מציג
+Last day5 דקות (ממוצע)במסד הנתונים של vCenter
+Last week30 דקותכנ"ל
+Last monthשעתייםכנ"ל
+Last yearיוםכנ"ל
+(בגרסאות ישנות ובחלק מהמסמכים כתוב Past day ו-Past week. זה אותו דבר.) כל נקודה היא ממוצע של החלון שלה. ספייק של 40 שניות נראה ב-Real-time, ונבלע כמעט לגמרי בנקודה של 30 דקות ב-Last week.
+Statistics level: vCenter שומר להיסטוריה רק חלק מהמדדים, לפי רמה (1 עד 4) לכל טווח. רואים אותה ב-vCenter > Configure > Settings > General, בחלק Statistics. ברירת המחדל היא רמה 1, ומדדים לכל device בנפרד (למשל latency של NAA מסוים) נשמרים בהיסטוריה רק מרמה 3. לכן בהרבה סביבות המדדים של device מסוים קיימים רק ב-Real-time, ולעבר הולכים ל-vROps.
+איזה מדד, באיזה אובייקט
+איפהקבוצה ב-Chart Optionsהמדדיםמה זה עונה
+HostDisk (בוחרים את ה-NAA)Physical device command latency, Kernel command latency, Queue command latency, Command latency, Commands abortedאיפה הזמן הולך: בתוך ה-host או מעבר לו. השמות המקוצרים (DAVG, KAVG, QAVG, GAVG) והערכים הנורמליים ב-VMware 1
+HostDatastoreRead latency, Write latency, Highest latencylatency לכל datastore מה-host הזה, קריאה וכתיבה בנפרד
+HostStorage adapter, Storage pathRead latency ו-Write latency לכל vmhba או לכל נתיבהאם HBA אחד או נתיב אחד איטי מהאחרים: כיוון ל-fabric
+DatastoreMonitor > Performanceמקום, ו-latency ו-IOPS של ה-datastoreתמונה כללית. חלק מהגרפים כאן תלויים ב-SIOC או ברמת הסטטיסטיקה. אם הגרף ריק, קוראים את אותו datastore מה-host
+VMVirtual diskRead latency, Write latency, Average read/write requests per second, outstanding requestsמה כל דיסק של ה-VM (scsi0:1 וכו') מרגיש
+VMDatastoreRead latency, Write latency, Highest latencylatency של ה-VM לכל datastore שהיא משתמשת בו
+איך קוראים גרף
+עומדים עם העכבר על נקודה כדי לראות ערך מדויק וזמן. רושמים את שניהם.
+קריאה וכתיבה בנפרד. ממוצע של שתיהן מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות.
+משווים גרפים באותו חלון זמן ובאותו טווח. נקודה של Real-time מול נקודה של Last week הן לא אותו מספר.
+רושמים באיזה אזור זמן vSphere Client מציג את השעות (זו העדפה של המשתמש). בלי זה אי אפשר להשוות ל-MDS או למערך (ניטור).
+מה נורמלי אצלנו במערך flash: Physical device command latency מתחת ל-1–2ms, Kernel ו-Queue command latency קרובים ל-0, Commands aborted 0. שיא שחוזר כל לילה באותה שעה הוא בדרך כלל גיבוי.
+vROps (VCF Operations, Aria Operations)
+vROps הוא כלי הניטור של VMware (VMware 2). השם השתנה: vRealize Operations, אחר כך Aria Operations, וב-VCF 9 נקרא VCF Operations. זה אותו מוצר. הוא אוסף מדדים מ-vCenter, בדרך כלל ממוצע של 5 דקות, ושומר אותם חודשים. לכן הוא הכלי לשאלות על "השבוע" ו"החודש", ו-vCenter הוא הכלי ל"עכשיו" ול"מי עשה".
+מוצאים אובייקט בתיבת החיפוש בראש המסך (שם VM, datastore, host). בדף האובייקט יש לשוניות כמו Summary, Alerts ו-Metrics.
+Metrics: עץ של כל המדדים של האובייקט. בוחרים מדד והוא נכנס לגרף, בוחרים טווח זמן, ומוסיפים עוד מדדים או עוד אובייקטים לאותו גרף כדי להשוות. לחיפוש מדד בעץ מקלידים מילה, למשל latency. שמות המדדים משתנים קצת בין גרסאות, לכן במשימות רושמים את השם המדויק שמופיע אצלנו.
+Dashboards: יש דשבורדים מובנים (השמות משתנים בין גרסאות), ובהם widgets כמו Top-N: ה-datastores או ה-VMs עם הערך הגבוה ביותר של מדד בתקופה.
+Alerts: vROps בונה alert מ-symptoms (תנאי על מדד, למשל latency מעל סף לאורך זמן). לכל alert יש חומרה (criticality), זמן התחלה, ולרוב גם המלצה (recommendation). רשימת ה-alerts מסוננת לפי סוג אובייקט, למשל Datastore.
+מה הוא לא עושה: ממוצע של 5 דקות לא יראה ספייק קצר, ואת ה"מי עשה" מוצאים ב-Tasks וב-Events של vCenter.
+vRO: מה זה, ולמה אין עליו משימות
+vRealize Orchestrator (vRO), היום VMware Aria Automation Orchestrator (ושמו משתנה שוב ב-VCF 9), הוא מנוע workflows של VMware: רצף צעדים מוגדר מראש, שנבנה מאבני בניין מוכנות ומקוד JavaScript, ומבצע פעולות ב-vCenter ובמערכות אחרות דרך plugins ו-REST. מפעילים workflow ידנית, מתוך vCenter (אם הותקן ה-plugin שלו), מקטלוג שירות של Aria Automation, או בתזמון. בסביבה כמו שלנו משתמשים בו כדי לאוטומט פעולות שחוזרות על עצמן: הקמת VM לפי תבנית, הוספת דיסק, תיוג, או החלה של הגדרות כמו מגבלת IOPS על דיסקים (VMware 2). הצוות שלנו לא עובד עם vRO: לא מריצים בו workflows ולא משנים אותם, ולכן אין עליו משימות בקורס. מה שכן חשוב לדעת: פעולה שבוצעה על ידי workflow מופיעה ב-Tasks וב-Events של vCenter עם חשבון השירות של vRO בעמודת User, ולא עם שם של אדם. כשרואים חשבון כזה בחקירה, הפעולה באה מאוטומציה, והשאלה עוברת לצוות שמפעיל אותה.
+לפני המשימות
+משימות 1 עד 5 הן רצף על אותם LUNs ב-lab: יוצרים datastore, מגדילים, מוסיפים RDM, מעמיסים, ומסירים. עושים אותן לפי הסדר.
+בכל משימת lab: לפני כל פעולה כותבים מה צפוי לקרות. אחריה רושמים את השורה ב-Tasks ואת מה שרואים. הפער בין התחזית לתוצאה הוא מה שלומדים (Lab).
+vCenter של ה-lab בלבד. אם יש ספק אם host, datastore או LUN שייכים ל-production, עוצרים ושואלים את החופף.
+משימות 7 עד 13 הן על production, בקריאה בלבד.
+משימות
+חיבורים
+VMware 1 ו-VMware 2 הם הבסיס לכל משימה כאן. MDS 5: תהליך ה-zoning שמשימה 6 כאן חוזרת עליו. ניטור: vROps לצד הכלים של שאר המערכות. GameDay: תרחישים 09 ו-10 לתרגול תקלות ב-vCenter. את צד המערך של אותן משימות תעשה בפרקי המערכים.
+

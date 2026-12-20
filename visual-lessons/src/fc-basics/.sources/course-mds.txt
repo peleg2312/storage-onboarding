@@ -1,0 +1,256 @@
+===== /mnt/project-files/onboarding-content/chapters/21-mds.json MDS 3: העבודה בפועל
+MDS 3: העבודה בפועל
+בשני הפרקים הקודמים הבנת מה יש בתוך ה-MDS ואיך VSANs, zoning, aliases ו-port-channels עובדים. הפרק הזה הוא הצד המעשי: איך מתחברים, איך קוראים מה קורה, ואיך עושים את השינויים שאנחנו עושים כל יום. כל פקודה פה היא שאלה על משהו שכבר הבנת. אם פקודה לא ברורה, חזור ל-MDS 1 או ל-MDS 2.
+לפני כל פקודה מכל מדריך: show version. הסוויצ'ים שלנו על 8.2 ועל 9.4, וחלק מהפקודות קיימות רק בגרסאות החדשות.
+NX-OS: לעבוד ב-CLI
+מצבים וניווט
+switch#                        ! exec: פקודות show
+switch# configure terminal     ! (conf t) מעבר למצב הגדרה
+switch(config)#
+switch(config)# interface fc1/5
+switch(config-if)#
+switch(config-if)# end         ! חזרה ל-exec
+? בכל מקום מראה מה אפשר לכתוב. Tab משלים.
+terminal length 0: בלי עצירה כל מסך (חשוב כשמעתיקים פלט).
+סינון פלט: | include X, | exclude X, | section X, | begin X, | grep next 5 X, | count.
+show running-config (הקונפיג הפעיל) מול show startup-config (מה שייטען אחרי reboot).
+show running-config interface fc1/5, show running-config zone vsan 10.
+שמירה, גיבוי ו-checkpoint
+copy running-config startup-config          ! שמירת הקונפיג הפעיל כך שישרוד אתחול
+dir bootflash:                              ! מערכת הקבצים של הסוויץ'
+copy running-config scp://user@backupsrv/mds/   ! גיבוי לשרת
+checkpoint <name>                           ! צילום מצב בזיכרון
+rollback running-config checkpoint <name>
+running = מה שפעיל עכשיו, startup = מה שייטען אחרי אתחול.
+checkpoint ו-rollback מאפשרים לחזור למצב קודם של כל הקונפיג.
+בחשיפת host חדש (alias, zone, הפעלה ו-commit) אנחנו לא עושים checkpoint, copy run start או pending-diff. את הכלים האלה מכירים בשביל שינויים מבניים (שדרוגים, שינויי פורטים ו-VSANs, הקמות), לפי מה שהצוות מחליט באותו שינוי.
+משתמשים, הרשאות ושירותים
+Roles: network-admin (הכל), network-operator (קריאה). כלים אוטומטיים (כולל ה-MCP שלנו) מקבלים משתמש קריאה.
+AAA: התחברות עם משתמשי הארגון (LDAP/TACACS) במקום משתמשים מקומיים. show user-account, show aaa authentication.
+NTP ושעון: show ntp peer-status, show clock. שעון לא מסונכרן = לוגים שאי אפשר להשוות למערכות אחרות.
+Syslog ו-SNMP: show logging server, show snmp. לשם יוצאים לוגים והתראות לכלי הניטור.
+NX-API: ממשק HTTP שמריץ פקודות show ומחזיר JSON. ה-MCP שלנו עובד דרכו. חלק מהפקודות לא מחזירות JSON (למשל show logging onboard, show port-monitor) וצריך מצב טקסט (cli_ascii).
+הקמה ראשונית (setup)
+סוויץ' חדש עולה עם POAP (התקנה אוטומטית מהרשת). אצלנו מבטלים אותו ועוברים ל-setup dialog: סיסמת admin, שם, IP ניהול, SSH, SNMP, NTP, ברירות מחדל לפורטים (shut, mode F), ברירות מחדל ל-zoning (deny, enhanced). חיבור console: 9600 baud, 8N1, בלי flow control. שם הסוויץ' ושאר ההגדרות אפשר לשנות אחר כך.
+פורטים
+לקרוא show interface
+fc1/5 is up
+    Port description is esx-r07-15_vmhba2
+    Hardware is Fibre Channel, SFP is short wave laser w/o OFC (SN)
+    Port WWN is 20:05:00:de:fb:xx:xx:xx        ← ה-WWPN של הפורט בסוויץ'
+    Admin port mode is F, trunk mode is off
+    Port mode is F, FCID is 0x0a1b00           ← מצב בפועל, וה-FCID שניתן
+    Port vsan is 10
+    Admin Speed is auto
+    Operating Speed is 32 Gbps
+    Rate mode is dedicated
+    Transmit B2B Credit is 32                  ← credits שקיבלנו מהצד השני
+    Receive B2B Credit is 32                   ← credits שאנחנו נותנים
+    5 minutes input rate 812345678 bits/sec, 101543209 bytes/sec, 49582 frames/sec
+    5 minutes output rate ...
+      123456789 frames input, ... 0 CRC, 0 unknown class
+      0 too long, 0 too short
+      ...
+      0 link failures, 0 sync losses, 0 signal losses
+Admin mode = מה שהוגדר. Port mode = מה שקרה בפועל. אם הוגדר auto ויצא E במקום F, משהו לא כמו שחשבת.
+5 minutes rate: ממוצע 5 דקות. ראינו בביצועים שממוצעים מסתירים פרצים.
+הגדרות פורט
+interface fc1/5
+  switchport description esx-r07-15_vmhba2
+  switchport mode F                 ! F לשרתים/מערכים, E ל-ISL, NP ב-edge NPV
+  switchport speed auto             ! או 16000/32000/64000
+  switchport rate-mode dedicated    ! או shared
+  no shutdown
+Rate mode: בכרטיסים מסוימים, פורטים מקובצים ל-port groups שחולקים רוחב פס פנימי. dedicated = הפורט מקבל רוחב פס מלא מובטח. shared = חולקים (oversubscription בתוך הכרטיס). show port-resources module 1 מראה כמה נשאר בכל קבוצה. בכרטיסים חדשים כמעט הכל line-rate.
+B2B credits: ברירת המחדל מספיקה לכבלים הקצרים בתוך חדר השרתים. ל-ISL ארוך מגדירים switchport fcrxbbcredit <n> (ראינו את החישוב ב-FC 4). show interface fc1/5 bbcredit.
+Port licenses: בחלק מהסוויצ'ים פורט לא עולה בלי רישיון POD (Port On Demand: רישיון שמפעיל עוד פורטים בסוויץ'). show port-license.
+Transceiver: show interface fc1/5 transceiver details (ראינו את ה-dBm ב-FC 1).
+VSANs ו-domains
+vsan database
+  vsan 10 name FAB-A-PROD
+  vsan 10 interface fc1/5
+show vsan                         ! כל ה-VSANs ומצבם
+show vsan membership              ! אילו פורטים בכל VSAN
+show vsan 10 membership
+fcdomain domain 21 static vsan 10       ! domain ID קבוע
+fcdomain fcid persistent vsan 10        ! לשמור FCID לכל WWPN
+show fcdomain vsan 10
+show fcdomain domain-list vsan 10       ! כל הסוויצ'ים ב-fabric וה-domain שלהם
+vsan 10 loadbalancing src-dst-ox-id     ! חלוקת עומס לפי exchange (ברירת המחדל הנפוצה)
+Domain ID סטטי תמיד. דינמי = הפתעות ב-merge.
+Load balancing לפי OX_ID (מספר ה-exchange שכתוב בכל frame) = כל exchange (פקודת SCSI) בכבל אחד, exchanges שונים מתפזרים. זה מה שלמדנו ב-FC 2.
+FLOGI ו-Name Server בפועל
+show flogi database                             ! כל ה-logins בסוויץ'
+show flogi database vsan 10
+show flogi database interface fc1/5
+show flogi database interface port-channel 101  ! כל ה-hosts מאחורי FI או edge
+show fcns database vsan 10                      ! name server: כל ה-fabric
+show fcns database fcid 0x0a1b00 detail vsan 10 ! FC-4 type, features (init/target), symbolic name
+show fcns database npv                          ! מי הגיע דרך NPV
+כל מה שלמדנו ב-FC 3, בפלט אחד: FLOGI = שלב 2, FCNS = שלב 3.
+לזהות מה מחובר לפי OUI
+ב-FC 2 למדת שבתוך כל WWPN יש OUI של היצרן. אלה ה-OUIs שתפגוש אצלנו:
+OUI (בתוך ה-WWPN)
+מה זה כנראה
+00:25:b5
+vHBA של שרת UCS (WWPN מ-pool)
+00:00:97
+פורט של PowerMax
+00:a0:98
+פורט או LIF של NetApp
+00:00:c9, 00:90:fa, 00:10:9b
+כרטיס HBA של Emulex / Broadcom
+00:1b:32, 00:0e:1e
+כרטיס HBA של QLogic / Marvell
+בפועל, גם ה-symbolic name ב-name server (show fcns database fcid <id> detail vsan <X>) מספר הרבה: דגם כרטיס, גרסת driver, ולפעמים שם השרת.
+כלי אבחון ב-fabric
+fcping pwwn 50:00:09:73:00:xx:xx:xx vsan 10     ! "ping" ל-WWPN דרך ה-fabric
+fctrace pwwn 50:00:09:73:00:xx:xx:xx vsan 10    ! המסלול דרך הסוויצ'ים
+show topology                                    ! ISLs והשכנים
+show fspf internal route vsan 10                 ! טבלת ניתוב
+Device-alias ו-fcalias
+device-alias (מה שאנחנו משתמשים בו)
+שם ל-WWPN, ברמת כל ה-fabric, לא תלוי VSAN. מופץ לכל הסוויצ'ים דרך CFS (Cisco Fabric Services).
+device-alias database
+  device-alias name esx-r07-15_hba2 pwwn 20:00:00:25:b5:0a:00:1f
+device-alias commit                 ! כשההפצה ב-CFS פעילה (ברירת המחדל): בלי commit זה לא קיים, וה-database נעול לאחרים
+show device-alias database | include esx-r07
+show device-alias name esx-r07-15_hba2
+show device-alias session status
+show device-alias status            ! mode basic/enhanced, distribution
+Basic mode: ב-zones נשמר ה-pWWN (ה-alias רק לתצוגה). Enhanced mode (מה שמומלץ): ה-zone מפנה ל-alias עצמו. משנים pWWN ב-alias, וכל ה-zones מתעדכנים.
+fcalias
+אלטרנטיבה: שם בתוך VSAN, חלק מה-zoning database. יכול להכיל כמה WWPNs. מופץ רק עם full zoneset distribution או ב-enhanced zoning.
+אצלנו: בוחרים אחד ועקביים. ערבוב יוצר בלבול. המרה של zone מ-pwwn ל-alias בטוחה רק אם ה-alias מפנה בדיוק לאותו WWPN. השיטה הבטוחה: להוסיף את ה-alias לצד ה-pwwn, להפעיל, לאמת שלא השתנו נתיבים, ורק אז להסיר את ה-pwwn ולהפעיל שוב.
+Zoning ב-MDS
+מצבים
+show zone status vsan 10
+VSAN: 10 default-zone: deny distribute: full Interop: default
+    mode: enhanced  merge-control: allow
+    session: none
+    Full Zoning Database :  DB size: 412345 bytes  Zonesets:1  Zones:1840 Aliases:0
+    Active Zoning Database : DB size: 198765 bytes  Name: ZS_FAB_A  Zonesets:1  Zones:1838
+שדה
+משמעות
+default-zone: deny
+מי שלא ב-zone לא רואה כלום. חייב להיות deny
+mode: basic / enhanced
+ב-enhanced: שינוי zoning פותח session שנועל את ה-VSAN בכל ה-fabric עד commit. ב-basic: אין נעילה, וההפצה לפי ה-distribute
+distribute: full / active
+האם ה-full database מופץ לכל הסוויצ'ים, או רק ה-active
+session
+האם מישהו באמצע שינוי עכשיו
+Full vs Active
+מה מוגדר מול מה פעיל. הפרש במספר ה-zones = מישהו הגדיר ולא הפעיל
+Full ו-active
+Full zoneset = כל מה שהוגדר: zones, zonesets, aliases, כולל דברים שעוד לא הופעלו.
+Active zoneset = מה שה-fabric אוכף. נבנה מחדש ב-zoneset activate.
+show zoneset active vsan 10           ! מה באמת אכוף ← תמיד לבדוק כאן
+show zoneset vsan 10                  ! ה-full
+show zoneset brief vsan 10
+show zone member pwwn 20:00:00:25:b5:0a:00:1f vsan 10   ! באילו zones ה-WWPN
+show zone pending-diff vsan 10        ! enhanced: מה ישתנה ב-commit (קיים; בחשיפת host אנחנו לא משתמשים בו)
+show zone analysis vsan 10            ! גדלים, מגבלות
+בפלט של show zoneset active, member עם * לפניו = מחובר כרגע (עשה login). member בלי * = מוגדר אבל לא מחובר. כלי מהיר לזהות zones יתומים או שרתים כבויים.
+Enhanced zoning: המנעול
+השינוי הראשון ב-conf t נועל את ה-zoning ב-VSAN בכל ה-fabric. אף אחד אחר לא יכול לשנות עד zone commit (או no zone commit לביטול). session שנשכח פתוח חוסם את כל הצוות.
+show zone status vsan 10            ! session: busy / locked by user X
+zone commit vsan 10
+no zone commit vsan 10              ! ביטול השינויים שלך
+clear zone lock vsan 10             ! רק אחרי שמוודאים שאף אחד לא באמצע
+Smart zoning
+zone smart-zoning enable vsan 10
+zone name z_cluster01 vsan 10
+  member device-alias esx01_hba1 init
+  member device-alias esx02_hba1 init
+  member device-alias pmax0786_fa1d4 target
+zone אחד עם הרבה members, והסוויץ' מתכנת רק זוגות initiator↔target. מעט zones, אותו בידוד. ההחלטה אם להשתמש בו היא החלטת צוות, לא של אדם אחד.
+Zone merge
+כשמחברים סוויץ' חדש ל-fabric (ISL), ה-zoning databases מתמזגים. אם יש סתירה (zone באותו שם עם תוכן שונה, הגדרות שונות), ה-merge נכשל וה-ISL עולה במצב isolated לאותו VSAN. show zone status מראה merge failure. לכן מחברים סוויץ' חדש כשה-zoning שלו ריק, או במצב NPV שבו אין לו zoning בכלל.
+חשיפת host חדש: התהליך שלנו (fabric A)
+! 1. השרת עשה FLOGI? באיזה פורט / port-channel?
+show flogi database | include 20:00:00:25:b5:0a:00:1f
+show fcns database vsan 10 | include 20:00:00:25:b5:0a:00:1f
+! 2. שם (device-alias) והפצה
+conf t
+device-alias database
+  device-alias name esx-r07-15_hba2 pwwn 20:00:00:25:b5:0a:00:1f
+device-alias commit
+! 3. zone והוספה ל-zoneset
+zone name z_esx-r07-15_hba2__pmax0786_1d4 vsan 10
+  member device-alias esx-r07-15_hba2
+  member device-alias pmax0786_fa1d4
+zoneset name ZS_FAB_A vsan 10
+  member z_esx-r07-15_hba2__pmax0786_1d4
+! 4. הפעלה ו-commit
+zoneset activate name ZS_FAB_A vsan 10
+zone commit vsan 10
+end
+! 5. אימות: ה-zone ב-active, ושני ה-members עם *
+show zoneset active vsan 10 | grep next 3 z_esx-r07-15
+show zone status vsan 10            ! session: none (לא השארתי נעילה)
+ואז אותו דבר ב-fabric B. אחר כך, בצד המערך, מוודאים שה-initiator עשה login לפורטים, ומוסיפים הרשאה ל-LUNs (בפרקי המערכים).
+הנקודות שאסור לפספס:
+device-alias commit ו-zone commit: בלי commit השינוי לא הופץ, והנעילה נשארת אצלך וחוסמת את הצוות.
+ההפעלה מפעילה את כל ה-zoneset (פרק MDS 2). אם show zone status הראה לפני השינוי הבדל בין מספר ה-zones ב-full לבין ה-active, יש שם משהו שמישהו הגדיר ולא הפעיל. בודקים מה זה לפני שמפעילים.
+fabric אחד, אימות, ורק אז השני.
+Port-channels ו-trunking
+interface port-channel 20
+  switchport mode E               ! בין סוויצ'ים. F מול FI או edge NPV
+  switchport trunk mode on
+  switchport trunk allowed vsan 10
+  channel mode active             ! מו"מ עם הצד השני (מומלץ)
+interface fc1/1-2
+  channel-group 20 force          ! force: מעתיק את הגדרות ה-port-channel לפורט
+  no shutdown
+show port-channel summary
+show port-channel database          ! members, מי למעלה, מתי השתנה
+show interface port-channel 20
+show interface port-channel 20 trunk vsan
+כל ה-members חייבים להתאים: speed, rate-mode, mode, allowed VSANs. אחרת member לא נכנס.
+member שנפל לא מפיל את ה-port-channel, אבל מוריד רוחב פס. בעומס זה מייצר congestion (פרק הבא).
+מומלץ לפזר members על line cards שונים, כדי שכרטיס שנופל לא יפיל את כולם.
+מול FI או edge NPV: ב-core נדרשים feature npiv ו-feature fport-channel-trunk, וה-port-channel הוא F. בצד השני הוא NP.
+TE, TF, TNP: פורט או port-channel שנושא כמה VSANs (trunk) מופיע ב-show interface עם T לפני המצב: TE בין סוויצ'ים, TF ב-core מול FI או edge, TNP בצד ה-edge.
+NPV: ה-MDS הקטנים שלנו
+! על ה-core
+feature npiv
+feature fport-channel-trunk
+! על ה-edge (מוחק את כל הקונפיג ומאתחל!)
+feature npv
+interface fc1/1-2          ! uplinks ל-core
+  switchport mode NP
+interface fc1/3-24         ! שרתים ומערכים
+  switchport mode F
+show npv status            ! מצב ה-uplinks
+show npv flogi-table       ! על ה-edge: איזה host עלה דרך איזה uplink
+show flogi database interface port-channel <X>    ! על ה-core: ה-hosts של ה-edge
+הפעלת NPV מוחקת את הקונפיג ומאתחלת. עושים את זה רק בהתקנה, עם console מחובר.
+Traffic map (npv traffic-map) קובע איזה פורט host יוצא באיזה uplink. בלי זה, ה-edge מחלק לבד.
+ה-VSAN של ה-uplink ב-edge חייב להתאים ל-VSAN של הפורט ב-core. אחרת ה-uplink לא עולה וה-hosts לא מקבלים FLOGI.
+Zoning ב-edge לא רלוונטי: הכל ב-core. ה-hosts מופיעים ב-core על ה-port-channel של ה-edge.
+לוגים, היסטוריה וניטור
+show logging logfile | last 100
+show logging log | include fc1/5
+show accounting log | last 50                 ! מי הריץ אילו פקודות הגדרה (audit)
+show logging onboard error-stats              ! OBFL: היסטוריה ששורדת reboot
+show logging onboard error-stats | include fc1/5   ! השורות של הפורט הזה בלבד
+show interface fc1/5 counters detailed
+clear counters interface fc1/5                ! רק כשמתעדים לפני! מאפס היסטוריה
+show tech-support details > bootflash:tech.txt   ! לפני פנייה לתמיכה של Cisco (TAC). כבד, לא בשעת עומס
+את הכלים של congestion (port-monitor, txwait, DIRL) נלמד בפרק הבא.
+שדרוגים
+show version
+show install all impact kickstart bootflash:<kick> system bootflash:<sys>   ! האם disruptive, לכל מודול
+show incompatibility-all system bootflash:<sys>
+install all kickstart bootflash:<kick> system bootflash:<sys>
+show version module 1 epld                              ! גרסאות EPLD (firmware של חומרה)
+kickstart ו-system: תוכנת ה-MDS מגיעה בשני קבצים, ולכן install all מקבל את שניהם.
+ISSU (In-Service Software Upgrade): ב-directors עם שני supervisors, ה-data plane ממשיך לעבוד. בסוויצ'ים קטנים, תלוי דגם וגרסה.
+נתיב שדרוג מוגדר ב-release notes. מגרסאות ישנות (כמו 8.2) ל-9.4 לפעמים צריך עצירת ביניים.
+EPLD מתעדכן בנפרד ולעתים disruptive לכרטיס.
+סדר: fabric אחד, המתנה, בדיקות, ורק אז השני. לפני: לוודא שכל host רואה את שני ה-fabrics.
+משימות
+חיבורים
+MDS 4 ממשיך מכאן: congestion ו-slow drain. UCS ו-FI מראה את הצד השני של ה-port-channels. תהליכים מכיל את ה-MOP (נוהל העבודה הכתוב, צעד אחר צעד) המלא לשינוי zoning ולשדרוג.
+

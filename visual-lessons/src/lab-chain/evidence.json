@@ -1,0 +1,1450 @@
+{
+ "version": 2,
+ "sources": [
+  {
+   "id": "course-connect",
+   "title": "קורס החפיפה · הכל מתחבר",
+   "location": "פרק 71-connect: שתי השרשראות ב-lab, אבן רוזטה 1, יתירות בכשל",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "1fa42b862234bbf175738e171b6fa3a12f2e8c45369f02f859f157ed23adc2db"
+  },
+  {
+   "id": "course-lab",
+   "title": "קורס החפיפה · Lab",
+   "location": "פרק 73-lab: מה ה-lab צריך לכלול",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "866e701e90200128d8e6135f92481555474d49a3199fec349a8197993b6271ab"
+  },
+  {
+   "id": "course-journey",
+   "title": "קורס החפיפה · מסע הבלוק",
+   "location": "פרק 70-journey: מסלולים 1 ו-2, טבלת המזהים",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "8c1ffc681206809a5574b510080851969937da5dab5fa083119366b67383e61e"
+  },
+  {
+   "id": "course-ucs",
+   "title": "קורס החפיפה · UCS ו-Fabric Interconnect",
+   "location": "פרק 23-ucs: vHBA לכל fabric, FI במצב NPV",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "b30a13447dba2d521ed5a6b441c86c8229643d85387c4384ef554eb6a5c59369"
+  },
+  {
+   "id": "course-mds",
+   "title": "קורס החפיפה · MDS 3",
+   "location": "פרק 21-mds: device-alias, zone, zoneset activate, zone commit",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "6a74687fe402648163b0281268c27ae689f9c1a10aef4b1b5de4230c9d2cfacd"
+  },
+  {
+   "id": "course-ontap",
+   "title": "קורס החפיפה · NetApp 1",
+   "location": "פרק 38-ontap: ALUA, Selective LUN Map",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "152685a545c486f9b221fca9fd8884d1550f007a6b8740724a6241319373fe0e"
+  },
+  {
+   "id": "course-mds-lab",
+   "title": "קורס החפיפה · MDS 5",
+   "location": "פרק 24-mds-lab: host החפיפה, סדר העבודה בשני ה-fabrics, ומשימה mds-lab-4",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "46ead302aed77e48690b81f5c6128cd56859bea1a2ab9fa692a7adbbf43c2efd"
+  },
+  {
+   "id": "course-vmware-ops",
+   "title": "קורס החפיפה · VMware 2",
+   "location": "פרק 27-vmware-ops: datastore לפי NAA, RDM ו-pRDM",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "e475128e5c5e80e54c7a0c4df3dc2a464c9a9f3ea4c9b21a2257468c8d09cb96"
+  },
+  {
+   "id": "course-vmware-lab",
+   "title": "קורס החפיפה · VMware 3",
+   "location": "פרק 28-vmware-lab ומשימות vmware-lab-1, vmware-lab-3, vmware-lab-6",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "6f4a87c09ba84c0c595a4a7e32f8a9621f20bedc76f2b2a2110d68dcc6ddbbb6"
+  },
+  {
+   "id": "course-ontap-lab",
+   "title": "קורס החפיפה · NetApp 7",
+   "location": "פרק 44-ontap-lab ומשימות ontap-lab-2, ontap-lab-3, ontap-lab-4",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "491f93c21fd2ea275e7bdf67c879bc5fd072cb2098d069a15cf1c7dbcc10edaa"
+  },
+  {
+   "id": "course-pmax-lab",
+   "title": "קורס החפיפה · PowerMax 6",
+   "location": "פרק 35-pmax-lab: שמות האובייקטים, ומשימה pmax-lab-4",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "933fbdbd19e8bad1a661d908b88a7095831573dbc3bda024523cc544c54e739b"
+  },
+  {
+   "id": "course-powerflex",
+   "title": "קורס החפיפה · PowerFlex 1",
+   "location": "פרק 47-powerflex: SDC, SDS ו-MDM",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "5a3101118d8f6eaee6544a7e16cf7ab2b99d8473fe331d7f469d1a9df1997175"
+  },
+  {
+   "id": "course-pflex-lab",
+   "title": "קורס החפיפה · PowerFlex 7",
+   "location": "פרק 53-pflex-lab: מינימום ל-lab, ומשימות pflex-lab-7, pflex-lab-8, pflex-lab-9",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "ca1840c335d8504ab8d686a1c566db191c611550d0c3a23f9dccdf5a11ec4350"
+  },
+  {
+   "id": "course-csi",
+   "title": "קורס החפיפה · OpenShift 4 (CSI PowerFlex)",
+   "location": "פרק 58-csi: ה-SDC בנוד, ControllerPublish, NodeStage",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "4f8f2557f627e3398f9f609b5a847bcea3af05a92f99ae39a74c5e742850e122"
+  },
+  {
+   "id": "course-ocp-trouble",
+   "title": "קורס החפיפה · OpenShift 6",
+   "location": "פרק 60-ocp-trouble: עץ ההחלטה ותקלה 2",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "2018dadcffc9b439199af7c27a24718e454ad5befdeecf4a2557bc86b9170b64"
+  },
+  {
+   "id": "course-ocp-lab",
+   "title": "קורס החפיפה · OpenShift 7",
+   "location": "פרק 61-ocp-lab ומשימה ocp-lab-3",
+   "revision": "onboarding-content, 2026-12-19 (export 2026-12-19T17:22Z, 233 tasks)",
+   "sha256": "ee164b9bc119c29ca81a2afb7f681d688032cadc60430bcb347a283c20b37c01"
+  }
+ ],
+ "limits": [
+  "המודל מראה host אחד של ESXi עם vHBA אחד בכל fabric, SVM של NetApp במצב ALUA עם LIF אחד לכל node בכל fabric, ו-PG של PowerMax עם 4 פורטים, שניים בכל fabric.",
+  "ה-zone ב-fabric A בכוונון מייצג את כל ה-zones של אותו vmhba, מול שני המערכים יחד.",
+  "בשבירת ה-SDC המודל מניח שה-pod כבר תוזמן ל-worker-1. לפי פרק OpenShift 6, אותה תקלה יכולה להיראות גם כ-device שלא מופיע בנוד, לפי הגרסה והמצב.",
+  "ה-VM של Linux רץ על קלאסטר ה-lab, ולכן הוא תלוי ב-zones וב-igroup של ה-hosts שלו. החשיפה מאפס נעשית על host החפיפה, באותו סדר.",
+  "השמות (svm_lab_fc, ig_lab_<host>, PG_LAB_XX, IG/SG/MV_LAB_XX_<host>, pflex-lab-xfs, lab-pvc-1, lab-writer) הם השמות מפרקי ה-lab בקורס. השמות האמיתיים, ה-VSANs והפורטים באים מהחופף."
+ ],
+ "claims": [
+  {
+   "id": "three-chains",
+   "kind": "sourced",
+   "steps": [
+    0
+   ],
+   "sources": [
+    "course-connect",
+    "course-lab"
+   ],
+   "text": "ב-lab יש שרשרת FC מ-NetApp ושרשרת FC מ-PowerMax דרך MDS ו-UCS FI עד ESXi, וקלאסטר OpenShift עם CSI של PowerFlex.",
+   "basis": "פרק הכל מתחבר מתאר את שתי שרשראות ה-FC, ופרק Lab מונה את קלאסטר OpenShift עם CSI. לפי עובדות ה-lab, ב-OpenShift של ה-lab יש רק את ה-CSI של PowerFlex. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-connect": "NetAppFC LIF, igroup, LUN",
+    "course-lab": "וקלאסטר OpenShift עם CSI"
+   }
+  },
+  {
+   "id": "two-fabrics",
+   "kind": "sourced",
+   "steps": [
+    0,
+    2
+   ],
+   "sources": [
+    "course-ucs"
+   ],
+   "text": "ל-host יש vHBA אחד לכל fabric, וכל fabric עובר ב-FI וב-MDS משלו.",
+   "basis": "פרק UCS: vHBA-A תמיד ב-fabric A ו-vHBA-B ב-fabric B. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ucs": "vHBA-A → תמיד fabric A, עם VSAN של A. vHBA-B → fabric B."
+   }
+  },
+  {
+   "id": "ip-direct",
+   "kind": "sourced",
+   "steps": [
+    0,
+    8,
+    11
+   ],
+   "sources": [
+    "course-powerflex",
+    "course-journey"
+   ],
+   "text": "ב-PowerFlex ה-SDC מדבר ישירות עם ה-SDSים שמחזיקים את ה-volume, בלי switch שאוכף zoning.",
+   "basis": "פרק PowerFlex 1 ומסע הבלוק. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-powerflex": "ה-SDC מדבר ישירות עם כל ה-SDS שמחזיקים חלקים מה-volume",
+    "course-journey": "ב-PowerFlex אין switch \"חכם\" ואין בקר מרכזי"
+   }
+  },
+  {
+   "id": "same-order",
+   "kind": "derived",
+   "steps": [
+    11
+   ],
+   "text": "בכל שרשרת הסדר הוא: אובייקטים במערך, דרך אל ה-host, הרשאה, ה-host רואה את הדיסק, ושימוש בו.",
+   "basis": "סדר המשימות בפרקי ה-lab: NetApp 7 (SVM ו-LIFs, volume ו-LUN, ואז zoning, igroup, mapping, rescan ו-datastore), PowerMax 6 משימה 4 (zoning, IG, SG, device, MV, rescan, datastore), OpenShift 7 משימה 3 (StorageClass, PVC, pod, VolumeAttachment, מיפוי ל-SDC). מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1."
+  },
+  {
+   "id": "ntap-svm",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ontap-lab"
+   ],
+   "text": "ב-lab יוצרים SVM בשם svm_lab_fc עם ארבעה FC LIFs, אחד לכל node בכל fabric.",
+   "basis": "NetApp 7 משימה 2. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "SVM בשם svm_lab_fc שמדבר רק FC, עם ארבעה FC LIFs: אחד לכל node ב-HA pair בכל fabric"
+   }
+  },
+  {
+   "id": "lif-wwpn",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "ב-NetApp ה-WWPN שייך ל-LIF ולא לפורט הפיזי.",
+   "basis": "מסע הבלוק, טבלת התחנות של NetApp. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "ה-WWPN שייך ל-LIF, לא לפורט"
+   }
+  },
+  {
+   "id": "ntap-lun",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ontap-lab"
+   ],
+   "text": "ה-LUN נוצר בתוך volume בשם vol_lab_ds01, thin ועם ostype vmware.",
+   "basis": "NetApp 7 משימה 3: volume create ו-lun create. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "-ostype vmware -space-reserve disabled -space-allocation enabled"
+   }
+  },
+  {
+   "id": "npv",
+   "kind": "sourced",
+   "steps": [
+    0,
+    2,
+    11
+   ],
+   "sources": [
+    "course-connect"
+   ],
+   "text": "ה-FI במצב NPV מעביר logins ולא עושה zoning.",
+   "basis": "הכל מתחבר, השרשרת ב-lab. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-connect": "NPV: מעבירים logins, בלי zoning"
+   }
+  },
+  {
+   "id": "zoning-cmds",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "ב-MDS מפעילים את ה-zoneset ועושים zone commit.",
+   "basis": "MDS 3: device-alias, zone, zoneset, activate ו-commit. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-mds": "zoneset activate name ZS_FAB_A vsan 10"
+   }
+  },
+  {
+   "id": "fabric-order",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-mds-lab"
+   ],
+   "text": "עובדים ב-fabric אחד, מאמתים, ורק אז עוברים לשני.",
+   "basis": "MDS 5, איך עובדים במשימות ה-lab. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-mds-lab": "fabric אחד, אימות, ורק אז השני."
+   }
+  },
+  {
+   "id": "zone-members",
+   "kind": "sourced",
+   "steps": [
+    1,
+    6
+   ],
+   "sources": [
+    "course-ontap-lab",
+    "course-pmax-lab"
+   ],
+   "text": "ב-NetApp נכנסים ל-zone ה-WWPNs של ה-LIFs, וב-PowerMax zone לכל vHBA ופורט של ה-PG באותו fabric.",
+   "basis": "NetApp 7 משימה 4 ו-PowerMax 6 משימה 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "ב-zone נכנסים ה-WWPNs של ה-LIFs, לא של הפורט הפיזי.",
+    "course-pmax-lab": "zone לכל זוג של vHBA ופורט של PG_LAB_XX באותו fabric (שני zones בכל fabric)"
+   }
+  },
+  {
+   "id": "trainee-host",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-mds-lab"
+   ],
+   "text": "host החפיפה הוא blade שמור ב-lab שמתחיל מחוץ לקלאסטר ובלי zones.",
+   "basis": "MDS 5, תיאור host החפיפה. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-mds-lab": "במצב ההתחלה שלו הוא מחוץ לקלאסטר של ה-lab, ב-maintenance mode, בלי zones"
+   }
+  },
+  {
+   "id": "initiator-check",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-ontap-lab"
+   ],
+   "text": "לפני ה-igroup בודקים ב-vserver fcp initiator show שה-WWPNs של ה-host מחוברים ל-LIFs.",
+   "basis": "NetApp 7 משימה 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "כל WWPN של ה-host צריך להופיע מחובר לשני LIFs"
+   }
+  },
+  {
+   "id": "igroup-map",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-ontap-lab"
+   ],
+   "text": "lun map ממפה את ה-LUN ל-igroup עם LUN ID 10.",
+   "basis": "NetApp 7 משימה 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "-igroup ig_lab_<host> -lun-id 10"
+   }
+  },
+  {
+   "id": "naa-ntap",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "NAA של LUN ב-NetApp מתחיל ב-600a0980.",
+   "basis": "מסע הבלוק. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "LUN בתוך FlexVol, NAA 600a0980"
+   }
+  },
+  {
+   "id": "alua-vc",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "ב-vCenter, בלשונית Paths, הנתיבים ה-optimized מסומנים Active (I/O) והאחרים Active.",
+   "basis": "NetApp 1. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap": "ב-vCenter, בלשונית Paths של ה-device, הם מסומנים Active (I/O), והאחרים Active."
+   }
+  },
+  {
+   "id": "igroup-def",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "ההרשאה במערך (igroup ו-lun map ב-NetApp) בודקת שה-initiator רשאי לראות את ה-LUN.",
+   "basis": "מסע הבלוק, תחנה 8. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "בודק שה-initiator רשאי לראות את ה-LUN"
+   }
+  },
+  {
+   "id": "no-rescan",
+   "kind": "simulated",
+   "steps": [
+    3
+   ],
+   "when": "preset",
+   "text": "אחרי ה-igroup וה-lun map, ולפני rescan, ה-host לא רואה נתיבים.",
+   "basis": "במודל שלב 3: הרשאה בלי rescan. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 0
+    },
+    {
+     "field": "ntapAuth",
+     "eq": true
+    }
+   ],
+   "variant": "healthy"
+  },
+  {
+   "id": "sdc-mdm",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-powerflex"
+   ],
+   "text": "SDC שלא מצליח לדבר עם ה-MDM לא יכול לקבל מפה חדשה.",
+   "basis": "PowerFlex 1. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-powerflex": "SDC שלא מצליח לדבר עם MDM לא יכול לקבל מפה חדשה"
+   }
+  },
+  {
+   "id": "pflex-stage2",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "preset",
+   "text": "בשלב הזה יש StorageClass ו-SDC מחובר, ועוד אין PVC ואין pod.",
+   "basis": "במודל שלב 2 של שרשרת PowerFlex. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "sdcConnected",
+     "eq": true
+    },
+    {
+     "field": "podPhase",
+     "eq": "none"
+    }
+   ],
+   "variant": "healthy"
+  },
+  {
+   "id": "alua",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "נתיבים דרך ה-node שמחזיק את ה-LUN הם Active/Optimized, ודרך השותף Active/Non-optimized.",
+   "basis": "NetApp 1, ALUA מול symmetric. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap": "נתיבים דרך ה-node שמחזיק את ה-LUN = Active/Optimized. דרך השותף = Active/Non-optimized"
+   }
+  },
+  {
+   "id": "ds-by-naa",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-vmware-ops",
+    "course-ontap-lab"
+   ],
+   "text": "את ה-device ל-datastore בוחרים לפי ה-NAA, לא לפי גודל.",
+   "basis": "VMware 2, יצירת datastore. השם ds_lab_ntap01 מ-NetApp 7. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-vmware-ops": "בוחרים את ה-device לפי ה-NAA, לא לפי גודל",
+    "course-ontap-lab": "datastore בשם ds_lab_ntap01"
+   }
+  },
+  {
+   "id": "ntap-paths",
+   "kind": "simulated",
+   "steps": [
+    4
+   ],
+   "when": "preset",
+   "text": "במצב תקין ל-host יש 4 נתיבים ל-LUN של NetApp, 2 מהם דרך node-01.",
+   "basis": "2 vHBAs, כל אחד ב-zone עם LIF אחד בכל node ב-fabric שלו: 2 כפול 2. ה-LUN על aggregate של node-01. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 4
+    },
+    {
+     "field": "ntapAO",
+     "eq": 2
+    }
+   ],
+   "variant": "healthy"
+  },
+  {
+   "id": "rdm",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-vmware-ops"
+   ],
+   "text": "RDM נותן ל-VM LUN שלם, וקובץ mapping קטן על datastore מפנה אליו.",
+   "basis": "VMware 2. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-vmware-ops": "mapping file של RDM (physical / virtual). קטן, מפנה ל-LUN"
+   }
+  },
+  {
+   "id": "prdm-vendor",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-vmware-ops",
+    "course-ontap-lab"
+   ],
+   "text": "ב-pRDM ה-guest רואה את ה-LUN כמעט כמו שהוא, כולל ה-vendor.",
+   "basis": "VMware 2, טבלת pRDM מול vRDM. NETAPP הוא ה-vendor שמופיע ב-Storage Devices (NetApp 7 משימה 4). מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-vmware-ops": "את ה-LUN כמעט כמו שהוא (vendor, פקודות SCSI)",
+    "course-ontap-lab": "device חדש של NETAPP"
+   }
+  },
+  {
+   "id": "linux-vm",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-vmware-lab"
+   ],
+   "text": "במשימת ה-RDM בוחרים VM של Linux ב-lab ומריצים בה lsblk כדי לראות את ה-vendor.",
+   "basis": "VMware 3 משימה 3. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-vmware-lab": "lsblk -o NAME,SIZE,VENDOR,MODEL"
+   }
+  },
+  {
+   "id": "esxi-multipath",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "ESXi בוחר נתיב מבין הנתיבים ל-device, וה-guest רואה דיסק SCSI.",
+   "basis": "מסע הבלוק, מסלול 1, תחנות 2 ו-3. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "בוחר נתיב מבין הנתיבים ל-device (multipathing)"
+   }
+  },
+  {
+   "id": "linux-no-hba",
+   "kind": "derived",
+   "steps": [
+    5
+   ],
+   "text": "ל-VM של Linux אין HBA ואין multipath משלה: ה-vHBAs שייכים ל-blade, ו-ESXi מחזיק את הנתיבים.",
+   "basis": "ה-HBA הוא vHBA של ה-blade ב-UCS (מסע הבלוק, תחנה 4), ESXi עושה multipathing (תחנה 3), וה-guest רואה דיסק אחד. עובדת ה-lab מהמשתמש: ה-Linux הוא VM על ESXi, בלי FC HBA ובלי multipath ב-Linux. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1."
+  },
+  {
+   "id": "io-follow",
+   "kind": "illustrative",
+   "steps": [
+    5
+   ],
+   "text": "הנקודה הכחולה מראה I/O אחד בדרך מה-VM עד ה-LIF של node-01 ב-fabric A.",
+   "basis": "המחשה. ESXi שולח I/O בנתיבי AO, ושני נתיבי ה-AO עוברים דרך node-01. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1."
+  },
+  {
+   "id": "pmax-pg",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "course-pmax-lab"
+   ],
+   "text": "PG_LAB_XX כולל 4 פורטים: שני directors, שני fabrics.",
+   "basis": "PowerMax 6, טבלת השמות. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-pmax-lab": "4 פורטים: שני directors, שני fabrics"
+   }
+  },
+  {
+   "id": "pmax-objects",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "course-pmax-lab",
+    "course-journey"
+   ],
+   "text": "masking view מחבר IG, PG ו-SG, וה-IG מחזיק את שני ה-WWPNs של ה-host.",
+   "basis": "PowerMax 6 ומסע הבלוק. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-pmax-lab": "create view -name MV_LAB_XX_esx03 -sg SG_LAB_XX_esx03 -pg PG_LAB_XX -ig IG_LAB_XX_esx03",
+    "course-journey": "Masking view = SG + IG + PG"
+   }
+  },
+  {
+   "id": "pmax-dev",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "course-pmax-lab"
+   ],
+   "text": "ב-lab יוצרים TDEV חדש עם symdev create, -cap 10 -captype gb, ומוסיפים אותו ל-SG.",
+   "basis": "PowerMax 6 משימה 4: device של 10GB. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-pmax-lab": "-cap 10 -captype gb"
+   }
+  },
+  {
+   "id": "pmax-active",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "course-journey",
+    "course-pmax-lab"
+   ],
+   "text": "ב-PowerMax כל הנתיבים פעילים, ובמשימה בודקים שכולם Active (I/O). ה-NAA מתחיל ב-60000970.",
+   "basis": "מסע הבלוק ו-PowerMax 6 משימה 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "TDEV, NAA 60000970",
+    "course-pmax-lab": "כמה נתיבים, וכולם Active (I/O)?"
+   }
+  },
+  {
+   "id": "pmax-paths",
+   "kind": "simulated",
+   "steps": [
+    6
+   ],
+   "when": "preset",
+   "text": "במצב תקין ל-host יש 4 נתיבים ל-device של PowerMax, וכולם פעילים.",
+   "basis": "2 vHBAs, כל אחד ב-zones עם 2 פורטי FA ב-fabric שלו. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "pmaxCount",
+     "eq": 4
+    }
+   ],
+   "variant": "healthy"
+  },
+  {
+   "id": "zone-missing",
+   "kind": "simulated",
+   "steps": [
+    7
+   ],
+   "when": "preset",
+   "text": "בלי ה-zone של vmhba-A נשארים 2 נתיבים לכל מערך, וה-datastores ממשיכים לעבוד.",
+   "basis": "רק fabric B נושא נתיבים: 2 ל-NetApp (node-01 AO, node-02 ANO) ו-2 ל-PowerMax. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 2
+    },
+    {
+     "field": "pmaxCount",
+     "eq": 2
+    },
+    {
+     "field": "ntapDsOK",
+     "eq": true
+    }
+   ],
+   "variant": "zoneMissing"
+  },
+  {
+   "id": "zone-where",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-mds",
+    "course-vmware-lab"
+   ],
+   "text": "ה-active zoneset הוא מה שה-fabric אוכף, ובלשונית Paths ב-vCenter רואים כמה נתיבים יש.",
+   "basis": "MDS 3 ו-VMware 3 משימה 1. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-mds": "Active zoneset = מה שה-fabric אוכף.",
+    "course-vmware-lab": "ומספר הנתיבים בלשונית Paths"
+   }
+  },
+  {
+   "id": "redundancy",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-connect"
+   ],
+   "text": "היתירות בכשל ב-fabric היא dual fabric עם multipath.",
+   "basis": "הכל מתחבר, אבן רוזטה 1. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-connect": "dual fabric"
+   }
+  },
+  {
+   "id": "igroup-tools",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-ontap-lab"
+   ],
+   "text": "vserver fcp initiator show מראה אם ה-WWPNs מחוברים ל-LIFs, ו-igroup show מראה את ה-initiators ב-igroup.",
+   "basis": "NetApp 7 משימה 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ontap-lab": "igroup show -vserver svm_lab_fc -igroup ig_lab_<host> -instance"
+   }
+  },
+  {
+   "id": "igroup-break",
+   "kind": "simulated",
+   "steps": [
+    7
+   ],
+   "when": "success",
+   "text": "עם zone תקין ובלי ה-host ב-igroup: 0 נתיבים ל-NetApp, ו-4 ל-PowerMax.",
+   "basis": "ה-LUN ממופה רק ל-igroup. ה-zone מביא את ה-host ל-LIFs, אבל אין הרשאה. PowerMax לא תלוי ב-igroup. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "zoneA",
+     "eq": 1
+    },
+    {
+     "field": "igroup",
+     "eq": 0
+    },
+    {
+     "field": "stage",
+     "eq": 5
+    },
+    {
+     "field": "ntapCount",
+     "eq": 0
+    },
+    {
+     "field": "pmaxCount",
+     "eq": 4
+    },
+    {
+     "field": "rdmDisk",
+     "eq": false
+    }
+   ]
+  },
+  {
+   "id": "sdc-node",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ה-CSI מתקין בנוד את ה-SDC, מודול הקרנל scini, ומגדיר את ה-MDMs.",
+   "basis": "OpenShift 4. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-csi": "מתקין את ה-SDC (מודול scini) בנוד ומגדיר את ה-MDMs"
+   }
+  },
+  {
+   "id": "data-nets",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-pflex-lab"
+   ],
+   "text": "ב-lab יש שתי רשתות data, ו-MDM cluster על שלושה storage nodes.",
+   "basis": "PowerFlex 7, מינימום לעבודה בפרק. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-pflex-lab": "שלושה storage nodes (בשביל MDM cluster של שלושה ובשביל pool), לכל אחד לפחות device אחד פנוי לגמרי (דיסק שלם, בלי partition ובלי file system), שתי רשתות data עם MTU 9000"
+   }
+  },
+  {
+   "id": "mdm-side",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "ה-MDM לא בנתיב הדאטה: הוא מחזיק את המפה ושולח אותה ל-SDC.",
+   "basis": "מסע הבלוק, מסלול 2. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "לא בנתיב הדאטה. מחזיק את המפה ושולח אותה ל-SDC"
+   }
+  },
+  {
+   "id": "wffc",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-ocp-trouble",
+    "course-ocp-lab"
+   ],
+   "text": "עם WaitForFirstConsumer, PVC בלי pod נשאר Pending, וזה תקין.",
+   "basis": "OpenShift 6, עץ ההחלטה. שמות ה-lab מ-OpenShift 7. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ocp-trouble": "SC עם WaitForFirstConsumer ואין פוד",
+    "course-ocp-lab": "PVC בשם lab-pvc-1 של 5Gi"
+   }
+  },
+  {
+   "id": "csi-flow",
+   "kind": "sourced",
+   "steps": [
+    9,
+    10
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "כשהפוד מתוזמן נוצר VolumeAttachment, ControllerPublish ממפה את ה-volume ל-SDC, ו-NodeStage ו-NodePublish עושים mkfs ו-mount.",
+   "basis": "OpenShift 4, PVC אחד דרך ה-containers. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-csi": "ControllerPublishVolume / Unpublish = map/unmap ל-SDC"
+   }
+  },
+  {
+   "id": "csi-names",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-ocp-lab"
+   ],
+   "text": "ב-lab: StorageClass בשם pflex-lab-xfs ופוד בשם lab-writer.",
+   "basis": "OpenShift 7 משימה 3. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ocp-lab": "צור StorageClass בשם pflex-lab-xfs"
+   }
+  },
+  {
+   "id": "pflex-ok",
+   "kind": "simulated",
+   "steps": [
+    9
+   ],
+   "when": "preset",
+   "text": "במצב תקין ה-VolumeAttachment ב-attached: true וה-pod רץ.",
+   "basis": "SDC מחובר: המיפוי ל-SDC מצליח, mount בנוד, pod Running. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "vaAttached",
+     "eq": true
+    },
+    {
+     "field": "podRunning",
+     "eq": true
+    }
+   ],
+   "variant": "healthy"
+  },
+  {
+   "id": "sdc-down",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-ocp-trouble"
+   ],
+   "text": "כש-AttachVolume.Attach failed, השלב הוא map ל-SDC, ואחת הסיבות היא SDC לא מחובר. בודקים ב-drv_cfg --query_mdms ובscli --query_all_sdc.",
+   "basis": "OpenShift 6, עץ ההחלטה ותקלה 2. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ocp-trouble": "ה-SDC לא מחובר ל-MDM: drv_cfg --query_mdms בנוד, scli --query_all_sdc ב-MDM."
+   }
+  },
+  {
+   "id": "attach-event",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-ocp-trouble"
+   ],
+   "text": "האירוע AttachVolume.Attach failed מצביע על ה-attacher ועל map ל-SDC.",
+   "basis": "OpenShift 6, עץ ההחלטה. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-ocp-trouble": "AttachVolume.Attach failed\"attacher + driver ב-controller: map ל-SDC (SDC לא מחובר, GUID)"
+   }
+  },
+  {
+   "id": "sdc-down-sim",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "preset",
+   "text": "בלי SDC מחובר ה-PVC Bound, אבל ה-pod נשאר ContainerCreating.",
+   "basis": "ה-volume נוצר ב-PowerFlex (CreateVolume לא תלוי ב-SDC), אבל המיפוי לנוד לא מצליח. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "pvcPhase",
+     "eq": "Bound"
+    },
+    {
+     "field": "podPhase",
+     "eq": "ContainerCreating"
+    },
+    {
+     "field": "vaAttached",
+     "eq": false
+    }
+   ],
+   "variant": "sdcDown"
+  },
+  {
+   "id": "sdc-fixed",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "success",
+   "text": "עם SDC מחובר ובשלב 5 ה-volume ממופה וה-pod רץ.",
+   "basis": "המיפוי ל-SDC מצליח, mount בנוד. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "checks": [
+    {
+     "field": "sdc",
+     "eq": 1
+    },
+    {
+     "field": "stage",
+     "eq": 5
+    },
+    {
+     "field": "vaAttached",
+     "eq": true
+    },
+    {
+     "field": "podRunning",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "identity",
+   "kind": "sourced",
+   "steps": [
+    11
+   ],
+   "sources": [
+    "course-journey"
+   ],
+   "text": "WWPN הוא החוט שמחבר שרת למערך, ו-GUID של SDC חייב להתאים בין הנוד ל-MDM.",
+   "basis": "מסע הבלוק, טבלת המזהים. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-journey": "חייב להתאים בין ה-node ל-MDM"
+   }
+  },
+  {
+   "id": "permission",
+   "kind": "sourced",
+   "steps": [
+    11
+   ],
+   "sources": [
+    "course-connect"
+   ],
+   "text": "החיבור בין host לדיסק: masking view ב-PowerMax, lun map ב-ONTAP, ומיפוי volume ל-SDC ב-PowerFlex.",
+   "basis": "הכל מתחבר, אבן רוזטה 1. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1.",
+   "passages": {
+    "course-connect": "חיבור host↔דיסק Masking View lun map volume↔SDC mapping"
+   }
+  },
+  {
+   "id": "walk-chain",
+   "kind": "derived",
+   "steps": [
+    11
+   ],
+   "text": "בתקלה הולכים לאורך השרשרת לפי הסדר, ובכל תחנה בודקים בכלי שלה.",
+   "basis": "פרקי ה-lab: vCenter לנתיבים וחשיפה, ה-MDS ל-zoning, ONTAP ו-symcli למערך, oc ו-scli לשרשרת ה-CSI. OpenShift 7: סדר חקירה קבוע מה-PVC עד המערך. מספרים ושמות בשיעור: 4 נתיבים, 2 נתיבים, 0 נתיבים, LUN ID 10, node-01, node-02, naa.600a0980, naa.60000970, device של 10GB, PVC של 5Gi, worker-1, lab-pvc-1, VMFS 6, שלב 0 עד 5, בכוונון 0 או 1."
+  }
+ ],
+ "coverage": [
+  {
+   "title": [
+    "three-chains"
+   ],
+   "narration": [
+    "three-chains",
+    "two-fabrics",
+    "ip-direct",
+    "npv"
+   ],
+   "callout.0": [
+    "two-fabrics"
+   ]
+  },
+  {
+   "title": [
+    "ntap-svm"
+   ],
+   "narration": [
+    "ntap-svm",
+    "lif-wwpn",
+    "zone-members",
+    "ntap-lun"
+   ],
+   "callout.0": [
+    "ntap-svm"
+   ]
+  },
+  {
+   "title": [
+    "zoning-cmds",
+    "two-fabrics"
+   ],
+   "narration": [
+    "npv",
+    "zoning-cmds",
+    "fabric-order",
+    "trainee-host"
+   ],
+   "callout.0": [
+    "fabric-order"
+   ]
+  },
+  {
+   "title": [
+    "igroup-map"
+   ],
+   "narration": [
+    "initiator-check",
+    "igroup-def",
+    "igroup-map",
+    "no-rescan"
+   ],
+   "callout.0": [
+    "igroup-map"
+   ]
+  },
+  {
+   "title": [
+    "naa-ntap",
+    "ds-by-naa"
+   ],
+   "narration": [
+    "naa-ntap",
+    "ntap-paths",
+    "alua",
+    "alua-vc",
+    "ds-by-naa"
+   ],
+   "callout.0": [
+    "ds-by-naa"
+   ]
+  },
+  {
+   "title": [
+    "linux-vm",
+    "rdm"
+   ],
+   "narration": [
+    "linux-vm",
+    "rdm",
+    "prdm-vendor",
+    "esxi-multipath",
+    "linux-no-hba",
+    "io-follow"
+   ],
+   "callout.0": [
+    "linux-no-hba"
+   ]
+  },
+  {
+   "title": [
+    "pmax-objects"
+   ],
+   "narration": [
+    "pmax-pg",
+    "zone-members",
+    "pmax-objects",
+    "pmax-dev",
+    "pmax-active",
+    "pmax-paths"
+   ],
+   "callout.0": [
+    "pmax-objects"
+   ]
+  },
+  {
+   "title": [
+    "zone-missing"
+   ],
+   "narration": [
+    "zone-missing",
+    "redundancy",
+    "zone-where"
+   ],
+   "callout.0": [
+    "zone-missing"
+   ],
+   "prompt": [
+    "igroup-break"
+   ],
+   "success": [
+    "igroup-break",
+    "igroup-tools"
+   ]
+  },
+  {
+   "title": [
+    "ip-direct",
+    "data-nets"
+   ],
+   "narration": [
+    "ip-direct",
+    "sdc-node",
+    "data-nets",
+    "mdm-side",
+    "sdc-mdm",
+    "pflex-stage2"
+   ],
+   "callout.0": [
+    "sdc-mdm"
+   ]
+  },
+  {
+   "title": [
+    "csi-flow",
+    "wffc"
+   ],
+   "narration": [
+    "wffc",
+    "csi-names",
+    "csi-flow",
+    "pflex-ok"
+   ],
+   "callout.0": [
+    "csi-flow"
+   ]
+  },
+  {
+   "title": [
+    "sdc-down"
+   ],
+   "narration": [
+    "sdc-down-sim",
+    "attach-event",
+    "sdc-down"
+   ],
+   "callout.0": [
+    "sdc-down"
+   ],
+   "prompt": [
+    "sdc-fixed"
+   ],
+   "success": [
+    "sdc-fixed",
+    "csi-flow"
+   ]
+  },
+  {
+   "title": [
+    "same-order"
+   ],
+   "narration": [
+    "permission",
+    "identity",
+    "walk-chain",
+    "npv",
+    "ip-direct"
+   ],
+   "callout.0": [
+    "same-order"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "ntap-4",
+   "claim": "ntap-paths",
+   "step": 4,
+   "variant": "healthy",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "basis": "2 vHBA x 2 LIF",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 4
+    },
+    {
+     "field": "ntapAO",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "ntap-before-rescan",
+   "claim": "no-rescan",
+   "step": 3,
+   "variant": "healthy",
+   "params": {
+    "stage": 3,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "basis": "mapped, no rescan",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 0
+    },
+    {
+     "field": "ntapAuth",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "pflex-stage-2",
+   "claim": "pflex-stage2",
+   "step": 8,
+   "variant": "healthy",
+   "params": {
+    "stage": 2,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "basis": "SC and SDC only",
+   "checks": [
+    {
+     "field": "podPhase",
+     "eq": "none"
+    },
+    {
+     "field": "sdcConnected",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "pmax-4",
+   "claim": "pmax-paths",
+   "step": 6,
+   "variant": "healthy",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "basis": "2 vHBA x 2 FA",
+   "checks": [
+    {
+     "field": "pmaxCount",
+     "eq": 4
+    }
+   ]
+  },
+  {
+   "id": "zone-a-missing",
+   "claim": "zone-missing",
+   "step": 7,
+   "variant": "zoneMissing",
+   "params": {
+    "stage": 5,
+    "zoneA": 0,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "accepted": false,
+   "basis": "fabric B only",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 2
+    },
+    {
+     "field": "pmaxCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "igroup-broken",
+   "claim": "igroup-break",
+   "step": 7,
+   "variant": "zoneMissing",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 0,
+    "sdc": 1
+   },
+   "accepted": true,
+   "basis": "zone back, igroup without host",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 0
+    },
+    {
+     "field": "pmaxCount",
+     "eq": 4
+    }
+   ]
+  },
+  {
+   "id": "igroup-but-zone-missing",
+   "claim": "igroup-break",
+   "step": 7,
+   "variant": "zoneMissing",
+   "params": {
+    "stage": 5,
+    "zoneA": 0,
+    "igroup": 0,
+    "sdc": 1
+   },
+   "accepted": false,
+   "basis": "zone A still missing",
+   "checks": [
+    {
+     "field": "ntapCount",
+     "eq": 0
+    },
+    {
+     "field": "pmaxCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "pflex-healthy",
+   "claim": "pflex-ok",
+   "step": 9,
+   "variant": "healthy",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "basis": "SDC connected",
+   "checks": [
+    {
+     "field": "vaAttached",
+     "eq": true
+    },
+    {
+     "field": "podRunning",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "sdc-down-0",
+   "claim": "sdc-down-sim",
+   "step": 10,
+   "variant": "sdcDown",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 0
+   },
+   "accepted": false,
+   "basis": "SDC disconnected",
+   "checks": [
+    {
+     "field": "podPhase",
+     "eq": "ContainerCreating"
+    },
+    {
+     "field": "vaAttached",
+     "eq": false
+    }
+   ]
+  },
+  {
+   "id": "sdc-back",
+   "claim": "sdc-fixed",
+   "step": 10,
+   "variant": "sdcDown",
+   "params": {
+    "stage": 5,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "accepted": true,
+   "basis": "SDC connected again",
+   "checks": [
+    {
+     "field": "podRunning",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "sdc-back-stage4",
+   "claim": "sdc-fixed",
+   "step": 10,
+   "variant": "sdcDown",
+   "params": {
+    "stage": 4,
+    "zoneA": 1,
+    "igroup": 1,
+    "sdc": 1
+   },
+   "accepted": false,
+   "basis": "no mount yet at stage 4",
+   "checks": [
+    {
+     "field": "podRunning",
+     "eq": false
+    }
+   ]
+  }
+ ]
+}

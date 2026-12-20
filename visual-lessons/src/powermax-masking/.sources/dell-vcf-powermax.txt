@@ -1,0 +1,8 @@
+Dell Technologies Info Hub, "Using Dell PowerMax with VMware Cloud Foundation 9.0 Implementation Guide" (dell.com/en-us/infohub/articles/using-dell-powermax-with-vmware-cloud-foundation-9-0-implementation-guide), Storage provisioning section. Excerpts retrieved 2026-12-19:
+Zone each HBA port to an FA port on the array such that a single HBA is zoned to two different directors
+Create a host group so that all ESXi hosts will see the device/datastore.
+In this step in the following figure create a port group.
+Use the checkboxes to select the ports that were zoned to the HBA initiators.
+Type in a Storage Group Name, select a Service Level, enter 1 for the Volumes, and then a Volume Capacity of at least 2 TB.
+In the final step in the following figure, keep or change the Masking View name then click Run Now to complete the wizard.
+Rescan the adapters if necessary until it appears as below.

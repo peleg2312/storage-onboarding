@@ -1,0 +1,251 @@
+===== 26-vmware.json VMware 1: ה-storage stack
+VMware 1: איך ESXi רואה אחסון
+אנחנו לא מנהלים את ה-hosts של ESXi, אבל כל LUN שלנו מגיע ל-VMs דרכם, וכל תלונה של "ה-VM איטי" מתחילה פה. אין לנו גישה ל-ESXi עצמו: לא SSH, לא shell, לא פקודות על ה-host ולא הלוגים שלו. כל מה שבפרק הזה רואים ועושים ב-vCenter (ה-UI שנקרא vSphere Client) וב-vROps. את ההגדרות של ה-host עצמו (drivers, בחירת נתיבים, queue depth) מנהל צוות VMware. המושגים הבסיסיים (host, datastore, VMDK, RDM) הוסברו בוירטואליזציה מאפס. הפרק הבא עוסק במה שאנחנו עושים בפועל: datastores, RDMs ו-vROps, ו-VMware 3 מתרגל את הכל ב-lab ובכלי הניטור.
+השכבות בדרך מה-VM ל-LUN
+הדרך של I/O מה-VM אל ה-fabric, מלמעלה למטהVM (guest OS)מערכת הקבצים של מערכת ההפעלה בתוך ה-VM
+בקר SCSI וירטואליPVSCSI או LSI: הבקר שה-VM חושבת שיש לה
+VMFS / RDMקובץ VMDK על datastore, או מיפוי ישיר ל-LUN
+device ונתיביםESXi מאחד את כל הנתיבים ל-LUN ל-device אחד ושולח כל פקודה באחד מהם
+HBA (vmhba)כרטיס ה-FC של ה-host, למשל vHBA של UCS
+FCאל ה-fabric
+בקר SCSI וירטואלי: ה-VM שולחת פקודות SCSI לבקר מדומה. PVSCSI (Paravirtual SCSI) הוא הבקר המהיר של VMware, ומתאים לדיסקים עמוסים. LSI הוא בקר ותיק שמדמה כרטיס אמיתי. איזה בקר יש ל-VM רואים ב-VM > Edit Settings.
+device: כל LUN שה-host רואה. ה-host מגיע לאותו LUN בכמה נתיבים (פרק multipath), ומציג אותו כ-device אחד.
+איך ה-host בוחר נתיב זו הגדרה של ה-host, שצוות VMware קובע לפי מסמך החיבור של יצרן המערך. אנחנו לא משנים אותה. אנחנו כן רואים את התוצאה: כמה נתיבים יש לכל device, ובאיזה מצב כל נתיב.
+vmhba: השם ש-ESXi נותן לכל כרטיס אחסון (HBA, Host Bus Adapter). אם ה-host הוא blade של UCS, הכרטיס הוא vHBA, וה-WWPN שלו הוא אותו WWPN שראית ב-service profile בפרק UCS.
+איפה רואים את זה ב-vCenter
+כל המסכים כאן הם לקריאה בלבד. בוחרים host בעץ, ואז Configure > Storage.
+מה מחפשים
+איפה ב-vCenter
+מה רואים
+הכרטיסים וה-WWPN שלהם
+Host > Configure > Storage Adapters
+לכל vmhba: דגם וסטטוס. בעמודת Identifier שני מזהים: WWNN (של הכרטיס) ו-WWPN (של הפורט). ה-WWPN הוא מה שמחפשים ב-MDS. יש גם עמודות של כמה Targets, Devices ו-Paths הכרטיס רואה
+ה-LUNs שה-host רואה
+Host > Configure > Storage Devices
+שם ה-device (NAA), LUN ID, גודל, ה-datastore שעליו (אם יש), Operational State, ו-Hardware Acceleration (VAAI, בהמשך הפרק)
+הנתיבים של device אחד
+Storage Devices > בוחרים device > לשונית Paths
+לכל נתיב: Runtime Name, ה-Target (WWNN ו-WWPN של פורט המערך), LUN ו-Status
+על איזה device יושב datastore
+Datastore > Configure > Device Backing
+ה-NAA וה-extents של ה-datastore
+אילו hosts רואים datastore
+Datastore > Hosts
+רשימת ה-hosts. host של הקלאסטר שחסר ברשימה = partial presentation
+מה קרה ומתי
+Host או Datastore > Monitor > Events, ו-Monitor > Issues and Alarms
+אירועים כמו Path redundancy degraded (נתיב נפל ונשארו אחרים), Lost path redundancy (נשאר נתיב אחד בלבד) ו-Lost connectivity (כל הנתיבים ל-device נפלו), rescan, יצירת datastore
+latency ותורים
+Host > Monitor > Performance > Advanced, ובחירת Disk ב-Chart Options
+בסעיף "latency בשכבות" בהמשך
+מצבי נתיב בלשונית Paths
+Status
+משמעות
+Active (I/O)
+הנתיב תקין ונושא I/O עכשיו
+Active
+תקין וזמין, אבל לא נושא I/O. במערך ALUA זה בדרך כלל נתיב non-optimized, לבקר שאינו הבעלים של ה-LUN
+Standby
+תקין ומחכה. ייכנס לשימוש רק בכשל
+Dead
+הנתיב לא עובד: כבל, פורט, zoning או masking
+Disabled
+מישהו השבית אותו ידנית
+במערך symmetric active/active (כמו PowerMax) כל הנתיבים התקינים הם Active (I/O). במערך ALUA (כמו NetApp AFF ברוב הגרסאות) רק הנתיבים לבקר הבעלים הם Active (I/O). כל מערך מוסבר בפרק שלו מול VMware.
+שמות של devices ונתיבים
+שם device: naa. ואחריו ה-NAA, המזהה הקבוע של LUN ב-SCSI (פרק SCSI). eui. הוא device של NVMe. t10. ו-mpx. הם דיסקים מקומיים של ה-host, לא שלנו.
+Runtime Name של נתיב: vmhba2:C0:T3:L12 = כרטיס vmhba2, channel 0, target 3, LUN ID 12. מספר ה-target הוא מספור מקומי של ה-host ויכול להשתנות. ה-LUN ID הוא ה-HLU: המספר שהמערך נתן ל-LUN בהרשאה ל-host.
+LUN ID זהה בכל ה-hosts בקלאסטר אינו חובה ל-VMFS ב-vSphere מודרני, אבל הוא חובה במקרים מסוימים (RDM משותף של קלאסטר Windows, כלים ישנים), והוא פשוט סדר טוב. ה-LUN ID נקבע במערך, בהרשאה. בודקים אותו בעמודת LUN ב-Storage Devices של כמה hosts.
+Rescan
+אחרי שהקצינו LUN, ה-host לא רואה אותו עד שהוא סורק מחדש. ב-vCenter: קליק ימני על cluster או host > Storage > Rescan Storage. בחלון יש שתי אפשרויות:
+Scan for new Storage Devices: ה-host שולח REPORT LUNS (פרק SCSI) לכל target, ומגלה devices חדשים או כאלה שנעלמו.
+Scan for new VMFS Volumes: מחפש datastores על ה-devices.
+מריצים על ה-cluster, כדי שכל ה-hosts יסרקו. אחרת חלק יראו את ה-LUN וחלק לא (partial presentation).
+rescan על מאות hosts בבת אחת מעמיס על vCenter ועל המערכים. עושים על cluster, לא על datacenter שלם.
+הריצה מופיעה ב-Recent Tasks. אחריה בודקים ב-Storage Devices שה-NAA החדש מופיע בכל host.
+VMFS6
+VMFS היא מערכת הקבצים ש-VMware שם על LUN כדי להפוך אותו ל-datastore. הגרסה הנוכחית היא VMFS6.
+בלוק בגודל 1MB, ו-sub-blocks (בלוקים קטנים יותר) לקבצים קטנים.
+ATS (Atomic Test & Set, אחת מפקודות VAAI שבהמשך): כמה hosts כותבים לאותו datastore, ולכן צריך נעילות. ATS נועל בלוק אחד, במקום לנעול את כל ה-LUN ב-SCSI reservation. גם ה-heartbeat של VMFS, הסימן שה-host עדיין מחזיק את ה-datastore, משתמש ב-ATS. מערך שמחזיר שגיאות ATS גורם לנתקים של datastore, ו-vCenter מראה אותם כאירוע Lost access to volume ב-Events של ה-host.
+Automatic UNMAP: VMFS6 שולח UNMAP (פרק קיבולת) ברקע על בלוקים שהתפנו, כדי להחזיר מקום למערך. הקצב איטי בכוונה, כדי לא להעמיס.
+Extents: datastore שמפוזר על כמה LUNs. להימנע. אובדן extent אחד יכול להפיל את כל ה-datastore. ההגדלה הנכונה: להגדיל את ה-LUN במערך ולעשות Increase Datastore Capacity על אותו device (VMware 2).
+גבולות: host רואה עד 1024 devices ועד 4096 נתיבים בערך (תלוי גרסה). עם 4 נתיבים ל-device, הנתיבים נגמרים ב-1024 devices. עם 8 נתיבים, ב-512. זה שיקול אמיתי בתכנון masking. כמה devices ונתיבים יש לכל כרטיס רואים ב-Storage Adapters.
+VAAI: מה המערך עושה במקום ה-host
+VAAI (vStorage APIs for Array Integration) הוא אוסף פקודות SCSI שבהן ESXi מבקש מהמערך לעשות עבודה בעצמו, במקום להעביר את הדאטה דרך ה-host. כל פקודה כזו נקראת primitive.
+Primitive
+מה זה חוסך
+איפה מרגישים
+ATS
+SCSI reservations
+נעילות של VMFS, heartbeat
+XCOPY (clone blocks)
+העתקה בתוך המערך במקום דרך ה-host
+Storage vMotion ו-clone בתוך אותו מערך
+WRITE SAME (zero)
+כתיבת אפסים בלי להעביר דאטה
+דיסקים eager zeroed thick
+UNMAP
+החזרת מקום
+thin provisioning
+ב-vCenter: עמודת Hardware Acceleration ב-Storage Devices מראה Supported (המערך תומך ב-VAAI), Not supported, או Unknown (ה-host עוד לא בדק).
+שימו לב ל-Storage vMotion (העברת הדיסקים של VM רצה בין datastores): בין שני datastores על אותו מערך הוא משתמש ב-XCOPY. המערך מעתיק בעצמו, ה-fabric כמעט לא מרגיש, אבל ה-back end של המערך כן. בין מערכים שונים, הכל עובר דרך ה-host וה-fabric. ב-PowerMax 5 תראה תקלה אמיתית שנבעה בדיוק מזה.
+APD ו-PDL: כשה-host מאבד device
+APD (All Paths Down)
+PDL (Permanent Device Loss)
+מה ESXi יודע
+כל הנתיבים לא עונים, ולא ברור למה
+המערך אמר במפורש "ה-device הזה לא קיים" (sense 0x5 0x25 וכו', פרק SCSI)
+התנהגות
+ממשיך לנסות. ה-timeout בברירת מחדל הוא 140 שניות (הגדרת host בשם Misc.APDTimeout)
+מפסיק מיד, ה-device מסומן lost
+HA
+VMCP (VM Component Protection, יכולת של HA שמגיבה לאובדן אחסון) יכול להגיב, אם הוגדר
+VMCP מאתחל את ה-VMs, אם הוגדר
+גורם טיפוסי
+fabric נפל, zoning נמחק בשני ה-fabrics
+הורדנו masking ל-LUN שעוד בשימוש
+מה רואים ב-vCenter
+אירועי Lost connectivity ב-Events של ה-host, וה-datastore מופיע כ-inaccessible
+ה-device כבר לא תקין ב-Storage Devices, ואירוע על אובדן קבוע של ה-device
+הלקח: הסרת LUN בלי unmount ו-detach קודם בכל ה-hosts = APD או PDL על hosts. ההליך המלא ב-VMware 2 ובתהליכים.
+latency בשכבות: מה vCenter מראה
+כשה-VM איטי, השאלה הראשונה היא איפה הזמן הולך: בתוך ה-host, או מה-host והלאה (fabric ומערך). ל-latency של כל שכבה יש שם מקוצר שכולם משתמשים בו, גם ב-vROps וב-SANset: DAVG, KAVG ו-GAVG. השמות באים מכלי של ESXi שאנחנו לא מריצים. אצלנו רואים את אותם מדדים בגרפים של vCenter: Host > Monitor > Performance > Advanced > Chart Options > Disk, ובוחרים את ה-device לפי ה-NAA.
+שם מקוצר
+המדד ב-vCenter
+משמעות
+מה נורמלי
+DAVG
+Physical device command latency
+הזמן מרגע שה-I/O יצא מה-HBA ועד שחזר: fabric ומערך
+AFA: מתחת ל-1–2ms
+KAVG
+Kernel command latency
+הזמן בתוך ESXi
+קרוב ל-0. מעל 2ms = תור
+QAVG
+Queue command latency
+המתנה בתור בתוך ESXi (חלק מ-KAVG)
+0
+GAVG
+Command latency
+מה שה-VM מרגישה: DAVG + KAVG
+DQLEN
+Maximum queue depth
+עומק התור של ה-device: כמה פקודות יכולות להיות בדרך בבת אחת
+32/64/128
+ABRTS
+Commands aborted
+פקודות שבוטלו, בדרך כלל אחרי timeout
+כל ערך מעל 0 = משהו רציני
+חלון זמן: הגרף Real-time ב-vCenter מראה דגימה כל 20 שניות לשעה האחרונה. אחר כך הנתונים נשמרים בממוצעים ארוכים יותר (5 דקות ליום האחרון), ו-vROps שומר ממוצעים של 5 דקות. ספייק קצר נבלע בממוצע.
+לכל דיסק של VM: VM > Monitor > Performance > Advanced > Virtual disk מראה latency ו-IOPS לכל דיסק וירטואלי בנפרד.
+איך קוראים: GAVG גבוה ו-DAVG נמוך = הזמן הולך בתוך ה-host (תור, או הגבלת IOPS על הדיסק). DAVG גבוה = הזמן הולך ב-fabric או במערך, ושם ממשיכים לחקור (מסע הבלוק).
+Queue depth ב-ESXi
+Queue depth הוא כמה פקודות מותר לשלוח ל-device בלי לחכות לתשובה (פרק ביצועים). ב-ESXi יש כמה תורים בדרך:
+תור של ה-HBA לכל LUN: פרמטר של ה-driver של הכרטיס (למשל nfnic, ה-driver של כרטיסי UCS).
+תור של device משותף: כשכמה VMs חולקות device, ESXi מגביל כמה פקודות כל אחת שולחת (ההגדרה נקראת DSNRO).
+שתיהן הגדרות של ה-host, וצוות VMware מנהל אותן. מגדילים רק עם סיבה: queue depth גדול על מאות hosts = הרבה פקודות בבת אחת על אותם פורטים במערך (fan-in).
+SIOC (Storage I/O Control): מגביל VMs רועשות כשה-latency של datastore עובר סף. מופעל ב-vCenter, לכל datastore בנפרד (Datastore > Configure > General).
+איפה רואים שגיאות
+את הלוגים של ה-host אנחנו לא קוראים. מה שכן מגיע אלינו:
+Host > Monitor > Events: אירועי אחסון של ה-host: נתיב שנפל, אובדן גישה ל-device או ל-datastore, rescan. מסננים לפי ה-NAA או שם ה-datastore, ורושמים את הזמן המדויק.
+Monitor > Issues and Alarms: התראות פתוחות, למשל datastore שלא נגיש או יתירות נתיבים שאבדה.
+Storage Devices: עמודת Operational State (Attached או Detached), ולשונית Paths של ה-device.
+vROps: latency ו-IOPS לאורך זמן, כדי לראות מתי התחילה הבעיה.
+אם החקירה צריכה את ה-sense code המדויק (פרק SCSI), מבקשים מצוות VMware את שורות הלוג של אותו device סביב הזמן שמצאת ב-Events.
+משימות
+חיבורים
+VMware 2: datastores, RDMs ו-vROps. ביצועים ו-multipath: תורים ו-ALUA. לכל מערך יש פרק נפרד מול VMware: PowerMax 5 ו-NetApp 5.
+
+===== 27-vmware-ops.json VMware 2: datastores ו-RDM
+VMware 2: datastores, RDMs, vCenter ו-vROps
+ב-VMware 1 ראינו איך ESXi רואה device, ואיפה רואים את זה ב-vCenter. כאן מה שאנחנו עושים איתו בפועל: יוצרים datastores ו-RDMs, מבינים איך VM שומרת את הקבצים שלה, ומשתמשים ב-vCenter וב-vROps כדי לראות מה קורה. הכל דרך ה-UI, בלי גישה ל-host עצמו.
+איך VM שומרת את הקבצים שלה
+VM היא אוסף קבצים בתיקייה על datastore. רואים אותם ב-Datastore > Files, בתיקייה בשם ה-VM:
+קובץ
+מה זה
+vm.vmx
+הקונפיגורציה: אילו דיסקים, באיזה controller, באיזה SCSI ID
+vm.vmdk
+descriptor קטן (טקסט) שמתאר את הדיסק ומפנה לקובץ הדאטה
+vm-flat.vmdk
+הדאטה עצמה (דיסק וירטואלי רגיל)
+vm-rdmp.vmdk / vm-rdm.vmdk
+mapping file של RDM (physical / virtual). קטן, מפנה ל-LUN
+vm-000001.vmdk + -delta/-sesparse
+snapshot
+vm.vswp
+swap של ה-VM, בגודל ה-RAM שלה פחות ה-reservation (הזיכרון ששמור לה)
+vmware.log
+הלוג של ה-VM עצמה (לא של ה-host). שגיאות I/O שה-VM ראתה מופיעות כאן. אפשר להוריד אותו מ-Datastore > Files
+המשמעות לנו: RDM הוא לא "LUN שה-VM רואה ישירות" ותו לא. יש קובץ mapping שיושב על datastore כלשהו. אם ה-datastore של ה-mapping נמחק, ה-VM מאבד את ההפניה ל-RDM. ואם ה-LUN של ה-RDM לא מוצג ל-host שה-VM עובר אליו ב-vMotion, ה-vMotion ייכשל.
+Datastore: מחזור חיים
+יצירה
+במערך: LUN בגודל הנכון, עם הרשאה ל-כל ה-hosts בקלאסטר (איך בדיוק, תלמד בנפרד לכל מערך).
+ב-vCenter: קליק ימני על הקלאסטר > Storage > Rescan Storage.
+קליק ימני על הקלאסטר > Storage > New Datastore > VMFS > VMFS 6. בוחרים את ה-device לפי ה-NAA, לא לפי גודל: שני LUNs באותו גודל הם מלכודת.
+אימות: ב-Datastore > Hosts מופיעים כל ה-hosts של הקלאסטר. גם בקופה ראשית (הפורטל של הצוות): אין partial presentation.
+שם לפי מוסכמת השמות, ותיוג (tag או custom attribute) עם המערך וה-NAA.
+הגדלה
+להגדיל את ה-LUN במערך (לוודא קודם שיש מקום ב-pool או ב-volume).
+Rescan Storage על הקלאסטר. המערך מודיע ל-host שהגודל השתנה (sense של capacity changed, פרק SCSI), וב-Storage Devices רואים את הגודל החדש.
+קליק ימני על ה-datastore > Increase Datastore Capacity, ולבחור את אותו device (מסומן Expandable: Yes). לא להוסיף extent של LUN אחר.
+הסרה (המקום שבו טועים)
+לוודא שה-datastore ריק: אין VMs, templates או ISOs, אין mapping files של RDM, אין קבצי .vswp, ואין scratch או coredump של host (תיקייה זמנית וקובץ קריסה ש-host יכול לשמור על datastore). בודקים ב-Datastore > VMs, ב-Datastore > Files ובקופה ראשית.
+להוציא מ-datastore cluster אם הוא בתוכו. לבטל SIOC על ה-datastore, ולוודא שהוא לא heartbeat datastore של HA (datastore ש-HA בודק דרכו אם host חי). את זה רואים בהגדרות vSphere Availability של הקלאסטר.
+Unmount: קליק ימני על ה-datastore > Unmount Datastore, ולבחור את כל ה-hosts.
+Detach: בכל host, Host > Configure > Storage Devices > בוחרים את ה-NAA > Detach. אחרי זה ה-Operational State הוא Detached.
+רק עכשיו במערך: הסרת ההרשאה של ה-LUN מה-hosts.
+Rescan Storage על הקלאסטר. ה-device נעלם נקי, בלי אירועי Lost connectivity ב-Events.
+אחרי תקופת המתנה (לפי הנוהל): מחיקת ה-LUN.
+דילוג על שלבים 3–4 = APD או PDL על hosts (VMware 1).
+RDM
+RDM (Raw Device Mapping) נותן ל-VM את ה-LUN כולו, במקום קובץ VMDK. יש שני סוגים:
+Physical compatibility (pRDM)
+Virtual compatibility (vRDM)
+מה ה-guest רואה
+את ה-LUN כמעט כמו שהוא (vendor, פקודות SCSI)
+דיסק וירטואלי
+VMware snapshots
+לא
+כן
+שימוש טיפוסי
+קלאסטר של Windows (WSFC, שנקרא פעם MSCS) עם דיסקים משותפים, כלי ניהול של המערך מתוך ה-guest, snapshots של המערך
+נדיר. לרוב עדיף VMDK
+גודל מקסימלי
+עד 64TB
+עד 62TB, כמו VMDK
+מה חשוב לדעת ב-RDMs
+ה-LUN חייב להיות מוצג לכל ה-hosts שה-VM יכולה לרוץ עליהם (DRS). אחרת vMotion נכשל.
+RDM משותף (WSFC): כמה VMs על אותו LUN. מי שכותב "מחזיק" את ה-LUN בנעילה של SCSI (SCSI-3 Persistent Reservations). לכן כל host צריך לדעת מראש שה-device הזה שמור למישהו אחר: הסימון נקרא perennially reserved. בלי הסימון, boot ו-rescan של host לוקחים המון זמן, כי ה-host מנסה לגשת ל-LUN שמוחזק ב-reservation של host אחר ומחכה ל-timeouts.
+מי מגדיר perennially reserved: זו הגדרה של ה-host על ה-device, ואין לה מסך ב-vCenter. צוות VMware מחיל אותה. התפקיד שלנו: לתת להם את רשימת ה-NAA של ה-RDMs המשותפים, ולוודא שהסימון נעשה בכל host שרואה אותם, כולל host שמצטרף לקלאסטר אחר כך (על זה "תיק 10: host שעולה 40 דקות" בתיקי חקירה).
+RDM לא נראה כמו datastore ב-vCenter. כדי למצוא RDMs: ב-VM > Edit Settings > Hard disk > Physical LUN, או בקופה ראשית (luns מסווג datastore / RDM / unused).
+הגדלת RDM: מגדילים במערך, Rescan Storage, ובתוך ה-guest מרחיבים. לפעמים צריך להסיר ולהוסיף מחדש את ה-RDM ב-VM (Edit Settings) כדי שהגודל החדש ייראה.
+Datastore clusters, SDRS ו-policies
+Datastore cluster = קבוצת datastores שמתנהגים כמאגר אחד. SDRS (Storage DRS) מזיז VMDKs ביניהם לפי מקום פנוי, ולפי latency אם הופעל.
+כל הזזה של SDRS היא Storage vMotion. בתוך אותו מערך, עם XCOPY (VMware 1), זה זול ל-fabric ויקר ל-back end של המערך.
+Storage policies (SPBM, Storage Policy Based Management): תיוג datastores לפי יכולת (tier, מערך, רפליקציה), כדי שהקצאת דיסק ל-VM תהיה לפי מדיניות ולא לפי בחירה ידנית.
+QoS ברמת VM על SAN
+נושא שעלה אצלנו: רצינו QoS (הגבלת ביצועים) לכל VM, על datastores של VMFS מעל FC.
+המערך רואה LUN, לא VM. QoS במערך חל על LUN (או על קבוצת LUNs), כלומר על כל ה-VMs שעליו יחד.
+IOPS limit ב-vSphere הוא לכל VMDK, לא לכל VM. VM עם 3 דיסקים ו-limit של 1000 על כל אחד = עד 3000. רואים ומשנים אותו ב-VM > Edit Settings > Hard disk > Limit - IOPs.
+הפתרון שנבחר: סקריפט PowerCLI שרץ מול vCenter, קורא תקציב IOPS מ-custom attribute של ה-VM ומחלק אותו בין הדיסקים שלה. הסקריפט רץ בתזמון כדי לתפוס דיסקים חדשים. אפשרות אחרת: workflow ב-vRO (כלי האוטומציה של VMware) שמופעל כשמשנים הגדרות של VM.
+vVols היו פותרים את זה (כל VMDK הוא אובייקט במערך), אבל Broadcom מוציאים את vVols מהשימוש ב-VCF 9, ולכן הוחלט להישאר על VMFS.
+הגבלה כזו שנשכחה על דיסק נראית כמו "VM איטית". תרגול: תרחיש 09 בפרק GameDay.
+vCenter: מה אנחנו עושים ב-UI
+Storage Devices (Host > Configure > Storage Devices): NAA, LUN ID, גודל, Operational State, ו-Detach.
+Paths (לשונית של device ב-Storage Devices): כמה נתיבים יש ובאיזה מצב כל אחד (Active (I/O), Active, Standby, Dead).
+Datastore > Monitor > Performance: latency ו-IOPS לפי datastore.
+Datastore > Hosts / VMs: מי מחובר. כאן תופסים partial presentation.
+Events ו-Tasks (Monitor > Events, ו-Monitor > Tasks): מי עשה rescan, מי עשה Storage vMotion, מתי נפל נתיב. הכי חשוב בחקירה.
+vROps / Aria Operations
+vROps (שמו החדש Aria Operations, וב-VCF 9 נקרא VCF Operations) הוא כלי הניטור של VMware, שאוסף מדדים מ-vCenter ושומר היסטוריה.
+Datastore > Metrics: latency (קריאה וכתיבה), IOPS, throughput, outstanding IO (פקודות שמחכות לתשובה), ומקום פנוי.
+VM > Metrics > Virtual Disk: latency לכל VMDK. ככה מוצאים את ה-VM שיוצרת את העומס.
+Top-N dashboards: ה-VMs עם הכי הרבה latency, ה-datastores הכי מלאים.
+הגבלה: הדגימה היא בדרך כלל כל 5 דקות (ממוצע של דגימות של 20 שניות), ולכן ספייקים קצרים נבלעים. Aria נותן מדדים ולא events או tasks: לאירועים הולכים ל-vCenter.
+ה-MCP של Aria (חיבור שדרכו כלי AI שואל את Aria) מאפשר לשאול את כל זה בשפה טבעית, וקופה ראשית מוסיפה את הקשר NAA ↔ datastore ↔ VM ↔ host.
+משימות
+חיבורים
+VMware 1 הוא הבסיס. פרקי PowerMax ו-NetApp מסבירים, כל אחד בנפרד, את צד המערך. תהליכים מכיל את ה-MOP להקצאה ולהסרה. ניטור: vROps לצד הכלים של המערכים. GameDay: תרחישים 09 ו-10 לתרגול ב-vCenter. VMware 3: כל ההליכים של הפרק בידיים ב-lab, וחקירה ב-vCenter וב-vROps.
+

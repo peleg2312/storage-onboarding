@@ -1,0 +1,25 @@
+Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x, "Managing FLOGI, Name Server, FDMI, and RSCN Databases" (cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/managing_flogi.html). Excerpts retrieved 2026-12-19:
+In a Fibre Channel fabric, each host or disk requires an Fibre Channel ID.
+If the required device is displayed in the FLOGI table, the fabric login is successful.
+The name server stores name entries for all hosts in the FCNS database.
+The name server permits an Nx port to register attributes during a PLOGI (to the name server) ... to obtain attributes of other hosts.
+Registered State Change Notification (RSCN) is a Fibre Channel service that informs hosts about changes in the fabric.
+Hosts can receive this information by registering with the fabric controller (through SCR).
+Sample show fcns database output (spacing condensed):
+FCID TYPE PWWN (VENDOR) FC4-TYPE:FEATURE
+0x010100 N 21:00:00:e0:8b:02:99:36 (Company A) scsi-fcp
+Sample show flogi database output (spacing condensed):
+INTERFACE VSAN FCID PORT NAME NODE NAME
+fc9/13 1 0xb200e2 21:00:00:04:cf:27:25:2c 20:00:00:04:cf:27:25:2c
+
+Cisco MDS 9000 Series NX-API Reference, "show flogi database" (developer.cisco.com/cisco-mds-9000-series-nx-api-reference/latest/flogi). Excerpts retrieved 2026-12-19:
+The show flogi database command displays information of all the FLOGI sessions.
+INTERFACE VSAN FCID PORT NAME NODE NAME
+fc1/18 1 0x2c0000 10:00:54:7f:ee:eb:dc:25 20:05:00:11:0d:fd:5f:00
+sup-fc0 1 0x2c0040 10:00:00:de:fb:b1:86:a1 20:00:00:de:fb:b1:86:a0
+Total number of flogi = 5.
+
+Cisco Community, show_fcns_database.txt (real MDS output attached to a UCS discussion, community.cisco.com/kxiwq67737/attachments/kxiwq67737/6011-discussions-ucs/22178/8/show_fcns_database.txt). Excerpts retrieved 2026-12-19 (spacing condensed):
+FCID TYPE PWWN (VENDOR) FC4-TYPE:FEATURE
+0x431a01 N 20:00:00:25:b5:21:1b:04 (Cisco) scsi-fcp:init fc-gs
+0x431300 N 10:00:00:90:fa:c3:62:5a (Emulex) scsi-fcp:target

@@ -1,0 +1,110 @@
+===== /mnt/project-files/onboarding-content/chapters/12-fc-login.json FC 3: התחברות ו-I/O
+Fibre Channel 3: התחברות, name server ואיך I/O עובר
+מהרגע שמחברים כבל ועד שהשרת יכול לקרוא בלוק ראשון, עוברים כמה שלבים מסודרים. כל תקלה של "השרת לא רואה את הדיסק" נעצרת באחד מהם. מי שמכיר את הרצף יודע איפה לחפש.
+הרצף המלא
+מהרגע שמחברים כבל עד שהשרת רואה דיסקיםאתחול לינקהאור עולה, מסכמים מהירות, הקו מסונכרן
+FLOGI"אני מצטרף ל-fabric", ומקבלים FCID
+רישום ב-name server"אני initiator של SCSI" או "אני target"
+SCR"תודיעו לי כשמשהו משתנה"
+שאילתה ל-name server"אילו targets אני יכול לראות?"
+PLOGIהתחברות ישירה לכל target
+PRLIהסכמה על פרוטוקול (SCSI)
+גילוי SCSIREPORT LUNS, INQUIRY: דיסקים חדשים במערכת ההפעלה
+1. אתחול לינק
+ה-SFPs משדרים, שני הצדדים מסנכרנים ומסכמים מהירות. אם זה לא קורה: כבל, SFP, polarity, מהירות לא נתמכת, או פורט מושבת בסוויץ'. (כל מה שלמדנו ב-FC 1.)
+2. FLOGI: Fabric Login
+הפורט של השרת (או של המערך) שולח FLOGI לכתובת השמורה FFFFFE. בתוכו:
+ה-WWPN וה-WWNN שלו.
+Service parameters: כמה buffers (credits) יש לו, גודל frame מקסימלי, אילו classes הוא תומך.
+הסוויץ' עונה ACC (accept) עם:
+FCID שהוקצה.
+ה-credits שלו לכיוון ההוא.
+מעכשיו הפורט "בתוך" ה-fabric. בסוויץ' רואים את זה בטבלה שנקראת FLOGI database: לכל פורט פיזי, איזה WWPN התחבר ואיזה FCID קיבל.
+3. רישום ב-Name Server
+הפורט עושה login גם לכתובת FFFFFC (PLOGI, אותו סוג login שנפגוש בשלב 6 מול ה-targets) ונרשם:
+FC-4 types: איזה פרוטוקולים הוא מדבר (SCSI-FCP, NVMe).
+FC-4 features: האם הוא initiator או target (או שניהם).
+Symbolic name: תיאור טקסטואלי (למשל דגם הכרטיס, גרסת driver, שם השרת). מאוד שימושי בחקירה.
+ה-Name Server (נקרא גם FCNS או directory) הוא "ספר הטלפונים" של ה-fabric: לכל FCID, מה ה-WWPN, מה הסוג, ומה התיאור. הוא מופץ בין כל הסוויצ'ים ב-fabric.
+4. SCR: State Change Registration
+הפורט מבקש מ-FFFFFD (fabric controller): "תשלחו לי הודעה אם משהו רלוונטי משתנה". ההודעות האלה נקראות RSCN (בהמשך הפרק).
+5. שאילתה: אילו targets אני רואה?
+ה-initiator שואל את ה-name server: "תן לי את כל ה-devices שמדברים SCSI". ה-name server מחזיר רק את מי שמותר לו לראות. ההרשאה הזו נקראת zoning, ונלמד אותה לעומק בפרק 5. בינתיים: zoning קובע מי יכול לדבר עם מי ב-fabric.
+6. PLOGI: Port Login
+לכל target שחזר, ה-initiator שולח PLOGI ישירות ל-FCID שלו. מחליפים service parameters (credits ברמת end-to-end, גודל frame). עכשיו יש "חיבור" בין שני הפורטים.
+7. PRLI: Process Login
+מסכמים על הפרוטוקול: "אני מדבר FCP (SCSI) כ-initiator", "ואני כ-target". אחרי PRLI אפשר לשלוח פקודות SCSI.
+8. גילוי SCSI
+עכשיו עובדת השפה שלמדנו בפרק SCSI:
+REPORT LUNS ל-LUN 0 של ה-target: "אילו LUNs יש לי פה?". התשובה תלויה בהרשאות במערך (masking). מערך שלא הוגדר להציג כלום לשרת הזה יחזיר רשימה ריקה.
+לכל LUN: INQUIRY (מי אתה, ומה ה-NAA), READ CAPACITY (גודל).
+מערכת ההפעלה יוצרת device לכל LUN בכל נתיב, ותוכנת ה-multipath מאחדת (ראינו בmultipath).
+איפה זה נעצר: טבלת אבחון
+מה רואים
+איפה נעצר
+מה בודקים
+אין לינק בכלל
+שלב 1
+כבל, SFP, polarity, פורט מושבת, מהירות
+לינק למעלה, אין FLOGI
+שלב 2
+הגדרות פורט בסוויץ' (סוג פורט, רשת לוגית), כרטיס בשרת
+יש FLOGI, לא רשום ב-name server
+שלב 3
+driver בשרת, הגדרות כרטיס
+רשום, אבל לא רואה target
+שלב 5
+zoning (הכי נפוץ)
+PLOGI/PRLI נכשל
+שלבים 6–7
+הגדרות בצד המערך או בכרטיס, לפעמים הגבלות פורט במערך
+רואה target, אין LUNs
+שלב 8
+masking במערך (הכי נפוץ אחרי zoning), או שלא נעשה rescan
+יש LUN, מערכת ההפעלה לא מציגה
+אחרי 8
+rescan, multipath, סינון בהגדרות
+השיטה: מתחילים מלמטה. אין טעם לבדוק masking כשאין FLOGI.
+RSCN: כשמשהו משתנה
+כשמשהו קורה ב-fabric (device מתחבר או מתנתק, הרשאות zoning משתנות), ה-fabric controller שולח RSCN (Registered State Change Notification) לכל מי שנרשם ב-SCR ושרלוונטי (באותו zone). המקבל שואל שוב את ה-name server ומתעדכן.
+זה המנגנון שמאפשר לשרת לגלות שנתיב נעלם לפני timeout.
+RSCN storm: device שמתחבר ומתנתק שוב ושוב (כבל רופף, כרטיס חולה) מייצר RSCN לכל מי שרואה אותו. אם ה-zoning רחב (הרבה devices באותו zone), מאות שרתים עוסקים בשאילתות במקום בעבודה. זו אחת הסיבות העיקריות לבחור zones קטנים.
+LOGO
+LOGO = התנתקות מסודרת. כשמכבים פורט בצורה מבוקרת, הוא שולח LOGO, והשכנים מעודכנים מיד. ניתוק כבל פתאומי לא שולח LOGO, והגילוי מתבסס על איבוד הלינק ועל RSCN.
+איך פקודת SCSI נראית בתוך FC
+ב-FCP (SCSI over FC) יש ארבעה סוגי הודעות:
+הודעה
+ממי
+מה
+FCP_CMND
+initiator
+הפקודה (ה-CDB), למשל READ של 64KB מ-LBA X
+FCP_XFER_RDY
+target
+"אני מוכן לקבל N בתים" (רק בכתיבה)
+FCP_DATA
+מי שמעביר דאטה
+frames של דאטה
+FCP_RSP
+target
+התשובה: status ו-sense (אם יש)
+קריאה (READ)
+קריאה של 64KBHostArrayFCP_CMND (READ 64KB)1FCP_DATA × 32 frames2FCP_RSP (GOOD)3
+Host → Array: FCP_CMND (READ 64KB)
+Array → Host: FCP_DATA × 32 frames
+Array → Host: FCP_RSP (GOOD)
+הלוך-חזור אחד.
+כתיבה (WRITE)
+כתיבה של 64KBHostArrayFCP_CMND (WRITE 64KB)1FCP_XFER_RDY: "יש לי מקום"2FCP_DATA × 32 frames3FCP_RSP (GOOD)4
+Host → Array: FCP_CMND (WRITE 64KB)
+Array → Host: FCP_XFER_RDY: "יש לי מקום"
+Host → Array: FCP_DATA × 32 frames
+Array → Host: FCP_RSP (GOOD)
+שני הלוך-חזור: המערך חייב קודם להגיד שהוא מוכן.
+למה זה חשוב: במרחקים (רפליקציה בין אתרים), כל הלוך-חזור עולה. כתיבה מרגישה את המרחק פעמיים. יש מנגנונים שמדלגים על ה-XFER_RDY (first burst, או האצות בסוויצ'ים), אבל העיקרון הוא שכתיבה יקרה יותר מקריאה ברשת.
+כל ההודעות של פקודה אחת הן exchange אחד (אותו OX_ID). זה מה שמאפשר לנתח latency של פקודה בודדת בתוך הרשת.
+Abort
+אם פקודה לא חוזרת בזמן, ה-initiator שולח ABTS (abort sequence) על ה-exchange. ראינו בSCSI שאחרי abort מגיעים resets. בלוגים של שרתים, ABTS הוא סימן שמשהו ברשת או במערך תקוע.
+חיבורים
+הבא: FC 4: ה-credits, למה device איטי אחד יכול לתקוע הרבה אחרים, ואיך מחברים סוויצ'ים.
+

@@ -1,0 +1,3 @@
+Cisco MDS 9000 Series Interfaces Configuration Guide, Release 8.x, "Configuring Interfaces" (cisco.com/c/en/us/td/docs/switches/datacenter/mds9000/sw/8_x/config/interfaces/cisco_mds9000_interfaces_config_guide_8x/configuring_interfaces.html). Excerpts retrieved 2026-12-19:
+In expansion port (E port) mode, an interface functions as a fabric expansion port. This port can be connected to another E port to create an Inter-Switch Link (ISL) between two switches.
+In fabric port (F port) mode, an interface functions as a fabric port. This port can be connected to a peripheral device (host or disk) operating as an N port.

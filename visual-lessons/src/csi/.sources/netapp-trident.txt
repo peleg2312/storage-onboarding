@@ -1,0 +1,7 @@
+NetApp Trident documentation, "ONTAP SAN driver" and "ONTAP SAN configuration options and examples" (docs.netapp.com/us-en/trident-2510/trident-use/ontap-san.html, ontap-san-examples.html). Excerpts retrieved 2026-12-19:
+Trident supports the non-volatile memory express (NVMe) protocol using the ontap-san driver including:
+NVMe is supported only with ONTAP REST APIs and not supported with ONTAPI (ZAPI).
+You must have an SVM configured with NVMe on your ONTAP backend.
+storageDriverName: ontap-san
+sanType: nvme
+useREST: true

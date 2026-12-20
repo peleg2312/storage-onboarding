@@ -1,0 +1,83 @@
+===== 23-ucs.json UCS ו-Fabric Interconnect
+UCS ו-Fabric Interconnect: מה שבין ה-ESX ל-MDS
+ה-FIs וה-ESXi לא שלנו. אבל כשה-host לא רואה LUN או ש-latency קופץ, אנחנו צריכים להוכיח איפה הבעיה. לכן צריך להבין את השכבה הזו מספיק כדי לשאול את השאלות הנכונות ולקרוא את התשובות.
+המבנה
+מה-blade עד ה-MDS: שני מסלולים נפרדים לגמריבתוך ה-blade
+VIC adapterשני vHBAs: אחד לכל fabric
+בצ'אסי
+IOM / FEX Aמסלול A
+IOM / FEX Bמסלול B
+Fabric Interconnects (לא שלנו)
+Fabric Interconnect ANPV / end-host
+Fabric Interconnect BNPV / end-host
+SAN port-channel
+ה-fabric שלנו
+MDS core AFabric A
+MDS core BFabric B
+Fabric Interconnect (FI): זוג סוויצ'ים (A ו-B) שמנהלים את כל השרתים של UCS domain (זוג FI וכל השרתים שמחוברים אליו). מטפלים גם ב-Ethernet וגם ב-FC.
+IOM/FEX: כרטיס בצ'אסי שמחבר את ה-blades ל-FI. לא מחליט כלום, רק מעביר.
+VIC: הכרטיס בשרת. מציג ל-OS vNICs ו-vHBAs וירטואליים, לפי ההגדרה ב-service profile (פרופיל הזהות של השרת, בסעיף הבא).
+UCS Manager: מנהל domain אחד (זוג FI). UCS Central: מנהל הרבה domains. ה-MCP שלנו מדבר עם UCS Central.
+Service profile: הזהות של השרת
+ב-UCS, הזהות (WWPNs, MACs, UUID, firmware, BIOS) לא שייכת לברזל אלא ל-service profile. מחליפים blade? מעבירים את ה-profile, והשרת החדש מקבל את אותם WWPNs. לכן ה-zoning וה-masking לא צריכים להשתנות כשמחליפים חומרה.
+vHBA-A → תמיד fabric A, עם VSAN של A. vHBA-B → fabric B.
+ה-WWPNs מגיעים מ-WWPN pools (מאגרי כתובות שמוגדרים ב-UCS, ברמת ה-org, כלומר תיקייה ארגונית). ב-20:00:00:25:B5:xx:xx:xx, החלק 00:25:B5 הוא ה-OUI של Cisco.
+Service profile template (updating או initial): שינוי בתבנית updating משנה את כל ה-profiles שקשורים אליה. מסוכן.
+FI במצב end-host (NPV)
+ברירת המחדל ומה שיש אצלנו: ה-FI לא סוויץ' FC מלא. הוא NPV:
+ה-vHBAs עושים FLOGI, וה-FI מעביר את ה-FLOGI ל-MDS על ה-uplink (FDISC על NPIV).
+ב-MDS כל ה-WWPNs של ה-domain נראים על ה-port-channel של ה-FI. כך מוצאים אותם.
+ה-zoning כולו ב-MDS. ה-FI לא יודע מה זה zone.
+(קיים גם FC switch mode, שבו ה-FI הוא סוויץ' מלא. לא משתמשים בו מול core של MDS.)
+Uplinks, port-channels ו-pinning
+FC uplinks: פורטים ב-FI שמחוברים ל-MDS, כל אחד ב-VSAN מסוים, או ב-trunk.
+SAN port-channel: איגוד של uplinks. מול MDS זה F-port-channel (ב-MDS: feature fport-channel-trunk, port-channel ב-mode F; ב-FI: NP).
+Pinning: כל vHBA "מוצמד" ל-uplink או ל-port-channel. Dynamic pinning = ה-FI בוחר. אם uplink נופל, ה-vHBA עושה re-login על uplink אחר (הפסקה של שניות). עם port-channel member שנופל לא גורם ל-re-login, רק מקטין רוחב פס. זו הסיבה העיקרית להעדיף port-channels.
+VSAN חייב להיות זהה ב-FI וב-MDS, ו-allowed על ה-trunk. אחרת: vHBA למעלה ב-UCS, אין FLOGI ב-MDS.
+כשמשהו נופל
+מה נפל
+מה ה-host מרגיש
+מה אנחנו רואים
+FI A כולו
+כל ה-vHBA-A למטה. multipath עובר ל-B
+FLOGIs של ה-domain נעלמים מ-MDS A
+Member אחד ב-port-channel
+כלום (אם יש מספיק רוחב פס)
+member down ב-show port-channel database
+Uplink בודד בלי port-channel
+re-login של ה-vHBAs שהיו pinned אליו
+flaps ב-FLOGI
+CRC על ה-uplink
+latency, retries, aborts אצל עשרות hosts
+CRC/invalid words בשני הצדדים של הלינק
+VSAN לא תואם אחרי שינוי
+vHBAs לא עולים
+אין FLOGI. ב-UCS: fault על ה-vHBA
+מה אנחנו לוקחים מ-UCS
+הצוות לא משנה כלום ב-UCS, אבל צריך לקרוא:
+WWPNs של service profile לפי fabric ו-VSAN. בשרת ה-MCP של UCS: get_service_profile_vhbas או trace_service_profile_san, שמחזיר גם את ה-uplinks, ה-port-channel, ה-errors וה-pinning.
+find_wwpn: WWPN לא מוכר ב-MDS? מי ה-service profile שלו?
+מצב FC של ה-domain: get_domain_fc_health: uplinks, port-channels, error counters (בחלון האחרון מול מצטבר).
+Faults: list_faults. לכל fault יש קוד: האות F ואחריה מספר (למשל F0xxx או F1xxx). את הקוד מחפשים ב-Fault Reference של UCS.
+כלל ההעברה לצוות המחשוב: מגיעים עם ראיות. "ב-port-channel 101 של FI-B יש 4 members, אחד למטה, ו-CRC עולה על fc1/3 בשני הצדדים מאז 08:40." לא "נראה לי שיש בעיה אצלכם".
+העמקה: עוד דברים שחשוב להכיר ב-UCS
+Adapter policy: הגדרות ה-vHBA
+לכל vHBA יש FC adapter policy שקובעת, בין השאר, LUN queue depth ו-I/O throttle count (כמה פקודות בטיסה לכל vHBA), ו-timeouts (כמה זמן לחכות לפני שנתיב מוכרז מת). המדיניות הזו משפיעה ישירות על התורים שלמדנו בביצועים. כשגרפי הביצועים של ה-host ב-vCenter מראים שה-latency נוצר בתוך ה-host (Kernel latency) ולא במערך (פרק VMware), אחד הדברים שבודקים מול צוות המחשוב הוא ה-adapter policy.
+Driver ו-firmware
+ב-ESXi, ה-driver של ה-vHBA של UCS הוא nfnic. הגרסה שלו חייבת להתאים לגרסת ה-firmware של UCS לפי מטריצת התאימות של Cisco. driver לא תואם הוא סיבה קלאסית ל-slow drain (פרק congestion) ולבעיות failover.
+Boot from SAN
+חלק מהשרתים עולים מ-LUN ב-SAN ולא מדיסק מקומי. ב-service profile יש boot policy שמגדירה WWPN של target ו-LUN ID ל-boot. מה שזה אומר לנו: LUN ה-boot חייב להיות ממופה ב-LUN ID המדויק, וה-zoning חייב להיות קיים לפני שהשרת עולה. מחיקה בטעות של LUN boot = שרת שלא עולה.
+Unified ports ומצבי פורט ב-FI
+פורטים ב-FI יכולים להיות Ethernet או FC. שינוי מצב פורט ל-FC (או חזרה) מאתחל את ה-FI או את המודול. זו פעולה של צוות המחשוב עם השבתה מתוכננת של fabric אחד.
+מה רואים מתוך ה-FI
+ה-FI מריץ NX-OS בפנים, ואפשר (בתיאום) להריץ עליו פקודות קריאה:
+connect nxos a                 ! מתוך ה-CLI של UCS Manager, ל-FI A
+show npv flogi-table           ! כל ה-vHBAs ובאיזה uplink כל אחד יצא
+show npv status
+show interface san-port-channel 101
+show interface fc1/31 counters
+זה אותו NPV שלמדנו ב-MDS: ה-FI הוא בדיוק edge במצב NPV.
+משימות
+חיבורים
+FC 4 מסביר NPV ו-NPIV. MDS מראה את הצד של ה-core. Congestion: ה-port-channel של ה-FI הוא המקום שבו רואים congestion מצטבר. VMware ממשיך מה-vmhba (השם ש-ESXi נותן ל-HBA) פנימה. הבא: MDS 5, עבודה מעשית וניטור, ואחריו מבחן MDS.
+

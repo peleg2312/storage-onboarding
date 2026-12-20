@@ -1,0 +1,6 @@
+Kubernetes API reference, "VolumeAttachment" (kubernetes.io/docs/reference/kubernetes-api/storage/volume-attachment-v1/). Excerpts retrieved 2026-12-19:
+VolumeAttachment captures the intent to attach or detach the specified volume to/from the specified node. VolumeAttachment objects are non-namespaced.
+attacher indicates the name of the volume driver that MUST handle this request. This is the name returned by GetPluginName().
+nodeName represents the node that the volume should be attached to.
+attached indicates the volume is successfully attached. This field must only be set by the entity completing the attach operation, i.e. the external-attacher.
+attachError represents the last error encountered during attach operation, if any. This field must only be set by the entity completing the attach operation, i.e. the external-attacher.

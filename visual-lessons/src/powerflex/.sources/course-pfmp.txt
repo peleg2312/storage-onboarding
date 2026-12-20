@@ -1,0 +1,135 @@
+===== 50-pfmp.json PowerFlex 4: PFMP וגרסאות
+PowerFlex 4: PFMP, Kubernetes של הניהול, וגרסאות
+מ-PowerFlex 4.x, כל הניהול (UI, REST, התקנות, שדרוגים, compliance, ניטור) רץ כאפליקציה על Kubernetes בשם PFMP (PowerFlex Management Platform). כלומר: כדי לתחזק את המערכת שמגישה אחסון ל-Kubernetes שלנו, צריך לדעת לתחזק עוד Kubernetes.
+מה זה PFMP
+MVMs (Management VMs): בדרך כלל 3 VMs עם SLES (SUSE Linux) מותאם של Dell. במערכות rack/appliance זה יכול להיות PFMC (management controller) פיזי של 3–5 nodes.
+Kubernetes: RKE2, הפצת Kubernetes של Rancher. כל אחד משלושת ה-MVMs ממלא את כל התפקידים: control-plane (מנהל את הקלאסטר), etcd (מסד הנתונים של הקלאסטר) ו-worker (מריץ פודים).
+Namespace עיקרי: powerflex. שם רץ כמעט הכל.
+שני MVMs חייבים להיות למעלה כדי שהפלטפורמה תעבוד: ל-etcd צריך רוב של 2 מתוך 3, וגם Postgres, ה-DB של ה-Manager, צריך אותם.
+PFMP לא בנתיב הדאטה. אם כל ה-MVMs נופלים, ה-volumes ממשיכים לעבוד (MDM, SDS ו-SDC לא תלויים בו). מה שנפגע: UI, REST, CSI provisioning (ה-CSI מדבר עם ה-REST!), התראות, שדרוגים.
+הרכיבים שכדאי להכיר
+רכיב
+מה הוא עושה
+asmmanager
+PowerFlex Manager עצמו: resource groups (קבוצות nodes שמנוהלות יחד), templates (תבניות פריסה), התקנות ושדרוגים
+keycloak
+אימות. כל login (UI, REST, CSI) עובר כאן
+Postgres
+ה-DB של ה-Manager. רץ בתוך Kubernetes דרך operator (תוכנה שמתקינה ומנהלת אותו), ובכל גרסה operator אחר. ≤4.6: Crunchy (postgres-ha-cmo-*, postgres-ha-pgbouncer). 4.8+: CloudNativePG (postgres-ha-cnpg-*)
+rke2-ingress-nginx + MetalLB
+הכתובת הקבועה של ה-UI וה-REST מבחוץ: MetalLB מחזיק את כתובת ה-IP, וה-ingress מעביר כל בקשה לפוד הנכון
+registry פנימי
+ה-images של כל הפודים. בסביבה air-gapped, כל pod שלא עולה מתחיל לבדוק פה
+fluent-bit / logging
+איסוף לוגים
+monitor-app / health monitoring
+מצב הפלטפורמה
+gateway / block services
+ה-REST של ה-block (MDM) מאחורי ה-ingress
+Resource credentials (סיסמאות iDRAC, OS admin של nodes, switches) שמורות מוצפנות ב-Postgres (רכיב encryptionmgr), לא כ-Kubernetes Secret. אי אפשר לשלוף אותן בטקסט גלוי, וזה מכוון. משנים רק דרך UI או REST (Settings → Security → Resource Credentials), ואחר כך מעדכנים את ה-nodes. עריכה ישירה ב-DB עלולה לשבור שדרוגים.
+PFMP: מה רץ איפהPFMP קלאסטר Kubernetes (RKE2) על שלושה MVMs
+3 MVMsכל אחד node בקלאסטר
+MetalLB ו-ingressכתובת אחת ל-UI ול-REST
+PowerFlex Managerasmmanager, keycloak, Postgres
+installer VMרק בזמן ההתקנה
+מתקין, מנהל ומשדרג. לא בנתיב הדאטה
+מערכת ה-block
+MDM clusterהמפה: איפה כל חתיכת דאטה
+SDSהדיסקים, בכל storage node
+I/O ישירות בין SDC ל-SDS, בלי PFMP
+הצרכנים
+SDCב-ESXi, ב-Linux ובנודים של OpenShift
+פקודות בסיס (על MVM, כ-root)
+kubectl get nodes -o wide                         # שלושתם Ready?
+kubectl get pods -n powerflex -o wide | grep -v Running
+kubectl get pods -A | grep -i -E "crash|imagepull|pending|error"
+kubectl describe pod <pod> -n powerflex           # Events בסוף = הסיבה
+kubectl logs <pod> -n powerflex --tail=200
+kubectl get pods -n powerflex | grep -i -E "postgres|cnpg"   # איזו גרסת DB
+systemctl status rke2-server
+kubectl get secrets -n powerflex | grep -i cred   # מה כן שמור כ-secret (פלטפורמה, לא resources)
+Login ל-REST: 3.x מול 4.x
+3.x (gateway)
+4.x / 5.x (PFMP)
+endpoint
+https://<gw>/api/login (basic auth)
+https://<pfmp>/rest/auth/login (JSON) → bearer token
+תוקף
+session
+token קצר (כ-5 דקות) + /rest/auth/refresh
+משתמש
+משתמש MDM מקומי
+משתמש של PFxM / Keycloak
+קוד או כלי (כולל CSI ישן) שמנסה /api/login מול 4.x ייכשל. זו שגיאה שראינו.
+גרסאות: מה השתנה ולמה זה משנה לנו
+3.6
+4.6 (Manager)
+4.8 (Manager)
+5.x (Gen2)
+core
+3.6
+4.5.x
+4.5.x
+5.x (SAE, EC)
+ניהול
+gateway + PFM נפרד
+PFMP על RKE2
+PFMP על RKE2
+PFxM 5.x
+DB של הניהול
+–
+Crunchy Postgres
+CloudNativePG
+הגנה
+mirror
+mirror
+mirror
+erasure coding
+NVMe/TCP (SDT)
+לא
+כן
+כן
+כן
+שדרוג אל
+4.x (מסלול מוגדר)
+4.8
+5.x Manager (כן); core 5.x (לא, מיגרציה)
+השלכות מעשיות:
+כל KB שמדבר על Postgres צריך לבדוק לאיזו גרסה הוא: פקודות של Crunchy לא עובדות ב-4.8.
+משאבי ה-MVMs: ב-4.5–4.6 היה באג שהקצה מעט מדי CPU/RAM למערכות עם הרבה resources (100–200+), עם nodes NotReady ופודים שמתאתחלים. ההמלצה הייתה 28 vCPU ו-64GB. תוקן ב-4.8. אם יש סימפטומים כאלה בגרסה ישנה, זו הסיבה הראשונה לבדוק.
+תעודות RKE2 אמורות להתחדש לבד. כשלא, ה-UI נופל ו-kubectl לא עובד. יש KB לסיבוב תעודות.
+Compliance, RCM ו-IC
+IC (Intelligent Catalog) / RCM (Release Certification Matrix): חבילת גרסאות מאושרת: core, firmware, BIOS, drivers ל-nodes.
+ה-Manager משווה כל node ל-IC ומסמן non-compliant.
+שדרוג = טעינת IC חדש ואז שדרוג resource groups. בסביבה air-gapped טוענים את החבילה ידנית ל-repository המקומי.
+סדר טיפוסי: קודם ה-PFMP (Manager), אחר כך ה-core (MDM, SDS, SDC), ואז firmware. תמיד לפי ה-Upgrade Guide של הגרסה.
+תחזוקת MVMs
+Reboot מבוקר: node אחד בכל פעם. drain (פינוי הפודים מה-node), סימון ה-node כבתחזוקה, reboot, לחכות ל-Ready ולפודים, ורק אז הבא. ה-node עם ה-Postgres leader/primary הולך אחרון.
+לעולם לא שני MVMs ביחד.
+כיבוי מלא (למשל העברת datacenter): יש הליך מסודר שכולל כיבוי Postgres קודם. לא "Power off" מ-vCenter.
+תקלות טיפוסיות
+סימפטום
+כנראה
+בדיקה
+UI לא עולה
+ingress/MetalLB, keycloak, או node NotReady
+kubectl get nodes, pods ב-powerflex
+הרבה pods ב-ImagePullBackOff
+ה-registry הפנימי למטה, DNS, TLS
+kubectl describe, crictl pull מה-node
+Login נכשל
+keycloak pod, נעילת משתמש, שעון לא מסונכרן, endpoint של 3.x
+logs של keycloak, NTP
+pods מתאתחלים, nodes NotReady
+משאבים (4.5–4.6), etcd, דיסק מלא
+kubectl top nodes, df -h
+CSI לא מצליח ליצור volumes
+REST של PFMP לא זמין
+נסה login ל-REST מה-cluster של OpenShift
+Credentials "לא ידועים"
+אין דרך לפענח
+לאפס דרך UI ולעדכן ב-nodes
+משימות
+חיבורים
+PowerFlex 1 הוא המנגנון. PowerFlex 5: scli ו-SDC. OpenShift 2: אותם מושגים (pods, events) מהצד של OpenShift. CSI: ה-CSI תלוי ב-REST של PFMP.
+

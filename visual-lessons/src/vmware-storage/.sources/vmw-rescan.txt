@@ -1,0 +1,11 @@
+Broadcom / VMware vSphere 8.0 Storage documentation, "Storage Rescan Operations"
+(docs.vmware.com/en/VMware-vSphere/8.0/vsphere-storage/GUID-B538B4B4-FEE2-4C50-9752-50B210118314.html). Excerpts retrieved 2026-12-19:
+When you make changes in your SAN configuration, you might need to rescan storage.
+When you perform VMFS datastore management operations, such as creating a VMFS datastore or RDM, adding an extent,
+your host or the vCenter Server automatically rescans and updates your storage.
+You can deactivate the automatic rescan feature by turning off the Host Rescan Filter.
+You can rescan all storage available to your ESXi host, cluster, or data center.
+Zone a new disk array on a SAN.
+Create new LUNs on a SAN.
+Scan for New Storage Devices
+Scan for New VMFS Volumes

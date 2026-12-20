@@ -1,0 +1,1413 @@
+{
+ "version": 2,
+ "sources": [
+  {
+   "id": "course-csi",
+   "title": "קורס החפיפה · OpenShift 2 ו-OpenShift 4 (CSI PowerFlex)",
+   "location": "פרקים 56-k8s ו-58-csi: האובייקטים, מחזור החיים, ה-containers, ה-StorageClass",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "3cf5f3365868ae08ec67f2dedc64f6fe0d76a04a56b3337859b2dab150da82c8"
+  },
+  {
+   "id": "course-trident",
+   "title": "קורס החפיפה · OpenShift 5: Trident",
+   "location": "פרק 59-trident: NVMe/TCP, drivers, מחזור החיים",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "a7e120afc251050c49175ccd5300b6dd311daff6b4a93f94bc59139a9ea392b2"
+  },
+  {
+   "id": "course-ocp-ops",
+   "title": "קורס החפיפה · OpenShift 6 ו-OpenShift 7",
+   "location": "פרקים 60-ocp-trouble ו-61-ocp-lab: עץ התקלות, ה-SDC, ה-lab",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "890c2f02adb096beead7d59e2471ee423ff951c000f018858b3c94308533b8c2"
+  },
+  {
+   "id": "course-ocp-platform",
+   "title": "קורס החפיפה · OpenShift 1 ו-OpenShift 3",
+   "location": "פרקים 55-ocp-platform ו-57-ocp-storage: מבנה הקלאסטר, raw block",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "264e2658366bbb9f669a3d2b0ed42b13d6f2d4c85575739c2c0e53b617a7d69e"
+  },
+  {
+   "id": "course-pflex-ops",
+   "title": "קורס החפיפה · PowerFlex 5",
+   "location": "פרק 51-powerflex-ops: scli, SDC, restricted SDC mode",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "09f5c963636ba653022d591a7b922fba42208a9722c43aa0802ee53773547a69"
+  },
+  {
+   "id": "k8s-sc",
+   "title": "Kubernetes docs · Storage Classes",
+   "url": "https://kubernetes.io/docs/concepts/storage/storage-classes",
+   "location": "Volume binding mode",
+   "sha256": "276226a43820b91ad2034825d19d479ef6b175a5fd382f3044b9732324be51f5",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "k8s-va",
+   "title": "Kubernetes API reference · VolumeAttachment",
+   "url": "https://kubernetes.io/docs/reference/kubernetes-api/storage/volume-attachment-v1/",
+   "location": "description, spec, status",
+   "sha256": "305b3c0d03ffbc0f44eb1532d39fafd3ba4831c430fbe92ddacf9e7582b06f68",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "csi-attacher",
+   "title": "kubernetes-csi · external-attacher README",
+   "url": "https://pkg.go.dev/github.com/kubernetes-csi/external-attacher/v2",
+   "location": "Overview",
+   "sha256": "2bc8372e1eb1ac084e4a312df5807188cc17c038224a285d3db0494e9ea16894",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "csi-topology",
+   "title": "kubernetes-csi · CSI Topology, and Kubernetes AnnSelectedNode",
+   "url": "https://kubernetes-csi.github.io/docs/topology.html",
+   "location": "WaitForFirstConsumer; pkg.go.dev k8s.io/kubernetes/pkg/controller/volume/persistentvolume/util",
+   "sha256": "4b4dc004e26bb361418f2f7cbacb7dbe449201f475f34da098a2881585f03495",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "k8s-wffc-msg",
+   "title": "Kubernetes GitHub issue 86262 · PVC status message under WFFC",
+   "url": "https://github.com/kubernetes/kubernetes/issues/86262",
+   "location": "user report quoting the PVC message",
+   "sha256": "7b3651f7e074b34d6d4a550401819af300b6cb109a77853877de33eb331d5de7",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "dell-pflex",
+   "title": "Dell CSM docs · CSI PowerFlex",
+   "url": "https://dell.github.io/csm-docs/docs/concepts/csidriver/features/powerflex",
+   "location": "Prerequisites (OpenShift), Features (restricted SDC, raw block), CSM Operator parameters",
+   "sha256": "b68d1b8cc781ce5d5dcf836b8a3eb05ee54ba361eb3cb9464360ded872b747f3",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "netapp-trident",
+   "title": "NetApp Trident docs · ONTAP SAN driver",
+   "url": "https://docs.netapp.com/us-en/trident-2510/trident-use/ontap-san.html",
+   "location": "NVMe/TCP with ontap-san, backend example",
+   "sha256": "ac2f5ca58aea14c62bbb49865125a93906cfa519d40cce6df66302d056199a86",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  }
+ ],
+ "limits": [
+  "המודל מראה PVC אחד, RWO, ב-StorageClass עם WaitForFirstConsumer. ב-Immediate ה-volume נוצר מיד כשנוצר ה-PVC, לפני שיש פוד.",
+  "התקלה במודל היא אחת: SDC שלא מחובר ל-MDM, שעוצרת את ControllerPublish. במציאות יש עוד נקודות כשל, כמו CreateVolume (ProvisioningFailed), NodeStage (MountVolume.MountDevice failed) או GUID שלא תואם ל-CSINode.",
+  "השמות (pflex-sp1-xfs, app1, data, db-0, worker07, /dev/scinia) הם דוגמאות. על איזה worker רץ פוד ה-controller אצלנו בודקים עם oc get pods -n vxflexos -o wide.",
+  "שלב Trident הוא תצוגה לקריאה בלבד: אין Trident ב-lab. איך Trident מחלק subsystems בין נודים ו-volumes השתנה בין גרסאות; בודקים בפועל עם הפקודות שבפרק Trident.",
+  "ב-WaitForFirstConsumer הפוד מקבל את הנוד סופית רק אחרי שה-volume נוצר וה-PVC Bound; לכן בשלבים 2 עד 4 הפוד Pending, ומשלב 5 הוא ContainerCreating על worker07."
+ ],
+ "claims": [
+  {
+   "id": "cluster",
+   "kind": "sourced",
+   "steps": [
+    0
+   ],
+   "sources": [
+    "course-ocp-platform"
+   ],
+   "text": "ל-OpenShift יש control plane של 3 נודים (API server, etcd, scheduler, controllers) ו-workers, שעליהם רצות האפליקציות וה-node plugins של ה-CSI.",
+   "basis": "פרק OpenShift 1, טבלת מבנה הקלאסטר. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-ocp-platform": "API server, etcd, scheduler, controllers\n3\nWorkers\nהאפליקציות, וגם ה-node plugins של ה-CSI"
+   }
+  },
+  {
+   "id": "split",
+   "kind": "sourced",
+   "steps": [
+    0
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ה-controller plugin הוא Deployment, וה-node plugin הוא DaemonSet עם פוד בכל worker.",
+   "basis": "פרק OpenShift 4, מה רץ בקלאסטר. על איזה worker רץ פוד ה-controller אצלנו לא נקבע בקורס; בתרשים הוא על worker05 כדוגמה. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "Node (DaemonSet, פוד בכל worker):"
+   }
+  },
+  {
+   "id": "lab-only",
+   "kind": "sourced",
+   "steps": [
+    0,
+    10
+   ],
+   "sources": [
+    "course-ocp-ops"
+   ],
+   "text": "בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex, ול-Trident אין lab.",
+   "basis": "פרק OpenShift 7. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-ocp-ops": "בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex: אין בו Trident."
+   }
+  },
+  {
+   "id": "sdc",
+   "kind": "sourced",
+   "steps": [
+    0,
+    8
+   ],
+   "sources": [
+    "dell-pflex",
+    "course-csi"
+   ],
+   "text": "ה-CSI של PowerFlex צריך SDC בנוד. ה-SDC מציג volume כדיסק מקומי ומדבר ברשת IP עם ה-SDSים.",
+   "basis": "Dell: ה-driver דורש SDC, וה-CSI יכול להתקין אותו בנודים. הקורס: ה-SDC מדבר עם MDMs ו-SDSים מכתובות ה-IP של הנוד. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "dell-pflex": "The CSI Driver for PowerFlex requires you to have installed the PowerFlex Storage Data Client (SDC)",
+    "course-csi": "ה-SDC מדבר עם MDMs ו-SDSים מכתובות ה-IP של הנוד"
+   }
+  },
+  {
+   "id": "run-sim",
+   "kind": "simulated",
+   "steps": [
+    0
+   ],
+   "when": "preset",
+   "text": "במצב התקין, בסוף הסדר, הפוד Running וה-VolumeAttachment attached=true.",
+   "basis": "במודל, שלב 8 בלי תקלה. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    },
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "sc",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-csi",
+    "dell-pflex"
+   ],
+   "text": "ה-StorageClass pflex-sp1-xfs מגדיר provisioner csi-vxflexos.dellemc.com, את ה-pool וה-filesystem, ו-volumeBindingMode WaitForFirstConsumer.",
+   "basis": "פרק OpenShift 4, דוגמת ה-StorageClass: storagepool sp1, protectiondomain pd1, fstype xfs. Dell משתמשים באותם שני שדות בדוגמאות שלהם. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "provisioner: csi-vxflexos.dellemc.com",
+    "dell-pflex": "volumeBindingMode: WaitForFirstConsumer"
+   }
+  },
+  {
+   "id": "sc-owner",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "את ה-StorageClass יוצר ה-admin, כלומר צוות האחסון.",
+   "basis": "פרק OpenShift 2, טבלת האובייקטים. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "שלנו (ה-admin)"
+   }
+  },
+  {
+   "id": "wffc",
+   "kind": "sourced",
+   "steps": [
+    1,
+    2
+   ],
+   "sources": [
+    "k8s-sc"
+   ],
+   "text": "WaitForFirstConsumer מעכב את יצירת ה-volume והקישור שלו עד שנוצר פוד שמשתמש ב-PVC.",
+   "basis": "תיעוד Kubernetes, Volume binding mode. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "k8s-sc": "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created"
+   }
+  },
+  {
+   "id": "pending-ok",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-csi",
+    "k8s-wffc-msg"
+   ],
+   "text": "עם WFFC, PVC ב-Pending בלי פוד הוא תקין, וההודעה שלו אומרת שהוא מחכה לצרכן הראשון.",
+   "basis": "פרק OpenShift 2; את נוסח ההודעה מצטט דיווח ב-GitHub של Kubernetes. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "עם WFFC, PVC ב-Pending בלי פוד זה תקין.",
+    "k8s-wffc-msg": "waiting for first consumer to be created before binding"
+   }
+  },
+  {
+   "id": "pending-sim",
+   "kind": "simulated",
+   "steps": [
+    2
+   ],
+   "when": "preset",
+   "text": "בשלב 1 ה-PVC Pending ואין volume במערך.",
+   "basis": "במודל, שלב 1. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "pvcStatus",
+     "eq": "Pending"
+    },
+    {
+     "field": "arrayVolume",
+     "eq": false
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "selected-node",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "csi-topology"
+   ],
+   "text": "ב-WaitForFirstConsumer ה-provisioner מחכה שה-scheduler יבחר נוד, וה-scheduler רושם את הנוד שבחר על ה-PVC ב-annotation volume.kubernetes.io/selected-node.",
+   "basis": "kubernetes-csi Topology, וה-annotation מקוד Kubernetes. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "csi-topology": "If WaitForFirstConsumer is set, then the external-provisioner will wait for the scheduler to pick a node."
+   }
+  },
+  {
+   "id": "topology",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "k8s-sc",
+    "course-csi"
+   ],
+   "text": "ה-volume נוצר לפי הנוד שנבחר, במערכת שה-SDC של הנוד מחובר אליה.",
+   "basis": "תיעוד Kubernetes ופרק OpenShift 2. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "k8s-sc": "PersistentVolumes will be selected or provisioned conforming to the topology that is specified by the Pod's scheduling constraints.",
+    "course-csi": "כדי ליצור אותו במקום שהנוד של הפוד רואה, למשל במערכת PowerFlex שה-SDC של הנוד מחובר אליה"
+   }
+  },
+  {
+   "id": "selected-sim",
+   "kind": "simulated",
+   "steps": [
+    3
+   ],
+   "when": "preset",
+   "text": "בשלב 2 נבחר נוד, ה-PVC עדיין Pending והפוד Pending.",
+   "basis": "במודל, שלב 2. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "nodeSelected",
+     "eq": true
+    },
+    {
+     "field": "pvcStatus",
+     "eq": "Pending"
+    },
+    {
+     "field": "podStatus",
+     "eq": "Pending"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "create",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ה-provisioner צופה ב-PVCs וקורא ל-CreateVolume. ה-driver הוא היחיד שמכיר את PowerFlex ומדבר עם ה-REST של PFMP.",
+   "basis": "פרק OpenShift 4, טבלת ה-controller pod. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "ה-driver הוא היחיד שמכיר את PowerFlex: הוא מדבר עם ה-REST של PFMP (ב-controller), ועם ה-SDC בנוד (ב-node)."
+   }
+  },
+  {
+   "id": "scli-volume",
+   "kind": "sourced",
+   "steps": [
+    4,
+    7
+   ],
+   "sources": [
+    "course-pflex-ops"
+   ],
+   "text": "scli --query_volume מראה את ה-volume, ה-pool שלו ולמי הוא ממופה.",
+   "basis": "פרק PowerFlex 5. אפשר לראות את אותו מידע ב-PowerFlex Manager. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-pflex-ops": "scli --query_volume --volume_id d8ab7145000003ed     # למי ממופה, גודל, pool"
+   }
+  },
+  {
+   "id": "create-sim",
+   "kind": "simulated",
+   "steps": [
+    4
+   ],
+   "when": "preset",
+   "text": "בשלב 3 ה-volume קיים במערך אבל לא ממופה, ועוד אין PV.",
+   "basis": "במודל, שלב 3. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "arrayVolume",
+     "eq": true
+    },
+    {
+     "field": "mapped",
+     "eq": false
+    },
+    {
+     "field": "pvExists",
+     "eq": false
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "pv",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ה-PV הוא ה-volume בפועל, וה-volumeHandle שלו מזהה אותו במערך: systemID-volumeID.",
+   "basis": "פרק OpenShift 2, טבלת האובייקטים והפקודות. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "oc get pv <pv> -o jsonpath='{.spec.csi.volumeHandle}{\"\\n\"}'   # systemID-volumeID"
+   }
+  },
+  {
+   "id": "bound-sim",
+   "kind": "simulated",
+   "steps": [
+    5
+   ],
+   "when": "preset",
+   "text": "בשלב 4 יש PV וה-PVC Bound.",
+   "basis": "במודל, שלב 4. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "pvExists",
+     "eq": true
+    },
+    {
+     "field": "pvcStatus",
+     "eq": "Bound"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "va-creator",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "csi-attacher"
+   ],
+   "text": "את ה-VolumeAttachment יוצר ה-attach/detach controller שב-kube-controller-manager, וה-external-attacher רק צופה בו וקורא ל-ControllerPublish.",
+   "basis": "README של external-attacher. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "csi-attacher": "The external-attacher is an external controller that monitors VolumeAttachment objects created by controller-manager"
+   }
+  },
+  {
+   "id": "va-fields",
+   "kind": "sourced",
+   "steps": [
+    6,
+    7
+   ],
+   "sources": [
+    "k8s-va"
+   ],
+   "text": "VolumeAttachment אומר לאיזה נוד לחבר את ה-volume ואיזה driver מטפל בזה. את attached ממלא רק ה-external-attacher.",
+   "basis": "Kubernetes API reference. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "k8s-va": "attached indicates the volume is successfully attached. This field must only be set by the entity completing the attach operation, i.e. the external-attacher."
+   }
+  },
+  {
+   "id": "va-sim",
+   "kind": "simulated",
+   "steps": [
+    6
+   ],
+   "when": "preset",
+   "text": "בשלב 5 ה-VolumeAttachment קיים, attached=false, והפוד ContainerCreating.",
+   "basis": "במודל, שלב 5. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "vaExists",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": "false"
+    },
+    {
+     "field": "podStatus",
+     "eq": "ContainerCreating"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "publish",
+   "kind": "sourced",
+   "steps": [
+    7,
+    9
+   ],
+   "sources": [
+    "course-csi",
+    "dell-pflex"
+   ],
+   "text": "ה-attacher צופה ב-VolumeAttachments וקורא ל-ControllerPublishVolume, וב-PowerFlex זה map של ה-volume ל-SDC של הנוד.",
+   "basis": "פרק OpenShift 4; Dell: ControllerPublishVolume עובד על volumes שממופים ל-SDC. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "ControllerPublishVolume / Unpublish = map/unmap ל-SDC",
+    "dell-pflex": "the ControllerPublishVolume will set the QoS limits for the volumes mapped to SDC."
+   }
+  },
+  {
+   "id": "nodeid",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-csi",
+    "csi-topology"
+   ],
+   "text": "ב-CSINode שמור ה-nodeID של ה-driver בכל נוד, וב-PowerFlex זה ה-GUID של ה-SDC. ממנו ה-attacher יודע לאיזה SDC למפות.",
+   "basis": "פרק OpenShift 4, NodeGetInfo וה-nodeID; kubernetes-csi: NodeGetInfo ממלא את CSINode. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "מכאן ה-attacher יודע לאיזה SDC למפות.",
+    "csi-topology": "This information will be used to populate the Kubernetes CSINode object"
+   }
+  },
+  {
+   "id": "publish-sim",
+   "kind": "simulated",
+   "steps": [
+    7
+   ],
+   "when": "preset",
+   "text": "בשלב 6 ה-volume ממופה ל-SDC וה-VolumeAttachment attached=true.",
+   "basis": "במודל, שלב 6 בלי תקלה. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "mapped",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "stage",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ב-NodeStage ה-device מופיע, mkfs ו-mount ל-globalmount. ב-NodePublish יש bind mount לתיקיית הפוד.",
+   "basis": "פרק OpenShift 2, מחזור החיים. mkfs רק בפעם הראשונה. ה-device של PowerFlex בנוד הוא /dev/scini<letter>. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "NodeStage: device מופיע, mkfs, mount ל-globalmount"
+   }
+  },
+  {
+   "id": "kubelet",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-csi"
+   ],
+   "text": "ה-kubelet בנוד מבקש מה-node plugin את NodeStage ו-NodePublish.",
+   "basis": "פרק OpenShift 2: השלבים בנוד מבוצעים על ידי kubelet בנוד. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-csi": "kubelet בנוד → kubelet בנוד: NodeStage: device מופיע, mkfs, mount ל-globalmount"
+   }
+  },
+  {
+   "id": "running-sim",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "preset",
+   "text": "בשלב 8 ה-volume staged ו-published, יש mkfs, והפוד Running.",
+   "basis": "במודל, שלב 8, volumeMode Filesystem. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "staged",
+     "eq": true
+    },
+    {
+     "field": "published",
+     "eq": true
+    },
+    {
+     "field": "mkfs",
+     "eq": true
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ],
+   "variant": "pflex"
+  },
+  {
+   "id": "block",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "dell-pflex",
+    "course-ocp-platform"
+   ],
+   "text": "ב-volumeMode Block ה-driver לא מפרמט: הפוד מקבל device גולמי דרך bind mount, בלי file system. זה משמש DBs ו-KubeVirt.",
+   "basis": "Dell CSI PowerFlex, Raw Block; פרק OpenShift 3. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "dell-pflex": "The driver does not format or check the format of any file system on the block device.",
+    "course-ocp-platform": "הפוד מקבל device, בלי file system ובלי mount. אין mkfs, אין SELinux relabel."
+   }
+  },
+  {
+   "id": "block-sim",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "success",
+   "text": "ב-Block, במצב תקין ובשלב 8: הפוד Running ואין mkfs.",
+   "basis": "במודל, block=1, sdc=1, שלב 8. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "block",
+     "eq": 1
+    },
+    {
+     "field": "sdc",
+     "eq": 1
+    },
+    {
+     "field": "stage",
+     "eq": 8
+    },
+    {
+     "field": "trident",
+     "eq": false
+    },
+    {
+     "field": "mkfs",
+     "eq": false
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "attach-fail",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-ocp-ops"
+   ],
+   "text": "FailedAttachVolume עם AttachVolume.Attach failed הוא שלב ה-map ל-SDC, ואחת הסיבות היא SDC שלא מחובר ל-MDM.",
+   "basis": "פרק OpenShift 6, עץ התקלות ותקלה 2. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-ocp-ops": "\"AttachVolume.Attach failed\"attacher + driver ב-controller: map ל-SDC (SDC לא מחובר, GUID)"
+   }
+  },
+  {
+   "id": "sdc-check",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-pflex-ops"
+   ],
+   "text": "את מצב ה-SDC רואים מצד PowerFlex: scli --query_all_sdc או רשימת ה-SDCs ב-PowerFlex Manager.",
+   "basis": "פרק PowerFlex 5. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-pflex-ops": "scli --query_all_sdc                 # כל ה-SDCs: GUID, IP, מצב חיבור, גרסה"
+   }
+  },
+  {
+   "id": "restricted",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "dell-pflex",
+    "course-pflex-ops"
+   ],
+   "text": "ב-restricted SDC mode, SDC חדש לא מקבל volumes עד שמאשרים אותו לפי ה-GUID שלו.",
+   "basis": "Dell: ה-CSI תומך ב-restricted mode רק לפי GUID. הקורס: ההגדרה X_CSI_APPROVE_SDC_ENABLED. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "dell-pflex": "Currently, the CSI-PowerFlex driver only supports GUID for the restricted SDC mode.",
+    "course-pflex-ops": "Restricted SDC mode: אם מופעל, SDC חדש לא יכול לקבל volumes עד שמאשרים אותו (approve לפי GUID)."
+   }
+  },
+  {
+   "id": "sdcdown-sim",
+   "kind": "simulated",
+   "steps": [
+    9
+   ],
+   "when": "preset",
+   "text": "כשה-SDC לא מחובר: ה-VolumeAttachment קיים עם attached=false, אין map, והפוד ContainerCreating.",
+   "basis": "במודל, variant sdcdown בשלב 8: הזרימה נעצרת ב-ControllerPublish. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "vaExists",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": "false"
+    },
+    {
+     "field": "mapped",
+     "eq": false
+    },
+    {
+     "field": "podStatus",
+     "eq": "ContainerCreating"
+    },
+    {
+     "field": "event",
+     "eq": "FailedAttachVolume"
+    }
+   ],
+   "variant": "sdcdown"
+  },
+  {
+   "id": "sdc-fixed",
+   "kind": "simulated",
+   "steps": [
+    9
+   ],
+   "when": "success",
+   "text": "אחרי שה-SDC מחובר שוב, ה-map מצליח, attached=true והפוד Running.",
+   "basis": "במודל, sdc=1 בשלב 8. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "sdc",
+     "eq": 1
+    },
+    {
+     "field": "stage",
+     "eq": 8
+    },
+    {
+     "field": "trident",
+     "eq": false
+    },
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "trident",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-trident",
+    "netapp-trident"
+   ],
+   "text": "בייצור Trident עובד מול ONTAP ב-NVMe/TCP עם driver ontap-san ו-sanType nvme, דרך REST בלבד. אין בנתיב HBA, MDS או zoning.",
+   "basis": "פרק OpenShift 5; תיעוד Trident. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-trident": "בנתיב הזה אין HBA, אין WWPN, אין MDS ואין zoning",
+    "netapp-trident": "NVMe is supported only with ONTAP REST APIs and not supported with ONTAPI (ZAPI)."
+   }
+  },
+  {
+   "id": "trident-objects",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-trident"
+   ],
+   "text": "ontap-san יוצר לכל PVC FlexVol ובתוכו namespace אחד, וב-ControllerPublish ה-host NQN של הנוד נרשם ב-subsystem וה-namespace ממופה אליו.",
+   "basis": "פרק OpenShift 5. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-trident": "ב-publish (ControllerPublish) הוא מוסיף ל-subsystem את ה-host NQN של הנוד שהפוד רץ עליו, וממפה אליו את ה-namespace"
+   }
+  },
+  {
+   "id": "trident-stage",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-trident"
+   ],
+   "text": "ב-NodeStage הנוד מתחבר ב-NVMe/TCP ל-subsystem דרך כל LIF.",
+   "basis": "פרק OpenShift 5, מחזור החיים. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "passages": {
+    "course-trident": "NodeStage: הנוד מתחבר ב-NVMe/TCP ל-subsystem דרך כל LIF"
+   }
+  },
+  {
+   "id": "trident-sim",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "preset",
+   "text": "ב-Trident אותו סדר מסתיים בפוד Running, ו-ControllerPublish הוא host NQN ב-subsystem.",
+   "basis": "במודל, variant trident בשלב 8. שמות הדוגמה בשיעור: pflex-sp1-xfs, pd1, sp1, app1, data, db-0, worker05, worker06, worker07, /dev/scinia, svm_ocp, ontap-san-nvme-xfs. מספרים: control plane של 3 נודים, 4 SDSים בתרשים, שלבים 0 עד 8 (0, 1, 2, 3, 4, 5, 6, 7, 8), port 4420, ערכי כוונון 0 ו-1.",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    },
+    {
+     "field": "driverName",
+     "eq": "csi.trident.netapp.io"
+    }
+   ],
+   "variant": "trident"
+  }
+ ],
+ "coverage": [
+  {
+   "title": [
+    "cluster",
+    "run-sim"
+   ],
+   "narration": [
+    "cluster",
+    "split",
+    "lab-only",
+    "sdc"
+   ],
+   "callout.0": [
+    "sdc"
+   ]
+  },
+  {
+   "title": [
+    "sc"
+   ],
+   "narration": [
+    "sc",
+    "sc-owner",
+    "wffc"
+   ],
+   "callout.0": [
+    "sc"
+   ]
+  },
+  {
+   "title": [
+    "pending-sim"
+   ],
+   "narration": [
+    "wffc",
+    "pending-ok",
+    "pending-sim"
+   ],
+   "callout.0": [
+    "pending-ok"
+   ]
+  },
+  {
+   "title": [
+    "selected-sim"
+   ],
+   "narration": [
+    "selected-node",
+    "topology",
+    "selected-sim"
+   ],
+   "callout.0": [
+    "selected-node"
+   ]
+  },
+  {
+   "title": [
+    "create",
+    "create-sim"
+   ],
+   "narration": [
+    "create",
+    "scli-volume",
+    "create-sim"
+   ],
+   "callout.0": [
+    "create-sim"
+   ]
+  },
+  {
+   "title": [
+    "bound-sim"
+   ],
+   "narration": [
+    "pv",
+    "bound-sim"
+   ],
+   "callout.0": [
+    "pv"
+   ]
+  },
+  {
+   "title": [
+    "va-creator",
+    "va-sim"
+   ],
+   "narration": [
+    "va-sim",
+    "va-creator",
+    "va-fields"
+   ],
+   "callout.0": [
+    "va-sim"
+   ]
+  },
+  {
+   "title": [
+    "publish",
+    "publish-sim"
+   ],
+   "narration": [
+    "publish",
+    "nodeid",
+    "va-fields",
+    "publish-sim"
+   ],
+   "callout.0": [
+    "nodeid"
+   ]
+  },
+  {
+   "title": [
+    "stage",
+    "running-sim"
+   ],
+   "narration": [
+    "kubelet",
+    "stage",
+    "sdc",
+    "running-sim"
+   ],
+   "callout.0": [
+    "stage"
+   ],
+   "prompt": [
+    "block-sim"
+   ],
+   "success": [
+    "block",
+    "block-sim"
+   ]
+  },
+  {
+   "title": [
+    "sdcdown-sim"
+   ],
+   "narration": [
+    "sdcdown-sim",
+    "attach-fail",
+    "sdc-check",
+    "restricted"
+   ],
+   "callout.0": [
+    "sdcdown-sim"
+   ],
+   "prompt": [
+    "sdc-fixed"
+   ],
+   "success": [
+    "sdc-fixed",
+    "publish"
+   ]
+  },
+  {
+   "title": [
+    "trident"
+   ],
+   "narration": [
+    "trident",
+    "lab-only",
+    "trident-objects",
+    "trident-stage",
+    "trident-sim"
+   ],
+   "callout.0": [
+    "trident-objects"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "block-ok",
+   "claim": "block-sim",
+   "step": 8,
+   "variant": "pflex",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 1
+   },
+   "accepted": true,
+   "basis": "raw block, healthy",
+   "checks": [
+    {
+     "field": "mkfs",
+     "eq": false
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "block-no-fs",
+   "claim": "block-sim",
+   "step": 8,
+   "variant": "pflex",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 0
+   },
+   "accepted": false,
+   "basis": "still Filesystem",
+   "checks": [
+    {
+     "field": "mkfs",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "block-no-sdc",
+   "claim": "block-sim",
+   "step": 8,
+   "variant": "pflex",
+   "params": {
+    "stage": 8,
+    "sdc": 0,
+    "block": 1
+   },
+   "accepted": false,
+   "basis": "SDC down, not running",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "ContainerCreating"
+    }
+   ]
+  },
+  {
+   "id": "block-early",
+   "claim": "block-sim",
+   "step": 8,
+   "variant": "pflex",
+   "params": {
+    "stage": 6,
+    "sdc": 1,
+    "block": 1
+   },
+   "accepted": false,
+   "basis": "not staged yet",
+   "checks": [
+    {
+     "field": "staged",
+     "eq": false
+    }
+   ]
+  },
+  {
+   "id": "fix-ok",
+   "claim": "sdc-fixed",
+   "step": 9,
+   "variant": "sdcdown",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 0
+   },
+   "accepted": true,
+   "basis": "SDC reconnected",
+   "checks": [
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "fix-still-down",
+   "claim": "sdc-fixed",
+   "step": 9,
+   "variant": "sdcdown",
+   "params": {
+    "stage": 8,
+    "sdc": 0,
+    "block": 0
+   },
+   "accepted": false,
+   "basis": "SDC still down",
+   "checks": [
+    {
+     "field": "attachFailed",
+     "eq": true
+    }
+   ]
+  },
+  {
+   "id": "fix-early",
+   "claim": "sdc-fixed",
+   "step": 9,
+   "variant": "sdcdown",
+   "params": {
+    "stage": 5,
+    "sdc": 1,
+    "block": 0
+   },
+   "accepted": false,
+   "basis": "stage 5, not attached yet",
+   "checks": [
+    {
+     "field": "vaAttached",
+     "eq": "false"
+    }
+   ]
+  },
+  {
+   "id": "fix-ok-block",
+   "claim": "sdc-fixed",
+   "step": 9,
+   "variant": "sdcdown",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 1
+   },
+   "accepted": true,
+   "basis": "reconnected, block mode",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "run-0",
+   "claim": "run-sim",
+   "step": 0,
+   "variant": "pflex",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 8 healthy",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    },
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    }
+   ]
+  },
+  {
+   "id": "pend-2",
+   "claim": "pending-sim",
+   "step": 2,
+   "variant": "pflex",
+   "params": {
+    "stage": 1,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 1",
+   "checks": [
+    {
+     "field": "pvcStatus",
+     "eq": "Pending"
+    },
+    {
+     "field": "arrayVolume",
+     "eq": false
+    }
+   ]
+  },
+  {
+   "id": "sel-3",
+   "claim": "selected-sim",
+   "step": 3,
+   "variant": "pflex",
+   "params": {
+    "stage": 2,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 2",
+   "checks": [
+    {
+     "field": "nodeSelected",
+     "eq": true
+    },
+    {
+     "field": "pvcStatus",
+     "eq": "Pending"
+    },
+    {
+     "field": "podStatus",
+     "eq": "Pending"
+    }
+   ]
+  },
+  {
+   "id": "cv-4",
+   "claim": "create-sim",
+   "step": 4,
+   "variant": "pflex",
+   "params": {
+    "stage": 3,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 3",
+   "checks": [
+    {
+     "field": "arrayVolume",
+     "eq": true
+    },
+    {
+     "field": "mapped",
+     "eq": false
+    },
+    {
+     "field": "pvExists",
+     "eq": false
+    }
+   ]
+  },
+  {
+   "id": "pv-5",
+   "claim": "bound-sim",
+   "step": 5,
+   "variant": "pflex",
+   "params": {
+    "stage": 4,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 4",
+   "checks": [
+    {
+     "field": "pvExists",
+     "eq": true
+    },
+    {
+     "field": "pvcStatus",
+     "eq": "Bound"
+    }
+   ]
+  },
+  {
+   "id": "va-6",
+   "claim": "va-sim",
+   "step": 6,
+   "variant": "pflex",
+   "params": {
+    "stage": 5,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 5",
+   "checks": [
+    {
+     "field": "vaExists",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": "false"
+    },
+    {
+     "field": "podStatus",
+     "eq": "ContainerCreating"
+    }
+   ]
+  },
+  {
+   "id": "pub-7",
+   "claim": "publish-sim",
+   "step": 7,
+   "variant": "pflex",
+   "params": {
+    "stage": 6,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "stage 6",
+   "checks": [
+    {
+     "field": "mapped",
+     "eq": true
+    },
+    {
+     "field": "vaAttached",
+     "eq": "true"
+    }
+   ]
+  },
+  {
+   "id": "run-8",
+   "claim": "running-sim",
+   "step": 8,
+   "variant": "pflex",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 0
+   },
+   "accepted": false,
+   "basis": "stage 8 filesystem, before the block challenge",
+   "checks": [
+    {
+     "field": "staged",
+     "eq": true
+    },
+    {
+     "field": "published",
+     "eq": true
+    },
+    {
+     "field": "mkfs",
+     "eq": true
+    },
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    }
+   ]
+  },
+  {
+   "id": "tri-10",
+   "claim": "trident-sim",
+   "step": 10,
+   "variant": "trident",
+   "params": {
+    "stage": 8,
+    "sdc": 1,
+    "block": 0
+   },
+   "basis": "trident stage 8",
+   "checks": [
+    {
+     "field": "podStatus",
+     "eq": "Running"
+    },
+    {
+     "field": "driverName",
+     "eq": "csi.trident.netapp.io"
+    }
+   ]
+  },
+  {
+   "id": "down-9",
+   "claim": "sdcdown-sim",
+   "step": 9,
+   "variant": "sdcdown",
+   "params": {
+    "stage": 8,
+    "sdc": 0,
+    "block": 0
+   },
+   "accepted": false,
+   "basis": "SDC down at stage 8",
+   "checks": [
+    {
+     "field": "vaAttached",
+     "eq": "false"
+    },
+    {
+     "field": "podStatus",
+     "eq": "ContainerCreating"
+    },
+    {
+     "field": "event",
+     "eq": "FailedAttachVolume"
+    }
+   ]
+  }
+ ]
+}

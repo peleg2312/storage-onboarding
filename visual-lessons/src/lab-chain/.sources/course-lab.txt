@@ -1,0 +1,78 @@
+===== 73-lab.json Lab
+Lab: לשבור, לחזות, למדוד, לתקן
+ה-lab הוא המקום היחיד שבו מותר לטעות. הפרק מרכז את תרגילי ה-lab מכל הפרקים, ומוסיף ניסויי חיזוי: מה יקרה, ובכמה. תרחישי השבירה נמצאים עכשיו בפרק GameDay.
+כללי lab
+רק ב-lab. אם יש ספק אם משהו מחובר לייצור (fabric משותף, מערך משותף, vCenter משותף), עוצרים ושואלים.
+תחזית בכתב לפני כל פעולה. הפער בין התחזית לתוצאה הוא מה שלומדים.
+ראיות: כל תרגיל נגמר עם פלטים שמוכיחים את המצב לפני ואחרי.
+ניקוי: ה-lab חוזר למצב תקין בסוף כל יום. מה שנשאר שבור מתועד.
+מה ה-lab צריך לכלול (בערך): זוג MDS (או VSANs נפרדים) עם core ו-edge ב-NPV, כמה ESXi hosts עם vCenter, גישה ל-ONTAP (או SVM ייעודי), מערך PowerMax ל-lab (או SRP, SGs ופורטים שהוקצו ל-lab), מערכת PowerFlex קטנה עם PFMP, וקלאסטר OpenShift עם CSI. החופף ממלא את הרשימה המדויקת ומה מותר לשבור.
+ניסויי חיזוי
+לפני כל ניסוי ממלאים את העמודה "תחזית". אחרי, "מדידה" ו"הסבר לפער".
+#
+ניסוי
+מה מודדים
+תחזית
+מדידה
+הסבר לפער
+1
+shut לפורט host ב-fabric A בזמן עומס (מכינים עם 02-mds-port-shut, פרק GameDay)
+זמן עד ש-ESXi מסמן path dead, השפעה על latency של ה-VM
+2
+takeover מתוכנן ב-ONTAP (ALUA)
+שניות של עצירת I/O, מצב הנתיבים ב-vCenter (לשונית Paths)
+3
+אותו takeover ב-SVM symmetric active-active
+אותו דבר
+4
+הוצאת SDS מ-PowerFlex (IMM ואז כיבוי)
+זמן rebuild, latency בזמן rebuild
+5
+אותו דבר עם PMM
+זמן כניסה, השפעה
+6
+כיבוי נוד OCP עם פוד StatefulSet + PVC
+זמן עד שהפוד רץ בנוד אחר
+7
+queue depth (כמה פקודות בדרך לדיסק בבת אחת) של דיסק אחד ב-VM של lab: 32 מול 128 (הכנה מתחת לטבלה)
+IOPS, latency
+8
+Storage vMotion בין שני datastores באותו מערך (המערך מעתיק בעצמו, XCOPY), מול בין שני מערכים נפרדים מאותו ספק (למשל שני clusters של ONTAP, אם יש ב-lab)
+זמן, עומס על ה-fabric, latency של VMs אחרים
+9
+slow drain (התקן שמחזיר credits לאט) לפני ואחרי DIRL: דיון על הנייר, בלי ניסוי (הסבר מתחת לטבלה)
+תחזית: TxWait, latency של host שכן. מדידה: מה SANset הראה
+10
+מחיקת 100 PVCs בבת אחת מול בקבוצות
+latency ב-PowerFlex, VAs
+הכנה לניסוי 7: queue depth של דיסק אחד
+queue depth (פרק SCSI) משנים כאן רק בתוך מערכת ההפעלה של VM אחד, לדיסק אחד שלו. לא נוגעים ב-host של ESXi, ב-datastore או במערך.
+החופף בוחר VM של Linux ב-lab עם דיסק בדיקה נוסף (למשל Hard disk 2) על בקר PVSCSI, עם מערכת קבצים ותיקייה ריקה /mnt/gdtest עליו. fio צריך להיות מותקן ב-VM (כמו בפרק Linux). ה-datastore הוא של lab, ובזמן הניסוי אף אחד אחר לא מודד עליו.
+ב-VM מוצאים את ה-device של דיסק הבדיקה (lsblk) וקוראים את ה-queue depth הנוכחי. רושמים אותו: זה הערך שמחזירים בסוף.
+קובעים 32, מריצים fio ורושמים IOPS ו-latency. אחר כך קובעים 128 ומריצים את אותה שורת fio בדיוק. אחרי כל שינוי קוראים שוב את הקובץ: אם הדרייבר לא קיבל את הערך, רושמים מה נקלט בפועל.
+בזמן הריצות מסתכלים גם ב-vCenter, ב-VM > Monitor > Performance, על ה-latency של הדיסק.
+ביטול: מחזירים את הערך משלב 2 ומוחקים את קובץ הבדיקה. שינוי ב-/sys לא נשמר, ולכן גם reboot של ה-VM מחזיר את ברירת המחדל.
+lsblk                                          # the test disk, for example sdb
+cat /sys/block/sdb/device/queue_depth          # write this value down (undo)
+echo 32 | sudo tee /sys/block/sdb/device/queue_depth
+cat /sys/block/sdb/device/queue_depth          # what the driver really took
+fio --name=qd --filename=/mnt/gdtest/fio.dat --size=4g --direct=1 --ioengine=libaio \
+    --rw=randread --bs=8k --iodepth=128 --runtime=60 --time_based
+echo 128 | sudo tee /sys/block/sdb/device/queue_depth
+# the same fio line again
+# undo:
+echo ORIGINAL_VALUE | sudo tee /sys/block/sdb/device/queue_depth
+rm /mnt/gdtest/fio.dat
+fio כותב כאן רק קובץ בדיקה אחד בתיקייה שלו, לא את הדיסק כולו. ה-iodepth של fio גבוה בכוונה (128), כדי שה-queue depth של הדיסק יהיה הגבול. בהסבר לפער חושבים גם על מה שאחרי ה-VM: לתור של ה-device ב-ESXi יש גבול משלו (DQLEN, פרק VMware 1), וצוות VMware מנהל אותו.
+ניסוי 9 נשאר על הנייר: slow drain ו-DIRL
+slow drain ו-DIRL (הגבלת קצב אוטומטית בכניסה לפורט של התקן כזה) מוסברים בפרקים FC 4 ו-MDS 4. את הניסוי הזה לא עושים ב-lab:
+אין דרך פשוטה ובטוחה לגרום להתקן אחד להחזיר credits לאט. slow drain נוצר בצד ההתקן (HBA, driver, host עמוס), ואין פקודה בסוויץ' שמדמה אותו על פורט אחד. הורדת מהירות של פורט יוצרת over-utilization, וזו תופעה אחרת.
+הניסוי מודד פגיעה ב-host שכן. כלומר הנזק עובר בכוונה דרך ה-ISL וה-buffers המשותפים, ולא נשאר באובייקט אחד.
+DIRL מופעל דרך מדיניות port-monitor, שחלה על סוג פורטים בכל הסוויץ' ולא על פורט אחד, ותלויה בגרסה (פרק MDS 4). אי אפשר להפעיל ולבטל אותו רק לניסוי בלי לגעת בשאר הפורטים.
+במקום זה ממלאים את התחזית: על איזה פורט יופיע TxWait, ומה יקרה ל-latency של host שכן לפני DIRL ואחריו. אחר כך החופף נותן שני מקרים ב-SANset (Game days, מצב Simulated) על congestion ב-fabric, ובעמודת המדידה רושמים מה SANset הראה ואיפה התחזית טעתה.
+נקודות לחופף
+המקרים: midnight-copy (The midnight copy) ו-speed-limit (Speed limit). כרגע הם Case 45 ו-Case 53. המספרים משתנים כש-SANset מוסיף מקרים, לכן בודקים לפי השם ב-Game master. לא מגלים לנחפף מראש מה הסיבה בכל אחד.
+תרחישי השבירה עברו לפרק GameDay. התקלות המעשיות מוזרקות שם ב-lab על ידי סקריפטים (dry run כברירת מחדל, ושחזור לכל תרחיש), והחלק התיאורטי רץ ב-SANset, בדף Game days. שם יש גם כרטיס סימפטום, רמזים ותחקיר לכל תרחיש, ו-Boss fight שמשלב כמה תקלות.
+חיבורים
+כל תרגיל lab מופיע גם בפרק שלו עם הסבר מלא. תיקי חקירה הם אותו רעיון בלי lab. פרויקט סיום מסכם.
+

@@ -1,0 +1,77 @@
+===== 60-ocp-trouble.json OpenShift 6: תקלות
+OpenShift 6: תקלות אחסון, מהסימפטום לשורש
+הפרק הזה בנוי מתקלות. רובן אמיתיות מהסביבה שלנו. לכל אחת: הסימפטום, איך מזהים את השלב במחזור החיים, השורש, והתיקון. בסוף יש עץ החלטה.
+עץ החלטה מהיר
+עץ החלטה: איפה זה נתקעפוד לא עולה / volume לא עובד
+PVC ב-Pending?
+SC עם WaitForFirstConsumer ואין פודתקין, לא תקלה
+events: ProvisioningFailedprovisioner + driver ב-controller: REST, הרשאות, pool מלא, topology
+פוד ב-ContainerCreating?
+"Multi-Attach error"VolumeAttachment לנוד אחר (נוד מת או ישן)
+"AttachVolume.Attach failed"attacher + driver ב-controller: map ל-SDC (SDC לא מחובר, GUID)
+"MountVolume.MountDevice failed"node driver, NodeStage: device לא הופיע, mount ישן, mkfs
+"MountVolume.SetUp failed"NodePublish
+node pod של ה-CSI ב-Init:CrashLoopBackOffSDC/scini לא נטען: קרנל, SFTP, Secure Boot
+הכל רץ, אבל איטיvolumes שמתחברים ומתנתקים שוב ושוב בצד ה-SDC, rebuild, רשת
+תקלה 1: "target path already in use"
+סימפטום: פוד של StatefulSet (Solr, מנוע חיפוש) לא עולה על נוד מסוים. event: ה-target path כבר בשימוש על ידי device של scini. לצידו שגיאה חולפת של Node authorizer (הבדיקה ב-API server שנוד ניגש רק לאובייקטים של הפודים שלו) "no relationship found" על VolumeAttachment.
+השלב: NodeStage / NodePublish בנוד.
+השורש: mount ישן (stale) מגלגול קודם של הפוד. NodeUnpublish או NodeUnstage נכשלו בעבר, או שה-scini device קיבל מספור חדש אחרי restart של ה-SDC, והנתיב מחזיק עדיין device ישן. שגיאת ה-authorizer הייתה רעש חולף, לא השורש.
+תיקון:
+oc scale statefulset <sts> -n <ns> --replicas=0          # לשחרר את הפוד
+oc debug node/<node>
+chroot /host
+findmnt | grep -E "<pv-name>|scini"                       # מה מוחזק ואיפה
+umount /var/lib/kubelet/pods/<uid>/volumes/kubernetes.io~csi/<pv>/mount   # קודם publish
+umount /var/lib/kubelet/plugins/kubernetes.io/csi/csi-vxflexos.dellemc.com/<hash>/globalmount   # אחר כך staging
+exit ; exit
+oc get volumeattachment | grep <pv>                       # VA ישן? למחוק רק אחרי וידוא
+oc delete pod -n vxflexos <vxflexos-node-pod-on-node>     # restart ל-node plugin
+oc scale statefulset <sts> -n <ns> --replicas=<N>
+הלקח: סדר ה-umount הפוך לסדר ה-mount: publish לפני staging.
+תקלה 2: volume לא מתפרסם לנוד
+סימפטום: בנוד אחר, באותו מערך ובאותו חלון זמן: volume מסוים לא מגיע לנוד. AttachVolume נכשל או ה-device לא מופיע.
+השלב: ControllerPublish (mapping ל-SDC), או ה-SDC עצמו.
+שלוש סיבות אפשריות, עם מסלולי תיקון שונים לגמרי:
+ה-SDC לא מחובר ל-MDM: drv_cfg --query_mdms בנוד, scli --query_all_sdc ב-MDM. בעיית רשת או MDM.
+ה-volume לא ממופה ל-SDC של הנוד: scli --query_volume. ה-attacher נכשל, לבדוק לוגים של controller.
+GUID mismatch: הנוד עבר reimage או התקנה מחדש של SDC. drv_cfg --query_guid בנוד שונה מה-nodeID ב-CSINode. ה-CSI ממפה ל-GUID ישן שאף SDC כבר לא מחזיק. תיקון: restart ל-node pod כדי שירשום nodeID חדש, ובמקרים מסוימים ניקוי ה-SDC הישן מה-MDM.
+oc debug node/<node> -- chroot /host /opt/emc/scaleio/sdc/bin/drv_cfg --query_guid
+oc get csinode <node> -o jsonpath='{.spec.drivers[?(@.name=="csi-vxflexos.dellemc.com")].nodeID}'
+הלקח: שני נודים שנכשלים על אותו מערך באותו חלון זמן = כנראה בעיה מערכתית (MDM, רשת, שדרוג), לא שתי תקלות נפרדות.
+תקלה 3: המחיקה ההמונית (תיק גדול)
+סימפטום: latency של כ-60ms ב-PowerFlex על כמעט כל ה-SDS, בכל פעם SDS אחרים. מחיקה של volume קטן (8GB) מעוררת ספייק. לא היה כלום בלוגים של MDM. QoS ל-rebuild/rebalance לא שינה כלום. המערך רק 18% מלא. התחיל פתאום אחרי שנים בלי בעיה.
+מה נבדק ונפסל: rebuild/rebalance (לא פעיל), דיסק גוסס (היה מראה את אותו SDS כל פעם), zero padding (לא מסביר "כל פעם SDS אחרים").
+הממצא: בלוגים של הנוד ב-OpenShift: blkdev destroy → removed virtual disk → pdev freeing resource → blkdev create device בלולאה. ה-SDC הורס ובונה block devices שוב ושוב. כל create מחייב remap/rescan מול כל ה-SDS. זה ה-latency.
+הטריגר: הצוות מחק הרבה PVCs בבת אחת. חלק מפעולות ה-unmap/detach/delete לא הושלמו נקי, ונשארו:
+VolumeAttachments יתומים בלי PVC מאחוריהם, שה-attacher מנסה ליישב שוב ושוב.
+PVs תקועים ב-Released/Terminating עם finalizers.
+volumes "רפאים" ב-PowerFlex: נמחקו ב-Kubernetes אבל עדיין קיימים או ממופים ל-SDC.
+הבעיה נמשכה אחרי שכל ה-PVCs נמחקו כי לולאת ה-reconcile מזינה את עצמה.
+תיקון:
+oc get volumeattachment -o wide          # VAs ל-PVs שכבר לא קיימים, או עם deletionTimestamp
+oc get pv | grep -E "Released|Terminating|Failed"
+oc get pods -A | grep Terminating
+scli --query_all_volumes                 # השוואה מול רשימת ה-PVs החיים
+oc logs -n vxflexos <controller-leader> -c driver | grep -i -E "error|retry|unpublish|delete"
+ואז, אחרי אימות ידני לכל אובייקט: הסרת finalizers מ-VAs יתומים, הסרת PVs תקועים, unmap ומחיקה של volumes רפאים ב-PowerFlex, restart ל-node plugins בנודים שבלולאה. ה-latency יורד ברגע שהלולאה נעצרת.
+הלקחים:
+latency "בכל המערך" יכול להתחיל בצד הלקוח.
+באמת הצטברה עבודה שחיכתה, אבל לא במערך: בלולאת ה-reconcile של Kubernetes.
+מחיקה המונית של PVCs עושים בקבוצות, ומכוונים את ה-sidecars (worker-threads, timeout) בהתאם.
+תקלה 4: node pod ב-Init:CrashLoopBackOff אחרי שדרוג OCP
+סימפטום: אחרי שדרוג OpenShift, נודים שהתעדכנו לא מעלים volumes. ה-node pod של ה-CSI תקוע ב-init.
+שורש: ה-init container sdc לא מצא מודול scini לקרנל החדש. אין SFTP/on-demand, או Secure Boot מופעל.
+בדיקה: oc logs <node-pod> -c sdc. uname -r בנוד מול מטריצת התאימות.
+מניעה: הבדיקה ב-CSI לפני כל שדרוג OCP.
+תקלה 5: PVC ב-Pending
+WFFC בלי פוד: תקין.
+ProvisioningFailed: login ל-PFMP נכשל (secret, תוקף סיסמה, endpoint של 3.x מול 4.x), pool מלא, storagepool/systemID שגוי ב-SC, אין נוד עם topology label מתאים.
+תקלה 6: Multi-Attach אחרי נפילת נוד
+ראו OpenShift 2: VA עדיין על הנוד המת. פתרון: לוודא שהנוד באמת כבוי, taint של out-of-service, או CSM Resiliency.
+תקלה 7: mount שלוקח 10 דקות
+volume עם מיליוני קבצים, וכל הפעלה של הפוד לוקחת דקות. השורש: SELinux relabel או fsGroup chown רקורסיבי. לא בעיית אחסון בכלל.
+משימות
+חיבורים
+OpenShift 2 ו-CSI הם הבסיס. PowerFlex 5: ה-scli וה-SDC. תיקי חקירה: עוד תיקים משולבים. הבא: OpenShift 7: CSI מעשי וניטור.
+

@@ -1,0 +1,48 @@
+===== 34-pmax-vmware.json PowerMax 5: מול VMware
+PowerMax 5: PowerMax מול VMware
+רוב ה-devices של PowerMax אצלנו הם datastores ו-RDMs של VMware. הפרק מחבר בין מה שלמדת ב-VMware 1 ו-VMware 2 לבין מה שלמדת על PowerMax, רק עבור PowerMax.
+איך ESXi רואה device של PowerMax
+שם: naa.60000970 ואחריו ה-SID (המספר הסידורי של המערך) ומספר ה-device ב-ASCII. מה-NAA לבד יודעים איזה מערך ואיזה device (PowerMax 1).
+Vendor/Model (מה שה-device מדווח על עצמו): EMC / SYMMETRIX (השם הישן נשאר).
+PowerMax הוא symmetric active/active: כל הנתיבים לכל ה-directors (הבקרים של PowerMax) שווים, ואין "בקר בעלים" ל-device.
+מה רואים ב-vCenter: ב-Storage Devices > לשונית Paths של device של PowerMax, כל הנתיבים התקינים הם Active (I/O), כלומר I/O מתפזר על כולם.
+הגדרות ה-host מול PowerMax (פיזור ה-I/O בין הנתיבים, הגדרות ה-HBA) קובע צוות VMware לפי ה-Host Connectivity Guide for VMware ESXi של Dell, שמשתנה בין גרסאות. גם ה-flags של ה-IG (הגדרות של initiator group במערך) מופיעים שם. אנחנו בודקים את התוצאה: אם ב-host אחד רק חלק מהנתיבים Active (I/O), וב-hosts אחרים כולם, ההגדרות של אותו host שונות. מעבירים לצוות VMware צילום של לשונית Paths משני ה-hosts.
+נתיבים: חשבון
+host עם 2 vHBAs (fabric A ו-B), PG (port group: הפורטים של המערך שה-device מוצג דרכם) עם 4 פורטים (2 ב-A ו-2 ב-B), zoning של כל vHBA לפורטים ב-fabric שלו → 4 נתיבים לכל device. ב-vCenter: מספר השורות בלשונית Paths.
+PG עם 8 פורטים → 8 נתיבים. זוכרים את מגבלת הנתיבים ל-host (VMware 1)? PG גדול על host עם הרבה devices יכול לגעת בתקרה.
+הפורטים ב-PG צריכים להגיע משני directors לפחות. אחרת director אחד שנופל לוקח את כל הנתיבים של ה-fabric.
+VAAI על PowerMax
+Primitive
+ב-PowerMax
+ATS
+נתמך. נעילות VMFS על block
+XCOPY
+העתקה בתוך המערך. Storage vMotion ו-clone בין devices באותו מערך לא עוברים ב-host או ב-fabric
+WRITE SAME
+איפוס מהיר
+UNMAP
+החזרת tracks ל-SRP. VMFS6 שולח אוטומטית
+XCOPY: הצד שלא רואים
+כש-XCOPY עובד, ה-host לא מעביר דאטה. ה-fabric שקט. אבל המערך עושה את כל ההעתקה בעצמו: קריאה מה-device המקור וכתיבה ליעד, בקצב גבוה.
+הכתיבות האלה הן כתיבות לכל דבר: הן נכנסות ל-cache, הופכות ל-WP, ויורדות ל-drives.
+זה בדיוק מה שקרה בתיק ה-24GB (PowerMax 4): העברה של VMs כבדים בתוך אותו מערך הביאה devices לתקרת ה-WP שלהם.
+Dell מפרסמים המלצה לגודל ההעתקה של XCOPY ב-ESXi מול PowerMax. זו הגדרה של ה-host, ואת ההמלצה המדויקת מוצאים ב-Host Connectivity Guide. צוות VMware מחיל אותה.
+כלל אצבע: Storage vMotion של הרבה VMs כבדים באותו מערך עושים בהדרגה, בשעות שקטות, ומסתכלים על WP בזמן אמת.
+Datastores
+גודל: datastore גדול מאוד = הרבה VMs על device אחד = תור אחד של ESXi (VMware 1) ו-WP per device אחד ב-PowerMax. כמה datastores בינוניים מפזרים את שני הדברים.
+SG לקלאסטר: כל ה-devices של קלאסטר ב-SG אחד (או SG parent עם children), שממופה ב-MV אחד ל-IG של כל ה-hosts. device חדש ב-SG = מוצג לכל ה-hosts.
+Host I/O limit על SG של קלאסטר מגביל את כל ה-VMs יחד.
+RDMs על PowerMax
+device ייעודי ל-VM, ממופה לכל ה-hosts בקלאסטר (באותו SG או SG נפרד).
+RDMs של קלאסטר WSFC: אותו device לכמה VMs, עם SCSI-3 reservations. צוות VMware מסמן את ה-devices האלה כ-perennially reserved בכל host (VMware 2). התפקיד שלנו: לתת להם את רשימת ה-NAA.
+HLU עקבי בין כל ה-hosts חשוב במיוחד ל-RDMs משותפים. מוודאים בהגדרות ה-IG/MV.
+Snapshots של datastore
+SnapVX של ה-SG של קלאסטר = snapshot של כל ה-datastores בו ברגע אחד (crash-consistent).
+להציג snapshot של VMFS ל-ESXi: link ל-targets, mapping, ואז Rescan Storage ב-vCenter. ב-New Datastore, כשבוחרים את ה-device, vCenter מזהה VMFS "עם חתימה של datastore אחר" ומציע Assign a new signature (resignature, חתימה חדשה) או Keep existing signature. ב-mount עם החתימה הקיימת, כשהמקור עדיין מחובר, יש התנגשות. תמיד resignature.
+SRDF ו-VMware
+SRDF/Metro עם vSphere Metro Storage Cluster (vMSC, קלאסטר אחד שה-hosts שלו בשני אתרים): אותו datastore זמין בשני האתרים. דורש הגדרות ב-hosts (של צוות VMware) ו-witness (רכיב שלישי שמכריע מי ממשיך כשהקשר בין האתרים נופל).
+SRDF/S או A ל-DR: ה-R2 לא מוצג ל-hosts עד failover.
+משימות
+חיבורים
+הבא: PowerMax 6: עבודה מעשית וניטור, ואחריו מבחן PowerMax. לפני המבחן עבור עם החופף על תיקי PowerMax ב-תיקי חקירה (תיק ה-24GB).
+

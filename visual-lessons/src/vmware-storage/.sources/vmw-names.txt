@@ -1,0 +1,6 @@
+Broadcom / VMware vSphere 8.0 Storage documentation, "Storage Device Names and Identifiers"
+(docs.vmware.com/en/VMware-vSphere/8.0/vsphere-storage/GUID-A36810F4-00EC-4EA8-A242-2A0DBBF56731.html). Excerpts retrieved 2026-12-19:
+The identifier is based on specific storage standards, is unique and persistent across all hosts
+vmhbaAdapter:CChannel:TTarget:LLUN
+LLUN is the LUN number that shows the position of the LUN within the target.
+Target numbering is determined by the host and might change when the mappings of targets visible to the host change.

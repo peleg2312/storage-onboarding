@@ -1,0 +1,186 @@
+===== /mnt/project-files/onboarding-content/chapters/55-ocp-platform.json OpenShift 1: הפלטפורמה
+OpenShift 1: הפלטפורמה, למי שמנהל את האחסון שלה
+ב-Kubernetes ו-OpenShift מאפס למדת pods, deployments ו-reconcile. לפני שנכנסים לאחסון, צריך להכיר את OpenShift כמערכת: מה רץ על הנודים, איך הם מתעדכנים, איך מתקינים בו דברים (operators), ואיך זה עובד בלי אינטרנט. כמעט כל תקלת אחסון קשה שלנו התחילה באחד הדברים האלה: שדרוג OCP, MachineConfig שהפעיל reboot, או image שלא נמצא ב-registry.
+החלוקה: את הקלאסטר עצמו מנהל צוות OpenShift. אנחנו אחראים על האחסון: ה-CSI drivers, ה-StorageClasses, והקשר למערכים. אבל כדי לחקור, צריך לדבר את השפה שלהם.
+מבנה הקלאסטר
+סוג נוד
+מה רץ עליו
+כמה
+Control plane (masters)
+API server, etcd, scheduler, controllers
+3
+Workers
+האפליקציות, וגם ה-node plugins של ה-CSI (החלק של driver האחסון שרץ על כל נוד)
+הרבה
+Infra (אופציונלי)
+ingress, registry פנימי, monitoring, logging
+2–3
+etcd הוא ה-DB של הקלאסטר. כל אובייקט (PVC, PV וכל אובייקט אחסון אחר) נשמר בו. 3 חברים, רוב של 2.
+API server הוא הדלת היחידה. oc, ה-CSI, ה-kubelet (הסוכן שרץ על כל נוד ומפעיל בו את הפודים): כולם מדברים איתו. API איטי = הכל איטי, כולל אחסון.
+RHCOS: מערכת ההפעלה של הנודים
+Red Hat Enterprise Linux CoreOS: מערכת הפעלה בלתי ניתנת לשינוי (immutable). אין yum install, ו-/usr לקריאה בלבד.
+הגרסה של RHCOS נקבעת על ידי גרסת OpenShift. שדרוג OCP = RHCOS חדש = קרנל חדש. זה מה שמחייב SDC מתאים ב-PowerFlex (CSI).
+כל שינוי בנוד (קובץ config, kernel argument, שירות) נעשה דרך MachineConfig. שינוי ידני ב-/etc נדרס או גורם לנוד להיות "degraded".
+Machine Config Operator (MCO)
+אובייקט
+מה הוא
+MachineConfig (MC)
+קטע הגדרה: קבצים, systemd units, kernel args
+MachineConfigPool (MCP)
+קבוצת נודים (בדרך כלל master ו-worker, לפעמים pools מותאמים) שמקבלים אותו סט MCs
+Rendered config
+האיחוד של כל ה-MCs של pool. כל שינוי יוצר rendered חדש
+מה קורה כשמשנים MachineConfig:
+נוצר rendered config חדש ל-pool.
+ה-MCO עובר נוד אחר נוד (לפי maxUnavailable, ברירת מחדל 1): cordon → drain → כתיבת השינוי → reboot → uncordon. cordon: לא משבצים פודים חדשים בנוד. drain: מוציאים ממנו את הפודים הקיימים. uncordon: מחזירים אותו לשימוש.
+ה-pool מדווח UPDATING עד שכל הנודים סיימו.
+למה זה חשוב לנו:
+drain מוציא פודים מהנוד. פודים עם PVC עוברים לנוד אחר: unmount, unmap, map, mount. מאות פודים עם PVCs = מאות פעולות CSI ברצף.
+drain יכול להיתקע בגלל PodDisruptionBudget (כלל שקובע כמה פודים של אפליקציה מותר להוריד בבת אחת) שלא מאפשר להוציא פוד, או פוד שה-volume שלו לא מתנתק.
+הגדרות אחסון בנודים (למשל טעינת מודול הקרנל nvme_tcp, ש-Trident צריך אצלנו כי הוא עובד ב-NVMe/TCP, ראו Trident) חייבות להגיע כ-MachineConfig.
+oc get mcp                                   # UPDATED / UPDATING / DEGRADED לכל pool
+oc get mc | tail                             # ה-MCs וה-rendered האחרון
+oc describe mcp worker | grep -A5 -i degraded
+oc get nodes                                 # SchedulingDisabled = cordoned (באמצע drain)
+Operators ו-OLM
+רוב הרכיבים ב-OpenShift (כולל ה-CSI של Dell וה-Trident של NetApp) מותקנים כ-operators דרך OLM (Operator Lifecycle Manager).
+אובייקט
+מה הוא
+CatalogSource
+"חנות": רשימת operators זמינים וגרסאותיהם (image של catalog)
+Subscription
+"אני רוצה את ה-operator הזה, מה-channel הזה". installPlanApproval: Manual או Automatic
+InstallPlan
+תוכנית התקנה/שדרוג. ב-Manual מחכה לאישור
+CSV (ClusterServiceVersion)
+גרסה מותקנת של operator. Succeeded = תקין
+CRD + CR
+ה-operator מוסיף סוג אובייקט חדש (למשל ContainerStorageModule או TridentOrchestrator), ואנחנו יוצרים CR שמתאר מה אנחנו רוצים
+installPlanApproval: Manual הוא הנכון אצלנו לכל operator של אחסון. שדרוג אוטומטי של CSI באמצע יום עבודה = סיכון.
+oc get catalogsource -n openshift-marketplace
+oc get sub -A ; oc get csv -A | grep -i -E "dell|csm|trident"
+oc get installplan -n <ns>
+Air-gapped: OpenShift בלי אינטרנט
+Mirror registry: registry פנימי שמחזיק עותק של כל ה-images: OpenShift עצמו, operators, ה-CSI וה-sidecars שלו (containers עזר סטנדרטיים שרצים לצד ה-driver).
+oc-mirror: הכלי שמוריד (בצד עם אינטרנט) את ה-images וה-catalogs לפי קובץ הגדרות, ואורז אותם להעברה.
+ImageDigestMirrorSet / ImageTagMirrorSet (בגרסאות ישנות: ImageContentSourcePolicy): אומרים לנודים "כשמבקשים image מ-registry.redhat.io, קחו אותו מה-registry הפנימי". שינוי שלהם נכתב ל-/etc/containers/registries.conf בכל הנודים דרך ה-MCO, כלומר rollout על כל הנודים (ברוב המקרים בלי reboot, רק טעינה מחדש של CRI-O, סביבת הריצה של ה-containers בנוד).
+תקלה קלאסית: פוד ב-ImagePullBackOff אחרי שדרוג CSI, כי image של sidecar אחד לא נכלל ב-mirror.
+oc get idms,itms 2>/dev/null ; oc get imagecontentsourcepolicy 2>/dev/null
+oc debug node/<node> -- chroot /host podman pull --authfile /var/lib/kubelet/config.json <image>   # האם הנוד מצליח למשוך, עם ה-pull secret של הנוד
+שדרוג OpenShift
+ClusterVersion: האובייקט שמחזיק את הגרסה ואת מצב השדרוג. oc get clusterversion.
+Channels: stable-4.x, eus-4.x (Extended Update Support, גרסאות זוגיות עם תמיכה ארוכה).
+סדר: קודם ה-operators של הפלטפורמה (control plane), אחר כך ה-MCP של ה-workers מתגלגל: drain ו-reboot לכל נוד.
+מנקודת המבט שלנו: כל worker שמתעדכן = קרנל חדש + drain של כל הפודים עם ה-PVCs שלהם. לכן לפני כל שדרוג OCP בודקים תאימות של ה-CSI ושל ה-SDC (CSI), ועוקבים אחרי הנודים הראשונים.
+oc get clusterversion
+oc adm upgrade                     # לאן אפשר לשדרג
+oc get co                          # cluster operators: Available / Progressing / Degraded
+Cluster Operators שקשורים לאחסון
+Cluster operator
+מה עושה
+storage
+מנהל את ה-CSI drivers המובנים של OpenShift (למשל vSphere CSI) ואת ה-default StorageClass
+csi-snapshot-controller
+ה-controller של VolumeSnapshots, לכל ה-drivers
+machine-config
+ה-MCO
+image-registry
+ה-registry הפנימי של הקלאסטר. גם הוא צריך PVC
+monitoring
+Prometheus, כולל מדדי volumes מה-kubelet
+Security Context Constraints (SCC)
+OpenShift מגביל מה פוד מורשה לעשות (root, privileged, hostPath).
+ה-node plugin של כל CSI צריך הרשאות privileged (לטעון מודולים, לעשות mount בנוד). ה-operator יוצר SCC מתאים. פוד CSI שנכשל על "unable to validate against any security context constraint" = בעיית SCC.
+must-gather: איסוף לתמיכה
+oc adm must-gather                                  # איסוף כללי של הקלאסטר
+oc adm must-gather --image=<image של ספק>           # איסוף ספציפי (לכל ספק image משלו)
+oc adm inspect ns/vxflexos                          # איסוף של namespace אחד
+בסביבה air-gapped, ה-image של must-gather חייב להיות ב-mirror.
+משימות
+חיבורים
+הבא: OpenShift 2: אחסון ב-Kubernetes: האובייקטים ומחזור החיים של volume.
+
+===== /mnt/project-files/onboarding-content/chapters/57-ocp-storage.json OpenShift 3: אחסון מתקדם
+OpenShift 3: אחסון מתקדם ב-OpenShift
+ב-OpenShift 2 למדת את מחזור החיים הבסיסי: PVC → PV → attach → mount. כאן: snapshots ו-clones, הגדלת volumes, StatefulSets, raw block, OpenShift Virtualization, מכסות, ומדדים. כל אלה הם בקשות שמגיעות אלינו מצוותי אפליקציה, וכל אחד מהם מתורגם בסוף לפעולה במערך.
+Snapshots ו-restore
+שלושה אובייקטים, באותו מבנה כמו StorageClass/PVC/PV:
+אובייקט
+מקביל ל
+מה הוא
+VolumeSnapshotClass
+StorageClass
+איזה driver, deletionPolicy (Delete/Retain)
+VolumeSnapshot
+PVC
+הבקשה, ב-namespace של האפליקציה
+VolumeSnapshotContent
+PV
+ה-snapshot בפועל, עם snapshotHandle במערך
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata: {name: db-snap-1, namespace: app1}
+spec:
+  volumeSnapshotClassName: pflex-snapclass
+  source: {persistentVolumeClaimName: db-data}
+מה קורה במערך: ה-csi-snapshotter (ה-sidecar של ה-CSI שמטפל ב-snapshots) קורא ל-CreateSnapshot → ב-PowerFlex נוצר snapshot ב-vTree של ה-volume (שירותי דאטה). ב-NetApp עם Trident: snapshot של ה-FlexVol (Trident).
+Restore = PVC חדש מ-snapshot:
+kind: PersistentVolumeClaim
+spec:
+  storageClassName: pflex-sp1-xfs
+  dataSource: {name: db-snap-1, kind: VolumeSnapshot, apiGroup: snapshot.storage.k8s.io}
+  resources: {requests: {storage: 100Gi}}
+לא "מחזירים" PVC קיים אחורה. יוצרים PVC חדש מה-snapshot, ומחליפים אותו באפליקציה.
+crash-consistent בלבד: ה-snapshot לא יודע על האפליקציה. DB צריך לכתוב לדיסק את מה שמחכה בזיכרון (flush) או להקפיא כתיבות לרגע (quiesce) לפני (hooks של כלי גיבוי עושים את זה).
+snapshot הוא לא גיבוי: הוא יושב באותו מערך. מערך שנפל לוקח איתו גם את ה-snapshots.
+Clones
+PVC חדש עם dataSource מסוג PersistentVolumeClaim: עותק של PVC קיים. רק באותו namespace ובאותו StorageClass (או לפחות אותו driver). במערך: snapshot+volume ב-PowerFlex, FlexClone ב-NetApp.
+הגדלת volume
+oc patch pvc db-data -n app1 -p '{"spec":{"resources":{"requests":{"storage":"200Gi"}}}}'
+ה-StorageClass חייבת allowVolumeExpansion: true.
+csi-resizer (ה-sidecar שמטפל בהגדלה) קורא ל-ControllerExpandVolume → ה-volume גדל במערך.
+ב-PVC מופיע condition FileSystemResizePending.
+ה-kubelet בנוד קורא ל-NodeExpandVolume → הגדלת ה-file system (xfs_growfs / resize2fs). קורה כשה-volume mounted (online).
+אין הקטנה. לעולם.
+נקודות: ב-PowerFlex הגודל מעוגל לכפולה של 8GB, כך שה-PV יכול להיות גדול מהבקשה. PVC שתקוע ב-FileSystemResizePending = השלב בנוד לא קרה (פוד לא רץ, או שגיאה ב-node plugin).
+StatefulSets
+כל replica מקבלת PVC משלה מתוך volumeClaimTemplates, בשם <template>-<statefulset>-<ordinal> (למשל data-solr-2).
+מחיקת StatefulSet לא מוחקת את ה-PVCs (ברירת מחדל). זה מכוון: הדאטה שורד. בגרסאות חדשות אפשר להגדיר persistentVolumeClaimRetentionPolicy.
+scale down משאיר את ה-PVCs של ה-replicas שירדו. scale up חוזר ומשתמש בהם.
+השלכה: PVCs "יתומים" של StatefulSets שנמחקו מצטברים ותופסים מקום במערך. חלק מהעבודה שלנו: למצוא אותם.
+Raw block (volumeMode: Block)
+# ב-PVC:
+volumeMode: Block
+# בפוד:
+volumeDevices:
+- name: data
+  devicePath: /dev/xvda
+הפוד מקבל device, בלי file system ובלי mount. אין mkfs, אין SELinux relabel.
+שימושים: DBs שמנהלים דיסק בעצמם, ו-OpenShift Virtualization (דיסקים של VMs).
+RWX ב-Block: כמה נודים ניגשים לאותו device. ב-PowerFlex = multi-map. ב-NetApp עם Trident (אצלנו NVMe/TCP) = ה-host NQNs של כמה נודים רשומים ב-subsystem שה-namespace ממופה אליו (NetApp 6). האחריות על עקביות היא של האפליקציה.
+OpenShift Virtualization (KubeVirt)
+VMs שרצים כפודים. כל דיסק של VM הוא PVC, בדרך כלל ב-Block.
+DataVolume (של CDI, Containerized Data Importer): PVC + "איך למלא אותו" (import של image, clone מ-PVC אחר). CDI מריץ פוד importer שכותב את הדאטה.
+Live migration של VM דורשת RWX: שני הנודים ניגשים לדיסק בזמן המעבר. בבלוק: RWX Block.
+StorageProfile: לכל StorageClass, ה-CDI שומר אילו accessModes ו-volumeMode להשתמש בהם כברירת מחדל. StorageProfile שגוי = DataVolumes שנוצרים RWO ו-VMs שלא ניתנים להעברה.
+clone מהיר: CDI יכול להשתמש ב-snapshot/clone של ה-CSI במקום להעתיק בייטים (תלוי ב-driver וב-StorageProfile).
+oc get dv -A ; oc get storageprofile <sc> -o yaml
+Default StorageClass, מכסות ו-topology
+Default SC: annotation storageclass.kubernetes.io/is-default-class: "true". PVC בלי storageClassName מקבל אותה. שתי defaults = התנהגות לא צפויה.
+ResourceQuota: אפשר להגביל ל-namespace סך storage, מספר PVCs, וגם לכל StorageClass בנפרד:
+  requests.storage, persistentvolumeclaims, <sc>.storageclass.storage.k8s.io/requests.storage.
+CSIStorageCapacity: ה-driver מפרסם כמה מקום פנוי יש בכל topology (למשל בכל מערכת PowerFlex), וה-scheduler לא שולח פוד עם PVC חדש למקום שאין בו מקום.
+מדדים ותצפית
+ה-kubelet מפרסם לכל volume מסוג Filesystem: kubelet_volume_stats_used_bytes, ..._capacity_bytes, ..._available_bytes, ..._inodes_used. זמינים ב-Prometheus של OpenShift.
+התראות מובנות: KubePersistentVolumeFillingUp (PVC מתמלא) ו-KubePersistentVolumeErrors.
+ל-Block אין מדדי תפוסה מה-kubelet (אין file system לבדוק).
+הפער החשוב: PVC "מלא ב-30%" יכול לתפוס הרבה יותר במערך אם קבצים נמחקו ואין discard/UNMAP (קיבולת).
+עוד סוגי אחסון שתשמע עליהם
+emptyDir: תיקייה זמנית על הדיסק של הנוד. נמחקת עם הפוד. פוד שממלא emptyDir יכול למלא את הדיסק של הנוד, ואז OpenShift מפנה פודים מהנוד (eviction).
+Generic ephemeral volume: PVC שנוצר ונמחק יחד עם הפוד.
+LSO (Local Storage Operator): PVs מדיסקים מקומיים של נודים.
+ODF (OpenShift Data Foundation): אחסון מבוזר של Red Hat (Ceph) בתוך הקלאסטר. רעיון דומה ל-PowerFlex, מימוש אחר.
+משימות
+חיבורים
+הבא: OpenShift 4: ה-CSI של PowerFlex. אחריו: OpenShift 5: Trident של NetApp.
+

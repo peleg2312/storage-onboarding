@@ -1,0 +1,3 @@
+Kubernetes GitHub issue #86262 "Pending pvc in WaitForFirstConsumer" (github.com/kubernetes/kubernetes/issues/86262), a user report quoting the PVC status message. Excerpts retrieved 2026-12-19:
+waiting for first consumer to be created before binding
+volumeBindingMode: WaitForFirstConsumer

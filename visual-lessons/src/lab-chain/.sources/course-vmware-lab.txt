@@ -1,0 +1,103 @@
+===== 28-vmware-lab.json VMware 3: עבודה מעשית וניטור
+VMware 3: עבודה מעשית וניטור
+ב-VMware 1 ראית איך ESXi רואה LUN, וב-VMware 2 מה עושים איתו: datastore, RDM, והליך ההסרה. בפרק הזה עושים את כל זה בידיים ב-lab, ולומדים לחקור עם הכלים שיש לנו: החיפוש של vCenter, Tasks ו-Events, Alarms, גרפי הביצועים, ו-vROps. גם כאן הכל דרך vCenter (vSphere Client), vROps ו-PowerCLI מול vCenter. לא נכנסים ל-host עצמו.
+חלוקת העבודה במשימות: את צד המערך (יצירת LUN והרשאה ל-hosts) עוד לא למדת, ולכן במשימות כאן החופף עושה אותו ונותן לך את ה-NAA. את ה-zoning ב-MDS כבר למדת (MDS 3), ואותו תעשה בעצמך במשימה מקצה לקצה. אחרי פרקי המערכים תעשה גם את צד המערך: ב-PowerMax 2 וב-NetApp 2, כל אחד בנפרד.
+חיפוש ב-vCenter
+תיבת החיפוש בראש המסך מחפשת לפי שם של אובייקט: VM, host, datastore, cluster, ומספיק חלק מהשם. התוצאות מחולקות לפי סוג. היא לא מוצאת NAA, כי device הוא לא אובייקט בעץ של vCenter.
+מ-NAA ל-datastore: Host > Configure > Storage Devices, מסננים בשדה ה-Filter לפי חלק מה-NAA, ועמודת Datastore אומרת אם יש עליו datastore. אם העמודה ריקה, ייתכן שזה RDM (VMware 2). לכל ה-cluster בבת אחת: PowerCLI או קופה ראשית.
+רשימות: Cluster > Datastores (או VMs, Hosts) היא טבלה. ממיינים בלחיצה על כותרת עמודה, מסננים בשדה Filter, ומוסיפים או מסתירים עמודות בתפריט העמודות של הטבלה. ככה רואים בשנייה את ה-datastores הכי מלאים בקלאסטר (מיון לפי Free).
+קשרים בין אובייקטים: VM > Datastores, Datastore > VMs, Datastore > Hosts. VM מופיעה ב-Datastore > VMs גם אם רק קובץ ISO שמחובר לכונן ה-CD שלה יושב שם, לא רק הדיסקים שלה.
+Tasks ו-Events: מי עשה מה ומתי
+כל פעולה ב-vCenter נרשמת כ-task (משימה שמישהו או משהו הפעיל), וכל דבר שקרה נרשם כ-event (גם דברים שאף אחד לא הפעיל, כמו נתיב שנפל). זה המקור היחיד שעונה על "מי" ו"מתי".
+איפהמה רואיםשימו לב
+Recent Tasks (החלונית בתחתית המסך)ה-tasks האחרונים, שלך ושל אחריםרק האחרונים. לחקירה לא מספיק
+אובייקט > Monitor > TasksTask Name, Target, Status, Initiator (מי הפעיל), Queued For, Start Time, Completion Timeעל אובייקט vCenter עצמו רואים את כל ה-tasks. על datastore או host רק את אלה שנוגעים בו
+אובייקט > Monitor > EventsDescription, Type (Information, Warning, Error), Date Time, Task, Target, Userלחיצה על שורה פותחת פרטים. מסננים לפי טקסט (שם VM, שם datastore, NAA)
+כמה זמן אחורה: vCenter מוחק tasks ו-events ישנים. התקופה מוגדרת ב-vCenter > Configure > Settings > General, בחלק Database (Task retention ו-Event retention, בברירת מחדל 30 יום). מה שישן יותר, נעלם. לכן בחקירה רושמים מיד את הזמן המדויק ואת השורה.
+חשבונות שירות: בעמודת User או Initiator מופיע חשבון. אם זה חשבון של מערכת (גיבוי, סקריפט, אוטומציה), הפעולה באה מאותה מערכת ולא מאדם, וממשיכים לחקור שם.
+PowerCLI טוב לחיפוש רחב: Get-VIEvent מחזיר events מ-vCenter. ברירת המחדל שלו היא 100 events בלבד, ולכן תמיד מגבילים זמן עם -Start ומעלים את -MaxSamples. שאילתה רחבה מעמיסה על vCenter: מגבילים לימים שצריך.
+Alarms
+Alarm היא הגדרה ב-vCenter: תנאי (ערך של מדד, או event מסוים) שהופך אובייקט לצהוב (Warning) או אדום (Critical). רואים את מה שפתוח עכשיו ב-Monitor > Issues and Alarms > Triggered Alarms, ואת ההגדרות עצמן ב-Configure > Alarm Definitions (על אובייקט vCenter רואים את כולן).
+שתי ה-alarms המובנות שהכי חשובות לנו: Datastore usage on disk (לפי אחוז המקום התפוס, בברירת מחדל צהוב מ-75% ואדום מ-85%, ואצלנו ייתכן שהשתנה: בודקים ב-Alarm Definitions), ו-Cannot connect to storage (מופעלת מ-events: אובדן חיבור ל-device, ואובדן או פגיעה ביתירות הנתיבים).
+alarm שחזרה לירוק לא אומרת שלא קרה כלום. השינוי במצב שלה נרשם ב-Events (למשל מירוק לצהוב), וה-events נשארים.
+Acknowledge ו-Reset to Green הם שינויים. ב-production אנחנו לא נוגעים בהם.
+גרפי ביצועים ב-vCenter
+בכל אובייקט: Monitor > Performance. Overview מראה גרפים מוכנים. Advanced הוא המקום לחקירה: ב-Chart Options בוחרים קבוצת מדדים, טווח זמן (Timespan), את המופעים (instances, למשל NAA מסוים מתוך כל ה-devices של ה-host), ואת המדדים (counters).
+טווחי זמן: מה כל נקודה בגרף אומרת
+Timespanנקודה כלאיפה נשמר
+Real-time20 שניות, שעה אחורהב-host עצמו, ו-vCenter מציג
+Last day5 דקות (ממוצע)במסד הנתונים של vCenter
+Last week30 דקותכנ"ל
+Last monthשעתייםכנ"ל
+Last yearיוםכנ"ל
+(בגרסאות ישנות ובחלק מהמסמכים כתוב Past day ו-Past week. זה אותו דבר.) כל נקודה היא ממוצע של החלון שלה. ספייק של 40 שניות נראה ב-Real-time, ונבלע כמעט לגמרי בנקודה של 30 דקות ב-Last week.
+Statistics level: vCenter שומר להיסטוריה רק חלק מהמדדים, לפי רמה (1 עד 4) לכל טווח. רואים אותה ב-vCenter > Configure > Settings > General, בחלק Statistics. ברירת המחדל היא רמה 1, ומדדים לכל device בנפרד (למשל latency של NAA מסוים) נשמרים בהיסטוריה רק מרמה 3. לכן בהרבה סביבות המדדים של device מסוים קיימים רק ב-Real-time, ולעבר הולכים ל-vROps.
+איזה מדד, באיזה אובייקט
+איפהקבוצה ב-Chart Optionsהמדדיםמה זה עונה
+HostDisk (בוחרים את ה-NAA)Physical device command latency, Kernel command latency, Queue command latency, Command latency, Commands abortedאיפה הזמן הולך: בתוך ה-host או מעבר לו. השמות המקוצרים (DAVG, KAVG, QAVG, GAVG) והערכים הנורמליים ב-VMware 1
+HostDatastoreRead latency, Write latency, Highest latencylatency לכל datastore מה-host הזה, קריאה וכתיבה בנפרד
+HostStorage adapter, Storage pathRead latency ו-Write latency לכל vmhba או לכל נתיבהאם HBA אחד או נתיב אחד איטי מהאחרים: כיוון ל-fabric
+DatastoreMonitor > Performanceמקום, ו-latency ו-IOPS של ה-datastoreתמונה כללית. חלק מהגרפים כאן תלויים ב-SIOC או ברמת הסטטיסטיקה. אם הגרף ריק, קוראים את אותו datastore מה-host
+VMVirtual diskRead latency, Write latency, Average read/write requests per second, outstanding requestsמה כל דיסק של ה-VM (scsi0:1 וכו') מרגיש
+VMDatastoreRead latency, Write latency, Highest latencylatency של ה-VM לכל datastore שהיא משתמשת בו
+איך קוראים גרף
+עומדים עם העכבר על נקודה כדי לראות ערך מדויק וזמן. רושמים את שניהם.
+קריאה וכתיבה בנפרד. ממוצע של שתיהן מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות.
+משווים גרפים באותו חלון זמן ובאותו טווח. נקודה של Real-time מול נקודה של Last week הן לא אותו מספר.
+רושמים באיזה אזור זמן vSphere Client מציג את השעות (זו העדפה של המשתמש). בלי זה אי אפשר להשוות ל-MDS או למערך (ניטור).
+מה נורמלי אצלנו במערך flash: Physical device command latency מתחת ל-1–2ms, Kernel ו-Queue command latency קרובים ל-0, Commands aborted 0. שיא שחוזר כל לילה באותה שעה הוא בדרך כלל גיבוי.
+vROps (VCF Operations, Aria Operations)
+vROps הוא כלי הניטור של VMware (VMware 2). השם השתנה: vRealize Operations, אחר כך Aria Operations, וב-VCF 9 נקרא VCF Operations. זה אותו מוצר. הוא אוסף מדדים מ-vCenter, בדרך כלל ממוצע של 5 דקות, ושומר אותם חודשים. לכן הוא הכלי לשאלות על "השבוע" ו"החודש", ו-vCenter הוא הכלי ל"עכשיו" ול"מי עשה".
+מוצאים אובייקט בתיבת החיפוש בראש המסך (שם VM, datastore, host). בדף האובייקט יש לשוניות כמו Summary, Alerts ו-Metrics.
+Metrics: עץ של כל המדדים של האובייקט. בוחרים מדד והוא נכנס לגרף, בוחרים טווח זמן, ומוסיפים עוד מדדים או עוד אובייקטים לאותו גרף כדי להשוות. לחיפוש מדד בעץ מקלידים מילה, למשל latency. שמות המדדים משתנים קצת בין גרסאות, לכן במשימות רושמים את השם המדויק שמופיע אצלנו.
+Dashboards: יש דשבורדים מובנים (השמות משתנים בין גרסאות), ובהם widgets כמו Top-N: ה-datastores או ה-VMs עם הערך הגבוה ביותר של מדד בתקופה.
+Alerts: vROps בונה alert מ-symptoms (תנאי על מדד, למשל latency מעל סף לאורך זמן). לכל alert יש חומרה (criticality), זמן התחלה, ולרוב גם המלצה (recommendation). רשימת ה-alerts מסוננת לפי סוג אובייקט, למשל Datastore.
+מה הוא לא עושה: ממוצע של 5 דקות לא יראה ספייק קצר, ואת ה"מי עשה" מוצאים ב-Tasks וב-Events של vCenter.
+vRO: מה זה, ולמה אין עליו משימות
+vRealize Orchestrator (vRO), היום VMware Aria Automation Orchestrator (ושמו משתנה שוב ב-VCF 9), הוא מנוע workflows של VMware: רצף צעדים מוגדר מראש, שנבנה מאבני בניין מוכנות ומקוד JavaScript, ומבצע פעולות ב-vCenter ובמערכות אחרות דרך plugins ו-REST. מפעילים workflow ידנית, מתוך vCenter (אם הותקן ה-plugin שלו), מקטלוג שירות של Aria Automation, או בתזמון. בסביבה כמו שלנו משתמשים בו כדי לאוטומט פעולות שחוזרות על עצמן: הקמת VM לפי תבנית, הוספת דיסק, תיוג, או החלה של הגדרות כמו מגבלת IOPS על דיסקים (VMware 2). הצוות שלנו לא עובד עם vRO: לא מריצים בו workflows ולא משנים אותם, ולכן אין עליו משימות בקורס. מה שכן חשוב לדעת: פעולה שבוצעה על ידי workflow מופיעה ב-Tasks וב-Events של vCenter עם חשבון השירות של vRO בעמודת User, ולא עם שם של אדם. כשרואים חשבון כזה בחקירה, הפעולה באה מאוטומציה, והשאלה עוברת לצוות שמפעיל אותה.
+לפני המשימות
+משימות 1 עד 5 הן רצף על אותם LUNs ב-lab: יוצרים datastore, מגדילים, מוסיפים RDM, מעמיסים, ומסירים. עושים אותן לפי הסדר.
+בכל משימת lab: לפני כל פעולה כותבים מה צפוי לקרות. אחריה רושמים את השורה ב-Tasks ואת מה שרואים. הפער בין התחזית לתוצאה הוא מה שלומדים (Lab).
+vCenter של ה-lab בלבד. אם יש ספק אם host, datastore או LUN שייכים ל-production, עוצרים ושואלים את החופף.
+משימות 7 עד 13 הן על production, בקריאה בלבד.
+משימות
+חיבורים
+VMware 1 ו-VMware 2 הם הבסיס לכל משימה כאן. MDS 5: תהליך ה-zoning שמשימה 6 כאן חוזרת עליו. ניטור: vROps לצד הכלים של שאר המערכות. GameDay: תרחישים 09 ו-10 לתרגול תקלות ב-vCenter. את צד המערך של אותן משימות תעשה בפרקי המערכים.
+
+##### task vmware-lab-1: Rescan ו-datastore חדש לפי NAA
+הכנה: ה-hosts של קלאסטר ה-lab הם שרתי ESXi מאחורי ה-Fabric Interconnect של UCS, ומחוברים דרך ה-MDS של ה-lab בשני ה-fabrics, עם zones קיימים מול פורטי מערכי ה-lab (שרשרת אחת עם NetApp ואחת עם PowerMax). בחר מערך אחד למשימות 1 עד 5 ואמור לחופף. החופף עושה רק את צד המערך, שעוד לא למדת: יוצר בו שני LUNs חדשים באותו גודל (למשל 50GB) בהרשאה לכל ה-hosts של הקלאסטר, ונותן לך את ה-NAA של אחד מהם בלבד. ה-LUN השני ישמש במשימה 3. את ה-VSAN של ה-lab בכל fabric כבר מצאת ב-MDS 5.
+המטרה: datastore חדש מסוג VMFS6 על ה-LUN הנכון, שכל ה-hosts בקלאסטר רואים.
+לפני: בשני hosts של הקלאסטר, ב-Host > Configure > Storage Devices, רשום כמה devices יש. נסה למצוא את ה-NAA שקיבלת (שדה ה-Filter). כתוב תחזית: מה יקרה אחרי rescan.
+קליק ימני על הקלאסטר > Storage > Rescan Storage, עם שתי האפשרויות. ב-Recent Tasks וב-Cluster > Monitor > Tasks: אילו tasks רצו, ועל כמה hosts?
+שוב Storage Devices בשני ה-hosts: כמה devices עכשיו? מצא את שני ה-devices החדשים. רשום לכל אחד: NAA, LUN ID, גודל, Hardware Acceleration, ומספר הנתיבים בלשונית Paths. ל-NAA שקיבלת רשום גם, לכל נתיב, את ה-vmhba ואת ה-WWPN של ה-Target.
+מול ה-fabric: ב-MDS של ה-lab, בקריאה בלבד, בכל fabric: show zone member pwwn <WWPN של ה-vmhba> vsan <X>, ואז show zoneset active vsan <X> על ה-zone שמצאת. האם ה-Targets בלשונית Paths הם בדיוק פורטי המערך שב-zone של אותו vmhba? חשב כמה נתיבים צריכים להיות (לכל fabric, מספר ה-vmhbas כפול מספר פורטי המערך ב-zone) והשווה.
+קליק ימני על הקלאסטר > Storage > New Datastore > VMFS. האשף מבקש לבחור host שדרכו יראה את ה-devices: בחר אחד. ברשימת ה-devices יופיעו שניים באותו גודל. בחר לפי ה-NAA שקיבלת. VMFS 6, Partition configuration: Use all available partitions, אבל ב-Datastore Size הקטן את הגודל לכ-30GB: המקום הפנוי שנשאר על ה-device ישמש במשימה 2. שם לפי מוסכמת השמות עם הסיומת -lab.
+אימות: Datastore > Hosts (כל ה-hosts?), Datastore > Configure > Device Backing (ה-NAA הנכון, extent אחד), Datastore > Configure > Connectivity and Multipathing (mounted ומחובר בכל host). ב-Monitor > Events של ה-datastore ושל host אחד: אילו events נוצרו?
+התוצר: טבלה לפני ואחרי לכל host, טבלת הנתיבים של ה-NAA מול ה-zones בשני ה-fabrics עם החישוב, ה-tasks וה-events שהופיעו (שם ושעה), וצילום של Device Backing. ענה: (א) איך ה-host השני "יודע" על ה-datastore, אם יצרת אותו דרך host אחד? (ב) מה היה קורה אם היית עושה rescan רק על host אחד? (ג) אם היית בוחר לפי גודל, איך היית מגלה את הטעות, ובאיזה שלב?
+
+##### task vmware-lab-3: RDM ב-lab: physical ו-virtual
+לפני שמתחילים: בחר VM של Linux ב-lab שרצה על הקלאסטר, למשל ה-VM מפרק Linux. ה-LUN השני ממשימה 1 עדיין מוצג לכל ה-hosts ואין עליו datastore.
+חלק א, pRDM:
+כבה את ה-VM (כך לא צריך להוסיף דיסק בזמן ריצה). ב-Edit Settings > Add New Device > RDM Disk. ברשימת ה-LUNs מצא את ה-NAA. האם ה-LUN של ה-datastore ממשימה 1 מופיע ברשימה? למה?
+Compatibility Mode: Physical. מיקום קובץ ה-mapping: עם ה-VM. השאר את ה-Virtual Device Node שמוצע, וודא שב-SCSI controller שלו SCSI Bus Sharing הוא None (זה לא RDM משותף).
+אחרי השמירה, רשום מה-Hard disk החדש: Compatibility Mode, Physical LUN, Disk File (על איזה datastore), Disk Mode. ב-Datastore > Files: מה רואים בתיקיית ה-VM, ובאיזה גודל?
+ב-Storage Devices של ה-host: מה כתוב בעמודת Datastore של ה-NAA?
+הדלק את ה-VM. בתוכה: lsblk -o NAME,SIZE,VENDOR,MODEL. רשום מה ה-VM רואה כ-vendor ו-model של הדיסק החדש.
+חלק ב, vRDM: כבה, הסר את הדיסק (Edit Settings, מסירים את ה-Hard disk, ומסמנים Delete files from datastore). לפני האישור, כתוב: מה בדיוק יימחק? הוסף את אותו LUN שוב, הפעם Compatibility Mode: Virtual, וחזור על שלבים 3 עד 5.
+ניקוי: כבה, הסר את ה-vRDM באותה דרך, הדלק, וודא שה-NAA עדיין מופיע ב-Storage Devices (ה-LUN לא נמחק). ב-Monitor > Tasks של ה-VM: רשום את כל ה-tasks שעשית.
+התוצר: טבלה של pRDM מול vRDM: מה רואים ב-Edit Settings, ב-Datastore > Files, ב-Storage Devices, ובתוך ה-guest. ענה: למה ה-guest רואה vendor שונה בשני המצבים, ומה זה אומר על כלי ניהול של המערך שרצים בתוך VM?
+
+##### task vmware-lab-6: מקצה לקצה: host חדש מ-vCenter, דרך UCS ו-MDS, עד datastore
+את הדרך משם של host ועד zones פעילים בשני ה-fabrics כבר עשית ב-MDS 5, ושם עצרת בתחזית של מספר הנתיבים. כאן אתה עובר בעצמך גם על הצד של vCenter, ואותה שרשרת של ה-lab (מערך ה-lab, MDS בשני ה-fabrics, ה-Fabric Interconnect של UCS ו-host ESXi) משמשת לצירוף host לקלאסטר קיים, כך שיראה בדיוק את מה ששאר ה-hosts רואים.
+מתחילים מ-host החפיפה (MDS 5) במצב ההתחלה שלו: מחוץ לקלאסטר, ב-maintenance mode, בלי zones ובלי הרשאה במערך. המערך הוא אותו מערך lab של משימות 1 עד 5. את ה-device-alias של פורטי המערך, את ה-zoneset ואת ה-VSAN מצא בעצמך ב-MDS. החופף עושה רק את צד המערך: מוסיף את ה-host להרשאה בשלב 6, ומסיר אותה בניקוי.
+vCenter: Host > Configure > Storage Adapters. לכל vmhba של FC רשום WWPN, ואת מספר ה-Targets, Devices ו-Paths (צפוי 0).
+UCS: ב-service profile של ה-host מצא את ה-vHBAs, וחבר כל vmhba ל-vHBA לפי ה-WWPN. לאיזה fabric (A או B) שייך כל אחד (UCS)?
+MDS, כל fabric: show flogi database ו-show fcns database vsan <X> עם ה-WWPN: ה-vmhba מחובר? דרך איזה port-channel מה-FI?
+חישוב לפני: כמה נתיבים יהיו לכל device אחרי ה-zoning וההרשאה? כתוב את החישוב.
+zoning: לפי התהליך ב-MDS 3: device-alias ו-device-alias commit, zone עם ה-vmhba והפורטים של המערך, הוספה ל-zoneset, zoneset activate, ו-zone commit אם ה-VSAN ב-enhanced zoning. אימות ב-show zoneset active (שני ה-members עם *) וב-show zone status (אין נעילה שנשארה). קודם fabric A, אימות, ורק אז fabric B. אחרי ה-zoning: Rescan Storage על ה-host, ורשום Targets, Devices ו-Paths לכל vmhba.
+אמור לחופף שה-zoning מוכן. החופף מוסיף את ה-host להרשאה במערך, לאותם LUNs ששאר ה-hosts בקלאסטר רואים.
+vCenter: Rescan Storage על ה-host. ב-Storage Adapters: Targets, Devices ו-Paths לכל vmhba. ב-Storage Devices: האם כל ה-NAAs של ה-datastores של הקלאסטר מופיעים, ובאותו LUN ID כמו ב-host אחר? (אפשר עם הסקריפט ממשימת "נתיבים בכל הקלאסטר" ב-VMware 1.) מספר הנתיבים לכל device מול החישוב?
+datastores: ב-Datastore > Configure > Connectivity and Multipathing של כל datastore של הקלאסטר: ה-host החדש mounted ומחובר? העבר את ה-host לתוך הקלאסטר (Move To), צא מ-maintenance mode, והעבר VM אחת של lab ל-host ב-vMotion.
+ניקוי, חזרה למצב ההתחלה, בסדר של VMware 2 ושל "הסרה נקייה" ב-MDS 5: vMotion של ה-VM בחזרה, maintenance mode, הוצאת ה-host מהקלאסטר, Unmount של ה-datastores ב-host הזה בלבד, ו-Detach של ה-devices שלהם ב-host הזה. אמור לחופף: הוא מסיר את ה-host מההרשאה במערך. Rescan Storage על ה-host, ובסוף הסרת ה-zones וה-device-alias של ה-host בשני ה-fabrics. אימות: ב-Events של ה-host אין Lost connectivity, וב-MDS מספרי ה-zones וה-aliases כמו לפני המשימה.
+התוצר: טבלה, שורה לכל vmhba: WWPN, vHBA ב-UCS, fabric, port-channel ב-MDS, zone, מספר Targets, מספר Paths. מתחת: החישוב מול מה שיצא, ה-events של ה-host מרגע ה-rescan, ה-vMotion שהצליח, ורשימת שלבי הניקוי עם האימות.
+

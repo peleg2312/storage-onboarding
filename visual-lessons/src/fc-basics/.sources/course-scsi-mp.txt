@@ -1,0 +1,283 @@
+===== /mnt/project-files/onboarding-content/chapters/05-scsi.json SCSI ו-NVMe
+SCSI ו-NVMe: השפה בין השרת לאחסון
+כל מה שעובר ב-SAN הוא בסוף פקודות. השרת אומר "תקרא", "תכתוב", "מי אתה?", "כמה LUNs יש לך?", והמערך עונה. השפה הוותיקה היא SCSI, והחדשה היא NVMe. מי שמבין את השפה הזו יודע לקרוא לוגים של שרתים ולהבין מה בדיוק השתבש.
+המודל: initiator, target, LUN
+Initiator: שולח פקודות (הכרטיס בשרת).
+Target: מקבל פקודות (פורט במערך).
+LUN: היחידה הלוגית מאחורי ה-target שאליה הפקודה מופנית.
+כל פקודה מופנית לשלישייה I_T_L (Initiator, Target, LUN), שנקראת nexus. אותו LUN שנראה דרך 4 targets שונים = 4 nexuses שונים = 4 נתיבים. זה הבסיס ל-multipathing: שימוש בכמה נתיבים לאותו LUN, לשרידות ולביצועים (יש לו פרק משלו).
+LUN 0: לכל target יש LUN 0, גם אם לא הוקצה כלום. השרת פונה אליו כדי לשאול "אילו LUNs יש פה?" (REPORT LUNS).
+הפקודה: CDB
+פקודת SCSI נשלחת כ-CDB (Command Descriptor Block): כמה בתים שבהם הבית הראשון הוא opcode (מה לעשות), ואחריו פרמטרים.
+READ(16):   88 | flags | LBA (8 בתים) | אורך (4 בתים) | ...
+            ↑ opcode     ↑ מאיפה         ↑ כמה בלוקים
+הפקודות שתפגוש
+פקודה
+opcode
+מה היא עושה
+איפה תראה אותה
+TEST UNIT READY
+0x00
+"אתה חי ומוכן?"
+בדיקות נתיב תקופתיות
+INQUIRY
+0x12
+"מי אתה?" (vendor, product, ו-VPD pages עם מזהים)
+גילוי LUN חדש
+READ CAPACITY(16)
+0x9E
+"מה הגודל שלך?"
+אחרי הגדלת LUN
+REPORT LUNS
+0xA0
+"אילו LUNs יש מאחורי ה-target?"
+rescan (סריקה מחדש שהשרת עושה כדי לגלות LUNs חדשים)
+READ(10/16)
+0x28 / 0x88
+קריאה
+כל הזמן
+WRITE(10/16)
+0x2A / 0x8A
+כתיבה
+כל הזמן
+SYNCHRONIZE CACHE
+0x35
+"תוריד ל-media מה שב-cache"
+fsync של DB
+UNMAP
+0x42
+"הבלוקים האלה לא בשימוש"
+החזרת מקום ב-thin
+WRITE SAME
+0x93
+"תכתוב את אותו בלוק (למשל אפסים) הרבה פעמים"
+איפוס דיסק מהיר
+COMPARE AND WRITE
+0x89
+"אם הבלוק הוא X, תחליף ל-Y, אטומית"
+נעילות במערכות קבצים משותפות
+EXTENDED COPY (XCOPY)
+0x83
+"תעתיק בלוקים מ-LUN ל-LUN בתוך המערך"
+העתקות בלי שהדאטה יעבור בשרת
+PERSISTENT RESERVE IN/OUT
+0x5E/0x5F
+הזמנות (reservations)
+קלאסטרים (כמה שרתים שחולקים דיסק ומחליפים זה את זה)
+REPORT TARGET PORT GROUPS
+0xA3
+"מה מצב הנתיב הזה?" (optimized או לא)
+multipathing
+ארבע הפקודות UNMAP, WRITE SAME, COMPARE AND WRITE ו-XCOPY הן הבסיס ל"האצות" שמערכות כמו VMware מעבירות למערך. נפגוש אותן שוב בשמות אחרים.
+המזהים: INQUIRY ו-VPD
+INQUIRY רגיל מחזיר שם יצרן ושם מוצר כטקסט. המזהים האמיתיים נמצאים ב-VPD pages (Vital Product Data):
+VPD 0x80 (Unit Serial Number): מספר סידורי של ה-LUN.
+VPD 0x83 (Device Identification): המזהה הגלובלי של ה-LUN. בדרך כלל בפורמט NAA.
+NAA: מבנה המזהה
+NAA הוא מספר באורך 64 או 128 ביט. הספרה הראשונה (hex) אומרת את הסוג:
+סוג
+אורך
+מבנה
+דוגמה
+NAA 5 (Registered)
+64 bit
+5 + OUI של היצרן (24 ביט) + 36 ביט של היצרן
+5000c50012345678 (נפוץ בדיסקים)
+NAA 6 (Registered Extended)
+128 bit
+6 + OUI (24 ביט) + 100 ביט של היצרן
+6 xxxxxx ואחריו 25 ספרות hex של היצרן
+OUI (Organizationally Unique Identifier) = מספר שהוקצה ליצרן. מה-OUI יודעים מי יצר את ה-LUN, כלומר מאיזה סוג מערך הוא הגיע.
+החלק של היצרן מכיל לרוב את המספר הסידורי של המערך ואת מספר ה-LUN בתוכו. בפרק של כל מערך נלמד לפענח את החלק הזה עד ה-LUN עצמו. הפענוח שונה לגמרי בין יצרנים.
+מערכות שונות מציגות את אותו NAA בצורות שונות: עם קידומת naa., עם wwn-0x, או עם הספרה 3 לפניו. זה אותו מספר. תלמד את הצורות כשתגיע לכל מערכת.
+כלל ברזל: LUN מזוהה לפי NAA. לא לפי שם, לא לפי גודל, לא לפי LUN ID.
+תשובות: status ו-sense
+כל פקודה מסתיימת ב-status:
+status
+ערך
+משמעות
+GOOD
+0x00
+הצליח
+CHECK CONDITION
+0x02
+נכשל, יש הסבר ב-sense data
+BUSY
+0x08
+עסוק, נסה שוב
+RESERVATION CONFLICT
+0x18
+ה-LUN "מוזמן" על ידי initiator אחר
+TASK SET FULL (QUEUE FULL)
+0x28
+התור של ה-target מלא
+כשה-status הוא CHECK CONDITION, ה-target מחזיר sense data עם שלושה מספרים: Sense Key / ASC / ASCQ.
+Key
+שם
+דוגמאות חשובות (ASC/ASCQ)
+0x2
+NOT READY
+04/0A: מעבר מצב בין בקרים (ALUA transition), זמני
+0x3
+MEDIUM ERROR
+שגיאת קריאה מהמדיה
+0x4
+HARDWARE ERROR
+תקלת חומרה במערך
+0x5
+ILLEGAL REQUEST
+25/00: LUN לא קיים (ההרשאה הוסרה או נמחק)
+0x6
+UNIT ATTENTION
+29/00: reset או הדלקה; 2A/09: הגודל השתנה; 3F/0E: רשימת LUNs השתנתה
+0x7
+DATA PROTECT
+write protected (למשל LUN לקריאה בלבד)
+0xB
+ABORTED COMMAND
+הפקודה בוטלה
+Unit Attention הוא "הודעה" מה-target: "משהו השתנה, שים לב". הוא נשלח פעם אחת לכל initiator, ואז הפקודה הבאה עובדת רגיל. רואים אותם אחרי הגדלת LUN, אחרי failover, אחרי הוספת LUNs.
+ההבדל שחשוב מאוד בהמשך: תשובה של 0x5 0x25 0x0 אומרת "ה-LUN הזה לא קיים כאן" (מצב סופי). לעומת זאת, שום תשובה (timeout) אומרת "אני לא יודע מה קרה" (אולי זמני). שרתים מתנהגים אחרת לגמרי בשני המקרים, ובפרק VMware נראה שזו ההבחנה בין PDL (Permanent Device Loss: הדיסק אבד לתמיד) ל-APD (All Paths Down: כל הנתיבים נפלו, ולא ידוע אם זה זמני).
+Timeouts, aborts ו-resets
+לכל פקודה יש timeout בצד השרת (ב-Linux בדרך כלל 30 שניות, /sys/block/sdX/device/timeout).
+אם אין תשובה בזמן: השרת שולח ABORT TASK. אם גם זה לא עובד: LUN RESET, ואז TARGET RESET, ואז מסמן את הנתיב כמת.
+בלוגים של שרתים, aborts הם תמיד סימן רציני. הם אומרים שפקודות לא חזרו בזמן: בעיית רשת, מערך עמוס מאוד, או נתיב חצי-חי.
+תורים בצד ה-target
+שרת יכול לשלוח הרבה פקודות בלי לחכות לתשובה (tagged command queuing). לכל פקודה יש tag. כמה פקודות "בטיסה" (נשלחו ועוד לא חזרה עליהן תשובה) מותרות בבת אחת = queue depth. אם ה-target לא יכול לקבל עוד, הוא מחזיר TASK SET FULL. נעמיק בזה בפרק ביצועים.
+Reservations: איך קלאסטר מונע ששני שרתים יכתבו בבת אחת
+SCSI-2 RESERVE/RELEASE: initiator אחד "תופס" את ה-LUN כולו. כל אחד אחר מקבל RESERVATION CONFLICT. גס, ונעלם ב-reset.
+SCSI-3 Persistent Reservations (PR): כל שרת נרשם עם מפתח. אחד מחזיק reservation מסוג מסוים (למשל "רק הרשומים יכולים לכתוב"). שרת חולה אפשר "להעיף" (PREEMPT). שורד resets. משמש קלאסטרים של Windows (WSFC), Linux (Pacemaker), ומערכות DB.
+COMPARE AND WRITE (ב-VMware נקראת ATS, Atomic Test and Set): במקום לנעול את כל ה-LUN, נועלים בלוק אחד אטומית. כך מערכת קבצים משותפת (כמו VMFS) נותנת להרבה שרתים לעבוד על אותו LUN.
+בעיה מוכרת: שרת שעולה וסורק LUNs שמוחזקים ב-reservation של שרת אחר מקבל RESERVATION CONFLICT על כל ניסיון, ומחכה. זה יכול להאריך עלייה של שרת לעשרות דקות. ב-VMware מונעים את זה בהגדרה של ה-host שנקראת perennially reserved, ונראה אותה ב-VMware 2.
+NVMe: הדור הבא
+NVMe נבנה ל-flash מאפס. המושגים מקבילים, אבל השמות שונים:
+SCSI
+NVMe
+LUN
+Namespace (NSID)
+target
+NVMe subsystem, מזוהה לפי NQN (NVMe Qualified Name)
+initiator
+host, מזוהה לפי Host NQN
+תור אחד לכל LUN (בפועל)
+עד 64K זוגות תורים (Submission + Completion), בדרך כלל אחד לכל core
+NAA
+NGUID, EUI-64, UUID
+ALUA
+ANA (Asymmetric Namespace Access)
+UNMAP
+Dataset Management (Deallocate)
+למה מהיר יותר: פחות שכבות תוכנה, הרבה תורים במקביל בלי נעילות, פקודות פשוטות יותר.
+NVMe over Fabrics (NVMe-oF): NVMe ברשת:
+NVMe/FC: על אותה רשת Fibre Channel.
+NVMe/TCP: על Ethernet רגיל.
+NVMe/RDMA: על רשתות עם RDMA (גישה ישירה לזיכרון של המחשב השני בלי לערב את המעבד שלו), כמו RoCE ו-InfiniBand.
+כשתראה מזהה שמתחיל ב-eui. במקום naa., אתה כמעט תמיד מול NVMe.
+חיבורים
+הבא: ביצועים: IOPS, throughput, latency ותורים, עם חשבון.
+
+===== /mnt/project-files/onboarding-content/chapters/09-multipath.json Multipathing ו-ALUA
+Multipathing: כמה נתיבים, דיסק אחד
+ב-SAN כל LUN מגיע לשרת בכמה דרכים במקביל: דרך שני כרטיסים, שתי רשתות, ופורטים בשני בקרים. בלי תוכנה מתאימה, השרת היה רואה כל נתיב כדיסק נפרד, ושני "דיסקים" שהם בעצם אותו LUN זה מתכון להשחתה. Multipathing היא התוכנה שמאחדת אותם לדיסק אחד, ובוחרת דרך איזה נתיב לשלוח כל פקודה.
+מה זה נתיב
+זוכרים את ה-nexus מפרק SCSI? נתיב = initiator + target + LUN.
+ארבעה נתיבים לאותו LUNשרת
+כרטיס 1initiator A
+כרטיס 2initiator B
+כל כרטיס מגיע לשני הבקרים
+פורטים במערך (targets)
+פורט 1בקר A
+פורט 2בקר B
+פורט 3בקר A
+פורט 4בקר B
+LUN 5 אותו LUN, ארבע דרכים להגיע אליו
+שני initiators × שני targets כל אחד = 4 נתיבים ל-LUN 5. השרת רואה 4 devices (למשל sdb, sdc, sdd, sde), כולם עם אותו NAA. תוכנת ה-multipath מזהה את זה לפי ה-NAA ומציגה device אחד.
+חישוב מספר הנתיבים: (מספר ה-initiators) × (מספר ה-targets שכל initiator רואה). מה שקובע "רואה" זה ההרשאות ברשת ובמערך (נלמד אותן בפרקי FC). כמה נתיבים זה טוב? בדרך כלל 4 עד 8. יותר מדי = עומס ניהולי ומגבלות של מערכת ההפעלה (יש תקרה על מספר הנתיבים לשרת).
+למה multipathing
+שרידות: כבל, כרטיס, פורט, סוויץ' או בקר נופל → ה-I/O ממשיך בנתיב אחר.
+ביצועים: פיזור I/O על כמה נתיבים במקביל.
+תחזוקה: אפשר להוריד חצי מהרשת או בקר אחד בשדרוג בלי להפיל שרתים.
+מצבי נתיב
+מצב
+משמעות
+Active
+מעביר I/O
+Standby
+תקין, מחכה, לא בשימוש כרגע
+Failed / Dead
+לא עובד
+Disabled
+הושבת ידנית
+ALUA: כשנתיבים לא שווים
+זוכרים במערך שיש מערכים שבהם LUN "שייך" לבקר אחד? נתיב לבקר הבעלים מהיר. נתיב לבקר השני עובד, אבל הבקשה עוברת פנימית לבעלים ועולה זמן. ALUA (Asymmetric Logical Unit Access) הוא הסטנדרט שבו המערך אומר לשרת איזה נתיב איזה:
+מצב ALUA
+משמעות
+האם לשלוח I/O
+Active/Optimized (AO)
+דרך הבקר הבעלים
+כן, לכאן
+Active/Non-optimized (ANO)
+דרך בקר אחר, עובד אבל איטי
+רק אם אין AO
+Standby
+לא מקבל I/O כרגע
+לא
+Unavailable
+לא זמין
+לא
+Transitioning
+באמצע מעבר (failover)
+לחכות
+המערך מקבץ פורטים ל-Target Port Groups (TPG), ולכל קבוצה יש מצב ALUA לכל LUN.
+השרת שואל ב-REPORT TARGET PORT GROUPS ומעדכן כשמגיע Unit Attention שהמצב השתנה.
+בזמן failover בין בקרים, מקבלים NOT READY / ALUA transition (זוכרים את ה-sense מפרק SCSI?) לכמה שניות, ואז הנתיבים מתהפכים.
+שלושה מודלים של מערכים:
+Active/passive: רק בקר אחד עובד ל-LUN, השני standby. (ישן.)
+Asymmetric active/active (ALUA): שניהם עובדים, אחד אופטימלי.
+Symmetric active/active: כל הנתיבים optimized. אין בעלות, או שההעברה הפנימית זולה מאוד. failover כמעט שקוף.
+בפרקי הוונדורים נראה שיש לנו את כל המודלים, ושזה משנה איך נראית תקלה.
+בחירת נתיב לכל פקודה
+כשיש כמה נתיבים תקינים, תוכנת ה-multipath מחליטה לאיזה מהם לשלוח כל פקודה. הכלל הבסיסי: מפזרים את ה-I/O על כל הנתיבים ה-optimized, ושולחים לנתיבים non-optimized רק כשאין ברירה. איך בדיוק מפזרים (בסבב, לפי אורך התור, או לפי זמן התגובה של כל נתיב) נקבע בהגדרות של מערכת ההפעלה, לפי מסמך ה-"host connectivity" של יצרן המערך. ב-Linux רואים את זה בשדה policy בפלט של multipath -ll (בהמשך).
+הגדרה שגויה לא מייצרת שגיאות. היא שולחת את כל ה-I/O בנתיב אחד, או גם לנתיבים non-optimized, והתוצאה היא "רק איטי".
+זיהוי כשל וזמני failover
+נתיב מוכרז מת כשפקודות נכשלות או לא חוזרות בזמן (timeout), או כש-path checker (בדיקה תקופתית, למשל TEST UNIT READY) נכשל.
+failover מהיר: כבל נותק → הכרטיס מדווח מיד "link down" → מעבר תוך שניות.
+failover איטי: הנתיב "חי" אבל לא עונה (סוויץ' תקוע, congestion) → מחכים ל-timeout (עשרות שניות), aborts, retries.
+הנתיב הכי מסוכן הוא נתיב חצי-חי (flapping): עולה ויורד, או עובד עם שגיאות. הוא לא מוכרז מת, אבל כל פקודה שנשלחת אליו איטית או נכשלת. ה-latency של כל ה-device מושפע.
+כשכל הנתיבים נופלים
+queue_if_no_path / no_path_retry queue: מערכת ההפעלה מחזיקה את ה-I/O בזיכרון ומחכה שנתיב יחזור. האפליקציה תקועה, לא נכשלת. טוב לתקלה קצרה. מסוכן אם הנתיבים לא יחזרו: תהליכים תקועים לנצח, ואי אפשר לכבות את השרת נקי.
+fail immediately: מחזירים שגיאה לאפליקציה מיד. היא יכולה להחליט (למשל לעבור לשרת אחר בקלאסטר).
+הבחירה בין השניים היא החלטה עם השלכות. ברוב המקרים מגדירים queue לזמן מוגבל (למשל 12 ניסיונות × 5 שניות) ואז כישלון.
+Linux: dm-multipath
+multipath -ll
+mpatha (36xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) dm-2 VENDOR,PRODUCT
+size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
+`-+- policy='service-time 0' prio=50 status=active
+  |- 1:0:0:5 sdb 8:16 active ready running
+  |- 1:0:1:5 sdc 8:32 active ready running
+  |- 2:0:0:5 sdd 8:48 active ready running
+  `- 2:0:1:5 sde 8:64 active ready running
+חלק
+משמעות
+mpatha
+שם ידידותי (user_friendly_names). בלי זה השם הוא ה-WWID
+36xxxx...
+ה-WWID: 3 + NAA. זה המזהה
+dm-2
+ה-device שהאפליקציה משתמשת בו (/dev/mapper/mpatha)
+hwhandler='1 alua'
+המערך עובד ב-ALUA
+policy=... prio=50
+קבוצת נתיבים, מדיניות בחירה ועדיפות (optimized מקבל prio גבוה)
+1:0:0:5 sdb
+host:channel:target:lun של כל נתיב, וה-device של אותו נתיב
+active ready running
+מצב הנתיב
+מסנים את ה-devices הבודדים (sdb...) מעין המשתמשים. עובדים רק עם /dev/mapper/.... כתיבה ל-sdb ישירות עוקפת את ה-multipath.
+הגדרות לפי יצרן ב-/etc/multipath.conf (section devices), לפי המסמך של היצרן.
+multipathd show paths, multipath -v3 לדיבאג.
+ב-Windows זה נקרא MPIO. ב-VMware ה-multipathing מובנה ב-ESXi. אנחנו לא נוגעים בהגדרות שלו, ורואים את התוצאה ב-vCenter: כמה נתיבים יש לכל device ובאיזה מצב (VMware 1).
+משימות
+חיבורים
+סיימת את יסודות האחסון. הבא: Fibre Channel: הרשת שעליה כל זה עובר, מהשכבה הפיזית.
+

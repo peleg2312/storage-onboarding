@@ -1,0 +1,11 @@
+Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x, chapter "Configuring and Managing Zones"
+(www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html and the PDF of the same chapter). Excerpts retrieved 2026-12-19:
+Only one zoneset can be activated at any time.
+Each VSAN can have multiple zone sets but only one zoneset can be active at any given time.
+Changes to a zoneset do not take effect in a full zoneset until you activate it.
+However, the modification will be enforced only upon reactivation.
+If enhanced zoning is configured for a VSAN then the zoneset activation is held pending until the zone commit vsan vsan-id command is enabled.
+Performs all configurations within a single configuration session.
+If a member is not part of any active zone, it is considered to be part of the default zone.
+Port world wide name (pWWN)—Specifies the pWWN of an N port attached to the switch as a member of the zone.
+NX-OS software automatically converts FC aliases into their corresponding zone member types.

@@ -1,0 +1,188 @@
+===== 35-pmax-lab.json PowerMax 6: עבודה מעשית וניטור
+PowerMax 6: עבודה מעשית וניטור
+עד עכשיו למדת איך PowerMax בנוי, איך מקצים ממנו, איך מודדים בו ביצועים ואיך הוא נראה מ-VMware. בפרק הזה עושים את זה בידיים: בונים ב-lab הקצאה שלמה מאפס, משנים אותה, מגבילים אותה ומפרקים אותה, ולומדים לקרוא את מסכי הניטור של Unisphere על מערכי הייצור, בקריאה בלבד. הפרק נשען על PowerMax 1, PowerMax 2, PowerMax 4 ו-PowerMax 5, ועל חשיפת host ב-MDS 3. אחריו בא מבחן PowerMax.
+כללי עבודה ב-PowerMax של ה-lab
+רק ה-SID של ה-lab. לפני כל פקודת שינוי בודקים שה--sid הוא המערך שהחופף הגדיר כ-lab. ב-Unisphere בודקים את ה-SID שבראש המסך לפני כל wizard. אם יש ספק, עוצרים ושואלים.
+שמות עם קידומת. כל אובייקט שאתה יוצר מתחיל ב-LAB_ ובראשי התיבות שלך (בדוגמאות: XX). כך רואים מה שלך, ומה מותר לך למחוק.
+symcli בלי -noprompt. כל פקודת שינוי מציגה מה היא עומדת לעשות ומבקשת אישור. קוראים את מה שהיא מציגה לפני שמאשרים.
+ראיות. בכל משימה שומרים את הפלט לפני השינוי, את הפקודה או המסך, ואת הפלט אחרי. בסוף אפשר להשוות ל-Audit Log (PowerMax 2).
+ניקוי. משימות 1 עד 4 בונות על אותם אובייקטים, ומשימה 5 מפרקת את כולם. אם עוצרים באמצע לכמה ימים, רושמים מה נשאר פתוח ב-lab.
+שמות האובייקטים במשימות:
+אובייקט
+שם
+מה בתוכו
+IG לכל host (ב-Unisphere: Host)
+IG_LAB_XX_esx01, IG_LAB_XX_esx02
+שני ה-WWPNs של ה-host, אחד מכל fabric
+cascaded IG של הקלאסטר (ב-Unisphere: Host Group)
+IG_LAB_XX_CL
+שני ה-IGs של ה-hosts
+Port Group
+PG_LAB_XX
+4 פורטים: שני directors, שני fabrics
+Storage Group
+SG_LAB_XX_CL
+service level Diamond, ה-SRP של מערך ה-lab, devices של 20GB
+Masking View
+MV_LAB_XX_CL
+IG_LAB_XX_CL + PG_LAB_XX + SG_LAB_XX_CL
+host שלישי (משימה 4)
+IG_LAB_XX_esx03, SG_LAB_XX_esx03, MV_LAB_XX_esx03
+אותו PG_LAB_XX. PG אחד יכול לשמש כמה masking views
+מה בונים, ובאיזה סדרקלאסטר חדש מאפסIG, PG, SG ו-MV ב-Unisphere (משימה 1)
+device נוסף והגדלהב-symcli, על masking view חי (משימה 2)
+host I/O limitIOPS מול MB/s (משימה 3)
+host חדש מקצה לקצהzoning, IG, MV ו-datastore (משימה 4)
+פירוק נקיבסדר ההפוך (משימה 5)
+איך מנטרים PowerMax: Unisphere
+אצלנו כ-10 מופעים של Unisphere for PowerMax, וכל מערך רשום לאיסוף ביצועים באחד מהם. שרת ה-MCP מחזיר את אותם מספרים, אבל צריך להכיר את המסכים עצמם: שם רואים את ההקשר, ושם בודקים כשתשובה של ה-AI נראית מוזרה. שמות התפריטים זזים מעט בין גרסאות 10.x, ולכן מחפשים מסך לפי השם שלו ולא לפי המיקום.
+שלושה סוגי נתונים, ו-Average מול Maximum
+את הטבלה של הרזולוציות ראית ב-PowerMax 4. מה שצריך להוסיף כדי לעבוד איתה:
+Diagnostic: נקודה כל 5 דקות, לכל מערך שרשום לאיסוף. זה רוב מה שמסתכלים עליו בחקירה של אירוע מאתמול או משלשום.
+Real Time: דגימה כל 5 שניות, רק למערכים שנרשמו גם לזה. תצוגת Real Time של storage group בודד מוגבלת: אפשר לעקוב בה רק אחרי מספר קטן של SGs בכל רגע (את המגבלה המדויקת בגרסה שלכם רואים במדריך של Unisphere). לכן ב-lab בדרך כלל עובדים עם Diagnostic, ומריצים עומס לפחות 15 דקות כדי לקבל שלוש נקודות.
+Historical: נקודה לשעה, לחודשים. למגמות ולהשוואה בין חודשים, לא לחקירת אירוע.
+ההרשמה: בגלגל השיניים של Unisphere, Settings > Performance > System Registrations. רק מסתכלים. את ההרשמה משנה רק מי שאחראי על ה-Unisphere.
+Data format: בגרף בוחרים Average או Maximum. Average הוא ממוצע ה-5 דקות, והוא מחליק. Maximum מציג בכל נקודה את הדגימה הגבוהה ביותר מבין דגימות ה-5 שניות שבתוך אותן 5 דקות, ולכן מראה burst שהממוצע מסתיר. Maximum עובד רק אם המערך רשום גם ל-Real Time; אחרת הוא מחזיר את אותו ערך כמו Average, ואז הוא לא מוסיף כלום.
+המסכים, ומתי פותחים כל אחד
+מסך
+מה רואים
+מתי פותחים
+Dashboard של המערך
+סיכום: התראות, קיבולת, compliance, ובגרסאות שמציגות אותו גם Health Score (ציון בריאות של המערך, מחולק לקטגוריות)
+מבט ראשון, בבדיקת הבוקר
+Performance > Dashboards
+דשבורדים מוכנים לפי סוג אובייקט (מערך, storage groups, directors), ודשבורדים שמשתמשים בונים
+תמונה מהירה של המערך
+Performance > Charts
+גרף שאתה בונה: סוג אובייקט, אובייקטים, מדדים, טווח זמן, סוג נתונים ו-data format
+כלי החקירה העיקרי: איך מדד זז בזמן, ולצד מה
+Performance > Analyze
+טבלה לכל סוג אובייקט עם המדדים העיקריים (KPIs). ערך שעבר סף נצבע. אפשר לרדת פנימה (drill down): מערך, storage groups, ה-volumes של SG; FE directors, הפורטים שלהם
+מי בולט מבין הרבה אובייקטים
+Performance > Heatmap
+רשת צבעים: אובייקטים מול זמן
+למצוא אובייקט חם ושעה חמה במבט אחד
+Storage > Storage Groups
+רשימת SGs עם service level, קיבולת, עמודת Compliance ו-host I/O limit
+הגדרות של SG ועמידה ביעד
+Storage > Storage Resource Pools, ופאנל הקיבולת ב-Dashboard
+קיבולת שמישה, בשימוש, פנויה, subscription ו-DRR
+קיבולת ו-data reduction
+Alerts
+התראות עם severity, state וזמן
+מה המערך או Unisphere דיווחו
+Audit Log
+כל שינוי, מכל ממשק, עם משתמש וזמן (PowerMax 2)
+"מה השתנה"
+המדדים, ומה נורמלי
+אין מספר אחד שנכון לכל SG. ה-"נורמלי" של SG הוא ה-baseline שלו, באותה שעה, בשבוע רגיל (משימת ה-baseline ב-PowerMax 4). הטבלה נותנת את הכיוון:
+אובייקט
+מדד
+איך נראה נורמלי
+מתי חושדים
+Storage group
+Response Time, ובנפרד Read ו-Write (ms)
+במערך all-flash בדרך כלל מתחת ל-1ms. כתיבה נגמרת ב-cache ולכן בדרך כלל נמוכה מאוד
+עלייה מול ה-baseline של אותו SG, כשיש גם עומס משמעותי
+Storage group
+Host IOs/sec, Host MBs/sec
+מה שה-SG עושה בדרך כלל בשעה הזו
+קפיצה, או ירידה פתאומית (ירידה יכולה להיות סימן ש-host נתקע)
+Storage group
+גודל I/O (MB/s חלקי IOPS, אם אין עמודה מוכנה)
+VMs רגילים: כמה עשרות KB. גיבוי והעתקות: 256KB ומעלה
+response time עולה עם גודל ה-I/O. זה צפוי, לא תקלה
+Storage group
+% Hit
+יציב מול ה-baseline
+ירידה = יותר קריאות מגיעות ל-drives
+Storage group
+Host IO Limit % Time Exceeded
+0
+כל ערך מעל 0 כשמוגדר limit
+Volume
+Response time, WP
+WP רחוק מהתקרה של device
+WP שמשתטח על ערך קבוע (תיק ה-24GB)
+FE director
+% Busy, Queue Depth Utilization
+מתחת ל-70% באופן מתמשך
+director אחד גבוה מהשאר
+FE port
+Host MBs/sec, Host IOs/sec, % Busy
+MB/s מתחת ל-70% ממהירות הפורט (פורט של 32Gb מעביר בערך 3,200MB/s לכל כיוון)
+פורט אחד ב-PG גבוה בהרבה מהשאר
+מערך / cache
+System WP מול התקרה
+רחוק מהתקרה
+מתקרב לתקרה: כל הכתיבות במערך יואטו
+איך קוראים גרף
+שעון. באיזה אזור זמן Unisphere מציג, מול הזמן שבו המשתמש התלונן ומול vCenter. רושמים כל זמן עם אזור הזמן שלו (ניטור).
+רזולוציה. נקודה של 5 דקות היא ממוצע. אירוע של 30 שניות נמרח בה. אם המערך רשום ל-Real Time, עוברים ל-Maximum כדי לראות אותו.
+response time אף פעם לא לבד. שמים לידו IOPS ו-MB/s. response time גבוה כשה-IOPS כמעט אפס (SG שקט בלילה, כמה I/Os גדולים) הוא בדרך כלל רעש סטטיסטי. response time שעולה יחד עם גודל ה-I/O (גיבוי) צפוי. response time שעולה בלי שינוי בעומס, או יחד עם עומס שהמערך לא עומד בו, הוא מה שמחפשים.
+השוואה. אותו SG, אותן שעות, שבוע קודם. בלי השוואה אי אפשר לומר "גבוה".
+ממוצע של קבוצה מסתיר פרט. ממוצע של כל ה-directors, או של כל ה-volumes ב-SG, מסתיר את האחד שבתקרה. תמיד פותחים את הפירוט.
+שני צירים. כשמציגים response time ו-IOPS באותו גרף, בודקים לאיזה ציר שייך כל קו לפני שמסיקים משהו.
+איך קוראים טבלה ב-Analyze
+בוחרים סוג נתונים וטווח זמן. כל ערך בטבלה הוא ממוצע על כל הטווח. טווח של 24 שעות מעלים תקלה של 20 דקות, ולכן מצמצמים את הטווח לחלון של התלונה.
+ממיינים לפי העמודה שמעניינת, למשל Response Time, ומסתכלים על החמישה הראשונים. אחר כך בודקים לכל אחד את ה-IOPS שלו: הראשון ברשימה הוא הרבה פעמים SG כמעט ריק.
+תא צבוע = הערך עבר סף שהוגדר ל-KPI הזה בהגדרות הביצועים של Unisphere. הצבע אומר "להסתכל כאן", לא "כאן הבעיה".
+יורדים פנימה: מה-SG ל-volumes שלו (מי מהם חם, ומי ב-WP גבוה), מה-director לפורטים שלו.
+התראות
+מה יש: התראות של המערך עצמו (חומרה, director, פורט, drive), והתראות ש-Unisphere מייצר לפי מדיניות: ספים של ביצועים, ספים של קיבולת ב-SRP, ו-compliance של service level.
+מה רואים בכל התראה: severity, state (חדשה או שמישהו כבר אישר שראה אותה), זמן, אובייקט וטקסט.
+מה נורמלי: מעט התראות, וכל אחת עם פעולה. התראה שחוזרת כל יום היא או בעיה שלא טופלה או סף לא נכון. בשני המקרים מעלים את זה לצוות. בייצור הנחפף לא מאשר ולא מוחק התראות.
+Compliance: האם ה-SG עומד ב-service level שלו
+לכל service level יש יעד של response time. היעדים מתוך התיעוד של Dell על service levels ב-PowerMaxOS (בדקו מול הגרסה שלכם):
+Service level
+יעד response time
+גבולות
+Diamond
+0.6ms
+רק גבול עליון
+Platinum
+0.8ms
+רק גבול עליון
+Gold
+1ms
+רק גבול עליון
+Silver
+3.6ms
+גבול עליון וגבול תחתון
+Bronze
+7.2ms
+גבול עליון וגבול תחתון
+Optimized
+אין יעד
+אין compliance
+גבול תחתון: ב-Silver וב-Bronze המערך יכול להשהות I/O בכוונה כדי שה-response time יישאר קרוב ליעד, ולא יחטוף משאבים מ-SGs חשובים יותר. SG ב-Bronze עם 6ms הוא לא תקלה במערך. זה מה שהוגדר לו.
+איפה רואים: עמודת Compliance ברשימת ה-storage groups (משולש אזהרה כשה-SG חרג), ובפרטי ה-SG, לשונית Compliance: response time מול היעד בשני חלונות זמן (4 שעות ושבועיים).
+התראות compliance (compliance alert policy) אפשר להגדיר רק ל-SG עצמאי או child, עם service level שאינו Optimized, שיש בו devices ושנמצא ב-masking view. על parent SG אין.
+קיבולת ו-data reduction
+SRP: קיבולת שמישה, כמה בשימוש, כמה פנוי, subscription (סכום הגדלים של כל ה-TDEVs מול השמיש) ו-DRR. את המונחים חקרת ב-PowerMax 1.
+מה נורמלי: ניצול מתחת לסף של הצוות וקצב גידול צפוי. subscription גבוה הוא לא בעיה בפני עצמו; מה שקובע הוא אחוז הניצול הפיזי והקצב שבו הוא עולה.
+Data reduction: ב-Unisphere מוצג DRR למערך, ל-SRP ול-SG, ופירוק של הדאטה לפי מה שמצטמצם ומה לא (unreducible). DRR שיורד לאט לאורך חודשים הוא בדרך כלל שינוי בסוג הדאטה (למשל יותר דאטה מוצפן), לא תקלה.
+בשורת הפקודה: symcfg -sid <SID> list -srp -detail.
+הערה
+שלושה מספרים, שלוש שאלות. Response time אומר מה ה-hosts מקבלים. % Busy אומר כמה עמוס ה-CPU של רכיב. Compliance אומר אם ה-SG עומד ביעד שהגדרנו לו. כל אחד עונה על שאלה אחרת, וחקירה מתחילה תמיד מהראשון.
+משימות
+חיבורים
+PowerMax 2: ההקצאה וההסרה כתהליך, ו-host I/O limit. PowerMax 4: שיטת החקירה והמדדים. PowerMax 5: הצד של VMware. MDS 3: חשיפת host. תהליכים: MOP וה-checklist של הסרה. ניטור: בדיקת הבוקר וציר זמן אחד. הבא: מבחן PowerMax.
+
+##### task pmax-lab-4: מקצה לקצה: host חדש, מ-vCenter ועד ה-device
+מצב ה-lab (אין מה להכין): host שלישי של ESXi ב-lab (esx03, blade ב-UCS של ה-lab) עם שני vHBAs שעשו FLOGI דרך ה-FI בשני ה-fabrics, בלי zoning ובלי שום הגדרה במערך: כך כל נחפף משאיר אותו בסוף משימה 5. ה-PG PG_LAB_XX ממשימה 1 קיים. לפני שמתחילים ודא ש-show zone member pwwn <WWPN> vsan <N> לא מחזיר כלום לשני ה-WWPNs, ו-symaccess -sid <LAB_SID> list -type initiator -wwn <WWPN> ריק. אם יש שם משהו שאינו שלך, עצור וספר לחופף.
+vCenter: Host > Configure > Storage Adapters. לכל vmhba מסוג Fibre Channel רשום את ה-WWPN (ולא את ה-WWNN) מפרטי ה-adapter. בדוק ב-show flogi database בכל fabric איזה vmhba מחובר לאיזה fabric ולאיזה interface. esx03 הוא blade ב-UCS, ולכן ה-interface ב-MDS הוא ה-port-channel של ה-FI, ועליו תראה גם WWPNs של blades אחרים. בשרת ה-MCP של UCS (trace_service_profile_san) מצא את ה-service profile של esx03, ובדוק שה-WWPNs, ה-FI וה-uplink שלו תואמים למה שראית ב-MDS.
+MDS: חשיפת host לפי התהליך של MDS 3: device-alias, zone לכל זוג של vHBA ופורט של PG_LAB_XX באותו fabric (שני zones בכל fabric), הוספה ל-zoneset, activate ו-commit. fabric A עד הסוף ואימות (* לשני ה-members ב-show zoneset active, ו-session: none ב-show zone status), ורק אז fabric B.
+PowerMax: symaccess -sid <LAB_SID> list logins -wwn <WWPN> לכל WWPN: מחובר לשני הפורטים שב-fabric שלו? רק אז ממשיכים.
+במערך, ב-symcli:
+symaccess -sid <LAB_SID> create -name IG_LAB_XX_esx03 -type initiator -wwn <WWPN_A>
+symaccess -sid <LAB_SID> -name IG_LAB_XX_esx03 -type initiator add -wwn <WWPN_B>
+symsg -sid <LAB_SID> create SG_LAB_XX_esx03 -sl Diamond -srp <SRP>
+symdev -sid <LAB_SID> create -tdev -emulation fba -cap 10 -captype gb -N 1 -v
+symsg -sid <LAB_SID> -sg SG_LAB_XX_esx03 add dev <DEV>
+symaccess -sid <LAB_SID> create view -name MV_LAB_XX_esx03 -sg SG_LAB_XX_esx03 -pg PG_LAB_XX -ig IG_LAB_XX_esx03
+vCenter: Rescan Storage על esx03. ה-device מופיע? כמה נתיבים, וכולם Active (I/O)? צור עליו datastore בשם DS_LAB_XX_esx03.
+מעקב לאחור, בלי הרשימות שלך: מה-datastore (Configure > Device Backing) קח את ה-NAA, פענח ממנו SID ו-device, ואמת ב-symdev -sid <LAB_SID> show <DEV> (SG ו-MV) וב-show view. אחר כך בלשונית Paths של ה-device ב-vCenter, לכל נתיב: ה-vmhba וה-target WWPN. מצא כל target WWPN בפרטי הפורטים ב-Unisphere (או ב-symcfg -sid <LAB_SID> list -dir all -v) ובטבלת ה-FLOGI ב-MDS.
+רשום: טבלה עם שורה לכל אחד מארבעת הנתיבים: vmhba, WWPN של ה-host, FI (A או B), fabric ו-port-channel ב-MDS, שם ה-zone, פורט המערך (director:port ו-WWPN), device, SG, MV. גמרת כשכל שדה בטבלה מגובה בפלט, וכשהנתיב שבנית במשימה זו נשאר עד הפירוק במשימה 5.
+ועוד שאלה אחת: כאן esx03 קיבל IG ו-MV משלו. אם הוא היה מצטרף לקלאסטר של משימה 1, איזו פעולה אחת במערך הייתה מחליפה את כל שלב 4? וכמה פעולות היו נדרשות אילו המערך הכיר רק מיפוי ישיר של host ל-LUN, בקלאסטר עם 40 datastores שמחר מצטרפים אליו עוד 4 hosts?
+

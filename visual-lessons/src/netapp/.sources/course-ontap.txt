@@ -1,0 +1,217 @@
+===== 37-ontap-family.json NetApp 0: משפחה, דגמים וחומרה
+NetApp 0: המשפחה, הדגמים והחומרה
+NetApp נולד כשרת קבצים (NAS), ולמד לדבר בלוק מאוחר יותר. מערכת ההפעלה שלו, ONTAP, בנויה סביב מערכת קבצים בשם WAFL, וכמעט כל התנהגות של NetApp ב-SAN נובעת מזה. כדאי ללמוד אותו מאפס, בלי להביא הנחות ממערכים אחרים.
+המשפחה
+קו
+מה זה
+מתאים ל
+FAS
+מערכים היברידיים: דיסקים מכניים, עם flash כ-cache
+קיבולת זולה, גיבוי
+AFF A-Series
+all-flash "unified": בלוק וגם קבצים, ביצועים גבוהים
+עומסים מעורבים, VMware, DB
+AFF C-Series
+all-flash עם flash צפוף וזול יותר (QLC: flash ששומר יותר ביטים בכל תא, זול ואיטי יותר). קצת יותר latency
+קיבולת flash גדולה
+ASA (All-SAN Array)
+אותה חומרה כמו AFF, אבל מוגדר ל-SAN בלבד, עם נתיבים סימטריים
+בלוק בלבד
+ASA r2
+דור חדש של SAN-only, עם ממשק מפושט ("storage units")
+בלוק בלבד, פשטות
+AFX
+ארכיטקטורה מפורקת חדשה, בעיקר לקבצים בקנה מידה ענק
+לא רלוונטי לנו
+ONTAP Select
+ONTAP כ-VM על hypervisor
+סביבות קטנות, מרוחקות, בדיקות
+Cloud (CVO ועוד)
+ONTAP בענן
+לא רלוונטי לנו
+דורות של דגמים (דוגמאות)
+דור
+AFF A
+AFF C
+ASA
+ישן יותר
+A250, A400, A700, A800, A900
+C250, C400, C800
+ASA A400, A800, C250...
+חדש
+A20, A30, A50, A70, A90, A1K
+C30, C60, C80
+ASA r2: A20, A30, A50, A70, A90, A1K, C30
+המספר גדול יותר = בקרים חזקים יותר, יותר זיכרון, יותר פורטים ודיסקים. לכל דגם יש גרסת ONTAP מינימלית (למשל הדגמים החדשים דורשים 9.15.1 או 9.16.1 ומעלה).
+הערה
+החופף משלים: אילו דגמים יש לנו, כמה HA pairs בכל cluster, באיזו גרסת ONTAP כל אחד, והאם יש לנו ONTAP Select ובאיזה תפקיד.
+מה יש בתוך HA pair
+HA pair = שני בקרים (controllers, נקראים גם nodes) שמגבים זה את זה. בדגמים רבים שניהם באותה שלדה.
+HA pair: שני nodes, דיסקים משותפיםHA pair
+Node ACPU, RAM, I/O modules (FC, Ethernet)NVRAM
+HA interconnectכל כתיבה נרשמת בשני ה-NVRAMs
+Node BCPU, RAM, I/O modules (FC, Ethernet)NVRAM
+שניהם רואים את כל הדיסקים
+מדפי דיסקים
+NVMe shelvesכל דיסק בבעלות node אחד בכל רגע
+רכיב
+תפקיד
+Controller / node
+המחשב שמריץ ONTAP
+NVRAM / NVMEM
+זיכרון שמחזיק מעמד בנפילת חשמל. כל כתיבה נרשמת בו לפני ה-ACK, ומשוכפלת ל-NVRAM של השותף
+HA interconnect
+הקשר בין שני ה-nodes: שכפול NVRAM ומעקב "האם השותף חי"
+I/O modules
+כרטיסי FC (target ל-hosts), Ethernet, וחיבור למדפים
+מדפי דיסקים
+NVMe (או SAS בדגמים ישנים). שני ה-nodes מחוברים פיזית לכל המדפים
+Cluster interconnect
+רשת פנימית בין כל ה-nodes ב-cluster (מתגים ייעודיים, או ישיר כשיש רק 2 nodes)
+שני ה-nodes רואים פיזית את כל הדיסקים, אבל כל דיסק שייך ל-node אחד. אם node נופל, השותף "לוקח בעלות" על הדיסקים שלו. זה ה-takeover, ונלמד אותו לעומק בהמשך.
+Cluster: הרבה HA pairs
+Cluster = אחד או יותר HA pairs, מחוברים ב-cluster interconnect, שמנוהלים כמערכת אחת.
+ב-SAN, cluster יכול להכיל עד 12 nodes (6 HA pairs). ב-NAS יותר.
+volumes אפשר להזיז בין HA pairs בלי הפסקה (הפקודה volume move, בפרק NetApp 2).
+מה שלא עובר בין HA pairs: בעלות על דיסקים. דיסק של pair אחד לא יכול להיות של pair אחר.
+דיסקים, בעלות ו-aggregates
+מדיסק ל-LUN ב-ONTAPדיסקים
+בעלותשל node A או של node B
+RAID groups
+aggregate
+volumes
+LUNs
+בעלות (ownership): כל דיסק (או partition של דיסק) שייך ל-node.
+RAID groups: קבוצות של דיסקים עם RAID-DP (שני parities) או RAID-TEC (שלושה). (הגנה)
+Aggregate (נקרא גם "local tier"): אוסף RAID groups ששייך ל-node אחד. כאן יושבת הקיבולת והביצועים.
+Root aggregate: aggregate קטן לכל node, שמחזיק את מערכת ההפעלה. לא שמים עליו דאטה.
+ADP (Advanced Disk Partitioning): בדגמים עם דיסקים פנימיים, כל דיסק מחולק ל-partitions: חלק קטן ל-root וחלקים לדאטה, כדי לא "לבזבז" דיסקים שלמים על root.
+Spares: דיסקים פנויים לכל node, ל-rebuild אוטומטי כשדיסק נכשל.
+ONTAP: גרסאות ו"אישיויות"
+גרסאות: 9.x.1 יוצאת בערך כל חצי שנה (9.15.1, 9.16.1 ... 9.19.1), ואחריה תיקונים (P releases). אצלנו 9.16 ו-9.19.
+מה השתנה ב-9.19 שחשוב לנו: AFF יכול לעבוד ב-symmetric active-active ב-SAN (כל הנתיבים שווים), כמו שהיה קודם רק ב-ASA. נלמד בפרק הבא.
+Personality: AFF/FAS רצים ONTAP "unified" (בלוק וקבצים). ASA r2 רץ ONTAP במצב SAN-only, עם מושגים מפושטים. זה משנה איך הממשק נראה, ולכן חשוב לדעת על איזה מערך עובדים.
+ממשקי ניהול: System Manager (GUI, בכתובת הניהול של ה-cluster), CLI (SSH), REST API. ה-MCP שלנו של ONTAP ו-Harvest (ניטור) עובדים מול ה-REST.
+מילון ראשון
+מונח
+משמעות
+Cluster
+המערכת כולה
+Node
+בקר אחד
+HA pair
+שני nodes שמגבים זה את זה
+Aggregate / local tier
+מאגר דיסקים של node
+SVM (vserver)
+"מערך לוגי" שה-hosts רואים (פרק הבא)
+Volume (FlexVol)
+מכל לוגי בתוך aggregate
+LUN
+ה"דיסק" ל-host, יושב בתוך volume
+LIF
+כתובת לוגית: ב-FC, WWPN לוגי
+Takeover / giveback
+node לוקח את השותף / מחזיר
+משימות
+חיבורים
+הבא: NetApp 1: הארכיטקטורה הלוגית: SVM, LIFs, igroups, ALUA ו-WAFL.
+
+===== 38-ontap.json NetApp 1: הארכיטקטורה הלוגית ו-SAN
+NetApp 1: הארכיטקטורה הלוגית ו-SAN
+ONTAP נולד כמערכת קבצים (WAFL) שאחר כך למדה לדבר בלוק. זה מסביר הרבה מההתנהגות שלו ב-SAN: ה-LUN הוא בעצם "קובץ" בתוך volume, וה-volume יושב על aggregate. כדי להבין מקום, ביצועים ו-snapshots צריך להבין את שלוש השכבות האלה.
+המבנה
+ההיררכיה הפיזית של ONTAPCluster
+HA pairשני nodes שמגבים זה את זה
+Node
+AggregateRAID groups של דיסקים: RAID-DP / RAID-TEC
+FlexVol volume
+LUNאו namespace ב-NVMe
+ה-SVM חוצה את ה-clusterSVM (Storage VM / vserver) "מערך לוגי" שה-hosts רואים
+volumesיושבים על aggregates של nodes שונים
+LIFsכתובות ה-FC (WWPN) או ה-IP
+igroupsמי רשאי לראות אילו LUNs
+הרשאות ומשתמשים
+Node: בקר. כל aggregate שייך ל-node אחד. ב-takeover, השותף לוקח אותו.
+Aggregate: מאגר הדיסקים. ביצועים וקיבולת פיזית נקבעים כאן.
+FlexVol: מכל לוגי. היחידה שעליה עובדים snapshots, SnapMirror (רפליקציה ל-cluster אחר), efficiency (דחיסה ו-dedup), ולרוב גם QoS (הגבלת ביצועים). כולם מוסברים בהמשך.
+LUN: קובץ מיוחד בתוך volume. מזהה: path כמו /vol/vol_ds01/lun1, serial, ו-NAA: 600a0980 ואחריו ה-serial של ה-LUN כ-ASCII ב-hex (כל זוג ספרות hex הוא תו אחד של ה-serial).
+SVM: מה שה-host רואה. ל-SVM יש LIFs (כתובות) משלו ו-igroups משלו. SVM אחד לא רואה את ה-volumes של אחר.
+ASA / AFF / ASA r2: AFF = all-flash "unified" (SAN ו-NAS). ASA = all-flash ל-SAN בלבד. ASA r2 = הדור החדש של SAN-only, עם "storage units" ו-consistency groups במקום שכבת volume גלויה. ו-ONTAP Select = ONTAP כ-VM, יש לנו כזה.
+FC LIF: הנקודה שנחפפים מפספסים
+ב-ONTAP, ה-target ב-FC הוא LIF, לא פורט פיזי. כל FC LIF מקבל WWPN משלו (וירטואלי, על NPIV של הפורט הפיזי).
+ה-zoning נעשה עם WWPN של ה-LIF, לא של הפורט הפיזי.
+לכן ב-MDS הסוויץ' שמחובר לפורט של NetApp חייב NPIV (ב-core: feature npiv).
+FC LIF לא עובר בין nodes ב-failover (בניגוד ל-LIF של NAS). ב-takeover, ה-LIF על ה-node שנפל יורד, וה-host עובר לנתיבים אחרים דרך multipath. (ב-ASA, מ-ONTAP 9.8, יש "persistent ports": לכל FC LIF יש LIF "צל" על הפורט המקביל ב-node השותף, וב-takeover הצל עונה עם אותו WWPN, כך שה-host כמעט לא מרגיש. לכן חשוב לדעת על איזה סוג מערך ובאיזה מצב SVM עובדים.)
+network interface show -vserver svm_san01 -data-protocol fcp
+network fcp adapter show                       ! פורטי FC פיזיים בכל node (-instance לפרטים: מצב ומהירות)
+vserver fcp initiator show -vserver svm_san01  ! אילו initiators מחוברים לאילו LIFs
+igroups, portsets ו-Selective LUN Map
+igroup = WWPNs של host או קלאסטר, עם -ostype vmware ו-protocol fcp. מיפוי LUN ל-igroup עם LUN ID.
+igroup create -vserver svm_san01 -igroup ig_esx_cl01 -protocol fcp -ostype vmware -initiator 20:00:00:25:b5:0a:00:1f,...
+lun map -vserver svm_san01 -path /vol/vol_ds01/lun1 -igroup ig_esx_cl01 -lun-id 12
+lun mapping show -vserver svm_san01 -path /vol/vol_ds01/lun1
+Portset: מגביל דרך אילו LIFs igroup רואה LUNs.
+Selective LUN Map (SLM): ברירת מחדל. LUN מפורסם רק דרך LIFs על ה-node שמחזיק אותו ועל השותף שלו ב-HA, לא דרך כל ה-cluster. ב-cluster של 4 nodes, host רואה נתיבים רק לזוג אחד. כשמעבירים volume ל-aggregate ב-HA pair אחר, צריך להוסיף reporting nodes, אחרת הנתיבים נעלמים.
+lun mapping show -fields reporting-nodes
+lun mapping add-reporting-nodes -vserver ... -path ... -igroup ... -destination-aggregate ...
+מ-LUN עד ה-host: מיפוי, LIFs ונתיביםSVM svm_san01
+LUNב-volume על aggregate של node 1
+igroupWWPNs של ה-hosts, ו-LUN ID לכל LUN
+4 FC LIFsnode 1 ו-node 2, LIF בכל fabric
+SLM: ה-LUN מפורסם רק דרך node 1 והשותף שלו ב-HA
+MDS A ו-MDS B
+zone ב-fabric Avmhba0 עם ה-LIFs של A
+zone ב-fabric Bvmhba1 עם ה-LIFs של B
+ESXi 4 נתיבים ל-LUN
+2 נתיבים דרך node 1Active (I/O): optimized
+2 נתיבים דרך node 2Active: non-optimized
+ALUA מול symmetric active-active
+ONTAP "קלאסי" (AFF, אצלנו כל SVM ב-9.16): ALUA. נתיבים דרך ה-node שמחזיק את ה-LUN = Active/Optimized. דרך השותף = Active/Non-optimized (עוברים במערך ל-node השני, יקר יותר). ESXi שולח I/O רק בנתיבים ה-optimized. ב-vCenter, בלשונית Paths של ה-device, הם מסומנים Active (I/O), והאחרים Active.
+ASA: תמיד symmetric active-active: כל הנתיבים optimized, ו-failover כמעט שקוף.
+AFF בגרסאות החדשות (אצלנו 9.19.1): אפשר לבחור symmetric active-active ברמת SVM, בזמן יצירת ה-SVM (מאיזו גרסה בדיוק זה נתמך, ובאילו דגמים, בודקים בהערות הגרסה של ONTAP). כל הנתיבים optimized, ו-failover של LIFs אוטומטי.
+אצלנו: יש גם 9.16 וגם 9.19. כשחוקרים latency או failover ב-NetApp, הדבר הראשון לבדוק הוא איזה מצב ה-SVM. אותה תקלה נראית אחרת לגמרי בשני המצבים.
+WAFL: למה NetApp מתנהג כמו שהוא מתנהג
+Write Anywhere: WAFL לא כותב "במקום". כל כתיבה הולכת לבלוק חדש, ומצביעים מתעדכנים.
+NVRAM / NVLOG: כתיבה נרשמת ל-NVRAM (ומשוכפלת ל-NVRAM של ה-HA partner) → ACK. אחר כך נאספת ל-Consistency Point (CP) שכותב לדיסקים במכה.
+Back-to-back CP: הכתיבות מגיעות מהר יותר ממה שה-CP מספיק לכתוב, ה-NVLOG מתמלא, ו-latency כתיבה קופץ.
+Snapshots כמעט בחינם: כי לא כותבים במקום, snapshot הוא פשוט שמירת המצביעים הישנים. המחיר: בלוקים ישנים לא משתחררים כל עוד snapshot מחזיק אותם.
+Aggregate מלא = ביצועים יורדים: WAFL צריך מקום פנוי רציף כדי לכתוב מהר. מעל ~85%–90% הכתיבה נעשית יקרה יותר. זה לא רק עניין של קיבולת.
+Affinities: WAFL מחלק עבודה ל-"affinities" (מאגרי threads), ו-volumes משויכים ל-affinity. ה-rebalancer מזיז volumes בין affinities כדי לאזן CPU. ראינו אצלנו ב-EMS (יומן האירועים של ONTAP) אירועי wafl.rebalance עם error code 0: זה הצלחה, אינפורמטיבי. אם אותו volume זז כל הזמן, יש volume אחד חם שמכריע node.
+מקום: השכבה הכי מבלבלת
+הגדרה
+שכבה
+מה עושה
+space guarantee (volume / none)
+volume
+האם ה-volume שומר מקום ב-aggregate. none = thin volume
+space-reserve (enabled/disabled)
+LUN
+האם ה-LUN שומר מקום ב-volume. disabled = thin LUN
+fractional reserve
+volume
+מקום שמור לדריסת בלוקים כשיש snapshots (0 בהגדרות thin)
+snapshot reserve
+volume
+אחוז מה-volume שמוקצה ל-snapshots. שים לב: "used %" של snapshots הוא מתוך ה-reserve, לא מתוך ה-volume
+autogrow / autodelete
+volume
+volume שגדל לבד / snapshots שנמחקים כשנגמר מקום
+space-allocation
+LUN
+מאפשר ל-host לדעת על thin provisioning ולשלוח UNMAP. בלי זה, UNMAP לא עובד והמקום לא חוזר
+Thin on thin: LUN thin בתוך volume thin בתוך aggregate. הכל "בסדר" עד שה-aggregate (או ה-volume) מתמלא ואין לאן לכתוב. אז כתיבות נכשלות: LUN עם space-allocation disabled עובר ל-offline כדי להגן על הדאטה, ו-LUN עם space-allocation enabled נשאר online אבל מדווח ל-host שנגמר המקום (ESXi עוצר את ה-VMs שכותבים אליו). ב-vCenter ה-datastore עדיין מראה מקום פנוי. זה התרחיש שמנטרים הכי חזק.
+חישוב volume shrink, כמו שהצוות מחשב אותו: כמה אפשר להקטין volume = גודל volume פחות (סכום הגדלים של ה-LUNs + מקום ל-snapshots). המקום ל-snapshots מחושב לפי הגדול מבין ה-reserve לבין מה שה-snapshots צורכים בפועל, בבתים, לא לפי אחוז ה-used של ה-reserve.
+QoS
+Policy group עם max (תקרה) ו/או min (רצפה) ב-IOPS או MB/s, על volume, LUN או SVM.
+Adaptive QoS: הסף גדל עם גודל ה-volume (IOPS לכל TB).
+QoS על LUN של datastore חל על כל ה-VMs שעליו ביחד. זה לא per-VM.
+qos statistics volume latency show מפרק latency לפי רכיב: Network, Cluster (cluster interconnect), Data (WAFL), Disk, QoS Max (עיכוב בגלל תקרת QoS), NVRAM. הכלי הכי טוב לחקירת latency ב-ONTAP (NetApp 4).
+רפליקציה
+SnapMirror (async): העתקת snapshots ל-cluster אחר בתזמון.
+SnapMirror Synchronous: כל כתיבה מאושרת ל-host רק אחרי שנרשמה גם ב-cluster היעד (RPO אפס).
+SnapMirror active sync (לשעבר SM-BC): שני clusters, LUN אחד נגיש משניהם, failover אוטומטי בעזרת Mediator (שרת שלישי שמכריע מי ממשיך כשהקשר בין ה-clusters נקטע). ב-9.15.1 נוסף symmetric active/active, ומ-9.16.1 ב-4 nodes.
+משימות
+חיבורים
+NetApp 2: פקודות, הקצאה, ניטור עם Harvest ותקלות. multipath ו-קיבולת: ALUA ו-thin. VMware 1: איך vCenter מציג את מצב הנתיבים.
+

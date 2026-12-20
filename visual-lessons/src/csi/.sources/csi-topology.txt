@@ -1,0 +1,8 @@
+Kubernetes CSI documentation, "CSI Topology Feature" (kubernetes-csi.github.io/docs/topology.html), and Kubernetes source package k8s.io/kubernetes/pkg/controller/volume/persistentvolume/util (pkg.go.dev). Excerpts retrieved 2026-12-19:
+If WaitForFirstConsumer is set, then the external-provisioner will wait for the scheduler to pick a node.
+During CreateVolume, the topology information will get passed in through CreateVolumeRequest.accessibility_requirements.
+The plugin must fill in accessible_topology in NodeGetInfoResponse.
+This information will be used to populate the Kubernetes CSINode object
+// AnnSelectedNode annotation is added to a PVC that has been triggered by scheduler to
+// be dynamically provisioned. Its value is the name of the selected node.
+AnnSelectedNode = "volume.kubernetes.io/selected-node"

@@ -1,0 +1,236 @@
+===== 71-connect.json הכל מתחבר
+הכל מתחבר
+אחרי שלמדת כל מערכת בנפרד, הפרק הזה מחבר אותן. הוא בנוי משלוש "אבני רוזטה": מזהים, מושגים, ו-latency. בסוף, ניתוח blast radius שמכריח לחשוב על כל השכבות יחד.
+שתי השרשראות ב-lab, מקצה לקצהESXi ב-lab blade ב-UCS
+VMVMDK על datastore, או RDM
+vmhba0 ו-vmhba1vHBA אחד לכל fabric
+דרך ה-blade
+UCS FI-A ו-FI-B NPV: מעבירים logins, בלי zoning
+FI-Afabric A
+FI-Bfabric B
+port-channel ב-F או TF
+MDS A ו-MDS B NPIV, zoning ו-device-alias
+fabric Azone: vmhba0 עם פורטי המערך
+fabric Bzone: vmhba1 עם פורטי המערך
+המערך שתי שרשראות נפרדות
+NetAppFC LIF, igroup, LUN
+PowerMaxFA port, masking view, device
+אבן רוזטה 1: אותו מושג, שמות שונים
+מושג
+PowerMax
+ONTAP
+PowerFlex
+MDS
+VMware
+OpenShift
+ה-"דיסק"
+TDEV / device
+LUN
+volume
+–
+device (naa)
+PV
+מאגר קיבולת
+SRP
+aggregate (+volume)
+storage pool (Gen2: device group)
+–
+datastore
+StorageClass → pool
+מי ה-host
+Initiator Group
+igroup
+SDC (GUID)
+device-alias
+host / vmhba
+Node / CSINode
+דרך אילו פורטים
+Port Group
+portset / LIFs
+data networks
+zone
+paths
+–
+חיבור host↔דיסק
+Masking View
+lun map
+volume↔SDC mapping
+zone
+–
+VolumeAttachment
+בידוד לוגי
+–
+SVM
+Protection Domain
+VSAN
+–
+namespace
+QoS
+host I/O limit (SG)
+QoS policy group
+volume limits
+DIRL (לא QoS אבל מגביל)
+IOPS limit per VMDK, SIOC
+–
+snapshot
+SnapVX
+Snapshot (WAFL)
+snapshot
+–
+VM snapshot
+VolumeSnapshot
+רפליקציה
+SRDF
+SnapMirror
+SDR (async)
+–
+–
+CSM Replication
+יתירות בכשל
+directors + mirrored cache
+HA pair (takeover)
+mirror/EC מבוזר
+dual fabric
+multipath, HA
+–
+audit
+symaudit / Unisphere
+audit log / EMS
+MDM events, PFxM
+accounting log
+events/tasks
+events (קצרים), audit
+CLI
+symcli
+ONTAP CLI
+scli, drv_cfg
+NX-OS
+vSphere Client, vROps (בלי CLI על ESXi)
+oc
+אבן רוזטה 2: מזהים והמרות
+מזהה
+פורמטים שתפגוש
+איך ממירים
+WWPN
+20:00:00:25:b5:0a:00:1f, 20000025b50a001f, 0x20000025b50a001f, WWNN ו-WWPN זה לצד זה ב-vCenter (Storage Adapters)
+להוריד : ו-0x, lowercase. ב-vCenter ה-WWPN הוא המספר השני
+NAA של PowerMax
+naa.60000970000197600786533030314644
+6 + OUI 000097 + 0 → SID 12 ספרות → ASCII של device
+NAA של NetApp
+naa.600a0980 + 24 תווי hex
+ה-24 תווים = ה-hex של ה-ASCII של ה-LUN serial (lun show -fields serial)
+PowerFlex volume
+volumeHandle: 2aa2394d1b5a280f-d8ab7145000003ed
+systemID-volumeID. בנוד: /dev/disk/by-id/emc-vol-<systemID>-<volumeID>
+ESXi device ↔ path
+vmhba2:C0:T3:L12
+L12 = HLU / LUN ID שהמערך הציג
+FCID
+0x0a0b0c
+domain 0x0a, area 0x0b, port 0x0c. רק ב-MDS
+תרגיל אצבעות: לקחת WWPN בפורמט אחד ולמצוא אותו בכל חמש המערכות. מי שעושה את זה בלי לחפש ובלי עזרה, מוכן לכוננות.
+אבן רוזטה 3: איפה נמדד ה-latency
+GAVG, KAVG ו-DAVG הוסברו ב-מסע הבלוק. ב-vCenter הם מופיעים כ-Kernel command latency (KAVG) ו-Physical device command latency (DAVG). QAVG הוא החלק של KAVG שבו ה-I/O מחכה בתור.
+כל מדד מכסה את כל מה שמתחתיוVM GAVG = KAVG + DAVG
+GAVGמה ה-VM מרגיש
+ESXi kernel
+KAVGתור בתוך ה-host
+מה-HBA וחזרה DAVG
+DAVGכולל את ה-fabric ואת המערך
+Fabric
+TxWait, ECTב-MDS וב-SAN Analytics
+פורטי ה-front end של המערך
+response time של SG / LUNכולל את פנים המערך
+פנים המערך
+cache, WPPowerMax
+NVRAM, CPNetApp
+back end, דיסקים
+אם
+אז הבעיה
+GAVG ≫ DAVG
+בתוך ESXi: תור (KAVG/QAVG)
+DAVG ≫ response time של המערך
+בין ה-HBA למערך: fabric, FE port, או חלון זמן שונה
+response time של המערך גבוה
+בתוך המערך: WP/NVLOG, BE, QoS, נתיב non-optimized (ONTAP "Cluster")
+ב-PowerFlex: latency של device גבוה, iostat שקט
+רשת או תיאום מבוזר
+שלוש ההתנהגויות בכשל, זו מול זו
+PowerMax
+ONTAP (ALUA)
+ONTAP (symmetric)
+PowerFlex Gen1
+נפל בקר/node
+directors אחרים ממשיכים, ה-cache משוכפל
+takeover: השותף לוקח aggregates, ALUA transition, עצירה של שניות
+failover מהיר, כל הנתיבים optimized
+SDS נפל → rebuild many-to-many, כל ה-pool מרגיש
+נפל פורט/LIF
+multipath
+multipath
+multipath
+data network אחר
+נפל דיסק
+rebuild פנימי ל-spare
+rebuild פנימי
+rebuild פנימי
+rebuild מבוזר
+מה ה-host רואה
+כמעט כלום
+נתיבים מתים + transition
+פחות
+latency בזמן rebuild
+Blast radius: מה נופל אם...
+רכיב
+מה מושפע
+מה מגן
+מה לא מוגן
+פורט F ב-MDS
+host/מערך אחד, נתיב אחד
+multipath
+host עם נתיב יחיד ב-fabric הזה
+ISL / port-channel
+כל מה שעובר בו
+port-channel members, fabric שני
+congestion על ה-members שנשארו
+MDS core שלם
+fabric שלם
+fabric שני
+hosts חד-fabric
+FI
+כל ה-vHBAs באותו fabric של ה-domain
+fabric שני
+–
+PowerMax director
+הפורטים שלו
+PG עם פורטים משני directors
+PG שכל הפורטים בו מאותו director
+ONTAP node
+ה-LIFs שלו, ה-aggregates עוברים לשותף
+HA
+hosts עם zoning רק ל-node אחד
+SDS
+chunks עם עותק יחיד עד rebuild
+mirror, spare
+spare קטן מ-fault unit
+MDM primary
+כלום ל-I/O קיים
+secondary לוקח
+אם לא נשאר quorum
+PFMP כולו
+UI, REST, CSI provisioning, התראות
+–
+יכולת ליצור PVCs, התראות
+CSI controller
+יצירה/מחיקה/attach חדשים
+replica שנייה (leader election)
+–
+קופה ראשית / MCP
+התשובות של ה-AI
+בדיקה ידנית
+–
+משימות
+חיבורים
+זה פרק הסיכום של כל הפרקים הטכניים. המשך: תיקי חקירה, Lab, פרויקט סיום.
+

@@ -1,0 +1,105 @@
+===== 34-pmax-vmware.json PowerMax 5: מול VMware
+PowerMax 5: PowerMax מול VMware
+רוב ה-devices של PowerMax אצלנו הם datastores ו-RDMs של VMware. הפרק מחבר בין מה שלמדת ב-VMware 1 ו-VMware 2 לבין מה שלמדת על PowerMax, רק עבור PowerMax.
+איך ESXi רואה device של PowerMax
+שם: naa.60000970 ואחריו ה-SID (המספר הסידורי של המערך) ומספר ה-device ב-ASCII. מה-NAA לבד יודעים איזה מערך ואיזה device (PowerMax 1).
+Vendor/Model (מה שה-device מדווח על עצמו): EMC / SYMMETRIX (השם הישן נשאר).
+PowerMax הוא symmetric active/active: כל הנתיבים לכל ה-directors (הבקרים של PowerMax) שווים, ואין "בקר בעלים" ל-device.
+מה רואים ב-vCenter: ב-Storage Devices > לשונית Paths של device של PowerMax, כל הנתיבים התקינים הם Active (I/O), כלומר I/O מתפזר על כולם.
+הגדרות ה-host מול PowerMax (פיזור ה-I/O בין הנתיבים, הגדרות ה-HBA) קובע צוות VMware לפי ה-Host Connectivity Guide for VMware ESXi של Dell, שמשתנה בין גרסאות. גם ה-flags של ה-IG (הגדרות של initiator group במערך) מופיעים שם. אנחנו בודקים את התוצאה: אם ב-host אחד רק חלק מהנתיבים Active (I/O), וב-hosts אחרים כולם, ההגדרות של אותו host שונות. מעבירים לצוות VMware צילום של לשונית Paths משני ה-hosts.
+נתיבים: חשבון
+host עם 2 vHBAs (fabric A ו-B), PG (port group: הפורטים של המערך שה-device מוצג דרכם) עם 4 פורטים (2 ב-A ו-2 ב-B), zoning של כל vHBA לפורטים ב-fabric שלו → 4 נתיבים לכל device. ב-vCenter: מספר השורות בלשונית Paths.
+PG עם 8 פורטים → 8 נתיבים. זוכרים את מגבלת הנתיבים ל-host (VMware 1)? PG גדול על host עם הרבה devices יכול לגעת בתקרה.
+הפורטים ב-PG צריכים להגיע משני directors לפחות. אחרת director אחד שנופל לוקח את כל הנתיבים של ה-fabric.
+VAAI על PowerMax
+Primitive
+ב-PowerMax
+ATS
+נתמך. נעילות VMFS על block
+XCOPY
+העתקה בתוך המערך. Storage vMotion ו-clone בין devices באותו מערך לא עוברים ב-host או ב-fabric
+WRITE SAME
+איפוס מהיר
+UNMAP
+החזרת tracks ל-SRP. VMFS6 שולח אוטומטית
+XCOPY: הצד שלא רואים
+כש-XCOPY עובד, ה-host לא מעביר דאטה. ה-fabric שקט. אבל המערך עושה את כל ההעתקה בעצמו: קריאה מה-device המקור וכתיבה ליעד, בקצב גבוה.
+הכתיבות האלה הן כתיבות לכל דבר: הן נכנסות ל-cache, הופכות ל-WP, ויורדות ל-drives.
+זה בדיוק מה שקרה בתיק ה-24GB (PowerMax 4): העברה של VMs כבדים בתוך אותו מערך הביאה devices לתקרת ה-WP שלהם.
+Dell מפרסמים המלצה לגודל ההעתקה של XCOPY ב-ESXi מול PowerMax. זו הגדרה של ה-host, ואת ההמלצה המדויקת מוצאים ב-Host Connectivity Guide. צוות VMware מחיל אותה.
+כלל אצבע: Storage vMotion של הרבה VMs כבדים באותו מערך עושים בהדרגה, בשעות שקטות, ומסתכלים על WP בזמן אמת.
+Datastores
+גודל: datastore גדול מאוד = הרבה VMs על device אחד = תור אחד של ESXi (VMware 1) ו-WP per device אחד ב-PowerMax. כמה datastores בינוניים מפזרים את שני הדברים.
+SG לקלאסטר: כל ה-devices של קלאסטר ב-SG אחד (או SG parent עם children), שממופה ב-MV אחד ל-IG של כל ה-hosts. device חדש ב-SG = מוצג לכל ה-hosts.
+Host I/O limit על SG של קלאסטר מגביל את כל ה-VMs יחד.
+RDMs על PowerMax
+device ייעודי ל-VM, ממופה לכל ה-hosts בקלאסטר (באותו SG או SG נפרד).
+RDMs של קלאסטר WSFC: אותו device לכמה VMs, עם SCSI-3 reservations. צוות VMware מסמן את ה-devices האלה כ-perennially reserved בכל host (VMware 2). התפקיד שלנו: לתת להם את רשימת ה-NAA.
+HLU עקבי בין כל ה-hosts חשוב במיוחד ל-RDMs משותפים. מוודאים בהגדרות ה-IG/MV.
+Snapshots של datastore
+SnapVX של ה-SG של קלאסטר = snapshot של כל ה-datastores בו ברגע אחד (crash-consistent).
+להציג snapshot של VMFS ל-ESXi: link ל-targets, mapping, ואז Rescan Storage ב-vCenter. ב-New Datastore, כשבוחרים את ה-device, vCenter מזהה VMFS "עם חתימה של datastore אחר" ומציע Assign a new signature (resignature, חתימה חדשה) או Keep existing signature. ב-mount עם החתימה הקיימת, כשהמקור עדיין מחובר, יש התנגשות. תמיד resignature.
+SRDF ו-VMware
+SRDF/Metro עם vSphere Metro Storage Cluster (vMSC, קלאסטר אחד שה-hosts שלו בשני אתרים): אותו datastore זמין בשני האתרים. דורש הגדרות ב-hosts (של צוות VMware) ו-witness (רכיב שלישי שמכריע מי ממשיך כשהקשר בין האתרים נופל).
+SRDF/S או A ל-DR: ה-R2 לא מוצג ל-hosts עד failover.
+משימות
+חיבורים
+הבא: PowerMax 6: עבודה מעשית וניטור, ואחריו מבחן PowerMax. לפני המבחן עבור עם החופף על תיקי PowerMax ב-תיקי חקירה (תיק ה-24GB).
+
+===== 42-ontap-vmware.json NetApp 5: מול VMware
+NetApp 5: NetApp מול VMware
+הפרק מחבר את מה שלמדת ב-VMware 1 ו-VMware 2 לבין ONTAP, רק עבור NetApp. הנושא המרכזי כאן: ב-NetApp, לא כל הנתיבים שווים (בדרך כלל), ולכן ה-multipathing וה-ALUA הם לב העניין.
+איך ESXi רואה LUN של NetApp
+שם: naa.600a0980 + 24 תווי hex, שהם ה-serial של ה-LUN ב-ASCII. מה-lun show -fields serial אפשר להגיע ל-NAA ובחזרה.
+Vendor/Model: NETAPP / LUN C-Mode.
+igroup עם -ostype vmware: חובה. ostype אחר גורם להתנהגות שגויה בדיווחי ALUA ובפרמטרים.
+ב-vCenter: לשונית Paths של ה-device מראה את מצב ה-ALUA של כל נתיב. הגדרות ה-host מול NetApp קובע צוות VMware לפי מסמך ה-SAN Host Configuration של NetApp (בהמשך הפרק).
+ALUA מול symmetric active-active, מה רואים ב-vCenter
+מצב ה-SVM
+מה רואים בלשונית Paths
+איפה עובר I/O
+ALUA (AFF ב-9.16, וגם ב-9.19 כשה-SVM לא הוגדר symmetric)
+נתיבים ל-node הבעלים: Active (I/O). נתיבים לשותף: Active (non-optimized)
+רק בנתיבים ה-optimized
+Symmetric active-active (ASA, ו-AFF ב-9.19 כשה-SVM הוגדר כך)
+כל הנתיבים Active (I/O)
+בכולם
+למה זה חשוב:
+ב-ALUA, חצי מהנתיבים לא נושאים I/O בשגרה. זה תקין. host עם 4 נתיבים מעביר I/O על 2.
+takeover ב-ALUA (node אחד לוקח את העבודה של השותף, למשל בשדרוג): ה-LIFs של ה-node שיורד נופלים, מצב ה-ALUA על השותף משתנה ל-optimized (זוכרים את sense 0x2/0x04/0x0A מ-SCSI?), וה-host עובר לנתיבים האחרים. יש עצירה קצרה של I/O. ב-vCenter רואים את זה ב-Events של ה-host (נתיבים שנפלו וחזרו) ובשינוי ה-Status בלשונית Paths.
+ב-symmetric: failover מהיר יותר, כי כל הנתיבים כבר פעילים.
+בחקירה: אם בלשונית Paths גם נתיבים ל-node השותף מסומנים Active (I/O) במערך ALUA, ה-host שולח I/O בנתיבים non-optimized. ב-ONTAP רואים את זה כ-latency של "Cluster" (NetApp 4). הסיבה בדרך כלל בהגדרות ה-host, ומעבירים לצוות VMware עם צילום של לשונית Paths.
+ההמלצות של NetApp ל-ESXi
+ONTAP tools for VMware vSphere (לשעבר VSC): plugin ל-vCenter שמציג datastores של NetApp, מאפשר הקצאה מתוך vCenter, ומחיל את ההגדרות המומלצות (multipath, timeouts, HBA) על ה-hosts. החלת הגדרות על hosts נעשית בתיאום עם צוות VMware.
+SAN Host Configuration for ESXi (מסמך של NetApp): ההגדרות המדויקות של ה-host לכל גרסת ESXi. צוות VMware עובד לפיו.
+IMT (Interoperability Matrix): שילוב נתמך של ESXi, HBA, driver ו-ONTAP.
+VAAI על ONTAP
+Primitive
+ב-ONTAP
+ATS
+נתמך
+XCOPY
+העתקה בתוך ה-cluster, בלי שהדאטה יעבור ב-host. בתוך volume זה כמעט מיידי (שיתוף בלוקים)
+WRITE SAME
+נתמך
+UNMAP
+רק אם ה-LUN עם space-allocation enabled. בלי זה, מחיקות ב-VMs לא מחזירות מקום ל-volume
+lun show -vserver svm_san01 -fields path,space-allocation,space-reserve
+lun modify -vserver svm_san01 -path /vol/vol_ds09/lun1 -space-allocation enabled   ! דורש offline ל-LUN בגרסאות ישנות; בודקים לפני
+Datastores על NetApp: התכנון
+volume אחד, LUN אחד, datastore אחד = הכי פשוט. snapshot של volume = datastore אחד.
+אצלנו: SVM עם 4 volumes, 2 LUNs בכל אחד, כל LUN datastore. המשמעות: snapshot או SnapMirror של volume תופסים שני datastores יחד. זו בחירה מודעת, ונבחנו מולה vVols (שיוצאים מהשימוש ב-VCF 9) ואיחוד ל-LUN אחד לכל volume.
+Selective LUN Map: LUN מפורסם רק דרך ה-HA pair שמחזיק אותו. vol move ל-HA pair אחר מחייב reporting nodes (NetApp 2).
+QoS על LUN של datastore חל על כל ה-VMs עליו יחד.
+Snapshots של datastore ושחזור
+snapshot של volume = כל ה-LUNs בו באותו רגע (crash-consistent).
+SnapCenter Plugin for VMware (אם קיים): snapshots עקביים ברמת VM, ושחזור VM או קובץ.
+שחזור ידני בטוח: FlexClone מה-snapshot, מיפוי ה-LUN המשוכפל ל-host, Rescan Storage ב-vCenter, New Datastore עם Assign a new signature (resignature), והעתקה (NetApp 3).
+NVMe מול ESXi (בקצרה; פירוט בפרק הבא)
+ESXi יכול לעבוד מול ONTAP ב-NVMe/FC, על אותם כרטיסי FC ואותו fabric.
+devices מופיעים ב-Storage Devices עם שם שמתחיל ב-eui., ומצב הנתיבים שלהם רואים בלשונית Paths כמו בכל device.
+RDM לא נתמך על NVMe.
+משימות
+חיבורים
+הבא: NetApp 6: NVMe ב-ONTAP.
+

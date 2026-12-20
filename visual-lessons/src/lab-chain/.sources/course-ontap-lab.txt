@@ -1,0 +1,125 @@
+===== 44-ontap-lab.json NetApp 7: עבודה מעשית וניטור
+NetApp 7: עבודה מעשית וניטור
+בפרקים הקודמים למדת איך ONTAP בנוי ואיך הוא מתנהג. בפרק הזה עושים: קודם קריאה קצרה על איך מנטרים וחוקרים NetApp אצלנו (אילו כלים, מה כל אחד מראה, אילו מספרים חשובים ואיך קוראים גרף), ואחר כך שני סוגי משימות: בנייה ב-lab מאפס, מ-SVM ריק ועד datastore ב-vCenter ובחזרה, וחקירה בכלי הניטור על הייצור, בקריאה בלבד. בסוף הפרק מחכה מבחן NetApp מול החופף.
+לפני הפרק כדאי שיהיו טריים: NetApp 1 (LIFs, igroups, Selective LUN Map), NetApp 2 (הקצאה ו-Harvest), NetApp 4 (פירוק latency ו-headroom), MDS 3 (zoning) ו-VMware 2 (datastores).
+חמישה כלים, וכל אחד עונה על שאלה אחרת
+אין כלי אחד שרואה הכל. ההבדל העיקרי ביניהם: כמה זמן אחורה הם זוכרים, כמה גס כל נקודה בגרף (ממוצע של דקה? של 5 דקות?), וכמה clusters הם רואים בבת אחת.
+כלימה זהזיכרון ודיוקהכי טוב בשביל
+CLI (qos statistics, statistics, EMS)ONTAP עצמו, ב-SSHמה שקורה עכשיו, לכל שנייה. בלי היסטוריה (חוץ מ-EMS)פירוק latency חי, אימות של כל מה שכלי אחר טוען
+System Managerה-GUI של cluster אחד, בכתובת הניהול שלוגרפי ביצועים בסיסיים בטווחים שהמסך מציע (שעה עד שנה, לפי הגרסה)מבט מהיר על cluster אחד, יצירה וצפייה באובייקטים
+Active IQ Unified Manager (AIQUM, לשעבר OCUM)שרת ניטור של NetApp, on-prem, שאוסף מכל ה-clustersביצועים בערך כל 5 דקות, היסטוריה של חודשיםevents וספים, קיבולת וצפי מילוי, ניתוח workload אחד לאורך זמן
+Harvest + Grafana (ב-NAbox)poller שקורא מ-ONTAP ושומר במסד מדדים, ו-dashboards ב-Grafanaממוצע של דקה, היסטוריה לפי ה-retention של המסדגרפים חופשיים, השוואות, top-N, שכנים באותו node
+OnCommand Insight (OCI), אם ישכלי חוצה-מערכות ותיק של NetApp, on-premלפי ה-data sources שלוהנתיב מה-VM דרך ה-fabric עד ה-volume
+Active IQ Unified Manager (אצל חלק מהצוות עדיין "OCUM")
+עד גרסה 9.5 המוצר נקרא OnCommand Unified Manager (OCUM). מגרסה 9.6 הוא נקרא Active IQ Unified Manager (AIQUM). זה אותו מוצר, ולכן כשמישהו בצוות אומר "תסתכל ב-OCUM", הוא מתכוון ל-AIQUM. למרות המילה Active IQ בשם, הוא רץ אצלנו כ-VM ברשת הסגורה ולא צריך אינטרנט; רק החלקים ששולחים מידע ל-NetApp לא עובדים.
+Data source: כל cluster מוגדר ב-AIQUM כמקור נתונים, עם משתמש קריאה. מסך הגדרת ה-clusters מראה לכל אחד מתי נאסף לאחרונה ואם יש שגיאת איסוף. cluster שהאיסוף שלו נכשל נראה "שקט", בלי events, וזה מטעה. בודקים את זה ראשון.
+Dashboard: תמונת מצב לכל ה-clusters: events פתוחים, קיבולת וביצועים.
+Storage (Clusters, Nodes, Aggregates, Volumes, LUNs ועוד): רשימות עם עמודות שאפשר למיין. בעמוד של aggregate ושל volume יש שתי עמודות שלא קיימות ב-CLI: Days to Full (בעוד כמה ימים יתמלא, לפי קצב הגדילה האחרון) ו-Overcommitted (סכום הגדלים של ה-volumes ה-thin לעומת הגודל הפיזי של ה-aggregate, באחוזים).
+Workload Analysis: בוחרים workload אחד (volume או LUN) וטווח זמן, ומקבלים latency, IOPS ו-MB/s לאורך זמן, עם ה-events על אותו ציר. זה הכלי לשאלה "מה קרה ל-datastore הזה ביום שלישי".
+Performance Explorer: עמוד ביצועים של אובייקט (node, aggregate, volume) שמאפשר להוסיף לגרף אובייקטים קשורים, למשל את כל ה-volumes על אותו aggregate, ולראות מי זז יחד עם מי.
+Event Management: כל ה-events. לכל event יש severity (Critical, Error, Warning, Information) ומצב: New (חדש), Acknowledged (מישהו לקח אחריות), Resolved (נפתר), Obsolete (המצב השתנה ונעלם מעצמו). ב-events של ביצועים, עמוד ה-event מציג את ה-workloads המעורבים ואת התפקיד של כל אחד: victim (נפגע: ה-latency שלו עלה), bully (גרם: השימוש שלו ברכיב העמוס עלה) ו-shark (צרכן כבד של אותו רכיב, אבל השימוש שלו לא השתנה).
+ספים: ספי קיבולת מוגדרים ב-AIQUM ומשותפים לכל ה-clusters (ברירות המחדל הנפוצות: aggregate "nearly full" ב-80% ו-"full" ב-90%, overcommitted ב-95% וב-100%, Days to Full של 7 ימים). בודקים עם החופף מה הוגדר אצלנו, כי סף שונה משנה מה נחשב "תקין".
+Harvest ו-Grafana ב-NAbox
+על הארכיטקטורה (poller, Prometheus, NAbox) למדת ב-NetApp 2. כאן: איך עובדים עם המסכים. נכנסים ל-NAbox בדפדפן, ומשם ל-Grafana. ה-dashboards של Harvest נקראים "ONTAP: ..." ובראש כל אחד יש משתנים: Datasource, Cluster, Node, SVM, Volume, ו-TopResources (כמה אובייקטים להציג בגרפים של "הכי עמוסים"). בפינה הימנית העליונה בוחרים טווח זמן. גרירה על גרף מתמקדת בחלון הזה.
+Dashboardמה מחפשים בו
+Cluster / NodeCPU busy, IOPS ו-latency לכל node. השוואה בין שני ה-nodes של אותו HA pair
+Headroomלכל node ו-aggregate: current utilization מול optimal point utilization. ה-optimal point הוא הניצולת שממנה ה-latency מתחיל לעלות מהר; performance capacity used הוא היחס בין השניים
+Aggregateמילוי, IOPS ו-latency לכל aggregate, וניצולת דיסקים
+Volumetop volumes לפי latency, IOPS ו-throughput, ו-read/write latency של volume אחד לאורך זמן
+LUNאותו דבר ברמת LUN. שימושי כשיש כמה LUNs (datastores) באותו volume
+SVM ו-Networkתנועה לפי פרוטוקול (FCP) ב-SVM, ותנועה ושגיאות בפורטי FC הפיזיים
+WorkloadQoS policy groups, ואם האיסוף פעיל, פירוק ה-latency לרכיבים לאורך זמן (המקבילה ההיסטורית של qos statistics volume latency show)
+SnapMirror / Data Protectionlag ומצב של relationships
+שלושה דברים ששוכחים: (1) ה-latency במדדים של Harvest נשמר במיקרו-שניות; ה-dashboard ממיר, אבל ב-Explore צריך לזכור. (2) כל נקודה היא ממוצע של דקה לפחות, ובטווח של שבוע הרבה יותר (פרק ניטור). (3) Harvest אצלנו ישן (23.08), ולכן חלק מה-panels ריקים ב-ONTAP 9.16/9.19. panel ריק הוא לא "אין בעיה".
+System Manager
+Dashboard: בריאות, קיבולת, ואריח Performance עם latency, IOPS ו-throughput של ה-cluster, בטווחים של שעה, יום, שבוע, חודש ושנה.
+Storage > Volumes / LUNs: רשימות, ובעמוד של אובייקט אחד לשונית Overview עם גרפי ביצועים שלו. Storage > Tiers: ה-aggregates (local tiers), מילוי ו-data reduction.
+Storage > Storage VMs, Network > Overview (ה-LIFs: home node, פורט, WWPN, מצב) ו-Network > FC Ports.
+Hosts > SAN Initiator Groups: ה-igroups, ה-initiators שבהם, ובגרסאות החדשות גם מצב החיבור של כל initiator.
+Events & Jobs > Events: ה-EMS, בממשק גרפי.
+System Manager טוב למבט מהיר על cluster אחד ולבנייה ב-lab. הוא לא רואה כמה clusters יחד ולא מתריע לאף אחד. מה שנוצר בו בודקים אחר כך ב-CLI: הוא בוחר ברירות מחדל בשבילך (משימה 3).
+OnCommand Insight ו-Cloud Insights
+OnCommand Insight (OCI) הוא כלי on-prem ותיק של NetApp שקורא מכל שכבות ה-SAN (hosts, סוויצ'ים, מערכים) ובונה מהן מלאי, טופולוגיה ונתיב מקצה לקצה, עם ביצועים ו"violations" (חריגות ממדיניות ביצועים שמגדירים בו). NetApp הפסיקו לפתח אותו לטובת Cloud Insights, שהוא שירות ענן (היום נקרא Data Infrastructure Insights, DII). Cloud Insights צריך חיבור לענן ולכן לא עובד ברשת שלנו; בשבילו הצוות בנה את SANset, שתלמד בהמשך. אם יש אצלכם OCI, הכלל זהה ל-AIQUM: קודם בודקים שה-data sources נאספים, אחר כך מאמינים לנתונים.
+אילו מספרים חשובים, ואיך קוראים אותם
+מספראיפהמה בדרך כלל תקיןמתי לדאוגמה בודקים אחר כך
+latency של volume או LUN, read ו-write בנפרדAIQUM Workload Analysis, Harvest Volume/LUN, System Manager, qos statisticsב-AFF: רוב הזמן מתחת ל-1msעלייה מתמשכת מעל הרגיל של אותו volume, בעיקר ב-writeפירוק latency לרכיבים (NetApp 4)
+IOPS ו-MB/sאותם מקומותלכל volume יש דפוס יומי משלושינוי בלי סיבה ידועה; קו ישר בדיוק על מספר עגולQoS policy על ה-volume או ה-LUN
+performance capacity used / headroom של node ו-aggregateAIQUM (עמודי node ו-aggregate), Harvest Headroomהסכום של שני ה-nodes בזוג מתחת ל-100%, כך ש-takeover עוברnode מעל ~85%, או זוג שהסכום שלו מעל 100%מי ה-volumes החמים על ה-node (Volume top-N)
+מילוי aggregate, Days to Full, OvercommittedAIQUM, CLI, System Manager Tiersמתחת ל-80%, Days to Full של חודשיםמעל 85% (גם ביצועים, לא רק מקום); Days to Full מתחת לחודשמי גדל (volumes עם הגדילה הגבוהה), thin on thin (NetApp 1)
+מילוי volume, snapshot spillAIQUM, volume show-spaceמרווח שמאפשר לגדול לפי autosizeמעל 90%, או autosize שהגיע לגודל המקסימליsnapshots ישנים, LUNs שגדלו
+QoS throttlingעמודת QoS Max ב-qos statistics volume latency show, Harvest Workload, AIQUM0QoS Max גדול מאפס לאורך זמן, ו-IOPS שטוחים על התקרהאיזו policy, האם adaptive, האם משותפת לכמה volumes
+רכיב Cluster בפירוק ה-latencyqos statistics, Harvest Workloadקרוב לאפסשונה מאפס לאורך זמןreporting nodes ונתיבים (Selective LUN Map)
+פורטי FC: throughput ושגיאותHarvest Network, ה-MDSחלוקה דומה בין fabric A ל-Bפורט קרוב למהירות הקו, fabric אחד נושא הכל, שגיאות שגדלותהצד של ה-MDS (MDS 4)
+איך קוראים גרף
+IOPS נעצרים בקו ישר ו-latency עולה: תקרה. כמעט תמיד QoS max. מאמתים בעמודת QoS Max.
+IOPS ו-latency עולים יחד, ופתאום ה-latency מזנק: רוויה. ה-node או ה-aggregate הגיעו לקצה העקומה. מסתכלים ב-headroom.
+latency גבוה כשה-IOPS כמעט אפס: בדרך כלל רעש. ב-volume שקט, כמה פעולות גדולות או איטיות קובעות את הממוצע. latency חשוב רק כשיש מאחוריו עומס.
+קפיצה באותה שעה כל לילה: משימה מתוזמנת: snapshots, SnapMirror, efficiency או גיבוי (תיק 1 ב-תיקי חקירה).
+ממוצע מסתיר: read ו-write יחד, או טווח של שבוע, מוחקים בעיות קצרות. מקטינים טווח ומפרידים read מ-write.
+תמיד משווים: לאותה שעה אתמול, ל-volume שכן על אותו aggregate, ול-node השותף.
+מי עונה על מה בחקירה
+מתי ומי: AIQUM (events, Workload Analysis) או Harvest. מוצאים את החלון ואת האובייקט.
+מה מסביב: Harvest: אותו node, אותו aggregate, השותף, ה-volumes הכי עמוסים באותו חלון.
+למה: פירוק ה-latency. אם הבעיה עדיין קורית, qos statistics חי; אם עברה, Harvest Workload אם נאסף.
+מה השתנה: EMS, תזמונים, ו-Network גבוה מעביר את החקירה ל-fabric או ל-host.
+משימות בנייה ב-lab
+לפני שמתחילים
+המשימות דורשות cluster של ONTAP עם פורטי FC במצב target שמחוברים לזוג ה-MDS של ה-lab, ו-host ESXi של lab שמחובר לאותם fabrics. ONTAP Select לא תומך ב-FC, ולכן הוא לא מתאים לפרק הזה. אם ה-SVM של ה-lab יושב על cluster שמשרת גם דברים אחרים, החופף מחליט מה הנחפף יוצר בעצמו (למשל SVM ו-LIFs דורשים הרשאת cluster admin) ומה מקבל מוכן. כל השינויים רק בתוך ה-SVM, ה-zones וה-host של ה-lab, ובסוף המשימה האחרונה הכל נמחק (כללי ה-Lab). המשימות כתובות ל-AFF ול-ASA; ב-ASA r2 חלק מהפקודות שונות, והחופף מתאים.
+שמות קבועים לכל המשימות: SVM בשם svm_lab_fc, LIFs בשם lif_fc_<node>_A ו-lif_fc_<node>_B (לפי ה-fabric), volume בשם vol_lab_ds01, LUN בשם /vol/vol_lab_ds01/lun_ds01, igroup בשם ig_lab_<host> ו-datastore בשם ds_lab_ntap01. את שמות ה-nodes, ה-aggregates, הפורטים וה-VSANs של ה-lab מקבלים מהחופף.
+מה בונים, ובאיזה סדרמפת פורטים ו-fabricsמשימה 1
+SVM ו-4 FC LIFsLIF לכל node בכל fabric (משימה 2)
+volume ו-LUNthin, ostype vmware (משימה 3)
+zoning, igroup, map, datastoreמקצה לקצה (משימה 4)
+הסרה נקייהבסדר ההפוך (משימה 5)
+משימות חקירה בכלי הניטור (ייצור, קריאה בלבד)
+במשימות האלה לא משנים כלום: לא מאשרים events ב-AIQUM (Acknowledge), לא משנים ספים, לא שומרים שינויים ב-dashboards. כל ממצא עובר לחופף.
+חיבורים
+הבא: מבחן NetApp. החקירות כאן ממשיכות את NetApp 4 ואת פרק ניטור. התקלות המעשיות של NetApp ב-lab נמצאות בפרק GameDay.
+
+##### task ontap-lab-2: SVM ל-FC עם ארבעה LIFs
+המטרה: SVM בשם svm_lab_fc שמדבר רק FC, עם ארבעה FC LIFs: אחד לכל node ב-HA pair בכל fabric, לפי המפה ממשימה 1.
+vserver create -vserver svm_lab_fc -rootvolume svm_lab_fc_root -aggregate <aggr_node1> -rootvolume-security-style unix
+vserver show -vserver svm_lab_fc -fields allowed-protocols
+vserver remove-protocols -vserver svm_lab_fc -protocols <every protocol in the list except fcp>
+vserver fcp create -vserver svm_lab_fc -status-admin up
+vserver fcp show -vserver svm_lab_fc
+network interface create -vserver svm_lab_fc -lif lif_fc_<node1>_A -data-protocol fcp -home-node <node1> -home-port <port on fabric A>
+! and three more: <node1> fabric B, <node2> fabric A, <node2> fabric B
+network interface show -vserver svm_lab_fc -fields home-node,home-port,wwpn,status-admin,status-oper
+אם network interface create מסרב ל--data-protocol fcp, השתמש בצורה שהתיעוד של NetApp מציג בגרסאות החדשות: -service-policy default-data-fcp (בלי -data-protocol). אמת ב-network interface show -vserver svm_lab_fc -fields data-protocol,service-policy.
+אם ה-cluster של ה-lab ב-9.19: לפני ה-vserver create הקלד vserver create ? (סימן השאלה מציג את כל הפרמטרים של הפקודה) ומצא איזה פרמטר קובע את מודל ה-multipath (symmetric active-active או local, NetApp 1). צור את ה-SVM במצב שהחופף מבקש, ורשום את המצב.
+אימות ב-fabric: בכל MDS, show flogi database interface fc<port> על הפורט של כל node, ו-show fcns database vsan <vsan> detail על ה-FCID של LIF אחד. אימות ב-System Manager: Storage > Storage VMs, ו-Network > Overview.
+רשום: ה-WWNN של ה-SVM (מ-vserver fcp show), טבלה של ארבעת ה-LIFs (שם, node, פורט, fabric, WWPN, מצב), ומה ראית ב-flogi על כל פורט. גמרת כשארבעת ה-LIFs ב-status-oper up, וכל WWPN שלהם מופיע ב-MDS הנכון.
+
+##### task ontap-lab-3: volume ו-LUN ל-datastore: ב-CLI וב-System Manager
+המטרה: volume ו-LUN עם ההגדרות הנכונות ל-datastore של VMware, ואחר כך לראות מה System Manager בוחר כשנותנים לו לבחור.
+חלק א, CLI. volume thin של 600GB ובתוכו LUN thin של 500GB, ostype vmware, עם space-allocation (בלעדיו UNMAP לא עובד). ב-lab בלי snapshots ובלי snapshot reserve; בייצור, מדיניות ה-snapshots היא הסטנדרט של הצוות (NetApp 2).
+volume create -vserver svm_lab_fc -volume vol_lab_ds01 -aggregate <aggr_node1> -size 600GB -space-guarantee none -snapshot-policy none -percent-snapshot-space 0
+volume modify -vserver svm_lab_fc -volume vol_lab_ds01 -fractional-reserve 0
+volume show -vserver svm_lab_fc -volume vol_lab_ds01 -fields aggregate,size,space-guarantee,snapshot-policy,percent-snapshot-space,fractional-reserve,autosize-mode,qos-policy-group
+volume efficiency show -vserver svm_lab_fc -volume vol_lab_ds01 -fields state,inline-dedupe,inline-compression,data-compaction
+lun create -vserver svm_lab_fc -path /vol/vol_lab_ds01/lun_ds01 -size 500GB -ostype vmware -space-reserve disabled -space-allocation enabled
+lun show -vserver svm_lab_fc -path /vol/vol_lab_ds01/lun_ds01 -fields size,ostype,space-reserve,space-allocation,state,mapped,serial
+חלק ב, System Manager. צור LUN שני ב-Storage > LUNs > Add: שם lun_sm01, 100GB, Host operating system: VMware, ב-SVM svm_lab_fc. אם הטופס דורש מיפוי ל-host, צור בו igroup ריק בשם ig_lab_tmp (נמחק במשימה 5). אל תשנה שום ברירת מחדל אחרת. אחר כך ב-CLI הרץ על ה-volume שנוצר ועל ה-LUN את אותן פקודות show כמו בחלק א (גם volume show -fields qos-adaptive-policy-group).
+רשום: טבלה של שני ה-LUNs וה-volumes שלהם זה לצד זה, שדה אחרי שדה. לכל שדה שונה: האם הערך של System Manager מתאים ל-datastore אצלנו, ולמה. גמרת כשאתה יכול להסביר כל הגדרה בחלק א במשפט אחד.
+
+##### task ontap-lab-4: מקצה לקצה: מ-WWPN ב-vCenter עד datastore, ובחזרה מ-naa ל-LUN
+המטרה: ה-host של ה-lab מקבל את ה-LUN ממשימה 3 כ-datastore, עם נתיבים לשני ה-nodes בשני ה-fabrics, ואתה מוכיח באיזה LUN מדובר מתוך ה-naa בלבד. כל שלב נעשה בכלי שלו, ובסוף כל שלב יש בדיקה לפני שעוברים הלאה.
+vCenter: ב-host של ה-lab, Host > Configure > Storage Adapters. לכל vmhba של FC רשום את ה-WWPN (המזהה השני בעמודת Identifier; הראשון הוא ה-WWNN). ב-MDS מצא כל WWPN ב-show flogi database כדי לדעת לאיזה fabric הוא שייך. ה-host יושב מאחורי ה-FI (UCS), ולכן ה-WWPN שלו מופיע על ה-port-channel או ה-uplink של ה-FI, יחד עם vHBAs של שרתים אחרים, ולא על פורט משלו.
+MDS, בכל fabric בנפרד (כמו ב-MDS 3): device-alias ל-HBA של ה-host ולשני ה-LIFs של אותו fabric, zone אחד עם ה-HBA ושני ה-LIFs, הוספה ל-zoneset, activate ו-commit. ב-zone נכנסים ה-WWPNs של ה-LIFs, לא של הפורט הפיזי. אימות: show zoneset active vsan <vsan> | grep next 3 <zone> (כל שלושת החברים עם *), ו-show zone status vsan <vsan> (session: none).
+ONTAP, לפני ה-igroup: vserver fcp initiator show -vserver svm_lab_fc. כל WWPN של ה-host צריך להופיע מחובר לשני LIFs. אם לא, הבעיה ב-zoning, ואין טעם להמשיך.
+ONTAP, igroup ומיפוי:
+igroup create -vserver svm_lab_fc -igroup ig_lab_<host> -protocol fcp -ostype vmware -initiator <wwpn_A>,<wwpn_B>
+igroup show -vserver svm_lab_fc -igroup ig_lab_<host> -instance          ! the initiators should show "logged in"
+lun map -vserver svm_lab_fc -path /vol/vol_lab_ds01/lun_ds01 -igroup ig_lab_<host> -lun-id 10
+lun mapping show -vserver svm_lab_fc -path /vol/vol_lab_ds01/lun_ds01 -fields igroup,lun-id,reporting-nodes
+vCenter: Rescan Storage על ה-host. ב-Storage Devices מופיע device חדש של NETAPP בגודל 500GB. בלשונית Paths שלו: כמה נתיבים, ה-WWPN בעמודת Target וה-Status של כל אחד.
+vCenter: New Datastore > VMFS > VMFS 6 בשם ds_lab_ntap01, בוחרים device לפי ה-NAA. אחר כך Datastore > Configure > Device Backing.
+חזרה מ-naa ל-LUN: ה-naa של LUN ב-ONTAP הוא 600a0980 ואחריו 24 ספרות hex, שהן ה-serial של ה-LUN (12 תווים) כ-ASCII. קח את ה-naa מ-Device Backing, הורד את הקידומת, והמר בתחנת ה-Linux שלך (לא ב-ESXi). אחר כך מצא את ה-LUN לפי ה-serial, ועשה גם את הכיוון ההפוך:
+echo <24 hex digits> | xxd -r -p ; echo                     # hex to text (xxd comes with vim)
+python3 -c "print(bytes.fromhex('<24 hex digits>').decode())"   # the same, without xxd
+lun show -vserver svm_lab_fc -serial '<serial>' -fields path,size
+echo -n '<serial>' | xxd -p                                 # the other way: serial to hex
+ה-serial יכול להכיל תווים כמו + / ? ולכן תמיד בגרשיים בודדים.
+רשום: טבלת נתיבים: נתיב, WWPN של ה-target, שם ה-LIF, node, fabric, Status בלשונית Paths. מתחת לה: ה-reporting nodes, באיזה node יושב ה-aggregate של ה-volume, וחישוב ה-naa בשני הכיוונים. ענה גם: מה יקרה לנתיבים ול-I/O אם ה-node שמחזיק את ה-volume יעבור takeover? ואם ה-SVM נוצר במשימה 2 במצב symmetric active-active, מה היה שונה בלשונית Paths וב-takeover? גמרת כשה-datastore קיים, יש 4 נתיבים, ואתה מסביר למה כל אחד במצב שבו הוא.
+

@@ -1,0 +1,1272 @@
+{
+ "version": 2,
+ "sources": [
+  {
+   "id": "course-mds-intro",
+   "title": "קורס החפיפה · MDS 1: מה זה סוויץ' SAN",
+   "location": "פרק 19-mds-intro, איך ה-fabrics שלנו בנויים",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "87c542378feb79e7bc5a632cdaa28d280a16df75a726812ff3076de7a3ed2b89"
+  },
+  {
+   "id": "course-mds-concepts",
+   "title": "קורס החפיפה · MDS 2: VSAN, zoning ו-aliases בפנים",
+   "location": "פרק 20-mds-concepts: VSAN, full ו-active, enhanced, device-alias, NPV ו-NPIV",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "42861b9e963b9164151121711c2973d672034e72ba6363d4b84bab498ae7ce98"
+  },
+  {
+   "id": "course-mds",
+   "title": "קורס החפיפה · MDS 3: העבודה בפועל",
+   "location": "פרק 21-mds: FLOGI ו-Name Server, device-alias, zoning, חשיפת host חדש: התהליך שלנו",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "6a74687fe402648163b0281268c27ae689f9c1a10aef4b1b5de4230c9d2cfacd"
+  },
+  {
+   "id": "course-ucs",
+   "title": "קורס החפיפה · UCS ו-Fabric Interconnect",
+   "location": "פרק 23-ucs: המבנה, FI במצב end-host (NPV), כשמשהו נופל",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "b30a13447dba2d521ed5a6b441c86c8229643d85387c4384ef554eb6a5c59369"
+  },
+  {
+   "id": "course-mds-lab",
+   "title": "קורס החפיפה · MDS 5: עבודה מעשית וניטור",
+   "location": "פרק 24-mds-lab: שימו לב, ואיך עובדים במשימות ה-lab",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.10)",
+   "sha256": "6cc4ac3785fac1e72ed465b17f522332ee83a8220a09a0f341ce422ae954d14e"
+  },
+  {
+   "id": "cisco-zoning",
+   "title": "Cisco MDS 9000 Fabric Configuration Guide 9.x · Configuring and Managing Zones",
+   "url": "https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html",
+   "location": "About Zoning, Activating a Zoneset, Default Zone, Enhanced Zoning",
+   "sha256": "0e7a3ee51b8568fe7291e9ade042452f0704a0bfa8b5bcd3f2617f3fb281ff67",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "cisco-device-alias",
+   "title": "Cisco MDS 9000 Fabric Configuration Guide 9.x · Distributing Device Alias Services",
+   "url": "https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html",
+   "location": "Device alias databases, commit, basic and enhanced modes",
+   "sha256": "dd73d5740b23df8dcbe0ce929543f0ca9f14a0a6d45ba10bc62dcc32c2a00db5",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  },
+  {
+   "id": "cisco-npv",
+   "title": "Cisco MDS 9000 Interfaces Configuration Guide 9.x · Configuring N Port Virtualization",
+   "url": "https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html",
+   "location": "About NPV, NPIV",
+   "sha256": "34dab8ccfd12696d3b211637da3b140cf1006f28574087d7376a2e29ecc879dd",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19"
+  }
+ ],
+ "limits": [
+  "השמות, ה-WWPNs, ה-VSANs, מספרי ה-port-channel ומספר ה-zones (1838 לפני השינוי) הם דוגמאות. את השמות וה-VSANs האמיתיים של ה-lab מקבלים מהחופף.",
+  "המודל מראה zone של initiator אחד ו-target אחד בכל fabric, כמו הדוגמה בפרק MDS 3. במשימות ה-lab יש גם zone של initiator אחד וכמה targets.",
+  "\"login\" בשיעור הוא החיבור של ה-host לפורט המערך דרך ה-fabric. ה-host רואה LUN רק אחרי ההרשאה בצד המערך ו-rescan, שאינם חלק מהשיעור.",
+  "הפלט בשורת הפקודה מקוצר. FCIDs ו-WWPNs של פורטי המערך בפלט הם דוגמאות.",
+  "ה-FI של UCS ו-IOM שבצ'אסי מוצגים כקופסה אחת לכל fabric. צד ה-FI לא שלנו, רק קוראים אותו."
+ ],
+ "claims": [
+  {
+   "id": "two-fabrics",
+   "kind": "sourced",
+   "steps": [
+    0
+   ],
+   "sources": [
+    "course-mds-intro",
+    "course-ucs"
+   ],
+   "text": "ל-host יש vHBA אחד לכל fabric, וכל fabric עובר ב-FI וב-MDS משלו. אין שום חיבור בין A ל-B.",
+   "basis": "פרק MDS 1 (איך ה-fabrics שלנו בנויים) ופרק UCS (המבנה). שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-intro": "אין שום חיבור בין A ל-B. זה עיקרון ה-dual fabric מ-FC 5.",
+    "course-ucs": "vHBA-A → תמיד fabric A, עם VSAN של A. vHBA-B → fabric B."
+   }
+  },
+  {
+   "id": "fabric-failover",
+   "kind": "sourced",
+   "steps": [
+    0
+   ],
+   "sources": [
+    "course-ucs",
+    "course-mds-intro"
+   ],
+   "text": "כשה-fabric A נופל, ה-host ממשיך דרך fabric B.",
+   "basis": "פרק UCS, הטבלה של מה שנופל: FI A כולו. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-ucs": "כל ה-vHBA-A למטה. multipath עובר ל-B",
+    "course-mds-intro": "אם הוא נופל, כל ה-fabric נופל, וזו בדיוק הסיבה שיש שני fabrics."
+   }
+  },
+  {
+   "id": "npv-fi",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ucs",
+    "cisco-npv"
+   ],
+   "text": "FI במצב NPV מעביר את ה-FLOGI של ה-vHBA ל-MDS על ה-uplink כ-FDISC, ואינו חלק מה-fabric.",
+   "basis": "פרק UCS ומדריך NPV של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-ucs": "ה-vHBAs עושים FLOGI, וה-FI מעביר את ה-FLOGI ל-MDS על ה-uplink (FDISC על NPIV).",
+    "cisco-npv": "Subsequent FLOGIs from end devices in this NP link are converted to FDISCs."
+   }
+  },
+  {
+   "id": "npiv",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-mds-concepts",
+    "cisco-npv"
+   ],
+   "text": "NPIV ב-MDS מאפשר הרבה logins על פורט אחד.",
+   "basis": "פרק MDS 2 ומדריך NPV של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "ב-core מפעילים NPIV: כדי לקבל הרבה logins על פורט אחד.",
+    "cisco-npv": "The N port identifier virtualization (NPIV) feature provides a means to assign multiple FCIDs to a single N port."
+   }
+  },
+  {
+   "id": "pc-hosts",
+   "kind": "sourced",
+   "steps": [
+    1,
+    3
+   ],
+   "sources": [
+    "course-ucs"
+   ],
+   "text": "ב-MDS רואים את כל ה-vHBAs של ה-FI על ה-port-channel של ה-FI.",
+   "basis": "פרק UCS. port-channel 101 הוא הדוגמה מפרק MDS 3. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-ucs": "ב-MDS כל ה-WWPNs של ה-domain נראים על ה-port-channel של ה-FI. כך מוצאים אותם."
+   }
+  },
+  {
+   "id": "zoning-core",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ucs",
+    "cisco-npv"
+   ],
+   "text": "ה-zoning כולו ב-MDS, וה-FI לא יודע מה זה zone.",
+   "basis": "פרק UCS ומדריך NPV של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-ucs": "ה-zoning כולו ב-MDS. ה-FI לא יודע מה זה zone.",
+    "cisco-npv": "Zoning is not enforced at the NPV device (rather, it is enforced on the core switch to which NPV devices are connected to)."
+   }
+  },
+  {
+   "id": "vsan",
+   "kind": "sourced",
+   "steps": [
+    2,
+    3
+   ],
+   "sources": [
+    "course-mds-concepts"
+   ],
+   "text": "ל-VSAN יש name server ו-zoning משלו. VSAN 10 ב-A ו-VSAN 20 ב-B זה מקובל.",
+   "basis": "פרק MDS 2, VSAN בתוך MDS. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "שני fabrics עם VSANs שונים (A ב-10, B ב-20) זה תקין ומקובל."
+   }
+  },
+  {
+   "id": "zoneset-one",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "cisco-zoning"
+   ],
+   "text": "zoneset הוא אוסף zones, ורק zoneset אחד פעיל בכל VSAN.",
+   "basis": "מדריך ה-zoning של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "cisco-zoning": "Each VSAN can have multiple zone sets but only one zoneset can be active at any given time."
+   }
+  },
+  {
+   "id": "zone-members",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-mds-concepts"
+   ],
+   "text": "zone היא רשימת members שמורשים לדבר זה עם זה: ה-host ופורטי המערך.",
+   "basis": "פרק MDS 2, מה בתוך מה. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "zoneinitiator אחד וה-targets שלו"
+   }
+  },
+  {
+   "id": "device-alias",
+   "kind": "sourced",
+   "steps": [
+    2,
+    4
+   ],
+   "sources": [
+    "course-mds-concepts",
+    "cisco-device-alias"
+   ],
+   "text": "device-alias הוא שם ל-WWPN אחד, שכל ה-fabric מכיר.",
+   "basis": "פרק MDS 2 ומדריך ה-device-alias של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "device-alias הוא שם אחד ל-WWPN אחד, שכל הסוויצ'ים ב-fabric מכירים.",
+    "cisco-device-alias": "Device alias information is independent of your VSAN configuration."
+   }
+  },
+  {
+   "id": "default-deny",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-mds-concepts",
+    "cisco-zoning"
+   ],
+   "text": "device שאינו בשום zone לא רואה אף אחד, כי ה-default-zone אצלנו deny.",
+   "basis": "פרק MDS 2 ומדריך ה-zoning של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "deny = לא רואה אף אחד (הנכון).",
+    "cisco-zoning": "If a member is not part of any active zone, it is considered to be part of the default zone."
+   }
+  },
+  {
+   "id": "netapp-not-zoned",
+   "kind": "simulated",
+   "steps": [
+    2
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "ה-host לא רואה את ה-NetApp, כי אין zone ביניהם.",
+   "basis": "במודל אין zone בין ה-host לפורטי ה-NetApp. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "netappVisible",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "fabric-first",
+   "kind": "sourced",
+   "steps": [
+    3,
+    8,
+    9
+   ],
+   "sources": [
+    "course-mds",
+    "course-mds-lab"
+   ],
+   "text": "חושפים קודם fabric אחד, מאמתים, ורק אז את השני.",
+   "basis": "פרק MDS 3, הנקודות שאסור לפספס. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "fabric אחד, אימות, ורק אז השני.",
+    "course-mds-lab": "fabric אחד, אימות, ורק אז השני."
+   }
+  },
+  {
+   "id": "flogi-check",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "בודקים שה-vHBA עשה login ב-show flogi database וב-show fcns database.",
+   "basis": "פרק MDS 3, חשיפת host חדש: התהליך שלנו, צעד 1. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "show fcns database vsan 10 | include 20:00:00:25:b5:0a:00:1f"
+   }
+  },
+  {
+   "id": "fcid",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-mds-intro"
+   ],
+   "text": "כל FLOGI מקבל FCID, הכתובת שה-fabric נותן.",
+   "basis": "פרק MDS 1, מה סוויץ' SAN עושה. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-intro": "כל FLOGI מקבל FCID מהסוויץ'"
+   }
+  },
+  {
+   "id": "wwpn-ucs",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-ucs"
+   ],
+   "text": "את ה-WWPN של כל vHBA לוקחים מה-service profile ב-UCS, לפי fabric ו-VSAN.",
+   "basis": "פרק UCS, מה אנחנו לוקחים מ-UCS. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-ucs": "WWPNs של service profile לפי fabric ו-VSAN."
+   }
+  },
+  {
+   "id": "alias-commit",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-mds",
+    "cisco-device-alias"
+   ],
+   "text": "device-alias commit מפיץ את השם לכל הסוויצ'ים ומשחרר את הנעילה. בלי commit השם לא קיים.",
+   "basis": "פרק MDS 3 ומדריך ה-device-alias של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "בלי commit זה לא קיים, וה-database נעול לאחרים",
+    "cisco-device-alias": "The fabric lock is released for this feature."
+   }
+  },
+  {
+   "id": "cfs",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-mds-concepts",
+    "cisco-device-alias"
+   ],
+   "text": "CFS מפיץ הגדרות כמו device-alias לכל הסוויצ'ים, ונועל את ה-database עד commit.",
+   "basis": "פרק MDS 2, CFS. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "מנגנון שמפיץ הגדרות מסוימות (device-aliases, NTP, ועוד) לכל הסוויצ'ים ב-fabric.",
+    "cisco-device-alias": "the fabric is automatically locked for the device alias feature."
+   }
+  },
+  {
+   "id": "zone-create",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "zone עם ה-device-alias של ה-host ושל פורט ה-PowerMax.",
+   "basis": "פרק MDS 3, התהליך שלנו, צעד 3. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "member device-alias pmax0786_fa1d4"
+   }
+  },
+  {
+   "id": "enhanced-lock",
+   "kind": "sourced",
+   "steps": [
+    5
+   ],
+   "sources": [
+    "course-mds",
+    "cisco-zoning"
+   ],
+   "text": "ב-enhanced השינוי הראשון פותח session שנועל את ה-zoning של ה-VSAN בכל ה-fabric עד zone commit.",
+   "basis": "פרק MDS 3 ומדריך ה-zoning של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "השינוי הראשון ב-conf t נועל את ה-zoning ב-VSAN בכל ה-fabric.",
+    "cisco-zoning": "Performs all configurations within a single configuration session."
+   }
+  },
+  {
+   "id": "session-open",
+   "kind": "simulated",
+   "steps": [
+    5
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "בזמן שה-zone נבנה, ה-session של ה-zoning ב-fabric A נעול.",
+   "basis": "במודל, שלבי חשיפה 3 ו-4 הם לפני zone commit. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "sessionA",
+     "eq": "locked"
+    }
+   ]
+  },
+  {
+   "id": "full-active",
+   "kind": "sourced",
+   "steps": [
+    6,
+    10
+   ],
+   "sources": [
+    "course-mds",
+    "cisco-zoning"
+   ],
+   "text": "יש full (כל מה שהוגדר) ו-active (מה שנאכף). שינוי ב-zoneset לא נאכף עד הפעלה.",
+   "basis": "פרק MDS 3 ומדריך ה-zoning של Cisco. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "Active zoneset = מה שה-fabric אוכף. נבנה מחדש ב-zoneset activate.",
+    "cisco-zoning": "Changes to a zoneset do not take effect in a full zoneset until you activate it."
+   }
+  },
+  {
+   "id": "zs-no-login",
+   "kind": "simulated",
+   "steps": [
+    6
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי הוספה ל-zoneset ולפני הפעלה, אין login ל-array.",
+   "basis": "במודל, שלב חשיפה 4. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "activeA",
+     "eq": 0
+    },
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "activate-whole",
+   "kind": "sourced",
+   "steps": [
+    7,
+    10
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "zoneset activate מפעיל את כל ה-zoneset, כולל שינויים של אחרים שלא הופעלו.",
+   "basis": "פרק MDS 3 ופרק MDS 2. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "ההפעלה מפעילה את כל ה-zoneset (פרק MDS 2)."
+   }
+  },
+  {
+   "id": "activate-commit",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "cisco-zoning",
+    "course-mds"
+   ],
+   "text": "ב-enhanced ההפעלה ממתינה עד zone commit vsan 10.",
+   "basis": "מדריך ה-zoning של Cisco, ופרק MDS 3 (הפעלה ו-commit). שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "cisco-zoning": "If enhanced zoning is configured for a VSAN then the zoneset activation is held pending until the zone commit vsan vsan-id command is enabled.",
+    "course-mds": "zone commit vsan 10"
+   }
+  },
+  {
+   "id": "rscn",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-mds-concepts"
+   ],
+   "text": "אחרי ההפעלה ה-host מקבל RSCN ועושה login לפורטים החדשים.",
+   "basis": "פרק MDS 2, מה קורה בהפעלה. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds-concepts": "devices שההרשאות שלהם השתנו מקבלים RSCN, שואלים את ה-name server, ועושים login לחדשים."
+   }
+  },
+  {
+   "id": "no-checkpoint",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-mds",
+    "course-mds-lab"
+   ],
+   "text": "בחשיפת host אין checkpoint, pending-diff או copy running-config startup-config.",
+   "basis": "פרק MDS 3 ופרק MDS 5. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "בחשיפת host חדש (alias, zone, הפעלה ו-commit) אנחנו לא עושים checkpoint, copy run start או pending-diff.",
+    "course-mds-lab": "לא עושים checkpoint, לא show zone pending-diff ולא copy running-config startup-config"
+   }
+  },
+  {
+   "id": "activated-login",
+   "kind": "simulated",
+   "steps": [
+    7
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי activate ו-commit ב-fabric A יש login לפורט ב-A בלבד, והנעילה שוחררה.",
+   "basis": "במודל, שלב חשיפה 5. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "loginA",
+     "eq": 1
+    },
+    {
+     "field": "loginB",
+     "eq": 0
+    },
+    {
+     "field": "sessionA",
+     "eq": "none"
+    }
+   ]
+  },
+  {
+   "id": "star",
+   "kind": "sourced",
+   "steps": [
+    8,
+    11
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "* לפני member ב-show zoneset active אומרת שה-device מחובר עכשיו.",
+   "basis": "פרק MDS 3, full ו-active. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "בפלט של show zoneset active, member עם * לפניו = מחובר כרגע (עשה login)."
+   }
+  },
+  {
+   "id": "session-none",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-mds",
+    "course-mds-lab"
+   ],
+   "text": "באימות, show zone status צריך להראות session: none.",
+   "basis": "פרק MDS 3, צעד 5 בתהליך, ופרק MDS 5. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "show zone status vsan 10            ! session: none (לא השארתי נעילה)",
+    "course-mds-lab": "בסוף כל משימה: show zone status בשני ה-fabrics מראה session: none"
+   }
+  },
+  {
+   "id": "verified",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי האימות ב-A: שני ה-members עם * ו-session: none.",
+   "basis": "במודל, שלב חשיפה 6. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "hostStarA",
+     "eq": 1
+    },
+    {
+     "field": "sessionA",
+     "eq": "none"
+    }
+   ]
+  },
+  {
+   "id": "both-fabrics",
+   "kind": "simulated",
+   "steps": [
+    9
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי fabric B יש ל-host login לפורט המערך בשני ה-fabrics: 2 נתיבים.",
+   "basis": "במודל, שלב חשיפה 7. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "array-side",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "אחרי ה-zoning מוסיפים הרשאה ל-LUNs בצד המערך.",
+   "basis": "פרק MDS 3, סוף התהליך. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "ואז אותו דבר ב-fabric B. אחר כך, בצד המערך, מוודאים שה-initiator עשה login לפורטים, ומוסיפים הרשאה ל-LUNs (בפרקי המערכים)."
+   }
+  },
+  {
+   "id": "not-activated",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "preset",
+   "variant": "notActivated",
+   "text": "zone commit בלי zoneset activate: ה-zone רק ב-full, 1839 zones ב-full ו-1838 ב-active, ואין login ב-A.",
+   "basis": "במודל, 1838 zones היו ב-VSAN לפני השינוי (מספר לדוגמה). ה-zone החדש נכנס ל-full ב-commit ול-active רק בהפעלה. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "loginA",
+     "eq": 0
+    },
+    {
+     "field": "fullA",
+     "eq": 1839
+    },
+    {
+     "field": "activeZonesA",
+     "eq": 1838
+    },
+    {
+     "field": "loginB",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "diff-meaning",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "הפרש בין מספר ה-zones ב-full לבין ה-active אומר שמישהו הגדיר ולא הפעיל. בודקים אותו לפני הפעלה.",
+   "basis": "פרק MDS 3, show zone status והנקודות שאסור לפספס. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "מה מוגדר מול מה פעיל. הפרש במספר ה-zones = מישהו הגדיר ולא הפעיל"
+   }
+  },
+  {
+   "id": "activate-fixed",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "success",
+   "text": "עם zoneset activate ב-A, fabric A למעלה, WWPN נכון ושלב 7: 1839 zones ב-full וב-active, ו-login בשני ה-fabrics.",
+   "basis": "חוזרים למצב התקין אחרי ההפעלה. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "activateA",
+     "eq": 1
+    },
+    {
+     "field": "fabricA",
+     "eq": 1
+    },
+    {
+     "field": "wwpnOk",
+     "eq": 1
+    },
+    {
+     "field": "exposed",
+     "eq": 7
+    },
+    {
+     "field": "activeZonesA",
+     "eq": 1839
+    },
+    {
+     "field": "fullA",
+     "eq": 1839
+    },
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "wrong-wwpn",
+   "kind": "simulated",
+   "steps": [
+    11
+   ],
+   "when": "preset",
+   "variant": "wrongWwpn",
+   "text": "עם WWPN שגוי ב-device-alias ה-zone פעיל, אבל ל-member של ה-host אין *, ואין login ב-A. ה-host ממשיך רק ב-B.",
+   "basis": "במודל ה-alias מצביע על WWPN שמסתיים ב-1e, וה-vHBA מחובר עם WWPN שמסתיים ב-1f. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "activeA",
+     "eq": 1
+    },
+    {
+     "field": "hostStarA",
+     "eq": 0
+    },
+    {
+     "field": "loginA",
+     "eq": 0
+    },
+    {
+     "field": "loginB",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "no-star",
+   "kind": "sourced",
+   "steps": [
+    11
+   ],
+   "sources": [
+    "course-mds"
+   ],
+   "text": "member בלי * הוא member שמוגדר אבל לא מחובר.",
+   "basis": "פרק MDS 3, full ו-active. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "passages": {
+    "course-mds": "member בלי * = מוגדר אבל לא מחובר."
+   }
+  },
+  {
+   "id": "wwpn-fixed",
+   "kind": "simulated",
+   "steps": [
+    11
+   ],
+   "when": "success",
+   "text": "עם WWPN נכון, fabric A למעלה, zoneset מופעל ושלב 7: * ל-member של ה-host ו-login בשני ה-fabrics.",
+   "basis": "חוזרים למצב התקין אחרי תיקון ה-alias. שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7.",
+   "checks": [
+    {
+     "field": "wwpnOk",
+     "eq": 1
+    },
+    {
+     "field": "fabricA",
+     "eq": 1
+    },
+    {
+     "field": "activateA",
+     "eq": 1
+    },
+    {
+     "field": "exposed",
+     "eq": 7
+    },
+    {
+     "field": "hostStarA",
+     "eq": 1
+    },
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "fabric-a-down",
+   "kind": "derived",
+   "steps": [
+    11
+   ],
+   "text": "כש-fabric A נופל, ה-host ממשיך רק דרך fabric B, כמו כשה-WWPN שגוי.",
+   "basis": "בלי FLOGI ב-fabric A אין * ל-members ב-A ואין login (טענות star, no-star). fabric B לא תלוי ב-A (טענה two-fabrics), ולכן נשאר login אחד, דרך B (טענה fabric-failover). שמות הדוגמה בשיעור: esx-r07-15, esx-r07-15_hba2, esx-r07-15_hba3, vHBA-A, vHBA-B, 20:00:00:25:b5:0a:00:1f, 20:00:00:25:b5:0b:00:1f, 20:00:00:25:b5:0a:00:1e, WWPN שמסתיים ב-1e או ב-1f, pmax0786_fa1d4, pmax0786_fa2d4, PowerMax 0786, z_esx-r07-15_hba2__pmax0786_1d4, ZS_FAB_A, ZS_FAB_B, VSAN 10, VSAN 20, port-channel 101, FI-A, FI-B, MDS-A, MDS-B. צעדי החשיפה: 6 צעדים בכל fabric (צעד 1, 2, 3, 4, 5, 6), ובמודל שלבים 0 עד 7."
+  }
+ ],
+ "coverage": [
+  {
+   "title": [
+    "two-fabrics"
+   ],
+   "narration": [
+    "two-fabrics",
+    "fabric-failover"
+   ],
+   "callout.0": [
+    "two-fabrics"
+   ]
+  },
+  {
+   "title": [
+    "npv-fi",
+    "npiv"
+   ],
+   "narration": [
+    "npv-fi",
+    "npiv",
+    "pc-hosts",
+    "zoning-core"
+   ],
+   "callout.0": [
+    "pc-hosts"
+   ]
+  },
+  {
+   "title": [
+    "vsan",
+    "zoneset-one",
+    "device-alias"
+   ],
+   "narration": [
+    "vsan",
+    "zone-members",
+    "zoneset-one",
+    "device-alias",
+    "default-deny",
+    "netapp-not-zoned"
+   ],
+   "callout.0": [
+    "default-deny",
+    "netapp-not-zoned"
+   ]
+  },
+  {
+   "title": [
+    "fabric-first",
+    "flogi-check"
+   ],
+   "narration": [
+    "fabric-first",
+    "wwpn-ucs",
+    "flogi-check",
+    "pc-hosts",
+    "fcid",
+    "vsan"
+   ],
+   "callout.0": [
+    "pc-hosts"
+   ]
+  },
+  {
+   "title": [
+    "alias-commit"
+   ],
+   "narration": [
+    "device-alias",
+    "cfs",
+    "alias-commit"
+   ],
+   "callout.0": [
+    "alias-commit"
+   ]
+  },
+  {
+   "title": [
+    "zone-create"
+   ],
+   "narration": [
+    "zone-create",
+    "enhanced-lock"
+   ],
+   "callout.0": [
+    "enhanced-lock",
+    "session-open"
+   ]
+  },
+  {
+   "title": [
+    "full-active"
+   ],
+   "narration": [
+    "full-active",
+    "zs-no-login"
+   ],
+   "callout.0": [
+    "full-active",
+    "zs-no-login"
+   ]
+  },
+  {
+   "title": [
+    "activate-commit"
+   ],
+   "narration": [
+    "activate-whole",
+    "activate-commit",
+    "rscn",
+    "no-checkpoint"
+   ],
+   "callout.0": [
+    "activated-login"
+   ]
+  },
+  {
+   "title": [
+    "star",
+    "session-none"
+   ],
+   "narration": [
+    "star",
+    "session-none",
+    "fabric-first"
+   ],
+   "callout.0": [
+    "star",
+    "verified"
+   ]
+  },
+  {
+   "title": [
+    "fabric-first"
+   ],
+   "narration": [
+    "fabric-first",
+    "both-fabrics",
+    "array-side"
+   ],
+   "callout.0": [
+    "both-fabrics"
+   ]
+  },
+  {
+   "title": [
+    "not-activated"
+   ],
+   "narration": [
+    "not-activated",
+    "full-active",
+    "diff-meaning",
+    "activate-whole"
+   ],
+   "callout.0": [
+    "not-activated"
+   ],
+   "prompt": [
+    "activate-fixed"
+   ],
+   "success": [
+    "activate-fixed"
+   ]
+  },
+  {
+   "title": [
+    "wrong-wwpn"
+   ],
+   "narration": [
+    "wrong-wwpn",
+    "star",
+    "no-star",
+    "fabric-a-down"
+   ],
+   "callout.0": [
+    "wrong-wwpn"
+   ],
+   "prompt": [
+    "wwpn-fixed"
+   ],
+   "success": [
+    "wwpn-fixed"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "netapp-none",
+   "claim": "netapp-not-zoned",
+   "step": 2,
+   "variant": "healthy",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "no zone with NetApp",
+   "checks": [
+    {
+     "field": "netappVisible",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "zone-session",
+   "claim": "session-open",
+   "step": 5,
+   "variant": "healthy",
+   "params": {
+    "exposed": 3,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "zone created, not committed",
+   "checks": [
+    {
+     "field": "sessionA",
+     "eq": "locked"
+    }
+   ]
+  },
+  {
+   "id": "zs-before-activate",
+   "claim": "zs-no-login",
+   "step": 6,
+   "variant": "healthy",
+   "params": {
+    "exposed": 4,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "in zoneset only",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "after-activate",
+   "claim": "activated-login",
+   "step": 7,
+   "variant": "healthy",
+   "params": {
+    "exposed": 5,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "active in A",
+   "checks": [
+    {
+     "field": "loginA",
+     "eq": 1
+    },
+    {
+     "field": "loginB",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "verified-a",
+   "claim": "verified",
+   "step": 8,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "both *",
+   "checks": [
+    {
+     "field": "hostStarA",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "both",
+   "claim": "both-fabrics",
+   "step": 9,
+   "variant": "healthy",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "A and B",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "not-active",
+   "claim": "not-activated",
+   "step": 10,
+   "variant": "notActivated",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 0,
+    "wwpnOk": 1
+   },
+   "basis": "commit without activate",
+   "accepted": false,
+   "checks": [
+    {
+     "field": "loginA",
+     "eq": 0
+    },
+    {
+     "field": "zoneDiffA",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "activated",
+   "claim": "activate-fixed",
+   "step": 10,
+   "variant": "notActivated",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "activated",
+   "accepted": true,
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 2
+    },
+    {
+     "field": "activeZonesA",
+     "eq": 1839
+    }
+   ]
+  },
+  {
+   "id": "activated-but-down",
+   "claim": "activate-fixed",
+   "step": 10,
+   "variant": "notActivated",
+   "params": {
+    "exposed": 7,
+    "fabricA": 0,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "fabric A down",
+   "accepted": false,
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "still-not-active",
+   "claim": "activate-fixed",
+   "step": 10,
+   "variant": "notActivated",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 0,
+    "wwpnOk": 1
+   },
+   "basis": "no activate",
+   "accepted": false,
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "wrong",
+   "claim": "wrong-wwpn",
+   "step": 11,
+   "variant": "wrongWwpn",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 0
+   },
+   "basis": "alias -> 1e",
+   "accepted": false,
+   "checks": [
+    {
+     "field": "hostStarA",
+     "eq": 0
+    },
+    {
+     "field": "pathCount",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "fixed",
+   "claim": "wwpn-fixed",
+   "step": 11,
+   "variant": "wrongWwpn",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 1,
+    "wwpnOk": 1
+   },
+   "basis": "alias -> 1f",
+   "accepted": true,
+   "checks": [
+    {
+     "field": "hostStarA",
+     "eq": 1
+    },
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "fixed-not-active",
+   "claim": "wwpn-fixed",
+   "step": 11,
+   "variant": "wrongWwpn",
+   "params": {
+    "exposed": 7,
+    "fabricA": 1,
+    "activateA": 0,
+    "wwpnOk": 1
+   },
+   "basis": "not activated",
+   "accepted": false,
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 1
+    }
+   ]
+  }
+ ]
+}

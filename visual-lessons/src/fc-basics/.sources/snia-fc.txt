@@ -1,0 +1,11 @@
+SNIA Networking Storage Forum, "How Fibre Channel Hosts and Targets Really Communicate" (snia.org/sites/default/files/ESF/How-Fibre-Channel-Hosts-Targets-Communicate-Final.pdf). Excerpts retrieved 2026-12-19:
+Fibre Channel uses 3 byte layer 3 addresses called N_Port IDs or FCIDs
+The first byte of the FCID is the Domain ID of the switch
+Fabric Login(FLOGI) is transmitted by the N_port to the F_Port Server
+0xFFFFFE – Fabric Login Server – Destination of FLOGI
+F_Port Server allocates FCID within its Domain and transmits Accept
+Host first logs in to the FCNS using WKA 0xFFFFFC
+Host will typically register that it supports scsi-fcp and is an initiator via RFT_ID
+State Change Registration (SCR)
+GID_FT is Get Port IDs by Feature Type
+communicate with based on zoning

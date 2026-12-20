@@ -1,0 +1,126 @@
+===== /mnt/project-files/onboarding-content/chapters/14-fc-design.json FC 5: zoning, VSAN ו-dual fabric
+Fibre Channel 5: zoning, VSAN, dual fabric ועיצוב SAN
+יש לנו עכשיו רשת שבה כל אחד יכול להתחבר. בפרק הזה מחליטים מי רואה את מי, איך מחלקים רשת פיזית אחת לכמה רשתות לוגיות, ואיך בונים SAN ששום תקלה בודדת לא מפילה.
+Zoning: מי יכול לדבר עם מי
+Zone = קבוצה של members שמותר להם לראות זה את זה ב-fabric. device רואה רק devices שחולקים איתו zone לפחות אחד. ראינו בפרק 3 שה-name server מחזיר ל-initiator רק את ה-targets שמותר לו, וזה המנגנון.
+Members: איך מזהים חבר ב-zone
+סוג
+יתרון
+חיסרון
+pWWN
+עוקב אחרי ה-device גם כשמעבירים אותו לפורט אחר
+מחליפים כרטיס עם WWPN צרוב = לעדכן zone
+פורט בסוויץ' (interface)
+לא תלוי במה שמחובר
+מחליפים כבל לפורט אחר = לעדכן. כל מה שמחובר לפורט מקבל גישה
+FCID
+משתנה. לא משתמשים
+alias (שם ידידותי ל-pWWN)
+קריא, מתחזקים במקום אחד
+שכבה נוספת לנהל
+הסטנדרט: pWWN, דרך alias. כך zone נראה כמו esx-r07-15_hba1 ↔ array01_port3 ולא כמו שני מספרים של 16 ספרות.
+Zone, zoneset ו-active
+Zone: קבוצת members.
+Zoneset (zone set): אוסף של zones. ב-fabric יכולים להיות כמה zonesets מוגדרים, אבל רק אחד פעיל בכל רגע (לכל רשת לוגית).
+Active zoneset: מה שה-fabric אוכף עכשיו. נוצר כש"מפעילים" (activate) zoneset.
+הבחנה קריטית: יש את מה שהוגדר ויש את מה שהופעל. אפשר לערוך zones בלי שזה ישפיע על כלום, עד ההפעלה. ואפשר בטעות להפעיל שינויים של מישהו אחר שערך ולא הפעיל. בפרק MDS נראה את הפקודות. העיקרון: תמיד לבדוק מה באמת פעיל.
+Default zone
+מה קורה ל-device שלא נמצא באף zone? default zone deny (הנכון): הוא לא רואה אף אחד. permit: כולם רואים את כולם. תמיד deny.
+Hard ו-soft zoning
+Soft: ה-name server פשוט לא מחזיר devices שלא ב-zone. אבל device שיודע FCID יכול לנסות לגשת.
+Hard: הסוויץ' חוסם בחומרה כל frame בין devices שלא באותו zone. סוויצ'ים מודרניים אוכפים בחומרה.
+כמה גדול zone?
+גישה
+מה בתוכה
+הערכה
+zone אחד גדול
+הרבה hosts והרבה targets
+RSCN storms, hosts רואים זה את זה (מיותר ומסוכן). לא
+Single initiator, multiple targets
+host-HBA אחד וכל ה-targets שלו
+סביר
+Single initiator, single target (SIST)
+זוג אחד
+הכי מבודד, הרבה zones
+Smart / peer zoning
+zone אחד עם הרבה members, כל אחד מסומן initiator או target, והסוויץ' מאפשר רק initiator↔target
+יעילות של SIST עם פחות zones
+למה hosts לא צריכים לראות זה את זה: initiators לא מדברים ביניהם. אם הם ב-zone משותף, כל אחד מקבל RSCN על כל שינוי של השני, וכל אחד עלול לנסות login לשני.
+מוסכמת שמות
+עקביות חשובה יותר מהמוסכמה עצמה. דוגמה נפוצה:
+alias:  <host>_<hba>              esx-r07-15_hba1
+alias:  <array>_<port>            pmax0786_fa1d4
+zone:   z_<host>_<hba>__<array>_<port>
+שם טוב = אפשר לדעת מה zone עושה בלי לחפש את ה-WWPNs.
+Zoning ו-masking ביחד
+Zoning (ברשת)
+Masking (במערך)
+מגביל
+מי רואה את הפורט של מי
+אילו LUNs מוצגים ל-initiator
+בלעדיו
+כל host רואה כל target
+כל host שרואה target רואה את כל ה-LUNs שמאחוריו
+שתי שכבות נפרדות, בשני מקומות, שמתוחזקות לפעמים על ידי אנשים שונים. טעות בשכבה אחת לא מספיקה לאסון. host ש"נכנס" בטעות ל-zone לא יראה LUNs בלי masking. LUN שמופה בטעות לא יגיע ל-host שאין לו zone. כשמקצים, צריך את שתיהן. כשמסירים, מסירים את שתיהן (בסדר הנכון, שנלמד בפרק התהליכים).
+VSAN: כמה רשתות לוגיות על אותה חומרה
+VSAN (Virtual SAN) = fabric לוגי נפרד בתוך הסוויצ'ים. המקביל ב-FC ל-VLAN (רשת לוגית נפרדת בתוך סוויצ'י Ethernet), אבל חזק יותר: לכל VSAN יש שירותים משלו: name server, zoning, domain IDs, principal switch.
+בידוד תקלות: בעיה ב-VSAN אחד (RSCN storm, merge שנכשל) לא נוגעת באחרים.
+הפרדה: סביבות שונות (ייצור, בדיקות, לקוחות שונים) על אותה חומרה.
+כל פורט שייך ל-VSAN. device רואה רק devices באותו VSAN (וגם אז, רק לפי zoning).
+Trunking: כבל אחד (בדרך כלל בין סוויצ'ים, או בין סוויץ' לסוויץ' edge) שנושא כמה VSANs. פורטים כאלה מסומנים TE (trunking E), TF, TNP. ב-trunk מגדירים אילו VSANs מותרים.
+ה-VSAN חייב להתאים בשני צדי הלינק. edge במצב NPV (או vHBA של שרת UCS, דרך ה-FI) שמוגדר ל-VSAN 10, מחובר לפורט ב-core ב-VSAN 20 = אין login. אחת התקלות הכי נפוצות בהקמה.
+VSAN 1 הוא ברירת מחדל. יש VSAN "מבודד" (4094) שאליו נופלים פורטים שה-VSAN שלהם נמחק.
+Dual fabric: העיקרון שעליו הכל בנוי
+שני fabrics נפרדים לגמרי, A ו-B:
+אין שום כבל ביניהם. אין ISL, אין שירותים משותפים.
+לכל host יש שני כרטיסים (או שני פורטים): אחד ל-A ואחד ל-B.
+לכל מערך יש פורטים בשני ה-fabrics, ובדרך כלל מכל בקר לכל fabric.
+Dual fabric: שתי רשתות שאין ביניהן שום קשרHost
+HBA1ל-Fabric A
+HBA2ל-Fabric B
+שני fabrics נפרדים
+Fabric A
+Fabric B
+Array
+Ctrl A port 1Fabric A
+Ctrl B port 1Fabric A
+Ctrl A port 2Fabric B
+Ctrl B port 2Fabric B
+למה נפרדים לגמרי ולא "סוויץ' גדול אחד עם יתירות"? כי חלק מהתקלות הן לוגיות: באג בתוכנת הסוויץ', zoning שגוי שהופעל, fabric merge שהשתבש. תקלה כזו מתפשטת בכל ה-fabric. שני fabrics נפרדים = תקלה לוגית בכל fabric לא יכולה להגיע לשני.
+הכלל התפעולי: כל שינוי נעשה ב-fabric אחד, נבדק, ורק אז בשני. אף פעם לא בשניהם במקביל. ולפני כל עבודה על fabric: לוודא שכל host באמת מחובר לשניהם. host שמחובר רק ל-A (כרטיס B תקול, zone חסר ב-B) ייפול בעבודה על A.
+טופולוגיות
+טופולוגיה
+מבנה
+מתאים ל
+סוויץ' יחיד (לכל fabric)
+כולם מחוברים לאותו סוויץ'
+סביבות קטנות-בינוניות. פשוט, בלי ISLs
+Core-edge
+hosts על סוויצ'י edge, מערכים על ה-core
+סביבות גדולות. כל I/O עובר ISL אחד
+Edge-core-edge
+hosts על edge, מערכים על edge אחר, core באמצע
+גדול מאוד. שני ISLs בדרך
+Collapsed core
+דירקטור (סוויץ' גדול עם הרבה כרטיסי פורטים) אחד לכל fabric, הכל עליו
+נפוץ עם דירקטורים בעלי מאות פורטים
+כל hop (מעבר בין סוויצ'ים) מוסיף מעט latency ועוד נקודה שבה יכול להיווצר congestion (עומס שגורם ל-frames לחכות).
+Oversubscription ו-fan-in
+אף פעם לא כל השרתים עובדים במקסימום בו זמנית, ולכן מתכננים פחות רוחב פס ממה שהשרתים יכולים לבקש. היחס נקרא oversubscription.
+יחס = סכום מהירויות הפורטים של ה-hosts  ÷  רוחב הפס שמשרת אותם
+Host ל-ISL: 48 hosts של 32G על edge עם 4 ISLs של 32G → 48:4 = 12:1.
+Host לפורט מערך (fan-in): כמה hosts משתמשים בכל פורט במערך. טווחים נפוצים: 8:1 עד 20:1, תלוי בעומס.
+יחס גבוה מדי = over-utilization בשעות עומס (ראינו בפרק 4 מה זה עושה).
+שילוב מהירויות: hosts איטיים מול מערכים מהירים מחמיר over-utilization. מנסים לשמור על מהירויות קרובות.
+כללי עיצוב (checklist)
+שני fabrics נפרדים, תמיד.
+כל host לשני ה-fabrics, כל מערך לשני ה-fabrics, מכל בקר.
+domain IDs סטטיים. VSANs מתוכננים ומתועדים.
+zoning לפי pWWN עם aliases, single initiator (או smart zoning), default zone deny.
+port-channels בין סוויצ'ים (ולא ISLs בודדים), עם מספר members זוגי ומפוזר על כרטיסים שונים.
+oversubscription מתוכנן ומנוטר.
+מוסכמת שמות אחת לכולם.
+תיעוד: מה מחובר לאיפה, ולמה.
+חיבורים
+הבא: אחסון על IP: iSCSI, NVMe/TCP ו-NFS, ומה שונה כשהרשת היא Ethernet. בסיס חשוב לאחסון בתוכנה שנלמד בהמשך.
+

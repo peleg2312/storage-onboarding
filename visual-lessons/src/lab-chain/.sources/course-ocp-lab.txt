@@ -1,0 +1,66 @@
+===== 61-ocp-lab.json OpenShift 7: CSI מעשי וניטור
+OpenShift 7: CSI מעשי וניטור
+זה הפרק המעשי של חלק OpenShift. ב-OpenShift 4 וב-OpenShift 5 למדת איך ה-CSI בנוי, וב-OpenShift 6 איך הוא נשבר. כאן אתה בונה אותו בעצמך מאפס בקלאסטר ה-lab, עוקב אחרי כל אובייקט עד המערך, ולומד לקרוא את מצב ה-CSI בייצור בלי לשנות כלום. בסוף הפרק יש מבחן מול החופף.
+לפני שמתחילים: OpenShift 2 (PVC, PV, VolumeAttachment, CSINode), OpenShift 1 (mirror registry, IDMS/ITMS, OLM), PowerFlex 5 (scli וה-SDC), ולמשימה 11 גם OpenShift 3 (raw block ו-RWX).
+גרסאות: OpenShift 4.22
+היעד אצלנו הוא OpenShift 4.22. הפרק לא קובע איזו גרסת CSI להתקין. לפני כל התקנה בודקים ב-support matrix של Dell CSM וב-release notes של ה-driver שגרסת ה-CSI PowerFlex וגרסת ה-CSM operator שבחרת נתמכות ב-OpenShift 4.22 ובגרסת ה-PowerFlex שלנו, ושה-SDC שבגרסה הזו תומך בקרנל של RHCOS ב-4.22. אם 4.22 לא מופיע במטריצה, לא מתקינים: זו לא "כנראה עובד". בקלאסטר ה-lab אין Trident; את אותה בדיקה ל-Trident (מטריצת התמיכה של NetApp מול OpenShift 4.22 ומול גרסת ה-ONTAP, ושה-NVMe/TCP ב-ontap-san נתמך בצירוף הזה) עושים לפני שדרוג של קלאסטרי הייצור שבהם הוא מותקן. את מספרי הגרסאות שבדקת רושמים בתוצר של המשימה הראשונה.
+איך מנטרים CSI אצלנו: מה מסתכלים, איפה, ומה תקין
+ל-CSI אין "מסך אחד". המצב שלו מפוזר בין ה-operator, ה-pods של ה-driver, אובייקטים של Kubernetes, ה-Prometheus של OpenShift, ואם מותקן, מודול ה-Observability של Dell. הטבלה היא הסדר שבו עוברים עליהם, מהשכבה העליונה למטה:
+מהאיך רואיםמה תקיןמה חשוד
+ה-operator (OLM)oc get csv -A | grep -i dell, oc get subscription -A | grep -i dellPHASE: SucceededInstalling או Failed לאורך זמן, InstallPlan שמחכה לאישור
+ה-driver כפי שה-operator רואה אותוoc get csm -n vxflexosSTATE: SucceededFailed; הסיבה ב-oc describe csm ובלוג של ה-operator
+ה-controlleroc get deploy,pods -n vxflexos -o wide, oc get lease -n vxflexosכל ה-replicas ב-Running, כל container מוכן (למשל 5/5), RESTARTS לא עולה; לכל sidecar יש lease עם holderRESTARTS שעולה, lease בלי holder או שמתחלף כל כמה דקות
+ה-node pluginoc get ds -n vxflexosDESIRED = CURRENT = READY = מספר ה-workers שאמורים לקבל אחסוןREADY קטן מ-DESIRED: נוד בלי אחסון PowerFlex. מיד oc get pods -n vxflexos -o wide לאיזה נוד
+רישום בנודיםoc get csinode -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.drivers[*].name}{"\n"}{end}'כל worker מציג csi-vxflexos.dellemc.com (ואם יש, csi.trident.netapp.io)worker בלי ה-driver: ה-registrar לא רשם אותו
+Eventsoc get events -A --field-selector type=Warning --sort-by=.lastTimestamp | grep -E "ProvisioningFailed|FailedAttachVolume|FailedMount|VolumeResizeFailed"אין, או בודדים וחולפיםאותה שגיאה שחוזרת על אותו PVC או נוד. events נשמרים רק כמה שעות: מה שחשוב, מעתיקים
+VolumeAttachmentsהבדיקה מ-OpenShift 6 (בדיקת בריאות ל-VolumeAttachments)כולם ATTACHED=true, בלי deletionTimestamp ישןattached=false יותר מכמה דקות, attachError/detachError
+Cluster operatorsoc get co storage csi-snapshot-controllerAvailable=True, Degraded=Falsecsi-snapshot-controller לא תקין = אף VolumeSnapshot לא יתקדם, לכל ה-drivers
+Tridentoc get tbc -n trident, tridentctl get backend -n tridentTBC: PHASE Bound, STATUS Success; backend: STATE onlinebackend ב-offline או failed: Trident לא מגיע ל-SVM (סיסמה, LIF ניהול, תעודה)
+Prometheus של OpenShift: המספרים שה-kubelet כבר אוסף
+גם בלי שום מודול של Dell, ה-kubelet וה-kube-controller-manager מייצאים מדדי volumes ל-Prometheus של OpenShift. בקונסולה: Observe > Metrics (צריך הרשאת צפייה בניטור של הקלאסטר). שלוש שאילתות שכדאי להכיר:
+# חמשת ה-PVCs המלאים ביותר (רק volumes של file system שכרגע mounted)
+topk(5, kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes)
+# כמה פעולות volume נכשלו ב-24 השעות האחרונות, לפי סוג פעולה
+sum by (operation_name, status) (increase(storage_operation_duration_seconds_count{status!="success", volume_plugin=~".*vxflexos.*"}[24h]))
+# כמה זמן לוקחת פעולה (אחוזון 95), לפי סוג פעולה
+histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_duration_seconds_bucket{volume_plugin=~".*vxflexos.*"}[1h])))
+kubelet_volume_stats_* קיים רק ל-volume שמחובר לפוד ובמצב Filesystem. PVC במצב Block, או שאין עליו פוד, לא יופיע. זה לא אומר שהוא ריק.
+storage_operation_duration_seconds הוא histogram: ה-_count סופר פעולות, ה-_bucket מאפשר אחוזונים. ה-labels (operation_name, volume_plugin, status) משתנים מעט בין גרסאות: לפני שאתה בונה עליהם, הרץ את השם בלבד ובדוק אילו ערכים יש אצלנו.
+התראות מובנות של OpenShift שקשורות לנו (Observe > Alerting): KubePersistentVolumeFillingUp, KubePersistentVolumeInodesFillingUp, KubePersistentVolumeErrors (PV במצב Failed או Pending).
+CSM Observability: אם מותקן אצלנו
+Observability הוא מודול של Dell CSM שאוסף מ-PowerFlex מדדי ביצועים וקיבולת ומעביר אותם ל-Prometheus (פירוט ב-OpenShift 4, תחת CSM modules). בודקים אם הוא מופעל: oc get csm -n vxflexos -o yaml, תחת modules, השם observability עם enabled: true. אם כן, ה-pods שלו רצים ב-namespace משלו (ברירת המחדל karavi; לבדוק ב-oc get pods -A | grep -E "otel|metrics-powerflex|topology").
+מה הוא מוסיף על ה-kubelet: IOPS, bandwidth ו-latency לכל volume ולכל SDC, וקיבולת לכל storage pool, כשה-volume מקושר ל-PV ול-namespace. כך אפשר לענות על "איזה PVC מעמיס על ה-pool" בלי לעבור ידנית בין PowerFlex Manager ל-OpenShift.
+איך מוצאים את המדדים: ב-Observe > Metrics מקלידים powerflex_ ומקבלים את הרשימה בהשלמה האוטומטית. השמות המדויקים תלויים בגרסה: עובדים לפי מה שמופיע אצלנו.
+איך קוראים גרף: latency של volume הוא ממוצע על חלון הדגימה (ברירת המחדל: דקות, לא שניות), ולכן spike של שניות בודדות נבלע. כשמשווים ל-PowerFlex Manager, משווים באותו חלון זמן ובאותה רזולוציה.
+אם המודול לא מותקן: הנתונים האלה קיימים רק ב-PowerFlex Manager (ראו PowerFlex 6), והקישור ל-PVC נעשה ידנית דרך ה-volumeHandle.
+סדר חקירה קבוע
+רוחבי או נקודתי? כמה PVCs, כמה נודים, איזה driver. כמה נודים באותו חלון זמן = מחפשים סיבה משותפת (PowerFlex, PFMP, רשת, שדרוג), לא תקלה בכל נוד.
+מצב האובייקט: PVC, פוד, VolumeAttachment. ה-event המדויק מכריע באיזה שלב נתקענו (העץ ב-OpenShift 6).
+הלוג הנכון: ה-sidecar של השלב, מה-pod שמחזיק את ה-lease שלו, יחד עם container ה-driver באותו pod ובאותו טווח זמן. לשלבים בנוד: ה-node pod של אותו נוד.
+המערך: ה-volume קיים? ממופה ל-SDC הנכון? ה-SDC מחובר?
+בייצור: רק קריאה. כל שינוי, גם "רק restart ל-pod", עובר תהליך.
+מה בונים בפרק
+משימות 1 עד 7 הן שרשרת אחת על אותו קלאסטר lab: כל משימה ממשיכה מהמצב שהשאירה הקודמת. השמות הקבועים, כדי שהחופף יוכל לבדוק: namespace לתרגול csi-lab, StorageClass pflex-lab-xfs, PVC lab-pvc-1, VolumeSnapshotClass pflex-lab-snapclass. משימות 8 עד 10 הן קריאה בלבד בייצור. משימה 11 חוזרת ל-lab: מקצה לקצה ב-PowerFlex, PVC במצב Block ב-RWX על שני נודים, מהפוד ועד ה-SDS, על אותה התקנה. בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex: אין בו Trident. בייצור Trident עובד ב-NVMe/TCP ואין לו lab, ולכן את Trident פוגשים בפרק הזה רק בקריאה בייצור.
+מה בונים, ובאיזה סדרoperatorCSM בלי אינטרנט (משימה 1)
+Secret ו-ContainerStorageModuleה-driver עולה (משימה 2)
+StorageClass, PVC ופודVolumeAttachment מקרוב (משימה 3)
+snapshot, restore והגדלהמשימות 4 ו-5
+MachineConfigמשימה 6
+שלוש תקלותבהתקנה שבנית (משימה 7)
+volume אחד בשני נודיםBlock ו-RWX, עד ה-SDS (משימה 11)
+משימות
+חיבורים
+OpenShift 4 ו-OpenShift 5: איך ה-drivers בנויים. OpenShift 6: עץ ההחלטה לתקלות. PowerFlex 5: scli וה-SDC. ניטור, לוגים ותצפית: הניטור של כל המערכות. הבא: מבחן OpenShift.
+
+##### task ocp-lab-3: StorageClass, PVC ופוד: VolumeAttachment מקרוב
+ב-OpenShift 2 עברת מחזור חיים של PVC. כאן המיקוד הוא ה-VolumeAttachment והמיפוי במערך, על התקנה שבנית בעצמך.
+צור StorageClass בשם pflex-lab-xfs לפי הדוגמה ב-OpenShift 4: pool ו-protection domain של ה-lab, WaitForFirstConsumer, allowVolumeExpansion: true, xfs.
+ב-namespace csi-lab: PVC בשם lab-pvc-1 של 5Gi. מה המצב שלו לפני שיש פוד, ואיזה event מסביר את זה?
+פוד בשם lab-writer שכותב שורה עם השעה כל שנייה לקובץ ב-volume. רשום על איזה נוד הוא רץ.
+ה-VolumeAttachment: oc get volumeattachment -o wide | grep <pv> ו-oc get volumeattachment <name> -o yaml. רשום: שם ה-VA (איך הוא נבנה?), spec.attacher, spec.nodeName, spec.source.persistentVolumeName, status.attached, ה-finalizers, ומתי נוצר ביחס לפוד.
+עד המערך: ה-volumeHandle של ה-PV (oc get pv <pv> -o jsonpath='{.spec.csi.volumeHandle}'), ממנו ה-volume ID, ואז scli --query_volume --volume_id <id>: גודל, pool, ולאיזה SDC ממופה. התאם את ה-SDC ל-nodeID של הנוד ב-CSINode. מה הגודל במערך, ולמה הוא לא 5?
+ניתוק: מחק את הפוד. עקוב בשני חלונות: oc get volumeattachment -w, ובמקביל scli --query_volume כל כמה שניות. באיזה סדר קרו: הפוד נעלם, ה-VA נמחק, ה-volume יצא מהמיפוי? כמה זמן כל שלב?
+מעבר נוד: צור את אותו פוד שוב עם nodeSelector לנוד אחר. ה-VA החדש: לאיזה נוד, ולאיזה SDC המיפוי עכשיו? הקובץ עם השעות שרד?
+Deployment: הפוך את הפוד ל-Deployment עם replica אחת, ומחק את הפוד שלו. אם הפוד החדש עלה על אותו נוד: האם ה-VA נמחק ונוצר מחדש? ומה ב-PowerFlex?
+תוצר: ציר זמן של כל שלב עם השעה, והשרשרת: PVC ← PV ← volumeHandle ← volume ב-PowerFlex ← SDC ← nodeID ← נוד. משאירים את ה-PVC ואת ה-Deployment למשימות הבאות.
+

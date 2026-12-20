@@ -1,0 +1,284 @@
+===== 58-csi.json OpenShift 4: CSI PowerFlex
+OpenShift 4: ה-CSI של PowerFlex (Dell CSM)
+CSI (Container Storage Interface) הוא התקן שדרכו Kubernetes מדבר עם מערכת אחסון: היצרן כותב driver, ו-OpenShift קורא לו כדי ליצור, לחבר ולנתק volumes. ה-CSI שלנו הוא CSI PowerFlex (שם ה-driver: csi-vxflexos.dellemc.com), חלק מ-Dell Container Storage Modules (CSM), ומותקן דרך CSM Operator. אנחנו מתקינים, משדרגים ומתחזקים אותו, ואנחנו הראשונים שקוראים לנו כשפוד לא מקבל volume.
+מה רץ בקלאסטר
+Controller (Deployment, בדרך כלל 2 replicas עם leader election: לכל sidecar יש בכל רגע replica אחת פעילה, והשנייה ממתינה להחליף אותה). בטבלה שם ה-image; ה-container בפוד נקרא בלי הקידומת csi- (למשל attacher), ו-oc get pod <controller-pod> -n vxflexos -o jsonpath='{.spec.containers[*].name}' מראה את השמות:
+Container
+תפקיד
+קריאות CSI
+driver
+מדבר עם ה-REST של PowerFlex
+הכל
+csi-provisioner
+צופה ב-PVCs
+CreateVolume / DeleteVolume
+csi-attacher
+צופה ב-VolumeAttachments
+ControllerPublish / Unpublish (map/unmap ל-SDC)
+csi-resizer
+הגדלה
+ControllerExpandVolume
+csi-snapshotter
+snapshots
+CreateSnapshot
+csi-external-health-monitor-controller
+מצב volumes (אם מופעל)
+Node (DaemonSet, פוד בכל worker):
+Container
+תפקיד
+driver
+NodeStage / NodePublish: mount, mkfs, bind
+registrar
+רושם את ה-driver ב-kubelet וב-CSINode
+init container sdc
+מתקין את ה-SDC (מודול scini) בנוד ומגדיר את ה-MDMs
+sdc-monitor (אופציונלי)
+ניטור ה-SDC
+מי עושה מה ב-CSI של PowerFlexהאובייקטים
+StorageClassאיזה pool, איזה filesystem
+PVCהבקשה של האפליקציה
+PVה-volume שנוצר
+VolumeAttachmentה-volume הזה לנוד הזה
+ה-controller צופה ב-PVCs וב-VolumeAttachments
+controller Deployment
+provisionerPVC: CreateVolume
+attacherVolumeAttachment: map ל-SDC
+driverREST ל-PowerFlex
+REST
+PowerFlex
+volumeנוצר ב-pool
+mappingל-SDC של הנוד
+kubelet מבקש מהנוד
+node DaemonSet, פוד בכל worker
+sdcinit container: מודול scini
+driverNodeStage ו-NodePublish: mkfs ו-mount
+הפודרואה את הדיסק כ-mount
+ה-SDC בנודים: החלק הרגיש
+על RHCOS אי אפשר להתקין חבילות כרגיל, ולכן ה-init container מביא את ה-SDC ב-image ומטעין את מודול הקרנל scini:
+המודול חייב להתאים לקרנל של ה-RHCOS. כל שדרוג OpenShift = קרנל חדש = צריך scini מתאים.
+ה-image מכיל cache של מודולים מוכנים. אם אין התאמה, ה-init container מנסה להוריד מודול מתאים מ-repository (בברירת מחדל אתר ההורדות של Dell, ולכן ברשת סגורה צריך repository מקומי), ובגרסאות SDC חדשות יש גם on-demand compilation (קומפילציה של המודול בנוד). מה בדיוק נתמך ונדרש בגרסה שלנו (כולל SFTP): לפי ה-release notes שלה.
+Secure Boot חייב להיות כבוי בנודים (scini לא חתום דיגיטלית, וקרנל עם Secure Boot מסרב לטעון מודול לא חתום), אחרת "Required key not available".
+בלי התאמה: פוד ה-node ב-Init:CrashLoopBackOff, ושום volume לא עולה בנוד.
+סדר שדרוג OpenShift: לבדוק לפני שה-SDC בגרסת ה-CSI המותקנת תומך בקרנל של גרסת ה-OCP החדשה. אחרת השדרוג מפיל את האחסון בכל נוד שמתעדכן.
+לעומק: כל container, ומה יושב בנוד
+החלק הזה עונה על שאלה שכל נחפף שואל בתקלה הראשונה: "באיזה container אני מסתכל?". שמות ה-pods אצלנו בדרך כלל vxflexos-controller-<hash> ו-vxflexos-node-<hash>, ב-namespace של ה-driver (אצלנו vxflexos; לאמת). השמות המדויקים של ה-containers משתנים מעט בין גרסאות: oc get pod <pod> -o jsonpath='{.spec.containers[*].name}' נותן את הרשימה האמיתית.
+איך containers ב-pod אחד מדברים ביניהם
+כל ה-containers באותו pod חולקים socket של CSI (קובץ unix socket בתיקייה משותפת). ה-sidecars לא מכירים את PowerFlex: הם צופים באובייקטים של Kubernetes, ומתרגמים כל שינוי לקריאת gRPC (פרוטוקול שבו תוכנה אחת קוראת לפונקציה בתוכנה אחרת) ל-container ה-driver דרך ה-socket.
+ה-driver הוא היחיד שמכיר את PowerFlex: הוא מדבר עם ה-REST של PFMP (ב-controller), ועם ה-SDC בנוד (ב-node).
+לכן בחקירה: ה-sidecar יגיד שמשהו נכשל (timeout, error code), וה-driver יגיד למה. תמיד קוראים את שניהם, באותו טווח זמן.
+ה-controller pod, container אחר container
+container
+צופה ב
+קורא ל-driver
+מה תראה בלוג שלו
+provisioner (csi-provisioner)
+PVCs חדשים ומחיקות PVs
+CreateVolume, DeleteVolume
+"provision ... succeeded/failed", timeouts
+attacher (csi-attacher)
+VolumeAttachments
+ControllerPublishVolume / Unpublish = map/unmap ל-SDC
+attach/detach ל-nodeID (ה-GUID של ה-SDC)
+resizer (csi-resizer)
+שינוי גודל ב-PVC
+ControllerExpandVolume
+"resize"
+snapshotter (csi-snapshotter)
+VolumeSnapshotContents
+CreateSnapshot, DeleteSnapshot
+external-health-monitor (אם מופעל)
+volumes קיימים
+ControllerGetVolume
+התראות על volumes לא תקינים, כ-events
+podmon (אם Resiliency מופעל)
+נודים ופודים
+REST של PowerFlex
+זיהוי נוד/SDC מנותק והעברת פודים
+driver
+– (מקבל קריאות)
+–
+הכל: קריאות REST, שגיאות מ-PFMP, IDs של volumes ו-SDCs
+Leader election: כל sidecar בוחר leader בנפרד, בעזרת אובייקט Lease ב-namespace (מעין מנעול: מי שמחזיק אותו הוא ה-leader). ב-2 replicas, ייתכן ש-provisioner ה-leader ב-pod אחד ו-attacher ה-leader בשני. oc get lease -n vxflexos מראה מי מחזיק כל lease.
+ה-controller לא צריך SDC ולא נוגע בנוד שהוא רץ עליו. הוא רק מדבר REST.
+ה-node pod (DaemonSet), container אחר container
+container
+מה עושה
+למה הוא חשוב
+init: sdc
+רץ לפני כל השאר. טוען את scini לקרנל (מ-cache מוכן, מ-SFTP, או קומפילציה לפי הגרסה), כותב את כתובות ה-MDMs, ומפעיל את ה-SDC
+אם נכשל: הפוד ב-Init:CrashLoopBackOff ואין אחסון PowerFlex בנוד
+driver
+NodeStage, NodePublish, NodeUnstage, NodeUnpublish, NodeExpandVolume, NodeGetInfo
+מוצא את ה-device, mkfs, mount, bind mount. גם מחזיר ל-kubelet את ה-nodeID (ה-GUID של ה-SDC)
+registrar (node-driver-registrar)
+רושם את ה-driver ב-kubelet דרך socket ב-plugins_registry
+בלעדיו ה-kubelet לא יודע שה-driver קיים בנוד, וה-CSINode לא מתעדכן
+sdc-monitor (אופציונלי)
+מנטר את ה-SDC
+podmon (אם Resiliency)
+בודק מהנוד אם ה-SDC מחובר ואם יש I/O
+מזין את ההחלטות של podmon ב-controller
+NodeGetInfo וה-nodeID: כשה-node pod עולה, ה-driver שואל את ה-SDC מה ה-GUID שלו ומחזיר אותו כ-nodeID. ה-kubelet שומר את זה ב-CSINode. מכאן ה-attacher יודע לאיזה SDC למפות. כש-GUID משתנה (reimage, התקנה מחדש) וה-CSINode לא, מקבלים בדיוק את תקלת "volume לא מתפרסם לנוד" (OpenShift 6).
+מה ה-node pod מקבל מהנוד (ולמה)
+ה-node pod הוא privileged ורץ עם hostNetwork, כי הוא צריך לעבוד על הנוד עצמו ולא בתוך container מבודד:
+מה
+למה
+privileged: true
+לטעון מודול קרנל, ליצור devices, לעשות mount
+hostNetwork: true
+ה-SDC מדבר עם MDMs ו-SDSים מכתובות ה-IP של הנוד
+/dev (hostPath)
+לראות את /dev/scini* ואת /dev/disk/by-id/emc-vol-*
+/var/lib/kubelet עם mountPropagation: Bidirectional
+mount שה-driver עושה בתוך ה-container חייב להיות גלוי ל-kubelet ולפודים. בלי Bidirectional ה-mount "נעלם" מחוץ ל-container
+/sys, /run/udev וכו'
+זיהוי devices ו-rescan
+SCC מתאים
+ה-operator יוצר אותו. בלעדיו OpenShift לא יאשר את הפוד
+מה יושב בנוד עצמו (בחוץ, לא ב-container)
+מה
+איפה (לאמת בנוד שלנו)
+איך בודקים
+מודול הקרנל scini
+בקרנל. נשאר טעון גם אם ה-pod מתאתחל
+lsmod \| grep scini, modinfo scini
+devices של volumes
+/dev/scini<letter>
+ls -l /dev/scini*
+שמות יציבים
+/dev/disk/by-id/emc-vol-<SystemID>-<VolumeID>
+ls -l /dev/disk/by-id/ \| grep emc-vol
+תוכנת ה-SDC ו-drv_cfg
+תחת /opt/emc/scaleio/sdc/ (ב-RHCOS /opt הוא בפועל תחת /var)
+drv_cfg --query_guid, --query_mdms, --query_vols
+socket של ה-driver
+/var/lib/kubelet/plugins/<שם תיקיית ה-driver>/
+ls /var/lib/kubelet/plugins/
+socket הרישום
+/var/lib/kubelet/plugins_registry/
+staging mounts
+/var/lib/kubelet/plugins/kubernetes.io/csi/csi-vxflexos.dellemc.com/<hash>/globalmount
+findmnt \| grep scini
+publish mounts
+/var/lib/kubelet/pods/<pod-uid>/volumes/kubernetes.io~csi/<pv>/mount
+findmnt
+label על הנוד
+csi-vxflexos.dellemc.com/<SystemID>
+oc get node <n> --show-labels
+לוגים של scini
+kernel log
+journalctl -k \| grep -i scini
+oc debug node/<node>
+chroot /host
+lsmod | grep scini ; ls -l /dev/scini*
+ls -l /dev/disk/by-id/ | grep emc-vol
+find / -name drv_cfg -type f 2>/dev/null | head      # איפה ה-SDC באמת מותקן אצלנו
+findmnt | grep -E "scini|csi-vxflexos"
+journalctl -k --since "1 hour ago" | grep -i scini
+מסלול של PVC אחד, דרך ה-containers
+PVC אחד, דרך ה-containersprovisioner / attacherdriver (controller)PFMP + MDMdriver (node)CreateVolume (gRPC)1REST: volume חדש2פוד מתוזמן ל-worker07, נוצר VolumeAttachment3ControllerPublish4REST: map ל-SDC GUID של worker075NodeStage: מחכה ל-emc-vol-..., mkfs, mount6NodePublish: bind mount לתיקיית הפוד7
+provisioner / attacher → driver (controller): CreateVolume (gRPC)
+driver (controller) → PFMP + MDM: REST: volume חדש
+provisioner / attacher: פוד מתוזמן ל-worker07, נוצר VolumeAttachment
+provisioner / attacher → driver (controller): ControllerPublish
+driver (controller) → PFMP + MDM: REST: map ל-SDC GUID של worker07
+driver (node): NodeStage: מחכה ל-emc-vol-..., mkfs, mount
+driver (node): NodePublish: bind mount לתיקיית הפוד
+כל חץ = שורה בלוג של container אחר. בחקירה בונים את הציר הזה לפי זמן, מה-events, מה-sidecar, מה-driver, ומה-kernel log של הנוד.
+מה קורה כשה-node pod מתאתחל
+volumes שכבר mounted ממשיכים לעבוד. ה-mount שייך לקרנל של הנוד, וה-scini נשאר טעון.
+בזמן שה-pod למטה: אין mount חדש ואין unmount בנוד. פודים חדשים עם PVC יחכו ב-ContainerCreating, ופודים שנמחקים יכולים להיתקע ב-Terminating.
+אחרי שה-pod חוזר, ה-kubelet מנסה שוב את הפעולות שנכשלו.
+הקונפיגורציה
+Secret (בדרך כלל vxflexos-config ב-namespace של ה-driver) עם config.yaml:
+- username: "csi-user"
+  password: "********"
+  systemID: "2aa2394d1b5a280f"
+  endpoint: "https://pfmp.example.local"     # ה-REST של PFMP (4.x)
+  skipCertificateValidation: false
+  isDefault: true
+  mdm: "10.0.10.11,10.0.10.12,10.0.10.13"   # ה-MDMs שה-SDC יתחבר אליהם
+אפשר כמה מערכות ב-secret אחד. ה-StorageClass בוחרת לפי systemID.
+ה-operator ממלא את ה-MDM ל-SDC מתוך השדה mdm. לא מגדירים ידנית ב-CR.
+המשתמש צריך הרשאות מתאימות ב-PFxM. בגרסאות חדשות יש גם תמיכה ב-OIDC/SSO (התחברות דרך שירות ההזדהות הארגוני).
+ContainerStorageModule CR: גרסת driver, מספר replicas ל-controller, sidecars וגרסאותיהם, הגדרות כמו:
+הגדרה
+מה עושה
+X_CSI_SDC_ENABLED
+האם להתקין SDC (false כשעובדים ב-NVMe/TCP)
+X_CSI_APPROVE_SDC_ENABLED
+אישור SDC ב-restricted mode
+X_CSI_RENAME_SDC_ENABLED
+לתת ל-SDC שם (שם הנוד) במקום שם אקראי. מאוד עוזר בחקירות
+X_CSI_MAX_VOLUMES_PER_NODE
+מגבלת volumes לנוד
+storageCapacity
+CSIStorageCapacity, כדי שה-scheduler לא ישלח פוד ל-pool מלא
+healthMonitor
+ניטור volumes
+X_CSI_ALLOW_RWO_MULTI_POD_ACCESS
+כמה פודים על אותו נוד ל-RWO
+StorageClass
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: pflex-sp1-xfs
+provisioner: csi-vxflexos.dellemc.com
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  storagepool: sp1
+  protectiondomain: pd1
+  systemID: 2aa2394d1b5a280f
+  csi.storage.k8s.io/fstype: xfs
+allowedTopologies:
+- matchLabelExpressions:
+  - key: csi-vxflexos.dellemc.com/2aa2394d1b5a280f
+    values: ["csi-vxflexos.dellemc.com"]
+Topology: נוד מקבל label של כל מערכת שה-SDC שלו מחובר אליה. עם WFFC, פוד ייכנס רק לנודים שבאמת רואים את המערכת.
+xfs מול ext4: xfs לרוב עדיף לביצועים ולגדלים גדולים. ext4 מוכר ונוח לתיקונים.
+Block mode ל-DBs ול-KubeVirt.
+Sidecars: כיוונון לקלאסטר עמוס
+הקלאסטרים שלנו עמוסים, ומחיקות/יצירות המוניות קורות. הדגלים שחשובים:
+--worker-threads (provisioner/attacher): כמה פעולות במקביל. יותר = יותר קריאות REST במקביל ל-PFMP, שהוא בדרך כלל צוואר הבקבוק. מעלים בזהירות.
+--timeout: כמה זמן קריאה ל-driver יכולה לקחת. נמוך מדי מול מערך איטי = גל של ניסיונות חוזרים (retry storm) שמעמיס עוד יותר.
+--retry-interval-start / --retry-interval-max: backoff, כמה זמן מחכים בין ניסיון לניסיון וכמה ההמתנה גדלה.
+--kube-api-qps / --kube-api-burst: קצב מול ה-API server. "client-side throttling" בלוג = נמוך מדי.
+--v: verbosity. 2 בשגרה, 4–5 לחקירה בלבד.
+leader election: כל sidecar בוחר leader משלו. בחקירה, לוקחים לוגים מה-pod שמחזיק את ה-lease של ה-sidecar הרלוונטי (oc get lease -n vxflexos).
+CSM modules
+Observability: metrics של PowerFlex (IOPS, latency, bandwidth per volume, SDC) ל-OpenTelemetry Collector (רכיב שאוסף מדדים ומעביר אותם הלאה) → Prometheus → Grafana, כולל topology של PV ↔ volume. בקלאסטר עמוס: להגדיר requests/limits לכל רכיב, ולהעדיף את ה-Prometheus של OpenShift (user-workload monitoring) במקום Prometheus נוסף. מגרסת CSM 1.15 ה-topology נשלח ישירות ל-OTel ולא כשירות נפרד.
+Resiliency (podmon): מזהה נוד/SDC שאיבד קשר ומעביר פודים בצורה בטוחה. פותר את בעיית ה-Multi-Attach אחרי נפילת נוד.
+Replication ו-Authorization: לפי צורך.
+גרסאות אצלנו
+2.12
+2.18
+מה מייחד
+תמיכה ב-K8s 1.31 ו-KubeVirt
+SDC image מקו 5.x (5.1.0.2 לפי ה-release notes; לאמת בחבילה שהורדה), Operator 1.13.x (CSM 1.18)
+מה נוסף בדרך (2.13–2.18)
+OCP חדשים, NVMe/TCP ל-PowerFlex 4.x ו-5.x (CSM 1.16), OIDC/SSO, תיקוני באגים רבים (בין היתר boot loop מול מערך איטי, rounding של גודל volume)
+מתאים ל-OCP
+הישנים יותר (4.16)
+החדשים (עד 4.22 לפי ה-release notes; לפני התקנה לאמת במטריצת התאימות של Dell)
+כלל: לפני שדרוג, release notes של כל הגרסאות שבדרך, לא רק של היעד. ו-E-Lab / support matrix (מטריצות התאימות של Dell): ה-driver מול OCP, מול core של PowerFlex, ו-SDC מול קרנל.
+התקנה ושדרוג ב-air-gapped
+בצד עם אינטרנט: offline bundle של ה-operator והדרייבר (Dell מספקים csm-offline-bundle.sh), כולל כל ה-images: operator, driver, SDC, sidecars, modules.
+העברה לרשת הסגורה, push ל-registry הפנימי.
+עדכון ה-operator (OLM או manifests), ואז עדכון הגרסה ב-ContainerStorageModule CR.
+מעקב: ה-controller pods, ואז ה-node DaemonSet שמתגלגל נוד אחר נוד. כל נוד: init SDC הצליח? volumes קיימים ממשיכים לעבוד?
+שדרוג driver לא אמור לנתק volumes קיימים, אבל node pod שמתאתחל עם SDC לא תקין = mounts חדשים לא עובדים בנוד.
+פקודות
+oc get csm -A ; oc get pods -n vxflexos -o wide
+oc logs -n vxflexos <controller-pod> -c driver --tail=300
+oc logs -n vxflexos <controller-pod> -c attacher --tail=200
+oc logs -n vxflexos <node-pod-on-node> -c driver --tail=300
+oc logs -n vxflexos <node-pod> -c sdc            # init container
+oc get csidriver csi-vxflexos.dellemc.com -o yaml
+oc get csinode <node> -o jsonpath='{.spec.drivers[?(@.name=="csi-vxflexos.dellemc.com")].nodeID}{"\n"}'
+oc get nodes --show-labels | grep vxflexos
+משימות
+חיבורים
+OpenShift 2: המושגים. PowerFlex 5: ה-SDC מהצד של PowerFlex. PFMP: ה-REST שה-CSI תלוי בו. OpenShift 6: כשזה נשבר. הבא: OpenShift 5: Trident של NetApp.
+

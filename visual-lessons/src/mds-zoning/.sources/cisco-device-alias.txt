@@ -1,0 +1,10 @@
+Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x, chapter "Distributing Device Alias Services"
+(www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html). Excerpts retrieved 2026-12-19:
+Device alias information is independent of your VSAN configuration.
+You can also use the same definition in one or more VSANs without any restrictions.
+the fabric is automatically locked for the device alias feature.
+A copy of the effective database is obtained and used as the pending database.
+distribute the modifications to all switches in a fabric.
+The fabric lock is released for this feature.
+The applications then start accepting the device alias-based configuration in the native format.
+immediately expand the device alias name into its associated pWWN in the configuration.

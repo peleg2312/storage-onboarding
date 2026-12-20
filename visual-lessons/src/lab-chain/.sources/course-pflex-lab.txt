@@ -1,0 +1,137 @@
+===== 53-pflex-lab.json PowerFlex 7: התקנה, עבודה מעשית וניטור
+PowerFlex 7: התקנה, עבודה מעשית וניטור
+בפרקים PowerFlex 0 עד PowerFlex 6 למדת איך PowerFlex בנוי, איך מתפעלים אותו ואיך חוקרים אותו. בפרק הזה בונים: מתקינים ב-lab את PowerFlex 4.6.2 מאפס עם ה-installer של PFMP, מקימים עליו מערכת block, עובדים עליה (protection domain, storage pool, volume, mapping, הגבלת ביצועים, snapshot), ולומדים לקרוא את הניטור שלה ב-PowerFlex Manager וב-Grafana. בסוף יש חקירות בייצור, בקריאה בלבד. אחרי הפרק בא מבחן PowerFlex, ולא ממשיכים לנושא הבא לפניו.
+שימו לב
+4.6.2 היא גרסת ה-Manager (PFxM). ה-core שהיא מתקינה ומנהלת הוא מקו 4.5.x (ראו PowerFlex 1). המסמך הקובע הוא ה-Install and Upgrade Guide של PowerFlex 4.6.x מספריית המסמכים (מסמכי ונדור). נתיבי התפריט, שמות הקבצים והסקריפטים כאן נבדקו מול המדריך של 4.6.x. איפה שלא היה אפשר לוודא מסך מדויק כתוב "בגרסה שלכם השם יכול להיות שונה". כשהמדריך של ה-build שמולכם אומר משהו אחר, המדריך גובר, ומתקנים את הדף.
+מה בונים, ובאיזה סדר
+שלבמה עושיםהתוצר שהחופף חותם עליו
+0. תכנוןבוחרים מסלול לפי החומרה, מקצים כתובות, DNS, NTP ורשתותגיליון תכנון מלא ובדוק
+1. חבילה offlineאוספים את כל הקבצים, בודקים hash, מעבירים לרשת הסגורה, מכינים share מקומירשימת קבצים עם sha256 משני הצדדים
+2. VMs לניהולinstaller VM ושלושה MVMs (ה-VMs שעליהם ירוץ PFMP)4 VMs דולקים, עם רשת, DNS ו-NTP תקינים
+3. התקנת PFMPPFMP_Config.json, setup_installer.sh, install_PFMP.shשלושה nodes ב-Ready, כניסה ל-UI, סיסמה הוחלפה
+4. הגדרה ראשוניתwizard, compatibility matrix, compliance file, רשתות, רישויcompliance file במצב זמין ומסומן כברירת מחדל
+5. פריסת ה-blockresource group מ-template, או קובץ התקנה CSV, או הוספת מערכת קיימתMDM cluster, SDSים, PD ו-pool עובדים
+6. אימות ומסירהבדיקות בריאות ב-UI וב-scli, התראות מוסברותדף מסירה של ה-lab
+כל שלב נגמר בנקודת ביקורת: החופף בודק את התוצר וחותם. ההתקנה לוקחת כמה ימים, לא כמה שעות: לפי המדריך, install_PFMP.sh לבד יכול לרוץ יותר משעתיים, והפריסה של ה-block עוד יותר. מתכננים את זה בלוח הזמנים.
+מה תלוי בחומרה של ה-lab
+PowerFlex Manager יודע להקים מערכת בכמה דרכים, והדרך נקבעת לפי מה שיש לנו ב-lab. החופף מחליט ורושם כאן איזו דרך נבחרה.
+מה יש ב-labאיך פורסיםמה לא תראו
+שרתי Dell PowerEdge עם iDRAC שה-Manager מגיע אליוגילוי ה-nodes ב-Resources, template, ופריסה של resource groupכמעט הכל נראה, כולל compliance של firmware
+שרתי Linux (פיזיים או VMs) עם מערכת הפעלה מותקנתקובץ התקנה: ב-Getting Started הכפתור Deploy With Installation File, עם ה-RPMs של ה-core וקובץ CSV שמתאר את הטופולוגיהפריסה מ-template, firmware ו-BIOS ב-compliance
+מערכת PowerFlex שכבר רצהLifecycle → Resource Groups → Add Existing Resource Groupאת ההתקנה של ה-block עצמה
+VMs בתור storage nodesבדרך של שרתי Linux. מתאים ל-lab בלבד, לא נתמך בייצורביצועים אמיתיים, pool מסוג FG (אין NVDIMM או SDPM ב-VM), זמני rebuild מציאותיים
+מינימום לעבודה בפרק: שלושה storage nodes (בשביל MDM cluster של שלושה ובשביל pool), לכל אחד לפחות device אחד פנוי לגמרי (דיסק שלם, בלי partition ובלי file system), שתי רשתות data עם MTU 9000, ושרת Linux אחד שישמש צרכן (SDC). אם יש ב-lab hosts של ESXi עם SDC מותקן, אפשר לעשות גם את המשימה המשולבת עם vCenter.
+הכנות שמכשילות התקנות
+DNS: רשומת A וגם רשומת PTR (הכיוון ההפוך, מכתובת לשם) ל-PFMPHostname, השם שבו נכנסים ל-UI, ולשמות של שלושת ה-MVMs. המדריך דורש את שתיהן לפני ההתקנה.
+NTP: אותו מקור זמן לכל ה-VMs ולכל ה-nodes. שעון לא מסונכרן שובר את ה-etcd ואת ה-login (ראו PowerFlex 4).
+כתובות: לכל MVM כתובת קבועה. טווח של לפחות 5 כתובות פנויות ברשת הניהול (RoutableIPPoolCIDR), שממנו MetalLB נותן את כתובת ה-UI ושל שירותים פנימיים. ושני טווחים פרטיים לרשתות הפנימיות של ה-Kubernetes של PFMP (ClusterReservedIPPoolCIDR ו-ServiceReservedIPPoolCIDR, כל אחד לפחות /23). הם לא יוצאים מה-MVMs, אבל אסור שיתנגשו ברשת אמיתית שה-MVMs צריכים להגיע אליה. ברירת המחדל בקובץ היא 10.42.x.x ו-10.43.x.x, ואם רשתות כאלה קיימות אצלנו משנים.
+משאבים: לפי מדריך 4.6.x, לכל MVM: 14 vCPU, 32GB RAM (יותר במערכות גדולות) ו-600GB דיסק. ב-lab אפשר לרדת מזה רק באישור החופף, ורושמים שזו חריגה. זכור את באג המשאבים של 4.5–4.6 מ-PowerFlex 4.
+רשת סגורה: כל מה שההתקנה צריכה חייב להגיע מראש. בלי אינטרנט אין SupportAssist (שירות החיבור של Dell, שמוריד compliance files), ולכן ה-compliance file נטען מנתיב רשת מקומי. לפי מדריך 4.6.x זה share של CIFS בלבד, בפורמט \\host\share\file.zip. צריך share כזה ברשת ה-lab.
+החבילה offline
+ה-PowerFlex Manager bundle של 4.6.2 (קובץ tgz גדול, ממנו מותקן PFMP).
+ה-OVA של פלטפורמת הניהול, לפריסה ב-vCenter. במדריך 4.6.x גם ה-installer VM נפרס מ-OVA של פלטפורמת הניהול. בודקים בחבילה שלכם אם זה אותו קובץ ל-installer ול-MVMs.
+ה-compliance file של 4.6.2 (zip או tar.gz; זה ה-IC מ-PowerFlex 4) וה-compatibility matrix file.
+ה-RPMs של ה-core (MDM, SDS, SDC, LIA) למערכת ההפעלה של ה-nodes, אם פורסים בקובץ CSV, ו-RPM של SDC לשרת ה-Linux שישמש צרכן.
+המסמכים: Install and Upgrade Guide, Security Configuration Guide (שם כתוב המשתמש הראשוני של ה-UI), CLI Reference Guide, ומטריצת התאימות.
+שמות הקבצים המדויקים משתנים בין builds. מעתיקים אותם מדף ההורדה ומהחבילה, לא מהדף הזה.
+התקנת PFMP: מה קורה בפועל
+installer VM: VM שמריץ את תוכנת ההתקנה בתוך container. נפרס ב-vCenter עם Deploy OVF Template, דיסק thin, ברשת הניהול. אחרי ההתקנה אין לו תפקיד, אבל שומרים אותו: בו נמצאים הקונפיג והלוגים של ההתקנה.
+שלושה MVMs, כל אחד עם שם באותיות קטנות, IP קבוע, DNS ו-NTP (במדריך: Configure the PowerFlex management platform networking interfaces, ו-Configure the NTP service).
+על ה-installer VM, עם ssh כמשתמש delladmin (לא root), עורכים את הקובץ ומריצים שני סקריפטים:
+cd /opt/dell/pfmp/PFMP_Installer/config
+sudo vi PFMP_Config.json        # Nodes, two internal CIDRs, RoutableIPPoolCIDR, PFMPHostname, PFMPHostIP
+cd /opt/dell/pfmp/PFMP_Installer/scripts
+sudo ./setup_installer.sh       # starts the installer container
+sudo ./install_PFMP.sh          # RKE2 + PowerFlex Manager on the 3 MVMs; can take 2h+
+# progress and errors:
+ls -lt /opt/dell/pfmp/PFMP_Installer/logs/ /opt/dell/pfmp/atlantic/logs/
+install_PFMP.sh שואל: האם משתמשים במפתחות SSH, מה שם המשתמש והסיסמה של ה-MVMs, האם הסיסמה זהה בכולם, והאם אלה co-resident nodes (ניהול שרץ על ה-storage nodes עצמם; אצלנו התשובה No). בסוף נכנסים בדפדפן ל-https://<PFMPHostname> עם המשתמש הראשוני מה-Security Configuration Guide. המערכת מחייבת להחליף סיסמה בכניסה הראשונה, ואז נפתח ה-Initial Configuration wizard.
+מפתח ב-PFMP_Config.jsonמה זהמה חייב להתקיים
+Nodesשם ו-IP של כל MVMלפחות 3. שמות באותיות קטנות
+ClusterReservedIPPoolCIDRרשת פנימית לפודים של RKE2פרטית, לפחות /23, לא מתנגשת ברשת קיימת
+ServiceReservedIPPoolCIDRרשת פנימית ל-services של RKE2כמו הקודמת
+RoutableIPPoolCIDRכתובות אמיתיות ש-MetalLB מחלקלפחות 5 פנויות. הראשונה היא כתובת ה-UI כברירת מחדל
+PFMPHostnameה-FQDN של ה-UIרשום ב-DNS (A ו-PTR), באותיות קטנות
+PFMPHostIPכתובת ה-ingressבתוך הטווח של RoutableIPPoolCIDR
+מסלול חלופי: אם ה-lab משתמש ב-VMs של Linux שלנו (SLES או RHEL) במקום ב-OVA, זה המסלול Deploying into a Linux management environment במדריך: החבילה נפתחת ב-/opt/dell/pfmp, וצריך docker או podman וחבילות כמו haproxy, keepalived, skopeo, jq ו-sshpass. ברשת סגורה הן מגיעות מ-repository מקומי של zypper או yum.
+אחרי PFMP: PowerFlex Manager מקים את המערכת
+ה-Initial Configuration wizard: Welcome, אחר כך SupportAssist (ברשת סגורה משאירים כבוי), אחר כך מה רוצים לעשות (למשל I want to deploy a new instance of PowerFlex; בגרסה שלכם השם יכול להיות שונה), ו-Summary. משם עובדים לפי דף Getting Started (בתפריט העזרה), שמסמן בירוק כל שלב שהושלם:
+שלבאיפה (לפי מדריך 4.6.x)הערות
+compatibility matrixSettings → Repositories → Compatibility Managementלפני שקובעים compliance ברירת מחדל
+compliance fileSettings → Repositories → Compliance Versions → Add, עם Download from local network pathמ-share של CIFS. ההתקדמות באחוזים בעמודת State
+רשתותSettings → Networking → Networksניהול ו-data, עם VLAN, subnet, gateway וטווח כתובות. ה-templates משתמשים בהן
+גילוי resourcesResources → Discover Resourcesכתובת ניהול ופרטי גישה לכל node
+פריסה מ-templateLifecycle → Templatesמשכפלים sample template שמתאים (storage-only, hyperconverged), עורכים, מפרסמים ופורסים. נוצר resource group
+מערכת קיימתLifecycle → Resource Groups → Add Existing Resource Groupאחרי שהוגדרו רשתות
+קובץ התקנה CSVGetting Started → Deploy With Installation FileRPMs, קובץ CSV, EULA, Advanced Settings, Summary. מעקב בדף ה-Events
+רישויSettings → License Managementבודקים עם החופף מה מצב הרישוי של ה-lab
+זהירות
+ב-Advanced Settings של קובץ ההתקנה יש אפשרות Force overwrite of existing data on devices. היא מוחקת כל מה שיש על ה-devices. מסמנים אותה רק כשבטוחים שה-devices שייכים ל-lab ושאין עליהם כלום שצריך. אותו דבר על כל node שהוא חלק מפריסה: מוודאים פעמיים שזה ה-lab.
+אימות: איך יודעים שהמערכת בריאה
+# on one MVM, as root (read only)
+kubectl get nodes -o wide                                  # 3 x Ready
+kubectl get pods -n powerflex | grep -v -E "Running|Completed"
+kubectl get svc -A | grep LoadBalancer                     # PFMPHostIP is here
+# scli, from a node that has it (login goes through PFMP in 4.x)
+scli --login --management_system_ip <pfmp> --username <user>
+scli --query_cluster          # 3 members, state Normal, who is Primary/Secondary/TieBreaker
+scli --query_all_sds          # every SDS connected, its IPs and devices
+scli --query_storage_pool --protection_domain_name <pd> --storage_pool_name <sp>
+scli --query_all_sdc          # consumers, connected or not
+וב-UI: ה-Dashboard בלי התראות שלא מוסברות, ה-resource group (אם יש) במצב תקין, וגרסת ה-Manager וגרסת ה-core רשומות בנפרד.
+ניטור: מה רואים איפה
+PowerFlex Manager הוא המקור הסמכותי למצב המערכת עכשיו:
+Dashboard: תמונת מצב: בריאות, התראות לפי חומרה, קיבולת, ו-IOPS, bandwidth ו-latency של כל המערכת. נקודת פתיחה, לא כלי חקירה.
+Monitoring → Alerts: התראות פתוחות, עם חומרה, האובייקט (SDS, device, pool, SDC) ומתי נפתחו. Monitoring → Events: כל מה שקרה: SDS התנתק, rebuild התחיל ונגמר, volume נוצר או מופה, כניסות. בחקירה בונים ציר זמן מה-Events (בגרסה שלכם השם יכול להיות שונה).
+Block: Protection Domains, Fault Sets, SDSs, Storage Pools, Acceleration Pools, Devices, Volumes, NVMe Targets ו-Hosts. ב-4.x ה-SDCs מופיעים תחת Hosts. לכל אובייקט יש פרטים ונתוני ביצועים. בגרסה שלכם השם יכול להיות שונה.
+Lifecycle → Resource Groups: מצב הפריסה וה-compliance של ה-nodes. non-compliant אומר שגרסה של רכיב לא תואמת ל-compliance file, לא שה-I/O בבעיה.
+scli: מצב של עכשיו, בלי היסטוריה. טוב לאימות, לא למגמות.
+Grafana נותן היסטוריה. שלושה מושגים, שיורחבו בפרק ניטור: exporter הוא תהליך שקורא מדדים ממערכת ומציג אותם בפורמט ש-Prometheus מבין. Prometheus הוא מסד נתונים של מדדים שאוסף (scrape) מה-exporters כל כמה שניות ושומר כל מדד כסדרת זמן. Grafana מריץ שאילתות על המסד ומצייר מהן גרפים, שמרוכזים ב-dashboards. אצלנו יש שתי אפשרויות להזנה של PowerFlex, ועליך לזהות איזו מהן (או שתיהן) מזינה את ה-dashboards שלנו:
+הזנהמה היאמה יש בהמה חסר בה
+CSM Observabilityהמודול של Dell שרץ ב-OpenShift ליד ה-CSI (ה-driver שדרכו OpenShift מקבל volumes, בפרק CSI). שולח מדדים דרך OpenTelemetry Collector ל-Prometheusמדדים שמתחילים ב-powerflex_volume_ (IOPS, MB/s, latency לקריאה ולכתיבה לכל volume), powerflex_export_node_ (אותו דבר לכל נוד של OpenShift עם SDC), ו-powerflex_storage_pool_ (קיבולת)בדרך כלל רק volumes שה-CSI יצר ונודים של OpenShift, כלומר datastores של ESXi לא יופיעו (לאמת אצלכם). אין SDS, devices או rebuild
+exporter שקורא את ה-REST של PowerFlexשל Dell, מהקהילה או שנכתב אצלנו. שמות המדדים לפי ה-exporterלפי ה-exporter: לפעמים SDS, devices, rebuild ו-rebalance, וכל ה-volumesתלוי במה שנכתב. בודקים, לא מניחים
+איך מזהים מה מזין: ב-Grafana פותחים פאנל ב-Edit או ב-Explore ורואים את השאילתה ואת ה-data source. שמות המדדים מסגירים את המקור. ב-Prometheus, ב-Status → Targets, רואים את כל ה-exporters שהוא אוסף מהם. ב-OpenShift, CSM Observability מותקן בדרך כלל ב-namespace בשם karavi (לאמת: oc get pods -A | grep -i -E "karavi|observability|otel").
+הפאנלים שחשובים, ואיך קוראים אותם
+פאנליחידהאיך קוראיםמה בדרך כלל תקין (SSD/NVMe, MG, רשת תקינה)
+latency לכל volume, קריאה וכתיבה בנפרדmsמסתכלים על ה-volumes העליונים, לא על ממוצע של כולם. קריאה וכתיבה בנפרד, כי לכתיבה יש עוד קפיצה (המירור, PowerFlex 2)קריאה מתחת ל-1ms בערך, כתיבה מעט יותר. הבסיס הנכון הוא השבוע הרגיל שלנו, לא מספר מספר
+latency לכל SDC או export nodemsנוד אחד גבוה והשאר לא: הבעיה בצד ה-host (רשת שלו, CPU, הגבלה על ה-volume אליו)דומה בין nodes עם עומס דומה
+latency לכל SDS או device (אם יש)msdevice גבוה: דיסקים. device שקט ו-volume איטי: רשת או SDS (PowerFlex 6)עשיריות מילישנייה ב-device
+IOPS ו-MB/s לכל volume ו-SDCIOPS, MB/sמי מייצר עומס ומתי. גודל בלוק ממוצע = MB/s חלקי IOPS: הרבה IOPS ובלוק קטן זה DB, מעט IOPS ובלוק גדול זה גיבוימגמה יומית קבועה
+rebuild ו-rebalance (אם יש)MB/s, מצבכל ערך שאינו אפס הוא אירוע. מצליבים עם latency באותו זמן. אם אין פאנל כזה, ה-Events של PowerFlex Manager הם המקוראפס
+קיבולת לכל poolGBin use מול total, והמגמה. משווים ל-PowerFlex Manager באותה שעהמתחת לסף ה-high (בדרך כלל 80%)
+טווח ורזולוציה: כל נקודה בגרף היא ממוצע על חלון. בטווח של שבוע, ספייק של חצי דקה יכול להיעלם. לחקירה מצמצמים את הטווח לשעה סביב האירוע.
+latency בלי IOPS לא אומר כלום: volume עם 3 IOPS ו-20ms הוא בדרך כלל לא בעיה. volume עם 20,000 IOPS ו-5ms הוא כן.
+השוואה לבסיס: אותה שעה בשבוע שעבר. "גבוה" זה ביחס לנורמלי של אותו volume.
+אזור זמן: Grafana מציג בדרך כלל לפי הדפדפן, ו-PowerFlex Manager לפי ההגדרה שלו. לפני שמצליבים אירוע עם גרף, מוודאים ששניהם באותו אזור זמן.
+משימות
+חיבורים
+הבא: מבחן PowerFlex. תרחיש ה-PowerFlex ב-GameDay וניסויים 4 ו-5 ב-Lab נשענים על המערכת שהקמת כאן. ה-CSI של PowerFlex יגיע ב-OpenShift 4, והשיטה הכללית לניטור לאורך זמן ב-ניטור.
+
+##### task pflex-lab-7: SDC על שרת Linux ב-lab
+מטרה: שרת ה-Linux של ה-lab מחובר ל-PowerFlex כ-SDC ומופיע ב-PowerFlex Manager. עובדים לפי Install the SDC on a Linux-based server במדריך.
+בדוק שה-RPM של ה-SDC תומך בגרסת הקרנל של השרת (uname -r מול מטריצת התאימות). מודול קרנל שלא מתאים לקרנל לא ייטען.
+התקן עם כתובות ה-MDM (כפי שהן מופיעות ב-scli --query_cluster). הצורה במדריכים היא:
+MDM_IP=<mdm-ip-1>,<mdm-ip-2> rpm -ivh EMC-ScaleIO-sdc-<version>.rpm   # exact file name from the bundle
+אמת בשרת: lsmod | grep scini, drv_cfg --query_mdms, drv_cfg --query_guid (הנתיב ב-PowerFlex 5), ו-journalctl -k | grep -i scini.
+אמת מצד PowerFlex: ה-SDC מופיע ב-Block → Hosts וב-scli --query_all_sdc עם אותו GUID ואותה כתובת, במצב מחובר.
+בדוק אם במערכת מופעל restricted SDC mode (בפרטי המערכת ב-PowerFlex Manager; ב-scli מוצאים את פקודת ה-query ב-scli --help לפי המילה restricted) ואם יש אימות SDC (scli --check_sdc_authentication_status; התחביר לפי scli --help). אם כן, מה צריך לעשות כדי שה-SDC יקבל volumes? עשה את זה ב-lab.
+רשום את ה-GUID. הוא ישמש אותך בכל המשימות הבאות.
+
+##### task pflex-lab-8: Protection domain ו-storage pool
+מטרה: להבין מה PD ו-pool הם בפועל, על ידי יצירה, בדיקה ומחיקה. המשימה תלויה במה שיש ב-lab. בדוק בעצמך: ב-lsblk על כל SDS node, מול ה-devices שמופיעים ב-scli --query_sds --sds_name <sds>, יש device שלא שייך לאף pool? לפי התשובה:
+אם יש device פנוי נוסף בכל אחד משלושת ה-SDSים לפחות: צור ב-pd_lab pool חדש בשם sp_lab2 (MG), הוסף לו device אחד מכל SDS, וקבע spare נכון. תחזית לפני: מה יקרה לקיבולת של sp_lab_mg? האם יהיה rebalance? אחרי: בדוק בתשובות של scli --query_storage_pool ובמסך ה-pool.
+אם אין devices פנויים: צור PD ריק בשם pd_test, ובו pool ריק sp_test. נסה ליצור בו volume והסבר את השגיאה. הסבר מה היה צריך כדי שה-PD הזה ישמש (SDSים משלו: SDS שייך ל-PD אחד בלבד).
+עדיף לעבוד מ-PowerFlex Manager (Block → Protection Domains ו-Storage Pools, בגרסה שלכם השם יכול להיות שונה), כדי שה-Manager יישאר מעודכן. ב-scli הפקודות הן --add_protection_domain ו---add_storage_pool; את הדגלים של סוג המדיה, data layout ו-zero padding בודקים ב-scli --help של הגרסה. שים לב: zero padding נקבע ביצירת ה-pool ואי אפשר לשנות אחר כך (PowerFlex 1).
+ניקוי: מחק את מה שיצרת (devices יוצאים מה-pool, pool, PD). רשום את סדר המחיקה ולמה הוא הסדר.
+
+##### task pflex-lab-9: Volume, מיפוי ל-SDC ו-I/O אמיתי
+מטרה: volume ממופה לשרת ה-Linux, עם file system ועומס, וראיית אותו עומס משלוש נקודות מבט.
+תחזית: ביקשת volume thin של 100GB ב-sp_lab_mg. איזה גודל תקבל ולמה?
+צור vol_lab01 (thin, 100GB) ומפה אותו ל-SDC של שרת ה-Linux. מ-UI או ב-scli (--add_volume, --map_volume_to_sdc, ב-PowerFlex 5).
+בשרת: drv_cfg --query_vols, ואז מצא את ה-device בשם היציב /dev/disk/by-id/emc-vol-<SystemID>-<VolumeID>. הראה ש-Volume ID זהה בשרת וב-PowerFlex.
+צור XFS, עשה mount ל-/mnt/lab01, והרץ עומס של 10 דקות:
+fio --name=mix --filename=/mnt/lab01/fio.dat --size=8g --direct=1 --ioengine=libaio \
+    --rw=randrw --rwmixread=70 --bs=8k --iodepth=32 --runtime=600 --time_based
+בזמן הריצה, באותן דקות, רשום: IOPS ו-latency מה-fio; iostat -x 5 על ה-scini בשרת; latency ו-IOPS של ה-volume ב-PowerFlex Manager; ושל ה-SDC (Hosts). אם ה-lab מוזן ל-Grafana, גם שם.
+הסבר את ההבדלים בין המספרים. השאר את ה-volume ממופה למשימות הבאות.
+

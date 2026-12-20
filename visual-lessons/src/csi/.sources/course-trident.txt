@@ -1,0 +1,179 @@
+===== /mnt/project-files/onboarding-content/chapters/59-trident.json OpenShift 5: Trident
+OpenShift 5: Trident, ה-CSI של NetApp
+Trident הוא ה-CSI driver של NetApp: הוא נותן ל-OpenShift volumes מתוך ONTAP, בדיוק כמו ש-CSI PowerFlex נותן volumes מ-PowerFlex. המבנה (controller, node plugin, sidecars, מחזור חיים) זהה למה שלמדת ב-OpenShift 2 וב-OpenShift 4. מה ששונה: איך הוא מדבר עם המערך, ומה צריך להיות מוכן בנודים. לפני הפרק: NetApp 1–3, NetApp 6 (NVMe ב-ONTAP) ו-אחסון על IP.
+אצלנו: בקלאסטרי הייצור Trident עובד מול ONTAP ב-NVMe/TCP: driver ontap-san עם sanType: nvme. לא FC ולא iSCSI. בנתיב הזה אין HBA, אין WWPN, אין MDS ואין zoning: הכל עובר ברשת IP. ל-Trident אין lab (בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex), ולכן את Trident פוגשים רק בקלאסטרי הייצור, וכל המשימות בפרק הזה הן בקריאה בלבד.
+שם ה-driver: csi.trident.netapp.io. namespace: בדרך כלל trident.
+NVMe/TCP: מה שצריך לפרק הזה
+את המושגים של NVMe ב-ONTAP כבר פגשת ב-NetApp 6 על NVMe/FC, ואת NVMe/TCP כרעיון ב-אחסון על IP. אותם מושגים בדיוק משמשים כאן:
+namespace: הדיסק (המקביל ל-LUN), יושב בתוך volume ב-ONTAP.
+subsystem: ההרשאה (המקביל ל-igroup). ב-subsystem יש רשימת host NQNs, וה-namespace ממופה אליו. namespace ממופה ל-subsystem אחד בלבד.
+host NQN: השם של ה-host ב-NVMe (המקביל ל-WWPN). חייב להיות זהה תו בתו למה שה-host מדווח.
+controller: חיבור בפועל של host NQN אחד דרך LIF אחד. כל controller הוא נתיב.
+ANA: המקביל ל-ALUA. נתיבים דרך ה-node שמחזיק את ה-volume הם optimized, ודרך השותף ב-HA pair non-optimized.
+native NVMe multipath: ב-Linux, הקרנל עצמו מאחד את הנתיבים ל-device אחד, בלי dm-multipath.
+מה שחדש ב-TCP, לעומת NVMe/FC:
+התעבורה: NVMe בתוך TCP, על Ethernet. במקום HBA וסוויץ' FC יש כרטיס רשת ורשת IP (VLAN, ניתוב, MTU), עם כל מה שלמדת ב-אחסון על IP על אובדן חבילות ו-retransmits.
+LIF של NVMe/TCP: LIF עם כתובת IP ב-SVM, שה-service policy שלו מאפשר nvme-tcp (ב-ONTAP 9.10.1 ומעלה בדרך כלל default-data-nvme-tcp). לכל node ב-HA pair צריך לפחות LIF אחד כזה ב-SVM, ובדרך כלל שניים (אחד בכל רשת אחסון).
+פורטים: 4420 ל-I/O, ו-8009 ל-discovery (ה-host שואל "אילו subsystems יש לי כאן?"). Trident מקבל מ-ONTAP את כתובות ה-LIFs ומחבר את הנוד ל-subsystem דרך כל אחת מהן.
+בנוד: מודול הקרנל nvme_tcp טעון, הכלי nvme (nvme-cli) קיים, וה-host NQN של הנוד בקובץ /etc/nvme/hostnqn, שונה בכל נוד.
+הרשאה: אין zoning. מי שמגיע ל-LIF ברשת יכול לנסות להתחבר, וה-subsystem מאשר רק את ה-host NQNs שרשומים בו.
+FC (VMware מול NetApp, NetApp 1)
+NVMe/TCP (Trident אצלנו)
+הזהות של ה-hostWWPNhost NQN (/etc/nvme/hostnqn)
+הרשאהzoning ב-MDS + igrouphost NQN ב-subsystem
+הדיסקLUNnamespace
+הרשתHBA, fabric A ו-Bכרטיס רשת, רשת IP, LIFs של NVMe/TCP
+בחירת נתיבALUAANA, native NVMe multipath
+המזהה ב-hostNAA 600a0980...UUID של ה-namespace, device /dev/nvmeXnY
+הרכיבים
+רכיב
+סוג
+מה עושה
+trident-operator
+Deployment
+מתקין ומשדרג את Trident לפי ה-CR TridentOrchestrator
+trident-controller
+Deployment
+ה-driver בצד ה-controller + sidecars (provisioner, attacher, resizer, snapshotter). מדבר עם ה-ONTAP
+trident-node-linux
+DaemonSet
+ה-node plugin בכל נוד: מחבר את הנוד ל-subsystem ב-NVMe/TCP, מוצא את ה-device של ה-namespace, mkfs, mount
+tridentctl
+CLI
+כלי ניהול ובדיקה של Trident
+ההבדל הגדול מ-PowerFlex: אין מודול קרנל של Dell לטעון. Trident משתמש במה שכבר קיים ב-RHCOS: מודול הקרנל nvme_tcp, הכלי nvme ו-native NVMe multipath. לכן הכנת הנודים היא עניין של הגדרות, דרך MachineConfig (OpenShift 1).
+Drivers של Trident ל-ONTAP
+driver
+מה נוצר ב-ONTAP לכל PVC
+פרוטוקולים
+ontap-san
+FlexVol אחד, ובתוכו LUN אחד (iSCSI, FC) או namespace אחד (NVMe/TCP)
+iSCSI (ברירת מחדל), FC, NVMe/TCP (אצלנו)
+ontap-san-economy
+LUN בתוך FlexVol משותף (עד 100 LUNs ל-FlexVol כברירת מחדל)
+iSCSI בלבד
+ontap-nas
+FlexVol לכל PVC, ב-NFS
+NFS, SMB
+ontap-nas-economy
+qtree בתוך FlexVol משותף
+NFS
+ontap-nas-flexgroup
+FlexGroup
+NFS
+sanType בוחר את הפרוטוקול: iscsi (ברירת מחדל), fcp או nvme. אצלנו nvme, כלומר NVMe/TCP. NVMe/TCP נתמך ב-ontap-san מגרסה 23.10 של Trident, ורק כשהוא עובד מול ONTAP דרך REST.
+מה נתמך ב-NVMe/TCP: לפי התיעוד, ב-Filesystem mode רק RWO ו-RWOP; ב-Block mode גם RWX ו-ROX. snapshots, clones והגדלה נתמכים. dm-multipath לא נתמך: רק native NVMe multipath. מה בדיוק נתמך בגרסה שלנו: לפי ה-release notes שלה.
+ontap-san מול economy: ontap-san נותן לכל PVC FlexVol משלו: snapshots, QoS ושחזור לכל PVC בנפרד. אבל ל-FlexVols יש גבול לכל node ול-cluster, וקלאסטר עם אלפי PVCs יכול להגיע אליו. economy חוסך FlexVols, אבל הוא iSCSI בלבד, ולכן לא רלוונטי ל-NVMe/TCP.
+מה Trident יוצר ב-ONTAP
+שמות: <storagePrefix>_pvc_<uuid>, וברירת המחדל של ה-prefix היא trident. כך מוצאים ב-ONTAP אילו volumes שייכים לאיזה PV.
+namespace: בתוך ה-FlexVol של כל PVC יש namespace אחד. זה הדיסק שהנוד רואה.
+subsystems: Trident יוצר בעצמו subsystems ב-SVM. ב-publish (ControllerPublish) הוא מוסיף ל-subsystem את ה-host NQN של הנוד שהפוד רץ עליו, וממפה אליו את ה-namespace. ב-RWX ה-subsystem של ה-namespace מכיל את ה-NQNs של כל הנודים שמשתמשים בו. איך בדיוק Trident מחלק את ה-subsystems (לכל נוד, לכל volume, או subsystem משותף) השתנה בין גרסאות, ולכן אצלנו בודקים בפועל עם הפקודות למטה ולא מניחים.
+snapshots: VolumeSnapshot = snapshot של ה-FlexVol ב-ONTAP. Clone = FlexClone (NetApp 3).
+volume show -vserver svm_ocp -volume trident_pvc_*                ! כל ה-volumes של Trident
+vserver nvme show -vserver svm_ocp                                ! שירות NVMe פעיל ב-SVM
+vserver nvme show-interface -vserver svm_ocp                      ! ה-LIFs של NVMe וכתובות ה-IP שלהם
+vserver nvme namespace show -vserver svm_ocp -path /vol/trident_pvc_*/*
+vserver nvme subsystem show -vserver svm_ocp
+vserver nvme subsystem host show -vserver svm_ocp                 ! אילו host NQNs (נודים) בכל subsystem
+vserver nvme subsystem map show -vserver svm_ocp                  ! איזה namespace ממופה לאיזה subsystem
+vserver nvme subsystem controller show -vserver svm_ocp           ! חיבורים בפועל: NQN, LIF
+Backend: החיבור ל-ONTAP
+Backend = "Trident מדבר עם ה-SVM הזה, עם ה-driver הזה". מוגדר כ-CR בשם TridentBackendConfig, עם Secret לסיסמה:
+apiVersion: v1
+kind: Secret
+metadata: {name: ontap-svm-ocp-secret, namespace: trident}
+type: Opaque
+stringData: {username: trident-user, password: "********"}
+---
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata: {name: ontap-san-nvme, namespace: trident}
+spec:
+  version: 1
+  storageDriverName: ontap-san
+  sanType: nvme                    # NVMe/TCP
+  managementLIF: 10.0.20.10        # LIF ניהול של ה-SVM (או של ה-cluster)
+  svm: svm_ocp
+  useREST: true                    # חובה ל-NVMe
+  credentials: {name: ontap-svm-ocp-secret}
+משתמש ייעודי ב-ONTAP עם הרשאות מתאימות ל-SVM, לא admin של ה-cluster.
+REST: NVMe עובד רק דרך REST (ה-API הישן, ZAPI, יוצא משימוש ב-ONTAP ולא תומך ב-NVMe ב-Trident).
+ה-SVM מוכן מראש: שירות NVMe פעיל ו-LIFs של NVMe/TCP על כל node. Trident לא יוצר LIFs.
+storagePrefix ו-storageDriverName לא משתנים אחרי היצירה.
+oc get tbc -n trident                         # TridentBackendConfig: Bound? Success?
+tridentctl get backend -n trident             # מצב ה-backends מנקודת המבט של Trident
+tridentctl get volume -n trident
+tridentctl logs -n trident                    # לוגים של ה-controller
+StorageClass
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: ontap-san-nvme-xfs}
+provisioner: csi.trident.netapp.io
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  backendType: "ontap-san"
+  fsType: "xfs"
+אפשר לכוון StorageClass ל-backend מסוים (או ל-aggregate, ל-QoS policy) דרך virtual pools (תתי-הגדרות בתוך backend, שכל אחת מתארת סוג אחסון אחר) ופרמטרים. ההגדרות אצלנו: לפי מה שקיים בקלאסטר.
+הכנת הנודים: החלק שבו נופלים
+רשת: כל worker צריך להגיע ב-IP ל-LIFs של NVMe/TCP של ה-SVM, בדרך כלל דרך ממשק ייעודי ורשת אחסון נפרדת, עם אותו MTU לכל אורך הדרך (אחסון על IP). Trident לא מגדיר רשת. אין כאן zoning ב-MDS.
+המודול nvme_tcp טעון בכל worker (lsmod | grep nvme_tcp). כדי שייטען בכל boot, בדרך כלל יש MachineConfig שכותב קובץ תחת /etc/modules-load.d/.
+host NQN ייחודי: /etc/nvme/hostnqn שונה בכל נוד. שני נודים עם אותו NQN = ONTAP חושב שהם אותו host, וזו תקלה קשה לזיהוי. לכן לעולם לא כותבים את הקובץ הזה ב-MachineConfig עם ערך אחד: MachineConfig כותב את אותו תוכן לכל הנודים ב-pool.
+native NVMe multipath פעיל: cat /sys/module/nvme_core/parameters/multipath מחזיר Y (ברירת המחדל ב-RHCOS). אין צורך ב-multipath.conf לנתיב הזה, ו-multipath -ll לא מראה את ה-devices האלה.
+timeouts: Trident משנה בעצמו את ה-timeout של ה-controllers ב-NVMe, כדי שהנוד לא יוותר על נתיב שנפל. לא משנים את זה ידנית.
+כל שינוי בנוד של RHCOS = MachineConfig.
+דוגמה ל-MachineConfig שטוען את nvme_tcp (רעיון. את הקובץ המדויק כותבים עם צוות OpenShift, ומה שקיים אצלנו רואים במשימה "מה ה-MCO כתב לנודים שלנו" ב-OpenShift 1):
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  name: 99-worker-nvme-tcp
+  labels: {machineconfiguration.openshift.io/role: worker}
+spec:
+  config:
+    ignition: {version: 3.2.0}
+    storage:
+      files:
+      - path: /etc/modules-load.d/nvme_tcp.conf
+        mode: 0644
+        overwrite: true
+        contents: {source: "data:,nvme_tcp%0A"}
+זכור: MachineConfig חדש = reboot מתגלגל לכל ה-workers.
+מחזור החיים עם Trident ב-NVMe/TCP, מקצה לקצה
+PVC של NetApp ב-NVMe/TCP, מקצה לקצהtrident-controllerONTAPtrident-node (worker07)CreateVolume: FlexVol trident_pvc_<uuid> + namespace1פוד מתוזמן ל-worker072ControllerPublish: NQN של worker07 + map ל-subsystem3NodeStage: חיבור NVMe/TCP לכל LIF, device אחד ל-namespace4mkfs (פעם ראשונה), mount5NodePublish: bind mount לפוד6
+trident-controller → ONTAP: CreateVolume: FlexVol trident_pvc_<uuid> + namespace
+trident-controller: פוד מתוזמן ל-worker07
+trident-controller → ONTAP: ControllerPublish: ה-host NQN של worker07 נרשם ב-subsystem, וה-namespace ממופה אליו
+trident-node (worker07): NodeStage: הנוד מתחבר ב-NVMe/TCP ל-subsystem דרך כל LIF, ו-native NVMe multipath מציג device אחד ל-namespace
+trident-node (worker07): mkfs (פעם ראשונה), mount
+trident-node (worker07): NodePublish: bind mount לפוד
+כל אחת מהשכבות שלמדת עד עכשיו נמצאת כאן: subsystem, namespace, host NQN ו-ANA (NetApp 6), רשת IP ו-NVMe/TCP (אחסון על IP), MachineConfig (OpenShift 1). FC ו-MDS לא נמצאים בנתיב הזה.
+תקלות טיפוסיות
+סימפטום
+שלב
+כנראה
+TBC לא Bound / backend Failed
+חיבור ל-ONTAP
+LIF ניהול, משתמש, תעודה, REST לא זמין או useREST כבוי
+PVC ב-Pending, ProvisioningFailed
+CreateVolume
+aggregate מלא, הרשאות, גבול FlexVols, שירות NVMe לא פעיל ב-SVM
+AttachVolume.Attach failed
+ControllerPublish
+ה-host NQN של הנוד לא ידוע ל-Trident, יצירת subsystem או map נכשלה, אין LIF של NVMe/TCP ב-SVM על ה-node שמחזיק את ה-volume
+MountVolume.MountDevice failed, device לא נמצא
+NodeStage
+הנוד לא מגיע ב-IP ל-LIFs (VLAN, ניתוב, MTU), nvme_tcp לא טעון, LIF למטה
+נוד רואה volumes של נוד אחר, או publish מתנהג "מוזר"
+ControllerPublish / NodeStage
+אותו host NQN בשני נודים (/etc/nvme/hostnqn הועתק או נכתב ב-MachineConfig)
+volume עם חלק מהנתיבים
+NodeStage ואחרי
+LIF על אחד ה-nodes למטה, אחת מרשתות האחסון למטה. רואים ב-nvme list-subsys בנוד
+latency קופץ לסירוגין, בלי עומס במערך
+אחרי
+אובדן חבילות או MTU לא אחיד ברשת האחסון: retransmits ושגיאות בכרטיס (אחסון על IP)
+משימות
+חיבורים
+הבא: OpenShift 6: תקלות אחסון אמיתיות, מהסימפטום לשורש.
+

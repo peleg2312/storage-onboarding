@@ -1,0 +1,4 @@
+Broadcom / VMware vSphere 8.0 Storage documentation, "Sharing a VMFS Datastore Across Hosts"
+(docs.vmware.com/en/VMware-vSphere/8.0/vsphere-storage/GUID-5EE84941-366D-4D37-8B7B-767D08928888.html). Excerpts retrieved 2026-12-19:
+As a cluster file system, VMFS lets multiple ESXi hosts access the same VMFS datastore concurrently.
+To ensure that multiple hosts do not access the same virtual machine at the same time, VMFS provides on-disk locking.

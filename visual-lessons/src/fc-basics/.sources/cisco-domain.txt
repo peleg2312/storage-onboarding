@@ -1,0 +1,9 @@
+Cisco MDS 9000 Series System Management Configuration Guide, Release 8.x, "Configuring Domain Parameters" (cisco.com/c/en/us/td/docs/switches/datacenter/mds9000/sw/8_x/config/system-management/cisco_mds9000_system_management_config_guide_8x/configuring_domain_parameters.html). Excerpts retrieved 2026-12-19:
+By default, the valid range for an assigned domain ID list is from 1 to 239.
+The principal switch assigns domain IDs that are available in the locally configured allowed domain list.
+The domain ID is part of the overall FC ID.
+By default, the persistent FC ID feature is enabled.
+
+Cisco MDS 9000 Family CLI Configuration Guide, Release 3.x, "Configuring Domain Parameters" (cisco.com/en/US/docs/storage/san_switches/mds9000/sw/rel_3_x/configuration/guides/cli_3_4_x/domn.html). Excerpts retrieved 2026-12-19:
+When an N or NL port logs into a Cisco MDS 9000 Family switch, it is assigned an FC ID.
+if the storage port FC ID is 0x6f7704, the area for this port is 77.

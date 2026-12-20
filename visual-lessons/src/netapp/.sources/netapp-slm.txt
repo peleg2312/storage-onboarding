@@ -1,0 +1,3 @@
+NetApp ONTAP documentation, "Selective LUN Map" (docs.netapp.com/us-en/ontap/san-admin/selective-lun-map-concept.html). Excerpts retrieved 2026-12-19:
+the LUN is accessible only through paths on the node owning the LUN and its HA partner.
+If you are moving a LUN or a volume containing LUNs to another high availability (HA) pair, you should modify the Selective LUN Map (SLM) reporting-nodes list before initiating the move

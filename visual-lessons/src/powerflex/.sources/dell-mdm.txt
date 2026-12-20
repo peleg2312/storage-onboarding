@@ -1,0 +1,3 @@
+Dell KB 000249312, "PowerFlex: How to Understand the MDM Cluster" (dell.com/support/kbdoc/en-us/000249312/powerflex-how-to-understand-mdm-cluster). Excerpts retrieved 2026-12-19:
+The MDM is the monitoring and configuration agent of PowerFlex and is used mainly for management.
+No I/Os run through the MDM.

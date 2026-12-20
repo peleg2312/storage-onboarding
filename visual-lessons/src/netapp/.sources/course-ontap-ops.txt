@@ -1,0 +1,120 @@
+===== 39-ontap-ops.json NetApp 2: עבודה יומיומית ותקלות
+NetApp 2: עבודה יומיומית, הקצאה ותקלות
+פקודות קריאה בסיסיות
+cluster show                                  ! nodes ומצבם
+storage failover show                         ! HA: takeover possible? 
+version ; system node image show              ! גרסאות
+vserver show -fields subtype,allowed-protocols
+aggr show -fields percent-used,availsize
+volume show -vserver svm_san01 -fields size,used,percent-used,space-guarantee,autosize-mode
+lun show -vserver svm_san01 -fields path,size,size-used,mapped,state,space-allocation,serial
+lun show -mapped unmapped                     ! LUNs לא ממופים
+set -units B ; lun show -mapped unmapped -fields path,size    ! גודל בבתים (אין סכימה ב-CLI)
+lun mapping show -vserver svm_san01
+igroup show -vserver svm_san01 -fields initiator,ostype,portset
+vserver fcp initiator show -vserver svm_san01
+event log show -severity EMERGENCY|ALERT|ERROR -time ">MM/DD/YYYY HH:MM:SS"  ! EMS מאז זמן נתון, למשל אתמול בבוקר
+טיפ: ה-CLI של ONTAP לא יודע לסכם. לסכימה, REST (/api/storage/luns?...), Harvest, או ה-MCP.
+הקצאת datastore ל-VMware
+! 1. volume (thin)
+volume create -vserver svm_san01 -volume vol_ds09 -aggregate aggr1_n01 -size 6TB -space-guarantee none -snapshot-policy none -percent-snapshot-space 0
+! 2. LUN (thin, עם space-allocation ל-UNMAP)
+lun create -vserver svm_san01 -path /vol/vol_ds09/lun1 -size 4TB -ostype vmware -space-reserve disabled -space-allocation enabled
+! 3. map ל-igroup של הקלאסטר
+lun map -vserver svm_san01 -path /vol/vol_ds09/lun1 -igroup ig_esx_cl01 -lun-id 31
+! 4. אימות
+lun mapping show -path /vol/vol_ds09/lun1 -fields igroup,lun-id,reporting-nodes
+lun show -path /vol/vol_ds09/lun1 -fields serial        ! מכאן נגזר ה-NAA
+ואז ב-vCenter: Rescan Storage על הקלאסטר, ו-New Datastore לפי ה-NAA.
+מדיניות snapshots לפי הסטנדרט של הצוות. בדוגמה בלי snapshots. אם יש, צריך מקום ב-volume.
+הפריסה שבחרנו ל-datastores (דוגמה אמיתית)
+SVM עם 4 volumes ובכל אחד 2 LUNs, וכל LUN הוא datastore (8 datastores). זו בחירה מודעת אחרי שבחנו vVols (מודל שבו כל דיסק של VM הוא אובייקט נפרד במערך), שיוצאים מהשימוש ב-VCF 9 (VMware Cloud Foundation). חשוב להבין את ה-trade-off: snapshot או SnapMirror של volume תופסים שני datastores יחד. אלטרנטיבה פשוטה יותר היא LUN אחד ל-volume.
+הגדלה והקטנה
+volume size -vserver svm_san01 -volume vol_ds09 +1TB       ! קודם volume
+lun resize  -vserver svm_san01 -path /vol/vol_ds09/lun1 -size 5TB
+ב-vCenter: Rescan Storage, ואז Increase Datastore Capacity על אותו device.
+הקטנת LUN של VMFS: לא. הקטנת volume (מקום שלא בשימוש): כן, לפי החישוב: LUNs + מקום ל-snapshots + מרווח. הסקריפט שלנו מחשב את זה לכל ה-volumes.
+הזזת volume (vol move) והנתיבים
+volume move start מזיז volume בין aggregates בלי הפסקה. אבל אם היעד ב-HA pair אחר, בגלל Selective LUN Map ה-host לא יקבל נתיבים ל-node החדש:
+lun mapping add-reporting-nodes -vserver svm_san01 -path /vol/vol_ds09/lun1 -igroup ig_esx_cl01 -destination-aggregate aggr1_n03
+! Rescan Storage ב-vCenter → בלשונית Paths לוודא נתיבים חדשים → volume move
+! אחרי: lun mapping remove-reporting-nodes עבור ה-pair הישן
+Takeover / giveback
+storage failover show
+storage failover takeover -ofnode n01      ! רק בחלון תחזוקה
+storage failover giveback -ofnode n01
+מה ה-host רואה: ב-ALUA, ה-LIFs של ה-node שנלקח יורדים, נתיבים מתים, והשותף מחליף את מצבי ה-ALUA של הנתיבים שלו (ALUA transition). עצירת I/O של שניות. ב-symmetric active-active עם persistent ports: כמעט שקוף.
+לפני כל takeover: לוודא שכל ה-hosts רואים נתיבים לשני ה-nodes. host עם נתיבים רק ל-node אחד ייפול.
+ביצועים
+qos statistics volume latency show -vserver svm_san01 -volume vol_ds09 -iterations 10
+qos statistics volume performance show
+statistics show-periodic -object lun -instance /vol/vol_ds09/lun1 -counter avg_latency|read_ops|write_ops   ! אם לא נמצאת: set -privilege advanced, ובסוף חוזרים ל-admin
+statistics lun show                            ! ה-LUNs הכי פעילים: IOPS, throughput ו-latency
+sysstat -x 1        ! מתוך nodeshell (system node run -node n01): CPU, disk util, CP type
+פירוק latency ב-qos statistics volume latency show:
+עמודה
+אם היא גבוהה
+Network
+ה-fabric, או ה-host לא קולט מהר (שימו לב: גם slow drain בצד ה-host)
+QoS Max
+QoS מגביל (בגרסאות ישנות של ONTAP העמודה נקראה Throttle)
+Data
+WAFL / CPU של ה-node
+Disk
+הדיסקים ב-aggregate
+Cluster
+עבודה עוברת בין nodes (נתיב non-optimized!)
+NVRAM
+לחץ כתיבה, back-to-back CPs
+latency גבוה ב-"Cluster" = I/O מגיע דרך נתיב non-optimized ועובר ל-node השני. בדרך כלל LUN שזז ל-node אחר (vol move) בלי reporting nodes, או host ששולח I/O גם בנתיבים שאינם optimized.
+ניטור: Harvest, NAbox ו-Grafana
+Harvest אוסף counters מ-ONTAP (דרך REST, או ZAPI שהוא ה-API הישן של ONTAP) ושומר אותם ב-Prometheus (מסד נתונים של מדדים לאורך זמן). NAbox = appliance שמגיע עם Harvest, Prometheus ו-Grafana מוכנים. אצלנו NAbox (גרסה מ-2023, Harvest 23.08).
+Dashboards חשובים: cluster, node, aggregate, volume, LUN, SVM, headroom (כמה ה-node עוד יכול לקחת), FCP (פורטים ו-LIFs).
+ה-MCP של Harvest מאפשר שאלות על metrics בשפה טבעית.
+גרסת Harvest ישנה = metrics חדשים של ONTAP 9.16/9.19 חסרים. שווה לבדוק לפני שמסיקים "אין נתון".
+EMS ואירועים
+event log show -severity ERROR
+event log show -message-name wafl.rebalance*
+event catalog show -message-name <name>      ! מה האירוע אומר
+אצלנו: wafl.rebalance.vol_affinity ... error 0 = אינפורמטיבי. לא סיבה לפעולה, אלא אם חוזר על אותו volume.
+דברים שכן דורשים פעולה: aggregate/volume full, LUN offline, callhome.*, disk failures, HA interconnect, FCP link down.
+שדרוגים
+ANDU (Automated Nondisruptive Upgrade): node אחרי node, עם takeover/giveback. הדבר שמפיל hosts בשדרוג הוא host עם נתיבים רק ל-node אחד. לבדוק לפני.
+ONTAP Select: מתקינים image מתאים ל-Select (יש לנו 9.19.1 ל-Select).
+Upgrade Advisor ו-Interoperability Matrix (IMT): גרסת ONTAP מול ESXi, HBA, ו-ONTAP tools (התוסף של NetApp ל-vCenter).
+העמקה: ה-CLI, SVM ל-FC, snapshots ו-SnapMirror
+לעבוד עם ה-CLI של ONTAP
+הפקודות בנויות כעץ: volume show, lun mapping show. אפשר לכתוב קיצורים (vol show).
+-fields a,b,c מציג רק עמודות שבחרת. -instance מציג הכל על אובייקט אחד.
+סינון: volume show -percent-used >80, lun show -path *ds0*.
+set -privilege advanced (או diag) פותח פקודות מתקדמות. רק כשצריך, וחוזרים ל-admin.
+rows 0 בלי עצירה בין מסכים.
+System Manager הוא ה-GUI, באותה כתובת ניהול.
+יצירת SVM ל-FC (ב-lab)
+vserver create -vserver svm_san02 -subtype default -rootvolume svm_san02_root -aggregate aggr1_n01
+vserver add-protocols -vserver svm_san02 -protocols fcp
+vserver fcp create -vserver svm_san02 -status-admin up
+network interface create -vserver svm_san02 -lif fc_n01_0e -data-protocol fcp -home-node n01 -home-port 0e
+network interface create -vserver svm_san02 -lif fc_n02_0e -data-protocol fcp -home-node n02 -home-port 0e
+network interface show -vserver svm_san02 -fields wwpn,home-node,home-port,status-oper
+לכל node בזוג HA יוצרים LIFs, בכל fabric. כך לכל LUN יהיו נתיבים לשני ה-nodes בשני ה-fabrics.
+ה-WWPN של ה-LIF הוא מה שנכנס ל-zoning ב-MDS (לא של הפורט הפיזי).
+ב-9.19, ביצירת SVM בוחרים גם את מודל ה-multipath (symmetric active-active או local). את שם הפרמטר מוצאים ב-vserver create ? (משימה 2 ב-NetApp 7). ההחלטה הזו לא משתנה אחר כך בקלות.
+בגרסאות החדשות התיעוד של NetApp יוצר FC LIF עם -service-policy default-data-fcp במקום -data-protocol fcp. אם הגרסה שלכם לא מקבלת אחת הצורות, משתמשים בשנייה (network interface create ? מראה אילו פרמטרים קיימים), ואחרי היצירה מאמתים ב-network interface show -fields data-protocol,service-policy.
+Snapshots ו-efficiency
+volume snapshot show -vserver svm_san01 -volume vol_ds09
+volume snapshot create -vserver svm_san01 -volume vol_ds09 -snapshot pre_change
+volume snapshot policy show
+volume efficiency show -vserver svm_san01 -fields state,policy,schedule
+volume show -vserver svm_san01 -fields dedupe-space-saved,compression-space-saved
+SnapMirror בקצרה
+snapmirror show -fields state,status,lag-time,schedule
+snapmirror show-history -max-rows-per-relationship 5
+state: Snapmirrored (תקין), Uninitialized, Broken-off. lag-time = כמה זמן מאז העדכון האחרון. lag שגדל = הרפליקציה לא מספיקה.
+עדכון SnapMirror הוא עומס קריאה על המקור. כשהוא מתוזמן עם snapshots ו-efficiency באותה שעה, מקבלים את "הלטנסי של 02:00" (תיק 1 בפרק תיקי חקירה).
+AutoSupport בסביבה סגורה
+AutoSupport (דוח מצב ולוגים שהמערך שולח ל-NetApp) לא יוצא לאינטרנט, אבל אפשר ליצור אותו לקובץ ולהעביר ל-NetApp לפי נוהל כשפותחים קריאה: system node autosupport invoke -node n01 -type all -message "case 123", ואז מורידים את הקובץ שנוצר בדפדפן מתיקיית ה-AutoSupport של ה-node: https://<cluster-mgmt>/spi/<node>/etc/log/autosupport/.
+משימות
+חיבורים
+NetApp 1 הוא המנגנון. MDS: zoning עם WWPN של LIFs. ניטור: Harvest ב-Grafana לצד הכלים האחרים. תהליכים: MOP לשדרוג ONTAP.
+

@@ -1,0 +1,5 @@
+Broadcom Knowledge Base article 373022, "vSphere UI reports some storage Paths as "Active (I/O)" and some as "Active" only."
+(knowledge.broadcom.com/external/article/373022/vsphere-ui-reports-some-storage-paths-as.html). Excerpts retrieved 2026-12-19:
+Per ESXi workflow, working path are marked as `Active (I/O)` in the vSphere UI
+pathState = "active" and isWorkingPath = True.
+vSphere UI will report path as "Active"

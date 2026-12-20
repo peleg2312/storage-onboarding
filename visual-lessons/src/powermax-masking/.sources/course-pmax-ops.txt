@@ -1,0 +1,113 @@
+===== 31-powermax-ops.json PowerMax 2: עבודה יומיומית ותקלות
+PowerMax 2: עבודה יומיומית, הקצאה ותקלות
+Solutions Enabler: פקודות הקריאה שמשתמשים בהן כל יום
+symcfg list                                   # אילו מערכים ה-SE רואה
+symcfg -sid 0786 list -dir all -v             # directors, emulations, ports
+symcfg -sid 0786 list -srp -detail            # קיבולת, DRR, subscription
+symdev -sid 0786 show 001FD                   # הכל על device: גודל, WWN, SG, MV, מצב
+symdev -sid 0786 list -wwn | grep -i 533030314644
+symdev -sid 0786 list -noport                 # devices שלא ממופים לאף פורט
+symsg -sid 0786 show SG_ESX_PROD01            # devices, limits, SL
+symaccess -sid 0786 list view                 # כל ה-masking views
+symaccess -sid 0786 show view MV_ESX_PROD01   # IG, PG, SG, devices, HLU
+symaccess -sid 0786 list logins -wwn 20000025b50a001f   # האם ה-initiator מחובר ולאיזה פורט
+symaccess -sid 0786 list -type initiator -wwn 20000025b50a001f   # באיזה IG
+symsnapvx -sid 0786 list -sg SG_X             # snapshots
+symaudit -sid 0786 list -text                 # audit log: מי שינה מה (אפשר לסנן לפי תאריכים)
+ב-REST וב-MCP: חיפוש לפי NAA (המערך נגזר מה-NAA), רשימת devices לא ממופים (mapped=false, num_of_storage_groups=0 כפילטר בצד השרת), find_wwpn, metrics עם avg/max לכל SG/device/port.
+הקצאה מקצה לקצה (Unisphere או symcli)
+נניח קלאסטר VMware קיים שמקבל datastore חדש.
+לוודא מקום: SRP: נצרך, subscription, צפי.
+ליצור TDEV בגודל הנדרש (בגדלים קבועים לפי סטנדרט הצוות), עם שם/label.
+להוסיף ל-SG של הקלאסטר (SG שכבר ב-masking view). ברגע ההוספה ה-device מוצג לכל ה-hosts ב-IG, עם HLU אוטומטי.
+vCenter: Rescan Storage על הקלאסטר (קליק ימני על הקלאסטר > Storage > Rescan Storage), ואז New Datastore ובחירת ה-device לפי ה-NAA.
+לתעד: NAA, device ID, SG, datastore, בקשה.
+host חדש לקלאסטר:
+zoning בשני fabrics (MDS).
+symaccess list logins → ה-WWPNs מחוברים לפורטים ב-PG?
+ליצור IG ל-host (WWPNs) עם ה-flags הנכונים → להוסיף ל-cascaded IG של הקלאסטר.
+Rescan Storage ב-vCenter, ובלשונית Paths של כל device לבדוק את מספר הנתיבים.
+קלאסטר חדש לגמרי: IG (cascaded), PG (פורטים משני directors ומשני fabrics, לפי מאזן עומסים על הפורטים), SG, MV.
+הסרה (decommission)
+לאמת שאין שימוש: ב-VMware (datastore ריק, unmounted, detached), אין I/O ב-Unisphere ב-30 הימים האחרונים, ה-device לא ב-SG של host אחר.
+להוציא את ה-device מה-SG (הוא מפסיק להיות מוצג).
+תקופת המתנה לפי נוהל.
+לפרק snapshots, ואז למחוק את ה-TDEV (deallocate ואז delete). המקום חוזר ל-SRP.
+ביצועים: מה מסתכלים ובאיזה סדר
+שכבה
+מדד
+מה אומר
+Host / SG
+Response time (read/write), IOPS, MB/s
+מה ה-host מקבל מהמערך
+Device
+response time, WP, IOPS
+device חם, תקרת WP per device
+FE director
+% busy, queue depth utilization
+CPU של ה-front end
+FE port
+utilization (MB/s מול speed), IOPS
+פורט מלא / לא מאוזן
+Cache
+System WP, % WP מול limit
+המערך כולו בלחץ כתיבה
+BE
+back end response time, BE % busy
+הדיסקים לא מספיקים לרדת
+SRP
+IOPS ו-response time
+שיטה:
+מתחילים מה-SG של ה-host בחלון הזמן של התלונה. response time גבוה? read או write?
+write גבוה: WP per device ו-system WP. device בתקרה = burst כתיבה על device אחד. system בתקרה = כל המערך.
+read גבוה: cache hit ratio נפל? back end response time עלה? (בדרך כלל במערך all-flash read latency נמוך מאוד.)
+הכל נמוך במערך אבל ה-host איטי: הבעיה לפני המערך. FE port מלא? fabric? ראו MDS 4.
+רזולוציה: Unisphere שומר דגימות של 5 דקות, וממוצע של 5 דקות מסתיר burst. לחקירת burst פותחים את תצוגת ה-Real Time (דגימות של שניות), והיא עוזרת רק בזמן שהבעיה קורית.
+"מה השתנה": audit log (מי הזיז, מי שינה limits) ו-vCenter events (Storage vMotion, ו-SDRS: Storage DRS, ההזזה האוטומטית של VMs בין datastores).
+הערה
+Director % busy של 40% לא אומר שאין בעיה ב-back end. CPU busy ו-response time הם דברים שונים. back end יכול להיות איטי (דיסקים) עם CPU פנוי. תמיד response time קודם, busy אחר כך.
+מקרים שחוזרים
+סימפטום
+כנראה
+בדיקה
+host לא רואה device חדש
+device לא ב-SG של ה-MV, או ה-WWPN לא ב-IG, או לא logged in
+symaccess show view, list logins
+נתיבים חסרים
+PG בלי פורט מ-fabric אחד, zoning חסר לפורט
+השוואת PG ↔ zones ↔ לשונית Paths ב-vCenter
+latency כתיבה ל-device אחד
+WP per device בתקרה
+WP per device בגרף
+latency לכל המערך
+system WP / BE
+system WP, BE response time
+host I/O limit
+ה-SG מוגבל ונוגע בתקרה
+ההגדרה ב-symsg show, והמדד Host IO Limit % Time Exceeded של ה-SG
+subscription מתקרב לסף
+thin overcommit
+SRP report
+לוגים ואירועים
+Alerts ב-Unisphere: severity, state, זמן. ב-MCP: חיפוש לפי טקסט וחלון זמן.
+Audit log: כל שינוי, מכל ממשק (UI, symcli, REST), עם user וזמן. הכלי הראשון בשאלת "מה השתנה".
+Performance: dashboards, ו-performance database לתקופה ארוכה.
+העמקה: Solutions Enabler ויצירה ב-CLI
+הגדרת symcli
+Gatekeepers: devices קטנים מאוד (כמה MB) שממופים לשרת שמריץ Solutions Enabler. דרכם הוא שולח פקודות למערך. לא מוחקים אותם גם כשהם נראים "לא בשימוש".
+Client/server: אפשר להריץ symcli על שרת אחד שמדבר עם שרת SE מרוחק: SYMCLI_CONNECT=<service> ו-SYMCLI_CONNECT_TYPE=REMOTE, עם הגדרה ב-netcnfg.
+Embedded: SE ו-Unisphere רצים על המערך עצמו (EM emulation).
+symcfg discover מרענן את מסד הנתונים המקומי של SE אחרי שינויים.
+יצירה עם symcli (ב-lab)
+symdev -sid 0786 create -tdev -cap 2048 -captype gb -N 1 -v           # TDEV חדש של 2TB
+symsg -sid 0786 -sg SG_ESX_CL01 add dev 00A31                          # הוספה ל-SG שכבר ב-MV
+symaccess -sid 0786 create -name IG_esx-r07-15 -type initiator -wwn 20000025b50a001f
+symaccess -sid 0786 -name IG_esx-r07-15 -type initiator add -wwn 20000025b50b001f
+symaccess -sid 0786 -name IG_CL01 -type initiator add -ig IG_esx-r07-15   # cascaded
+symaccess -sid 0786 create view -name MV_CL01 -sg SG_ESX_CL01 -pg PG_CL01 -ig IG_CL01
+כל פקודת שינוי ב-symcli מריצים קודם בלי -noprompt, ובודקים מה היא מציגה לפני האישור. -noprompt רק אחרי שבדקת. ובייצור: רק לפי MOP (נוהל שינוי כתוב, פרק תהליכים).
+את SnapVX ו-SRDF לומדים לעומק ב-PowerMax 3.
+משימות
+חיבורים
+PowerMax 1 הוא המנגנון. MDS וה-VMware הם שני הצדדים של כל הקצאה. ניטור: Unisphere לצד Grafana. תהליכים: MOP להקצאה ולהסרה.
+

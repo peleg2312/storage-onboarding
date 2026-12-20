@@ -1,0 +1,4 @@
+Kubernetes documentation, "Storage Classes", section "Volume binding mode" (kubernetes.io/docs/concepts/storage/storage-classes). Excerpts retrieved 2026-12-19:
+The Immediate mode indicates that volume binding and dynamic provisioning occurs once the PersistentVolumeClaim is created.
+A cluster administrator can address this issue by specifying the WaitForFirstConsumer mode which will delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created.
+PersistentVolumes will be selected or provisioned conforming to the topology that is specified by the Pod's scheduling constraints.

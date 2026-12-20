@@ -1,0 +1,918 @@
+{
+ "version": 2,
+ "sources": [
+  {
+   "id": "course-ontap",
+   "title": "קורס החפיפה · NetApp 0 ו-NetApp 1",
+   "location": "פרקים 37-ontap-family ו-38-ontap, ההסברים על HA pair, aggregate, SVM, FC LIF, igroup ו-ALUA",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.7)",
+   "sha256": "9e029e703496018538b13cf733cc7b90717963897f7ff9f2a03ceb3536f707a5"
+  },
+  {
+   "id": "course-ucs",
+   "title": "קורס החפיפה · UCS ו-Fabric Interconnect",
+   "location": "פרק 23-ucs, המבנה ו-FI במצב end-host (NPV)",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.7)",
+   "sha256": "b30a13447dba2d521ed5a6b441c86c8229643d85387c4384ef554eb6a5c59369"
+  },
+  {
+   "id": "netapp-zoning",
+   "title": "NetApp ONTAP docs · Fibre Channel and FCoE zoning",
+   "url": "https://docs.netapp.com/us-en/ontap/san-config/fibre-channel-fcoe-zoning-concept.html",
+   "location": "Zoning by WWPN of the target LIFs",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19",
+   "sha256": "4acc041c12295056e4d7588718a0352ac3e95dc65caf6906dc6d9c2166e5f95b"
+  },
+  {
+   "id": "netapp-slm",
+   "title": "NetApp ONTAP docs · Selective LUN Map",
+   "url": "https://docs.netapp.com/us-en/ontap/san-admin/selective-lun-map-concept.html",
+   "location": "Default reporting nodes",
+   "accessed": "2026-12-19",
+   "recheckBy": "2027-06-19",
+   "sha256": "58c218a0258e0d839b7c61e77e7bc60885141ceb55aee650fc4c4a370041ca91"
+  },
+  {
+   "id": "course-ontap-ops",
+   "title": "קורס החפיפה · NetApp 2: פקודות והקצאה",
+   "location": "פרק 39-ontap-ops, הקצאת datastore ל-VMware",
+   "revision": "onboarding-content, 2026-12-19 (package 1.1.7)",
+   "sha256": "1a99c4b51fd3e2fd59d1f2b992190ee8814a5a6b3bedbbc627310d75412371a2"
+  }
+ ],
+ "limits": [
+  "המודל מניח SVM במצב ALUA (AFF, ONTAP 9.16), cluster של HA pair אחד, FC LIF אחד לכל node בכל fabric, ו-zone לכל vHBA עם שני ה-LIFs של ה-fabric שלו.",
+  "ב-ASA (persistent ports) וב-SVM במצב symmetric active-active ההתנהגות ב-takeover שונה, והמודל לא מראה אותה.",
+  "ב-cluster עם יותר מ-HA pair אחד, Selective LUN Map מפרסם את ה-LUN רק דרך ה-node שמחזיק אותו והשותף שלו.",
+  "השמות (svm_san01, vol_ds01, lun1, ig_esx_cl01, LUN ID 12) הם דוגמאות מהקורס, לא שמות אמיתיים."
+ ],
+ "claims": [
+  {
+   "id": "two-fabrics",
+   "kind": "sourced",
+   "steps": [
+    0,
+    10
+   ],
+   "sources": [
+    "course-ucs"
+   ],
+   "text": "ל-host יש vHBA אחד לכל fabric, וכל fabric עובר ב-FI וב-MDS משלו, בנפרד.",
+   "basis": "פרק UCS: שני מסלולים נפרדים מה-blade עד ה-MDS, vHBA-A תמיד ב-fabric A ו-vHBA-B ב-fabric B. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ucs": "vHBA-A → תמיד fabric A, עם VSAN של A. vHBA-B → fabric B."
+   }
+  },
+  {
+   "id": "four-paths",
+   "kind": "simulated",
+   "steps": [
+    0
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "במבנה הזה ל-host יש 4 נתיבים ל-LUN.",
+   "basis": "2 vHBAs, כל אחד zoned ל-2 LIFs (אחד בכל node) ב-fabric שלו: 2 כפול 2 = 4. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 4
+    }
+   ]
+  },
+  {
+   "id": "ha-pair",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "HA pair הוא שני nodes שמגבים זה את זה, וכתיבה נרשמת ב-NVRAM של שניהם.",
+   "basis": "פרק NetApp 0, הטבלה של רכיבי ה-HA pair. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "כל כתיבה נרשמת בו לפני ה-ACK, ומשוכפלת ל-NVRAM של השותף"
+   }
+  },
+  {
+   "id": "aggr-owner",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "aggregate בנוי מ-RAID groups ושייך ל-node אחד. ב-takeover השותף לוקח את הבעלות על הדיסקים.",
+   "basis": "פרק NetApp 0: דיסקים, בעלות ו-aggregates. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "Aggregate (נקרא גם \"local tier\"): אוסף RAID groups ששייך ל-node אחד."
+   }
+  },
+  {
+   "id": "takeover-def",
+   "kind": "sourced",
+   "steps": [
+    1
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "אם node נופל, השותף לוקח בעלות על הדיסקים שלו. זה ה-takeover.",
+   "basis": "פרק NetApp 0, סוף הסעיף על HA pair. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "אם node נופל, השותף \"לוקח בעלות\" על הדיסקים שלו. זה ה-takeover"
+   }
+  },
+  {
+   "id": "lun-svm",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "LUN הוא קובץ מיוחד בתוך volume, וה-SVM הוא מה שה-host רואה, עם LIFs ו-igroups משלו.",
+   "basis": "פרק NetApp 1, המבנה. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "LUN: קובץ מיוחד בתוך volume."
+   }
+  },
+  {
+   "id": "svm-owns",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "ל-SVM יש LIFs ו-igroups משלו.",
+   "basis": "פרק NetApp 1, המבנה. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "SVM: מה שה-host רואה. ל-SVM יש LIFs (כתובות) משלו ו-igroups משלו."
+   }
+  },
+  {
+   "id": "lif-target",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-ontap",
+    "netapp-zoning"
+   ],
+   "text": "ה-target ב-FC הוא LIF עם WWPN משלו, וה-zoning נעשה לפי ה-WWPN של ה-LIF. WWPN של LIF מתחיל ב-20 ושל פורט פיזי ב-50.",
+   "basis": "פרק NetApp 1 ותיעוד ה-zoning של NetApp. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "ב-ONTAP, ה-target ב-FC הוא LIF, לא פורט פיזי.",
+    "netapp-zoning": "The WWPNs of the physical ports start with “50” and the WWPNs of the LIFs start with “20”."
+   }
+  },
+  {
+   "id": "npv",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-ucs"
+   ],
+   "text": "FI במצב NPV מעביר את ה-FLOGI של ה-vHBA ל-MDS, וה-zoning כולו ב-MDS.",
+   "basis": "פרק UCS: FI במצב end-host (NPV). שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ucs": "ה-zoning כולו ב-MDS. ה-FI לא יודע מה זה zone."
+   }
+  },
+  {
+   "id": "igroup",
+   "kind": "sourced",
+   "steps": [
+    5,
+    8
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "igroup מחזיק את ה-WWPNs של ה-host, ו-lun map ממפה את ה-LUN ל-igroup עם LUN ID.",
+   "basis": "פרק NetApp 1, igroups. LUN ID 12 הוא הדוגמה מהפקודה בפרק. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "lun map -vserver svm_san01 -path /vol/vol_ds01/lun1 -igroup ig_esx_cl01 -lun-id 12"
+   }
+  },
+  {
+   "id": "masking-missing",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "preset",
+   "variant": "missing",
+   "text": "כש-WWPNs של ה-host חסרים ב-igroup, ה-host לא רואה אף נתיב, גם כש-zoning וה-LIFs תקינים.",
+   "basis": "ה-LUN ממופה רק ל-igroup. בלי ה-WWPNs של ה-host ב-igroup, אף LIF לא מציג לו את ה-LUN. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "masking-fixed",
+   "kind": "simulated",
+   "steps": [
+    8
+   ],
+   "when": "success",
+   "text": "עם ה-host ב-igroup, fabric A למעלה ובלי takeover ובשלב חשיפה 6, ה-LUN גלוי ב-4 נתיבים, 2 מהם AO.",
+   "basis": "חוזרים למבנה המלא: 4 נתיבים, ו-2 עוברים דרך node-01 שמחזיק את ה-LUN. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "inIgroup",
+     "eq": 1
+    },
+    {
+     "field": "fabricA",
+     "eq": 1
+    },
+    {
+     "field": "takeover",
+     "eq": 0
+    },
+    {
+     "field": "pathCount",
+     "eq": 4
+    },
+    {
+     "field": "optimized",
+     "eq": 2
+    },
+    {
+     "field": "exposed",
+     "eq": 6
+    }
+   ]
+  },
+  {
+   "id": "alua",
+   "kind": "sourced",
+   "steps": [
+    9
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "ב-ALUA נתיבים דרך ה-node שמחזיק את ה-LUN הם AO, דרך השותף ANO, ו-ESXi שולח I/O רק ב-AO. ב-symmetric active-active כל הנתיבים optimized.",
+   "basis": "פרק NetApp 1: ALUA מול symmetric active-active. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "נתיבים דרך ה-node שמחזיק את ה-LUN = Active/Optimized. דרך השותף = Active/Non-optimized"
+   }
+  },
+  {
+   "id": "alua-count",
+   "kind": "simulated",
+   "steps": [
+    9
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "במצב תקין 2 נתיבים AO ו-2 ANO.",
+   "basis": "node-01 מחזיק את ה-LUN, ויש לו LIF אחד בכל fabric. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "optimized",
+     "eq": 2
+    },
+    {
+     "field": "nonOptimized",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "fc-lif-takeover",
+   "kind": "sourced",
+   "steps": [
+    10
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "ב-AFF, FC LIF לא עובר בין nodes. ב-takeover ה-LIF על ה-node שנפל יורד, וה-host עובר לנתיבים אחרים ב-multipath. ב-ASA יש persistent ports.",
+   "basis": "פרק NetApp 1, FC LIF. נכון ל-AFF קלאסי. ב-ASA יש persistent ports. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "FC LIF לא עובר בין nodes ב-failover (בניגוד ל-LIF של NAS)."
+   }
+  },
+  {
+   "id": "takeover-ao",
+   "kind": "derived",
+   "steps": [
+    10
+   ],
+   "text": "אחרי takeover הנתיבים דרך node-02 הופכים ל-AO.",
+   "basis": "ב-ALUA הנתיב optimized הוא דרך ה-node שמשרת את ה-LUN. ב-takeover node-02 לוקח את הבעלות על הדיסקים של node-01 ומשרת את aggr1_n1 (טענות ha-pair, takeover-def, alua). שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6."
+  },
+  {
+   "id": "single-path",
+   "kind": "simulated",
+   "steps": [
+    10
+   ],
+   "when": "success",
+   "text": "fabric A למטה ו-takeover של node-01 משאירים נתיב אחד, דרך lif_n2_b, והוא AO.",
+   "basis": "fabric A למטה מוריד את 2 נתיבי A. ה-takeover מוריד את lif_n1_b. נשאר n2b, ו-node-02 משרת את ה-LUN. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "fabricA",
+     "eq": 0
+    },
+    {
+     "field": "takeover",
+     "eq": 1
+    },
+    {
+     "field": "inIgroup",
+     "eq": 1
+    },
+    {
+     "field": "pathCount",
+     "eq": 1
+    },
+    {
+     "field": "optimized",
+     "eq": 1
+    },
+    {
+     "field": "exposed",
+     "eq": 6
+    }
+   ]
+  },
+  {
+   "id": "slm",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "netapp-slm"
+   ],
+   "text": "Selective LUN Map מציג את ה-LUN רק דרך ה-node שמחזיק אותו והשותף שלו ב-HA. ב-HA pair אחד אלה שני ה-nodes, ולכן כל ה-LIFs כאן מציגים את lun1.",
+   "basis": "תיעוד NetApp על SLM, ברירת המחדל של reporting nodes. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "netapp-slm": "the LUN is accessible only through paths on the node owning the LUN and its HA partner."
+   }
+  },
+  {
+   "id": "mds-npiv",
+   "kind": "sourced",
+   "steps": [
+    2
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "כל FC LIF הוא WWPN וירטואלי על הפורט הפיזי, ולכן ה-MDS שמחובר ל-NetApp צריך NPIV.",
+   "basis": "פרק NetApp 1, FC LIF. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "לכן ב-MDS הסוויץ' שמחובר לפורט של NetApp חייב NPIV"
+   }
+  },
+  {
+   "id": "initiator-login",
+   "kind": "sourced",
+   "steps": [
+    8
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "אפשר לראות אילו initiators מחוברים לאילו LIFs, גם כשה-LUN לא ממופה אליהם.",
+   "basis": "פרק NetApp 1: הפקודה vserver fcp initiator show מציגה התחברות של initiators ל-LIFs, בלי קשר ל-igroup. ה-login ל-LIF תלוי ב-zoning, וההצגה של ה-LUN תלויה ב-igroup. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "vserver fcp initiator show -vserver svm_san01  ! אילו initiators מחוברים לאילו LIFs"
+   }
+  },
+  {
+   "id": "alua-fallback",
+   "kind": "derived",
+   "steps": [
+    9
+   ],
+   "text": "ESXi משתמש בנתיבי AO כל עוד יש כאלה. ב-vCenter הם מסומנים Active (I/O). ב-ASA ובחלק מה-SVMs החדשים של AFF כל הנתיבים optimized.",
+   "basis": "פרק NetApp 1: ESXi שולח I/O רק בנתיבים ה-optimized, והם מסומנים Active (I/O) בלשונית Paths. נתיב ANO נשאר פעיל במצב ALUA, ולכן כשאין AO ה-host ממשיך דרכו. ASA תמיד symmetric, ו-AFF ב-9.19.1 יכול לבחור symmetric ברמת SVM. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6."
+  },
+  {
+   "id": "zoning-first",
+   "kind": "derived",
+   "steps": [
+    2
+   ],
+   "text": "ה-zoning ב-MDS נעשה לפני החשיפה, ובלי zone אין נתיב גם כשה-LUN ממופה.",
+   "basis": "ה-host מגיע ל-LIF רק דרך zone ב-MDS (טענות lif-target, npv), וה-LUN מוצג רק ל-WWPNs שב-igroup (טענה igroup). שני התנאים נחוצים. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6."
+  },
+  {
+   "id": "vol-create",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-ontap-ops"
+   ],
+   "text": "הצעד הראשון בהקצאת datastore הוא volume create, thin (space-guarantee none), על aggregate ב-SVM.",
+   "basis": "פרק NetApp 2, הקצאת datastore. בדוגמה של הפרק השמות vol_ds09 ו-aggr1_n01. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap-ops": "volume create -vserver svm_san01 -volume vol_ds09 -aggregate aggr1_n01 -size 6TB -space-guarantee none"
+   }
+  },
+  {
+   "id": "vol-unit",
+   "kind": "sourced",
+   "steps": [
+    3
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "FlexVol הוא היחידה שעליה עובדים snapshots, QoS ו-efficiency.",
+   "basis": "פרק NetApp 1, המבנה. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "FlexVol: מכל לוגי. היחידה שעליה עובדים snapshots"
+   }
+  },
+  {
+   "id": "lun-create",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-ontap-ops"
+   ],
+   "text": "lun create עם ostype vmware, space-reserve disabled ו-space-allocation enabled.",
+   "basis": "פרק NetApp 2, הקצאת datastore. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap-ops": "-ostype vmware -space-reserve disabled -space-allocation enabled"
+   }
+  },
+  {
+   "id": "unmap",
+   "kind": "sourced",
+   "steps": [
+    4
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "space-allocation מאפשר ל-host לשלוח UNMAP ולהחזיר מקום.",
+   "basis": "פרק NetApp 1, טבלת המקום. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "מאפשר ל-host לדעת על thin provisioning ולשלוח UNMAP"
+   }
+  },
+  {
+   "id": "naa",
+   "kind": "sourced",
+   "steps": [
+    4,
+    7
+   ],
+   "sources": [
+    "course-ontap"
+   ],
+   "text": "ה-NAA של LUN ב-NetApp הוא 600a0980 ואחריו ה-serial של ה-LUN.",
+   "basis": "פרק NetApp 1, המבנה. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap": "NAA: 600a0980 ואחריו ה-serial של ה-LUN"
+   }
+  },
+  {
+   "id": "lun-map",
+   "kind": "sourced",
+   "steps": [
+    6
+   ],
+   "sources": [
+    "course-ontap-ops"
+   ],
+   "text": "ממפים את ה-LUN ל-igroup עם LUN ID, ובודקים igroup, LUN ID ו-reporting nodes.",
+   "basis": "פרק NetApp 2: lun map בפרק, שהוא הקיצור של lun mapping create. LUN ID 12 הוא הדוגמה מפרק NetApp 1. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap-ops": "lun mapping show -path /vol/vol_ds09/lun1 -fields igroup,lun-id,reporting-nodes"
+   }
+  },
+  {
+   "id": "no-rescan",
+   "kind": "simulated",
+   "steps": [
+    6
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי ה-mapping ולפני rescan, ה-host לא רואה נתיבים.",
+   "basis": "במודל, שלב חשיפה 4: mapped בלי rescan. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "mapped",
+     "eq": true
+    },
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "rescan",
+   "kind": "sourced",
+   "steps": [
+    7
+   ],
+   "sources": [
+    "course-ontap-ops"
+   ],
+   "text": "ב-vCenter עושים Rescan Storage על הקלאסטר ויוצרים New Datastore לפי ה-NAA.",
+   "basis": "פרק NetApp 2, הקצאת datastore. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "passages": {
+    "course-ontap-ops": "ואז ב-vCenter: Rescan Storage על הקלאסטר, ו-New Datastore לפי ה-NAA."
+   }
+  },
+  {
+   "id": "rescan-sim",
+   "kind": "simulated",
+   "steps": [
+    7
+   ],
+   "when": "preset",
+   "variant": "healthy",
+   "text": "אחרי rescan ה-device מופיע עם 4 נתיבים.",
+   "basis": "במודל, שלב חשיפה 6. שמות הדוגמה בתרשים: node-01, node-02, aggr1_n1, aggr1_n2, vol_ds01, lun1, svm_san01, lif_n1_a, lif_n2_a, lif_n1_b, lif_n2_b, ig_esx_cl01, LUN ID 12, naa.600a0980. צעדי החשיפה בשיעור: 1, 2, 3, 4, 5, ובמודל שלבים 0 עד 6.",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 4
+    },
+    {
+     "field": "datastore",
+     "eq": true
+    }
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "title": [
+    "two-fabrics",
+    "four-paths"
+   ],
+   "narration": [
+    "two-fabrics"
+   ],
+   "callout.0": [
+    "four-paths"
+   ]
+  },
+  {
+   "title": [
+    "ha-pair",
+    "aggr-owner"
+   ],
+   "narration": [
+    "ha-pair",
+    "aggr-owner",
+    "takeover-def"
+   ],
+   "callout.0": [
+    "aggr-owner"
+   ]
+  },
+  {
+   "title": [
+    "lif-target"
+   ],
+   "narration": [
+    "svm-owns",
+    "lif-target",
+    "mds-npiv",
+    "npv",
+    "zoning-first"
+   ],
+   "callout.0": [
+    "lif-target"
+   ]
+  },
+  {
+   "title": [
+    "vol-create"
+   ],
+   "narration": [
+    "vol-create",
+    "vol-unit"
+   ],
+   "callout.0": [
+    "vol-create"
+   ]
+  },
+  {
+   "title": [
+    "lun-create"
+   ],
+   "narration": [
+    "lun-svm",
+    "lun-create",
+    "unmap",
+    "naa"
+   ],
+   "callout.0": [
+    "lun-svm"
+   ]
+  },
+  {
+   "title": [
+    "igroup"
+   ],
+   "narration": [
+    "igroup"
+   ],
+   "callout.0": [
+    "igroup"
+   ]
+  },
+  {
+   "title": [
+    "lun-map"
+   ],
+   "narration": [
+    "lun-map",
+    "slm",
+    "no-rescan"
+   ],
+   "callout.0": [
+    "lun-map",
+    "slm"
+   ]
+  },
+  {
+   "title": [
+    "rescan"
+   ],
+   "narration": [
+    "rescan",
+    "naa",
+    "rescan-sim"
+   ],
+   "callout.0": [
+    "rescan",
+    "naa"
+   ]
+  },
+  {
+   "title": [
+    "masking-missing"
+   ],
+   "narration": [
+    "masking-missing",
+    "initiator-login"
+   ],
+   "callout.0": [
+    "igroup"
+   ],
+   "prompt": [
+    "masking-fixed"
+   ],
+   "success": [
+    "masking-fixed"
+   ]
+  },
+  {
+   "title": [
+    "alua"
+   ],
+   "narration": [
+    "alua",
+    "alua-fallback"
+   ],
+   "callout.0": [
+    "alua",
+    "alua-count"
+   ]
+  },
+  {
+   "title": [
+    "fc-lif-takeover",
+    "takeover-ao"
+   ],
+   "narration": [
+    "fc-lif-takeover",
+    "takeover-ao",
+    "two-fabrics"
+   ],
+   "callout.0": [
+    "single-path"
+   ],
+   "prompt": [
+    "single-path"
+   ],
+   "success": [
+    "single-path",
+    "takeover-ao"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "healthy-4",
+   "claim": "four-paths",
+   "step": 0,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "basis": "2 vHBA x 2 LIF",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 4
+    }
+   ]
+  },
+  {
+   "id": "mapped-no-rescan",
+   "claim": "no-rescan",
+   "step": 6,
+   "variant": "healthy",
+   "params": {
+    "exposed": 4,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "basis": "mapped, no rescan",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "rescan-4",
+   "claim": "rescan-sim",
+   "step": 7,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "basis": "after rescan",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 4
+    }
+   ]
+  },
+  {
+   "id": "missing-0",
+   "claim": "masking-missing",
+   "step": 8,
+   "variant": "missing",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 0
+   },
+   "accepted": false,
+   "basis": "no WWPN in igroup",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 0
+    }
+   ]
+  },
+  {
+   "id": "fixed-4",
+   "claim": "masking-fixed",
+   "step": 8,
+   "variant": "missing",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "accepted": true,
+   "basis": "back in igroup",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 4
+    },
+    {
+     "field": "optimized",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "fixed-but-fabric-down",
+   "claim": "masking-fixed",
+   "step": 8,
+   "variant": "missing",
+   "params": {
+    "exposed": 6,
+    "fabricA": 0,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "accepted": false,
+   "basis": "fabric A down",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "alua-2-2",
+   "claim": "alua-count",
+   "step": 9,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 0,
+    "inIgroup": 1
+   },
+   "basis": "owner node-01",
+   "checks": [
+    {
+     "field": "optimized",
+     "eq": 2
+    },
+    {
+     "field": "nonOptimized",
+     "eq": 2
+    }
+   ]
+  },
+  {
+   "id": "one-path",
+   "claim": "single-path",
+   "step": 10,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 0,
+    "takeover": 1,
+    "inIgroup": 1
+   },
+   "accepted": true,
+   "basis": "only n2b",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 1
+    },
+    {
+     "field": "optimized",
+     "eq": 1
+    }
+   ]
+  },
+  {
+   "id": "takeover-only",
+   "claim": "single-path",
+   "step": 10,
+   "variant": "healthy",
+   "params": {
+    "exposed": 6,
+    "fabricA": 1,
+    "takeover": 1,
+    "inIgroup": 1
+   },
+   "accepted": false,
+   "basis": "n2a+n2b",
+   "checks": [
+    {
+     "field": "pathCount",
+     "eq": 2
+    }
+   ]
+  }
+ ]
+}
