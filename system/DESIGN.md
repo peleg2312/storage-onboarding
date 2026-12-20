@@ -1,4 +1,12 @@
-# Design of the onboarding system (2026-12 redesign)
+# Design of the onboarding system (2026-12 redesign, pass 2)
+
+**Pass 2 (Peleg, 11:08: «יותר קריא, יותר ברור, צבעים יותר נורמלים, שיהיה ברור לנחפף, תנצל את גודל המסך») overrides the world below:**
+- Normal colours: white header with a hairline, light grey ground `#f4f6f8`, white sheets, one blue accent (`--acc #2563eb`, `--accink/--pri #1d4ed8`), amber `--sig #d97706` only for "waiting for you", red/green only for state. Dark: `#111418` ground, `#1a1f25` sheets, blue `#60a5fa`.
+- Titles in Plex Sans 700 (`--disp` now equals `--sans`); no serif. Frank Ruhl files stay vendored but unused.
+- Use the screen: `.wrap` up to 1680px; side columns ~400px; reading text up to ~85ch at 17-18px on wide screens; multi-column layouts on wide screens instead of one narrow column.
+- Clear for the trainee: one obvious next step, plain labels, no decoration.
+
+The table and sections below are the first pass, kept for history; the tokens in app.css are the truth.
 
 Mode: **Operate** (mentor screens) and **Read** (chapters, tasks). People read here for many hours a day, on a
 Windows 10 PC in Chrome, offline. Hebrew, right to left. Light by default, dark available.
