@@ -16,10 +16,12 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 | Path | What |
 |---|---|
 | `system/` | the web system. `app/onboarding/` is the Python package; `static/` the SPA; `seed/content.json` the built-in course; `static/lessons/` the 3D lessons; `deploy/openshift/` manifests; `Containerfile`; `tools/make_bundle.sh`; `tests/` |
-| `site/index.html` | the course website (a single big Hebrew HTML page, also published on claude.ai). **Course content is authored here.** `site/lessons/` and `site/gameday/` go with it |
+| `site/index.html` | the course website (a single big Hebrew HTML page). **Course content is authored here.** `site/lessons/` and `site/gameday/` go with it |
 | `content/` | structured export of the site by `content/export.py` (chapters, tasks, glossary, GameDay scenarios and bash scripts, `all-tasks.md`) |
 | `visual-lessons/` | the 8 interactive 3D lessons (`*.html`, self-contained), their sources in `src/`, screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
 | `demo/` | the browser-only demo (fake backend in `src/backend.js` over localStorage), built by `demo/tools/build.py` from `system/` |
+| `archive/` | the pages that were published on claude.ai under Peleg's previous account (site, task list with his marks, questions doc, demo), frozen as of 2026-12-20. See `archive/README.md` |
+| `docs/` | `STATE.md` (where things stand, next steps) and `HISTORY.md` (every request and decision since 2026-12-17) |
 
 ## System architecture
 
@@ -49,11 +51,13 @@ cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o 
 # offline install package (source + manifests + README; checked with sha256sum -c)
 cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-system-1.2.3.tar.gz
 
-# demo for claude.ai
+# browser-only demo (a static page, no server)
 cd demo && python3 tools/build.py && node tools/test_backend.js
 ```
 
 Real-browser checks: use the Playwright plugin against the local server, light and dark, desktop and phone width.
+
+The repo is the only source of truth. The project started in a claude.ai channel on another account; nothing there is reachable from here. `docs/HISTORY.md` has the whole story and `archive/` the published pages.
 
 ## Working rules
 
@@ -84,4 +88,4 @@ Real-browser checks: use the Playwright plugin against the local server, light a
 - "NAA" means only the LUN identifier (NetApp `naa.600a0980…`, PowerMax `naa.60000970…`). The first hex digit of a WWN is "סוג ה-WWN", never NAA.
 - The UI must be professional and very readable for many hours a day.
 
-Peleg marks tasks on the claude.ai page "כל המשימות בחפיפה" (relevant / half / not relevant, plus quality and a note); those marks live on claude.ai, not in this repo.
+Peleg reviewed tasks with marks (relevant / half / not relevant, quality, note). His marks so far are in `archive/artifacts/task-list/marks.json`; all were acted on. For a new review round, give him a page or file to mark and store the result in the repo.
