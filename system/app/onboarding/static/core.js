@@ -143,8 +143,15 @@ function copyText(text, btn) {
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () { fallback(); }); }
   else fallback();
   function fallback() {
-    var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("ההעתקה לא הצליחה", true); } ta.remove();
+    /* plain http (no clipboard API): copy through a hidden text box, without moving the page or losing the button's focus */
+    var back = document.activeElement;
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(ta); ta.focus({preventScroll: true}); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    if (back && back.focus && document.contains(back)) back.focus({preventScroll: true});
+    if (ok) done(); else toast("ההעתקה לא הצליחה. מסמנים את הטקסט ומעתיקים ידנית.", true);
   }
 }
 function pill(cls, text) { return '<span class="pill ' + cls + '">' + esc(text) + "</span>"; }
