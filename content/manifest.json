@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T13:04:25Z",
+  "generated_at": "2026-12-20T14:06:01Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "512b140e857a3bda291cc68248a6b2c9c3836fdf444fd31e2c4254344911a8a4",
-    "html_bytes": 2040673,
+    "html_sha256": "0fd6910214c750fdf5c27e24a5824efafb29330fc24b0abc72445ee22fa18073",
+    "html_bytes": 2059335,
     "scripts_folder": "gameday",
     "scripts_files": 32,
     "scripts_sha256": "5165bd383df4152d238613311d8ccf0d27705ea5dfddce1989680804f2c9c87c"
@@ -30,10 +30,10 @@
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 50,
+      "lab": 51,
       "read_only": 50,
       "paper": 20,
-      "unspecified": 26
+      "unspecified": 25
     },
     "tasks_by_mode": {
       "lab": 54,
@@ -1179,7 +1179,21 @@
     "gameday_scripts_archive": "gameday/scripts.tar"
   },
   "warnings": [
-    "task pmax-exam-1: 2 mentor <details>; joined in mentor_html"
+    "task mds-exam-1: 3 mentor <details>; joined in mentor_html",
+    "task mds-exam-2: 2 mentor <details>; joined in mentor_html",
+    "task mds-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task pmax-exam-1: 4 mentor <details>; joined in mentor_html",
+    "task pmax-exam-2: 2 mentor <details>; joined in mentor_html",
+    "task pmax-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task ontap-exam-1: 3 mentor <details>; joined in mentor_html",
+    "task ontap-exam-2: 2 mentor <details>; joined in mentor_html",
+    "task ontap-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task pflex-exam-1: 3 mentor <details>; joined in mentor_html",
+    "task pflex-exam-2: 2 mentor <details>; joined in mentor_html",
+    "task pflex-exam-3: 2 mentor <details>; joined in mentor_html",
+    "task ocp-exam-1: 3 mentor <details>; joined in mentor_html",
+    "task ocp-exam-2: 2 mentor <details>; joined in mentor_html",
+    "task ocp-exam-3: 2 mentor <details>; joined in mentor_html"
   ],
   "validation": {
     "passed": true,

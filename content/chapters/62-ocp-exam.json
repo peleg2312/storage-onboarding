@@ -15,11 +15,16 @@
     "ocp-exam-3"
   ],
   "links_to_chapters": [
-    "ocp-lab",
-    "ocp-trouble",
     "ocp-platform",
+    "k8s",
+    "ocp-storage",
+    "csi",
+    "trident",
+    "ocp-trouble",
+    "ocp-lab",
+    "databases",
     "cases"
   ],
   "mentor_only_blocks": [],
-  "html": "<h1 class=\"ct\">מבחן OpenShift</h1>\n<p>המבחן סוגר את חלק OpenShift. הוא בודק שאתה יכול להקים CSI ולעבוד איתו לבד, לחקור תקלה אמיתית, ולהסביר מה קורה בכל שלב. לא ממשיכים לנושא הבא בחפיפה לפני שעוברים אותו.</p>\n<ul>\n<li><strong>מי בוחן:</strong> החופף, או איש צוות בכיר שמכיר את ה-CSI של PowerFlex ואת Trident. עדיף ששניהם יהיו בחלק המעשי.</li>\n<li><strong>איך:</strong> פנים מול פנים. בחלק המעשי הבוחן רואה את המסך שלך כל הזמן. מותר להשתמש בתיעוד של Dell ו-NetApp שיש ברשת הסגורה, בפרקי החפיפה ובתוצרים שכתבת במשימות. אסור שמישהו יעזור.</li>\n<li><strong>מה כולל:</strong> מבחן מעשי ב-lab ומבחן בעל פה. מבחן החקירה בייצור הוא רשות, ונותן לבוחן תמונה טובה יותר כשאחד משני הראשונים עבר על הגבול.</li>\n<li><strong>מעבר:</strong> לפי הקריטריונים שבסוף כל מבחן. צריך לעבור את המעשי ואת בעל פה.</li>\n<li><strong>אם לא עברת:</strong> הבוחן כותב בדיוק מה חסר. חוזרים על המשימות של אותו נושא בפרק <a href=\"#ocp-lab\">OpenShift 7</a> (התקנה: משימות 1 ו-2; VolumeAttachment ומיפוי: 3; snapshot והגדלה: 4 ו-5; תקלות: 7 ו-<a href=\"#ocp-trouble\">OpenShift 6</a>; ניטור: 8 עד 10; Block ו-RWX: 11), ונבחנים שוב על החלק שנכשל, אחרי שהמשימות האלה נבדקו שוב.</li>\n</ul>\n<h2>המבחנים</h2>\n<div data-task-ref=\"ocp-exam-1\"></div>\n<div data-task-ref=\"ocp-exam-2\"></div>\n<div data-task-ref=\"ocp-exam-3\"></div>\n<div class=\"box link\">\n<p class=\"boxh\">חיבורים</p>\n<p>החומר: <a href=\"#ocp-platform\">OpenShift 1</a> עד <a href=\"#ocp-lab\">OpenShift 7</a>. תקלות: <a href=\"#ocp-trouble\">OpenShift 6</a> ו-<a href=\"#cases\">תיקי חקירה</a>.</p>\n</div>"
+  "html": "<h1 class=\"ct\">מבחן OpenShift</h1>\n<p>אין כאן חומר חדש ואין רשימת שאלות לקרוא. זה הזמן לוודא שהנושא יושב אצלך, והחופף בודק את זה איתך.</p>\n<h2>מה עושים</h2>\n<ol>\n<li><strong>חוזרים על החומר</strong> של הנושא: הפרקים, המשימות וההערות שלך. הפרקים:<ul><li><a href=\"#ocp-platform\">OpenShift 1: הפלטפורמה</a></li><li><a href=\"#k8s\">OpenShift 2: אחסון ב-K8s</a></li><li><a href=\"#ocp-storage\">OpenShift 3: אחסון מתקדם</a></li><li><a href=\"#csi\">OpenShift 4: CSI PowerFlex</a></li><li><a href=\"#trident\">OpenShift 5: Trident</a></li><li><a href=\"#ocp-trouble\">OpenShift 6: תקלות</a></li><li><a href=\"#ocp-lab\">OpenShift 7: CSI מעשי וניטור</a></li></ul></li>\n<li><strong>כשאתה מוכן, אמור לחופף שיבחן אותך.</strong> המבחן פנים מול פנים: חלק מעשי ב-lab וחלק בעל פה. אם החופף יחליט, יש גם חלק רשות.</li>\n<li><strong>אחרי המבחן</strong> החופף יגיד לך אחד משניים: לחזור על נקודות מסוימות (הוא ירשום לך אותן, ואחרי שחזרת עליהן הוא בוחן שוב), או לעבור לנושא הבא, <a href=\"#databases\">האפליקציות שעל האחסון</a>.</li>\n</ol>\n<h2>חלקי המבחן</h2>\n<div data-task-ref=\"ocp-exam-1\"></div>\n<div data-task-ref=\"ocp-exam-2\"></div>\n<div data-task-ref=\"ocp-exam-3\"></div>\n<div class=\"box link\">\n<p class=\"boxh\">חיבורים</p>\n<p>החומר: <a href=\"#ocp-platform\">OpenShift 1</a> עד <a href=\"#ocp-lab\">OpenShift 7</a>. תקלות: <a href=\"#ocp-trouble\">OpenShift 6</a> ו-<a href=\"#cases\">תיקי חקירה</a>.</p>\n</div>"
 }
