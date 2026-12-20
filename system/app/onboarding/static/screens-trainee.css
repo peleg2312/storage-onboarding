@@ -4,14 +4,14 @@
    content.css is generated from the course page; the reading rules here bring it into this design. */
 
 /* ======================================================================
-   Home: a dashboard. Main column: the next step, then the stages. Side column: what waits, feedback, numbers.
+   Home: a dashboard. Main column: the next step, then the topics. Side column: what waits, feedback, numbers.
    ====================================================================== */
 .tday{display:flex;flex-direction:column;gap:20px}
 .tcols{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,26vw,440px);gap:20px;align-items:start}
 .tcols>.stack{gap:20px}
 /* narrower than a dashboard: one column, ordered by what to do first */
 @media(max-width:1099px){
-  .tcols{display:flex;flex-direction:column;gap:16px}
+  .tcols{display:flex;flex-direction:column;align-items:stretch;gap:16px}
   .tcols>.stack{display:contents}
   .tday .hero.today{order:1}.tday .waiting{order:2}.tday .tgate{order:3}.tday .tstages{order:4}.tday .tfeed{order:5}.tday .tnums{order:6}
 }

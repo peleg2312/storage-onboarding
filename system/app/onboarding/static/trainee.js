@@ -380,7 +380,7 @@
         '<div class="hello"><h1 id="hi">שלום ' + esc(first) + "</h1><p>" + esc(lead) + "</p></div>" +
         '<div class="now"><span class="nowic" aria-hidden="true">' + H.icon(now.ic) + '</span><div class="nowt"><span class="k">' + esc(now.k) + '</span><b>' + esc(now.t) + "</b>" +
         (now.s ? '<span class="s">' + esc(now.s) + "</span>" : "") + '</div><a class="btn pri" href="' + now.href + '">' + esc(now.b) + "</a></div>" +
-        '<div class="runwrap"><div class="runhd"><span>' + (ci >= 0 ? "עכשיו בנושא: <b>" + esc(cur) + "</b>" : "ההתקדמות בתוכנית") + '</span><span class="pc"><b>' + p.pct + "%</b> מהתוכנית הושלמו</span></div>" + topicRun(parts, ci) + "</div></section>";
+        '<div class="runwrap"><div class="runhd"><span>' + "ההתקדמות לפי נושא" + '</span><span class="pc"><b>' + p.pct + "%</b> מהתוכנית הושלמו</span></div>" + topicRun(parts, ci) + "</div></section>";
 
       var feed = '<section class="card tfeed"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
         (d.feedback.length ? '<div class="list">' + d.feedback.map(function (s) {
