@@ -171,3 +171,10 @@
   .rvgrid>*>*{order:5}
   .rvmain>.versions{order:0}.rvmain>.thread{order:1}#rv{order:2}.rvside>.alert{order:3}.rvmain>.cform{order:4}.rvside>.mnotes{order:5}.rvmain>.taskview{order:6}
 }
+
+/* ---------- review queue ---------- */
+.mreviews .card>.hd h2,.mq .hd h2{display:flex;align-items:center;gap:10px}
+.mreviews .hd .sigtag::before{display:none}
+.mreviews .li{padding-block:14px}
+.mreviews .li .t{font-weight:600;font-size:16px}
+.mreviews .li .old{color:var(--warn);font-weight:600}
