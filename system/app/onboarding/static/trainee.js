@@ -334,7 +334,7 @@
     var prev = c.prev ? '<a class="rtnav prev" rel="prev" href="#/ch/' + esc(c.prev.id) + u + '" title="הפרק הקודם: ' + esc(c.prev.title) + ' (Alt+→)"><span aria-hidden="true">→</span> הקודם</a>' : '<span class="rtnav off" aria-hidden="true"><span>→</span> הקודם</span>';
     var nl = c.next && c.next.locked && !user;
     var next = c.next && !nl ? '<a class="rtnav next" rel="next" href="#/ch/' + esc(c.next.id) + u + '" title="הפרק הבא: ' + esc(c.next.title) + ' (Alt+←)">הבא <span aria-hidden="true">←</span></a>'
-      : '<span class="rtnav off"' + (nl ? ' title="הפרק הבא נעול עד שהחופף מאשר את הבוחן"' : ' aria-hidden="true"') + ">" + (nl ? lockIcon() : "") + 'הבא <span aria-hidden="true">←</span></span>';
+      : '<span class="rtnav off"' + (nl ? ' title="הפרק הבא נעול עד שעוברים את המבחן"' : ' aria-hidden="true"') + ">" + (nl ? lockIcon() : "") + 'הבא <span aria-hidden="true">←</span></span>';
     return '<div class="rtools" role="toolbar" aria-label="ניווט בפרק">' +
       '<button type="button" class="rtbtn railbtn" id="railbtn" aria-pressed="' + view.rail + '" title="' + (view.rail ? "הצגת רשימת הפרקים" : "קיפול רשימת הפרקים") + '">' + H.icon("book") + '<span class="rtl">' + (view.rail ? "הצגת הרשימה" : "קיפול הרשימה") + "</span></button>" +
       '<span class="grow"></span><nav class="rtpn" aria-label="פרק קודם והבא">' + prev + next + "</nav>" +
