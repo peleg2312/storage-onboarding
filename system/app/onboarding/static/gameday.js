@@ -47,12 +47,13 @@
       if (["console", "drills", "runs"].indexOf(tabNow) < 0) tabNow = "console";
       var faultBy = {};
       g.faults.forEach(function (f) { faultBy[f.scenario] = (faultBy[f.scenario] || []).concat([f]); });
-      var html = '<div class="wrap"><div class="ph"><div><p class="eyebrow">מעבדה</p><h1>GameDay</h1><p>שוברים דבר אחד מוגדר במעבדה, הנחפף חוקר, ובסוף מחזירים בדיוק את מה שהיה.</p></div>' +
+      var SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/>' + (g.apply_enabled ? '<path d="M12 8v4M12 16h.01"/>' : '<path d="m9 12 2 2 4-4"/>') + "</svg>";
+      var html = '<div class="wrap mgd"><div class="ph"><div><h1>GameDay</h1><p>שוברים דבר אחד מוגדר במעבדה, הנחפף חוקר, ובסוף מחזירים בדיוק את מה שהיה.</p></div>' +
         '<button type="button" class="btn pri" id="newdrill">תרגיל חדש לנחפף</button></div>' +
-        (g.apply_enabled ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow"><b>הרצה אמיתית מופעלת בשרת.</b> לפני כל שינוי עוברים dry run ומקלידים אישור, והמערכת בודקת את ה-allow list ואת הזהות של ה-target.</div></div>' :
-          '<div class="alert info" style="margin-bottom:16px"><div class="grow"><b>השרת מוגדר ל-dry run בלבד.</b> אפשר לבנות תרגיל ולראות בדיוק מה ישתנה. מפעילים הרצה אמיתית עם <code>GAMEDAY_APPLY_ENABLED=true</code> אחרי שה-targets מוגדרים ונבדקו.</div></div>');
+        (g.apply_enabled ? '<div class="gdmode live">' + SHIELD + '<div class="grow"><b>הרצה אמיתית מופעלת בשרת.</b> לפני כל שינוי עוברים dry run ומקלידים אישור, והמערכת בודקת את ה-allow list ואת הזהות של ה-target.</div></div>' :
+          '<div class="gdmode safe">' + SHIELD + '<div class="grow"><b>השרת מוגדר ל-dry run בלבד.</b> אפשר לבנות תרגיל ולראות בדיוק מה ישתנה, בלי לגעת במעבדה. מפעילים הרצה אמיתית עם <code>GAMEDAY_APPLY_ENABLED=true</code> אחרי שה-targets מוגדרים ונבדקו.</div></div>');
       if (g.faults.length) {
-        html += '<section class="stack" style="margin-bottom:20px;gap:10px"><h2 style="margin:0;font-size:18px">תקלות פתוחות במעבדה (' + g.faults.length + ")</h2>" + g.faults.map(function (f) {
+        html += '<section class="stack gdfaults"><h2>תקלות פתוחות במעבדה (' + g.faults.length + ")</h2>" + g.faults.map(function (f) {
           return '<div class="fault"><span class="pill bad">פתוחה</span><div class="grow"><b>' + esc(f.title) + '</b><div class="small">' + H.ltr(f.target) + " · <span class=\"mono\">" + esc(f.object_key) + "</span> · מאז " + H.ago(f.since) + " · " + esc(f.user) + "</div></div>" +
             '<div class="row"><a class="btn sm" href="#/gameday?scenario=' + esc(f.scenario) + "&action=restore&target=" + f.target_id + '">לשחזר</a>' +
             '<button class="btn sm ghost" type="button" data-dismiss="' + f.break_run_id + '">שוחזר ידנית</button></div></div>';
@@ -118,7 +119,7 @@
     var action = q.action === "restore" || (faults.length && q.action !== "break") ? "restore" : "break";
     var myDrills = drills.filter(function (d) { return d.scenario === s.key && (d.state === "planned" || d.state === "live" || d.state === "solved"); });
     var el = $("#scpanel");
-    var html = '<div class="card"><div class="row between"><div><p class="eyebrow">' + esc(s.kind_label) + " · " + scNum(s.key) + '</p><h2 style="margin:0;font-size:22px">' + esc(s.title) + "</h2></div>" +
+    var html = '<div class="card"><div class="row between"><div><h2 class="sct">' + esc(s.title) + '</h2><p class="small muted sck">' + esc(s.kind_label) + ' · <span class="mono">' + scNum(s.key) + "</span></p></div>" +
       (s.task_id ? '<a class="btn sm ghost" href="#/task/' + esc(s.task_id) + '">המשימה בתוכן</a>' : "") + "</div>" +
       '<p style="margin:10px 0 16px">' + esc(s.what) + "</p>" +
       '<ol class="steps" aria-label="שלבים"><li class="on" data-st="1" aria-current="step">פרטים</li><li data-st="2">dry run</li><li data-st="3">אישור והרצה</li><li data-st="4">תוצאה</li></ol>';
@@ -142,7 +143,7 @@
       (myDrills.length ? '<label class="f">קישור לתרגיל<span class="h">כשהשבירה מצליחה, התרגיל מתחיל והנחפף מקבל התראה</span><select class="in" name="drill"><option value="">בלי תרגיל</option>' + myDrills.map(function (d) {
         return '<option value="' + d.id + '"' + (String(d.id) === String(q.drill) ? " selected" : "") + ">" + esc(d.trainee) + " · " + DRILL[d.state][1] + "</option>";
       }).join("") + "</select></label>" : "") +
-      '<div class="row"><button class="btn pri" type="submit">הרצת dry run</button><span class="small muted">לא מתחבר לשום מערכת. מראה בדיוק מה ייעשה.</span></div></form><div id="gdout" style="margin-top:18px"></div></div>';
+      '<div class="row gdgo"><button class="btn pri" type="submit">הרצת dry run</button><span class="small muted">בטוח: לא מתחבר לשום מערכת. מראה בדיוק מה ייעשה.</span></div></form><div id="gdout" style="margin-top:18px"></div></div>';
     el.innerHTML = html;
     var f = $("#gdf");
     function setStep(n, okUpTo) {
@@ -206,7 +207,7 @@
     out.scrollIntoView({behavior: "smooth", block: "nearest"});
     var f = $("#apf"); if (!f) return;
     var b = f.querySelector("[type=submit]");
-    f.elements.confirm.addEventListener("input", function () { b.disabled = f.elements.confirm.value.trim() !== run.confirm_value; });
+    f.elements.confirm.addEventListener("input", function () { b.disabled = f.elements.confirm.value.trim() !== run.confirm_value; f.elements.confirm.classList.toggle("match", !b.disabled); });
     f.addEventListener("submit", function (e) {
       e.preventDefault(); H.busy(b, true);
       App.post("/api/gameday/apply", {dry_run_id: run.id, confirm: f.elements.confirm.value.trim()}).then(function (r) {
@@ -297,7 +298,7 @@
         if (d.state !== "closed" && d.fault_open) note += '<p class="small muted" id="closehint" style="margin:0">אפשר לסגור אחרי שמשחזרים את המעבדה.</p>';
         if (!acts) acts = '<span class="small muted">התרגיל סגור.</span>';
         v.innerHTML = '<div class="wrap"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/gameday?tab=drills">תרגילים</a><span aria-hidden="true">›</span><span>' + esc(d.trainee) + "</span></div>" +
-          '<div class="ph"><div><p class="eyebrow">תרגיל GameDay · ' + esc(d.trainee) + "</p><h1>" + esc(d.title) + '</h1><p class="row">' + App.drillPill(d.state) + (d.fault_open ? H.pill("bad", "תקלה פתוחה במעבדה") : "") +
+          '<div class="ph"><div><h1>' + esc(d.title) + '</h1><p class="row"><span class="small muted">תרגיל GameDay · ' + esc(d.trainee) + "</span>" + App.drillPill(d.state) + (d.fault_open ? H.pill("bad", "תקלה פתוחה במעבדה") : "") +
           (d.target ? '<span class="small muted">' + H.ltr(d.target) + "</span>" : "") + "</p></div>" +
           (d.started_at ? '<div style="text-align:end"><div class="timer" id="timer" role="timer"></div><div class="small muted">' + (d.ended_at ? "משך התרגיל" : "מאז ההתחלה") + "</div></div>" : "") + "</div>" +
           '<div class="grid side"><div class="stack"><div class="card"><div class="symptom prose"><h3 style="margin-top:12px">מה הנחפף רואה</h3>' + H.symptomHtml(d.body_html) + "</div></div>" +
