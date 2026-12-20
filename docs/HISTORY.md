@@ -5,7 +5,7 @@ access to the original claude.ai channel, its threads, artifacts or memory. Pele
 infrastructure engineer, air-gapped network) moved to a different claude.ai account on 2026-12-20, and
 everything from the old account is now in this repo.
 
-- **Period covered:** 2026-12-17 21:29 to 2026-12-20 08:55.
+- **Period covered:** 2026-12-17 21:29 to 2026-12-20 (redesign round on the new account included).
 - **Times:** all times are **UTC**, as the sources record them. Israel time (Asia/Jerusalem) in December
   is UTC+2, so 21:29 UTC = 23:29 in Israel.
 - **Sources:** the channel timeline, the three work threads (course content, offline system, 3D
@@ -57,7 +57,8 @@ everything from the old account is now in this repo.
 | 1.1.11 | 12-19 18:19 | First 2 lessons embedded (NetApp, PowerFlex); sanitizer/CSP/full-screen support. | 180, 199 |
 | 1.2.0 | 12-19 23:08 | Submissions and mentor review (inline highlights, pass/fail on exams), all 8 lessons, 4 content fixes. | 189, 222 |
 | 1.2.1 | 12-20 04:25 | Improvement round from Peleg's marks → 231 tasks. | 189, 222 |
-| 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. Current. | all pass |
+| 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. | all pass |
+| 1.3.0 | 12-20 (new account) | Real-browser fixes on both sides, full redesign, task type on cards, browser tests. Current. | 191, 222, 202 + 253 browser |
 
 Each new package archived the previous one. None of these packages has ever been installed on
 OpenShift or run against real systems.
@@ -503,6 +504,16 @@ onboarding ESXi host has one name everywhere, **esx03**.
   with a JSON dump of his marks, questions doc, the 8 lesson artifacts, the demo), `archive/` copies of
   other project files with value, this `docs/HISTORY.md`, and CLAUDE.md/STATE.md updated to point only
   to repo paths.
+
+**09:06 – new account, Claude Code project thread.** Peleg: "Open both sides (חופף and נחפף) in a real browser with Playwright and fix every button and flow that doesn't work. Redesign both sides to look professional and very readable for long hours (use ui-ux-pro-max, impeccable, frontend-design) ... commit each step, keep all tests passing, add Playwright tests ... Publish the site as a new artifact ... build the offline package ... list anything missing in docs/MISSING.md". At 09:10, 09:17 and 09:51 he asked for more parallel workers and more speed («תעשה את זה מהר יותר»).
+- The project file (tar) and the uploaded bundle were the same commit 0a8cf01; the tar was used.
+- Real-browser pass (parallel agents per side). Trainee: 7 fixes (scroll position after the long task jump that hid the breadcrumb; full-screen lesson Esc and Back; phone search over the bell; replies/handled jumping to the top, new `App.refresh`; phone chapter list and menu focus; copy over plain http; one click sending several requests). Mentor: 6 fixes, worst: a reply on the review page went to the submission of an earlier page (handlers piled on `#view`); small hit areas in audit and notes; phone search; cancel of a passage note losing the selection; dialogs focusing the wrong field; toasts eating clicks.
+- Redesign (decided by Claude, `system/DESIGN.md`): petrol shell, stone ground, white reading sheets, aqua accent, OS2-yellow "waiting for you" signal, Frank Ruhl Libre for titles (vendored, OFL), the fibre run as the one signature. Trainee day view, reader 17px/1.8, task type on each card (new `tasks.mode`), submission thread as a conversation; drill timer and clock times removed from the trainee side. Mentor dashboard "who needs what", review page with the decision first and capped mentor notes, calm GameDay console, compact audit on phone, inert background behind dialogs.
+- Course site: copy buttons and "בוצע" marks failed inside the claude.ai sandbox (clipboard and localStorage refused) – fixed with fallbacks and per-person `db` storage; dark-mode switch; keyboard search; phone chapter text squeezed to 230px; restyled to the same direction, fonts inlined. Content unchanged (seed identical).
+- Demo backend ported to `api.py` (520 checks), build is a folder with lessons as files.
+- Independent review: 3 more fixes (task type empty after upgrade from 1.2.2, mentor focus after reply, avatar contrast).
+- Created two artifacts on the new account (private): demo "מערכת החפיפה (הדגמה)" and site "חפיפת צוות אחסון". Package **1.3.0** built.
+- Tests added: `system/tests/browser/trainee_flows.js`, `mentor_flows.js`, `site/tests/site_clicks.js`, `demo/tools/walk.mjs`.
 
 ---
 

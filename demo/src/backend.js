@@ -493,7 +493,7 @@
   function taskView(t, user, forUid) {
     var staff = isManager(user);
     var v = {id: t.id, chapter_id: t.chapter_id, level: t.level, title: t.title, kind: t.kind || "task", body_html: t.body_html,
-             hints: clone(t.hints || [])};
+             hints: clone(t.hints || []), mode: t.mode === undefined ? null : t.mode};
     if (staff) { v.mentor_html = t.mentor_html || ""; v.scenario = t.scenario === undefined ? null : t.scenario; }
     var uid = forUid || (!staff ? user.id : null);
     if (uid) {
