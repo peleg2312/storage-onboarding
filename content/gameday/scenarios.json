@@ -1,0 +1,1438 @@
+{
+  "schema_version": "1.0.0",
+  "scripts_readme": "gameday/scripts/README.md",
+  "scripts_archive": "gameday/scripts.tar",
+  "installer": "gameday/scripts/gameday-install.sh",
+  "installer_check": {
+    "embedded": 31,
+    "identical": 31,
+    "different": [],
+    "missing_loose": [],
+    "not_embedded": []
+  },
+  "shared_files": [
+    {
+      "path": "gameday/scripts/README.md",
+      "source_name": "README.md",
+      "bytes": 16293,
+      "sha256": "7904fc990e7fd31e10e1799e1faf16c49f00ee5c913889b1c0a2b29f440f6a5f",
+      "executable": false
+    },
+    {
+      "path": "gameday/scripts/gameday-install.sh",
+      "source_name": "gameday-install.sh.txt",
+      "bytes": 158375,
+      "sha256": "e89263f1ba3d1ff6a63898deea3851e5e92e9bc2c329c00a06744c5c8cf75e05",
+      "executable": true
+    },
+    {
+      "path": "gameday/scripts/lab-targets.example.conf",
+      "source_name": "lab-targets.example.conf.txt",
+      "bytes": 1949,
+      "sha256": "0d800bcd6e72b28d2f3d43a8173e0e117252d309bbf365048556050936f0a37d",
+      "executable": false
+    },
+    {
+      "path": "gameday/scripts/lib-vc.ps1",
+      "source_name": "lib-vc.ps1.txt",
+      "bytes": 4100,
+      "sha256": "05b9729a1dc02ce64f265103395cd1856aeb443a1b29b7228aad4a11e32e6dc6",
+      "executable": false
+    },
+    {
+      "path": "gameday/scripts/lib.sh",
+      "source_name": "lib.sh.txt",
+      "bytes": 15348,
+      "sha256": "0ccc9511e00b9f5d47ca063b7d66f0673b6a9dd7dc5c3936baaa9adc16374bc4",
+      "executable": true
+    },
+    {
+      "path": "gameday/scripts/prod-deny.example.conf",
+      "source_name": "prod-deny.example.conf.txt",
+      "bytes": 527,
+      "sha256": "c93418abf7081c56bf15c269d76a1bdfca6ef1de9b35885fd917776235e15b82",
+      "executable": false
+    }
+  ],
+  "hands_on": [
+    {
+      "id": "01-mds-zone-member",
+      "number": "01",
+      "task_id": "gameday-1",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "חצי מהנתיבים של host נעלמו",
+      "environment": "Cisco MDS, דרך ה-CLI ב-ssh",
+      "environment_short": "Cisco MDS",
+      "object": "member אחד ב-zone אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "ה-member יוצא מה-zone",
+      "trainee_view_html": "vCenter מתריע על host של lab: אובדן redundancy של נתיבים ל-datastores. ב-Host &gt; Configure &gt; Storage Devices, בלשונית Paths, חצי מהנתיבים Dead או חסרים. ה-VMs עובדים.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>בדקו ב-vCenter, ב-Host &gt; Configure &gt; Storage Adapters, דרך איזה HBA (vmhba) עוברים הנתיבים החסרים. כולם מאותו fabric?</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>אם ה-HBA של אותו fabric מחובר לסוויץ' ועשה FLOGI (נרשם ב-fabric), הפורט כנראה תקין. מה עוד צריך כדי שה-HBA יראה את הפורט של המערך?</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>ב-MDS של אותו fabric: <code>show flogi database vsan 20</code>, <code>show zoneset active vsan 20</code>, והשוואה של ה-zone של ה-host הזה ל-zone של host שכן.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> member אחד (pWWN או device-alias) ב-zone אחד, ב-VSAN אחד. החופף בוחר host של lab שיש לו zone משלו ב-fabric B.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם <code>zone commit</code>). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם <code>--zoneset</code> שניתן הוא לא הפעיל.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01\n./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01\n./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>מחזירים את ה-member ל-zone ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member pwwn 10:00:00:00:c9:00:00:01\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend\n</code></pre></div>\n<p><code>zone commit</code> רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-MDS <code>show zone name z_lab_host1 vsan 20</code> מראה את ה-member, וב-<code>show zoneset active vsan 20</code> הוא מסומן כמחובר. ב-vCenter, בלשונית Paths, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?</li>\n<li>למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?</li>\n<li>איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?</li>\n</ul>",
+      "what_the_script_changes": "מוציא member אחד מה-zone ומפעיל מחדש את ה-zoneset הפעיל (וב-enhanced zoning גם zone commit). ה-host נשאר עם נתיבים רק ב-fabric השני. אין השבתה, יש אובדן redundancy. הסקריפט עוצר אם יש session פתוח של zoning ב-VSAN, או אם --zoneset שניתן הוא לא הפעיל.",
+      "commands": {
+        "break_dry_run": [
+          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01"
+        ],
+        "break_apply": [
+          "./01-mds-zone-member/break.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply"
+        ],
+        "restore_dry_run": [
+          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01"
+        ],
+        "restore_apply": [
+          "./01-mds-zone-member/restore.sh --target lab-mds-b --vsan 20 --zone z_lab_host1 --member-type pwwn --member 10:00:00:00:c9:00:00:01 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "show zoneset active vsan 20\nshow zoneset name ZS_FAB_B vsan 20\nconf t\n zone name z_lab_host1 vsan 20\n  member pwwn 10:00:00:00:c9:00:00:01\n exit\n zoneset activate name ZS_FAB_B vsan 20\n zone commit vsan 20\nend"
+      ],
+      "manual_fix_notes": [
+        "מחזירים את ה-member ל-zone ומפעילים את ה-zoneset. לפני activate משווים את ה-zoneset המלא לפעיל, כדי לא להפעיל בטעות שינוי של מישהו אחר.",
+        "zone commit רק אם ה-VSAN ב-enhanced zoning. אחר כך ב-vCenter: Rescan Storage על ה-host."
+      ],
+      "verify_fix": "ב-MDS show zone name z_lab_host1 vsan 20 מראה את ה-member, וב-show zoneset active vsan 20 הוא מסומן כמחובר. ב-vCenter, בלשונית Paths, כל הנתיבים Active.",
+      "debrief_questions": [
+        "איך ידעת שזה zoning ולא פורט? איזה מסך או פלט הוכיח את זה?",
+        "למה ה-VMs לא הרגישו כלום? מה היה קורה אם ה-fabric השני היה נופל עכשיו?",
+        "איזו התרעה או בדיקה יומית הייתה תופסת host עם נתיבים רק ב-fabric אחד?"
+      ],
+      "related_sanset_cases": [
+        "Case 07",
+        "Case 44"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/01-mds-zone-member/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/01-mds-zone-member/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/01-mds-zone-member/break.sh",
+          "gameday/scripts/01-mds-zone-member/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "02-mds-port-shut",
+      "number": "02",
+      "task_id": "gameday-2",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "הנתיבים דרך HBA אחד נעלמו",
+      "environment": "Cisco MDS, דרך ה-CLI ב-ssh",
+      "environment_short": "Cisco MDS",
+      "object": "פורט F אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "הפורט ב-shutdown",
+      "trainee_view_html": "צוות VMware: \"ב-host אחד של lab נעלמו כל הנתיבים שעוברים דרך HBA אחד. ה-HBA השני עובד.\" ב-vCenter, בלשונית Paths של ה-devices, הנתיבים דרך ה-HBA הזה Dead.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>האם כל הנתיבים החסרים עוברים דרך אותו vmhba? אם כן, חפשו משהו שקרה לכבל או לפורט בקצה השני שלו.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>מצאו לאיזה פורט ב-MDS ה-HBA מחובר (לפי ה-WWPN ב-Storage Adapters). מה הסטטוס של הפורט, ומה הסיבה שהסוויץ' נותן?</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p><code>show interface fc1/5 brief</code>, ואז <code>show logging log | include fc1/5</code> כדי לראות מתי ולמה הפורט ירד.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> פורט F אחד (פורט שמחובר ל-host או למערך). החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים ב-port-channel.</p>\n<p><strong>מה הסקריפט משנה:</strong> מריץ <code>shutdown</code> על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5\n./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5\n./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-HBA. ב-vCenter: Rescan Storage על ה-host, וכל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בפלט בין \"Administratively down\" לבין לינק שנפל בגלל כבל?</li>\n<li>איך מוצאים מי ביצע shutdown ומתי?</li>\n<li>אם הפורט היה של המערך ולא של host, כמה hosts היו נפגעים?</li>\n</ul>",
+      "what_the_script_changes": "מריץ shutdown על פורט F אחד. ה-HBA שמחובר אליו מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-HBA השני.",
+      "commands": {
+        "break_dry_run": [
+          "./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5"
+        ],
+        "break_apply": [
+          "./02-mds-port-shut/break.sh --target lab-mds-b --interface fc1/5 --apply"
+        ],
+        "restore_dry_run": [
+          "./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5"
+        ],
+        "restore_apply": [
+          "./02-mds-port-shut/restore.sh --target lab-mds-b --interface fc1/5 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend"
+      ],
+      "manual_fix_notes": [],
+      "verify_fix": "show interface fc1/5 brief מראה up במצב F, ו-show flogi database interface fc1/5 מראה את ה-WWPN של ה-HBA. ב-vCenter: Rescan Storage על ה-host, וכל הנתיבים Active.",
+      "debrief_questions": [
+        "מה ההבדל בפלט בין \"Administratively down\" לבין לינק שנפל בגלל כבל?",
+        "איך מוצאים מי ביצע shutdown ומתי?",
+        "אם הפורט היה של המערך ולא של host, כמה hosts היו נפגעים?"
+      ],
+      "related_sanset_cases": [
+        "Case 44"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/02-mds-port-shut/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/02-mds-port-shut/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/02-mds-port-shut/break.sh",
+          "gameday/scripts/02-mds-port-shut/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "03-ontap-fc-lif-down",
+      "number": "03",
+      "task_id": "gameday-3",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "פחות נתיבים ל-NetApp",
+      "environment": "NetApp ONTAP, דרך ה-cluster shell ב-ssh",
+      "environment_short": "NetApp ONTAP",
+      "object": "FC LIF אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "ה-LIF ב-admin down",
+      "trainee_view_html": "צוות VMware: \"ל-hosts של lab שמחוברים ל-NetApp יש פחות נתיבים, ו-vCenter מראה פחות נתיבים Active (I/O) מבדרך כלל. אין השבתה.\"",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>כמה נתיבים חסרים, ולאיזה target? ב-vCenter, בלשונית Paths, רואים את ה-WWPN של ה-target בכל נתיב.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>אם ה-WWPN של ה-target לא רשום יותר ב-fabric, הבעיה בצד של ה-SVM ולא ב-host.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>ב-ONTAP: <code>network interface show -vserver lab_svm1 -data-protocol fcp</code> (השוו status-admin ל-status-oper). ב-MDS: <code>show fcns database vsan 20</code>. אפשר גם ב-System Manager, ברשימת ה-network interfaces.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> FC LIF אחד (fcp או fc-nvme) של SVM אחד. LIF הוא הכתובת של ה-SVM ברשת. ב-FC יש לו WWPN משלו.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוריד FC LIF אחד ל-<code>status-admin down</code>. ה-WWPN שלו יוצא מה-fabric והנתיבים דרכו נעלמים. FC LIF לא עובר ל-node אחר, לכן רק multipathing שומר על הגישה. הסקריפט מסרב ל-LIF שאינו fcp או fc-nvme, ול-LIF שכבר לא admin up.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1\n./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./03-ontap-fc-lif-down/restore.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1\n./03-ontap-fc-lif-down/restore.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>network interface show -vserver lab_svm1 -lif lab_fc_lif1 -fields status-admin,status-oper\nnetwork interface modify -vserver lab_svm1 -lif lab_fc_lif1 -status-admin up\nnetwork interface show -vserver lab_svm1 -data-protocol fcp\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ה-LIF up ב-admin וב-oper, ה-WWPN שלו חזר ל-<code>show fcns database</code> ב-MDS, וב-vCenter אחרי Rescan Storage מספר הנתיבים חזר לרגיל.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בין admin down לבין oper down, ומה כל אחד אומר על הסיבה?</li>\n<li>למה FC LIF לא עובר ל-node אחר כמו LIF של NFS?</li>\n<li>מתי מורידים FC LIF בכוונה, ומה בודקים לפני?</li>\n</ul>",
+      "what_the_script_changes": "מוריד FC LIF אחד ל-status-admin down. ה-WWPN שלו יוצא מה-fabric והנתיבים דרכו נעלמים. FC LIF לא עובר ל-node אחר, לכן רק multipathing שומר על הגישה. הסקריפט מסרב ל-LIF שאינו fcp או fc-nvme, ול-LIF שכבר לא admin up.",
+      "commands": {
+        "break_dry_run": [
+          "./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1"
+        ],
+        "break_apply": [
+          "./03-ontap-fc-lif-down/break.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1 --apply"
+        ],
+        "restore_dry_run": [
+          "./03-ontap-fc-lif-down/restore.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1"
+        ],
+        "restore_apply": [
+          "./03-ontap-fc-lif-down/restore.sh --target lab-ontap --vserver lab_svm1 --lif lab_fc_lif1 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "network interface show -vserver lab_svm1 -lif lab_fc_lif1 -fields status-admin,status-oper\nnetwork interface modify -vserver lab_svm1 -lif lab_fc_lif1 -status-admin up\nnetwork interface show -vserver lab_svm1 -data-protocol fcp"
+      ],
+      "manual_fix_notes": [],
+      "verify_fix": "ה-LIF up ב-admin וב-oper, ה-WWPN שלו חזר ל-show fcns database ב-MDS, וב-vCenter אחרי Rescan Storage מספר הנתיבים חזר לרגיל.",
+      "debrief_questions": [
+        "מה ההבדל בין admin down לבין oper down, ומה כל אחד אומר על הסיבה?",
+        "למה FC LIF לא עובר ל-node אחר כמו LIF של NFS?",
+        "מתי מורידים FC LIF בכוונה, ומה בודקים לפני?"
+      ],
+      "related_sanset_cases": [
+        "Case 11"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/03-ontap-fc-lif-down/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/03-ontap-fc-lif-down/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/03-ontap-fc-lif-down/break.sh",
+          "gameday/scripts/03-ontap-fc-lif-down/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "04-ontap-qos-throttle",
+      "number": "04",
+      "task_id": "gameday-4",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "VM איטי, והמערך לא עמוס",
+      "environment": "NetApp ONTAP, דרך ה-cluster shell ב-ssh",
+      "environment_short": "NetApp ONTAP",
+      "object": "volume אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "QoS עם תקרת IOPS נמוכה",
+      "trainee_view_html": "בעלי VM ב-lab: \"ה-VM איטי מאז הבוקר. לא שינינו כלום.\" ב-vCenter, ב-VM &gt; Monitor &gt; Performance, ה-latency של הדיסק גבוה וה-IOPS עומד כמעט על קו ישר. אם ה-VM מופיע ב-SANset, רואים שם latency גבוה על ה-LUN ב-NetApp בזמן שה-node לא עמוס.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>IOPS שעומד על מספר עגול, עם latency גבוה ומערך רגוע, הוא סימן למגבלה ולא לעומס.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>מצאו את ה-volume שה-LUN של ה-datastore יושב בו. מה מוגדר עליו?</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p><code>volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group</code>, ואז <code>qos policy-group show</code>.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> volume אחד. QoS policy group היא תקרה של IOPS או throughput שמוגדרת על volume או על LUN.</p>\n<p><strong>מה הסקריפט משנה:</strong> יוצר QoS policy group בשם <code>gd_throttle</code> עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם <code>gd_throttle</code> כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100\n./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1\n./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group\nvolume modify -vserver lab_svm1 -volume lab_vol1 -qos-policy-group none\nqos policy-group show -policy-group gd_throttle\n</code></pre></div>\n<p>מספיק להוריד את ה-policy מה-volume. אם הנחפף לא מחק את <code>gd_throttle</code>, <code>restore.sh</code> מוחק אותה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>volume show ... -fields qos-policy-group</code> מראה <code>-</code>. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?</li>\n<li>איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?</li>\n<li>מי אצלנו רשאי לשים QoS, ואיפה זה צריך להיות מתועד?</li>\n</ul>",
+      "what_the_script_changes": "יוצר QoS policy group בשם gd_throttle עם תקרת IOPS נמוכה, ומצמיד אותה ל-volume אחד. הסקריפט מסרב אם gd_throttle כבר קיימת, אם ל-volume כבר יש QoS (רגיל או adaptive), אם ל-LUN בתוכו יש QoS משלו, או אם ה-volume נראה כמו root volume.",
+      "commands": {
+        "break_dry_run": [
+          "./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100"
+        ],
+        "break_apply": [
+          "./04-ontap-qos-throttle/break.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --iops 100 --apply"
+        ],
+        "restore_dry_run": [
+          "./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1"
+        ],
+        "restore_apply": [
+          "./04-ontap-qos-throttle/restore.sh --target lab-ontap --vserver lab_svm1 --volume lab_vol1 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "volume show -vserver lab_svm1 -volume lab_vol1 -fields qos-policy-group\nvolume modify -vserver lab_svm1 -volume lab_vol1 -qos-policy-group none\nqos policy-group show -policy-group gd_throttle"
+      ],
+      "manual_fix_notes": [
+        "מספיק להוריד את ה-policy מה-volume. אם הנחפף לא מחק את gd_throttle, restore.sh מוחק אותה."
+      ],
+      "verify_fix": "volume show ... -fields qos-policy-group מראה -. ב-vCenter ה-IOPS של ה-VM עולה וה-latency יורד.",
+      "debrief_questions": [
+        "מה ההבדל בין QoS על volume לבין QoS על LUN, ולמה ONTAP לא מרשה את שניהם יחד?",
+        "איך היית מוכיח לבעלי ה-VM שזו תקרה ולא עומס?",
+        "מי אצלנו רשאי לשים QoS, ואיפה זה צריך להיות מתועד?"
+      ],
+      "related_sanset_cases": [
+        "Case 01",
+        "Case 16"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/04-ontap-qos-throttle/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/04-ontap-qos-throttle/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/04-ontap-qos-throttle/break.sh",
+          "gameday/scripts/04-ontap-qos-throttle/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "05-ontap-nvme-hostnqn",
+      "number": "05",
+      "task_id": "gameday-5",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "datastore על NVMe נעלם מ-host אחד",
+      "environment": "NetApp ONTAP, דרך ה-cluster shell ב-ssh",
+      "environment_short": "NetApp ONTAP",
+      "object": "רשומת host NQN אחת ב-subsystem אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "ה-host יוצא מה-subsystem",
+      "trainee_view_html": "צוות VMware: \"ב-host אחד של lab ה-datastore שעל NVMe/FC לא זמין. בשאר ה-hosts בקלאסטר הוא כן.\" ב-vCenter, ב-Host &gt; Configure &gt; Storage Devices, ה-device של ה-namespace חסר ב-host הזה.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>ב-NVMe אין igroup עם WWPN. איך המערך יודע לאיזה host מותר לראות namespace?</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>השוו את רשימת ה-hosts של ה-subsystem ל-NQN של ה-host. את ה-NQN הנכון מוצאים ב-subsystem אחר שאותו host מחובר אליו, או ברישום של הצוות. השוו תו אחרי תו.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p><code>vserver nvme subsystem host show -vserver lab_svm1 -subsystem lab_sub1</code>, <code>vserver nvme subsystem controller show -vserver lab_svm1</code>, <code>vserver nvme subsystem map show -vserver lab_svm1</code>.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> רשומת host NQN אחת ב-subsystem אחד של NVMe. NQN הוא השם של host או של subsystem ב-NVMe, כמו WWPN ב-FC. ה-subsystem מחזיק את רשימת ה-hosts שמותר להם לראות את ה-namespaces שלו.</p>\n<p><strong>מה הסקריפט משנה:</strong> מוציא NQN של host אחד מ-subsystem אחד. ה-host מאבד את ה-namespaces של ה-subsystem הזה. עם <code>--decoy yes</code> נוסף במקומו NQN שנראה דומה ומסתיים ב-<code>-gd-wrong</code>. הסיומת מזויפת בכוונה, ולכן היא אף פעם לא NQN אמיתי של host שכן. <strong>בוחרים namespace בלי VMs שרצים עליו</strong>, כי ה-host מאבד אליו גישה.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes\n./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./05-ontap-nvme-hostnqn/restore.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001\n./05-ontap-nvme-hostnqn/restore.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>vserver nvme subsystem host show -vserver lab_svm1 -subsystem lab_sub1\nvserver nvme subsystem host add -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_RIGHT_NQN\nvserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_NQN_ENDING_-gd-wrong\n</code></pre></div>\n<p>את השורה השלישית צריך רק אם ה-break רץ עם <code>--decoy yes</code>. אחר כך ב-vCenter: Rescan Storage על ה-host.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ה-NQN הנכון ברשימה של ה-subsystem, וה-decoy לא. ב-vCenter ה-device חזר ל-Storage Devices של ה-host, וה-datastore זמין.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מאיפה בא ה-NQN של host, ומתי הוא יכול להשתנות?</li>\n<li>איך בודקים NQN לפני שמוסיפים אותו ל-subsystem?</li>\n<li>מה ההבדל בין \"ה-host לא רואה\" ב-NVMe לבין אותו סימפטום ב-SCSI עם igroup?</li>\n</ul>\n<p><strong>בתחקיר, סדר בדיקה בשלוש השכבות:</strong> ONTAP: ה-host NQN ב-subsystem מול ה-NQN שצוות VMware מסר, map קיים, LIF של fc-nvme למעלה. MDS: FLOGI של ה-LIF, ו-zone פעיל ל-LIF של fc-nvme (לא ל-LIF של fcp). vCenter: יש ל-host adapter של NVMe over Fibre Channel ב-Storage Adapters, ומה מופיע ב-Storage Devices אחרי Rescan Storage. הנחפף מסביר איזה פלט או מסך מכריע בכל שכבה.</p>",
+      "what_the_script_changes": "מוציא NQN של host אחד מ-subsystem אחד. ה-host מאבד את ה-namespaces של ה-subsystem הזה. עם --decoy yes נוסף במקומו NQN שנראה דומה ומסתיים ב--gd-wrong. הסיומת מזויפת בכוונה, ולכן היא אף פעם לא NQN אמיתי של host שכן. בוחרים namespace בלי VMs שרצים עליו, כי ה-host מאבד אליו גישה.",
+      "commands": {
+        "break_dry_run": [
+          "./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes"
+        ],
+        "break_apply": [
+          "./05-ontap-nvme-hostnqn/break.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --decoy yes --apply"
+        ],
+        "restore_dry_run": [
+          "./05-ontap-nvme-hostnqn/restore.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001"
+        ],
+        "restore_apply": [
+          "./05-ontap-nvme-hostnqn/restore.sh --target lab-ontap --vserver lab_svm1 --subsystem lab_sub1 --host-nqn nqn.2014-08.org.nvmexpress:uuid:00000000-0000-0000-0000-000000000001 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "vserver nvme subsystem host show -vserver lab_svm1 -subsystem lab_sub1\nvserver nvme subsystem host add -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_RIGHT_NQN\nvserver nvme subsystem host remove -vserver lab_svm1 -subsystem lab_sub1 -host-nqn THE_NQN_ENDING_-gd-wrong"
+      ],
+      "manual_fix_notes": [
+        "את השורה השלישית צריך רק אם ה-break רץ עם --decoy yes. אחר כך ב-vCenter: Rescan Storage על ה-host."
+      ],
+      "verify_fix": "ה-NQN הנכון ברשימה של ה-subsystem, וה-decoy לא. ב-vCenter ה-device חזר ל-Storage Devices של ה-host, וה-datastore זמין.",
+      "debrief_questions": [
+        "מאיפה בא ה-NQN של host, ומתי הוא יכול להשתנות?",
+        "איך בודקים NQN לפני שמוסיפים אותו ל-subsystem?",
+        "מה ההבדל בין \"ה-host לא רואה\" ב-NVMe לבין אותו סימפטום ב-SCSI עם igroup?"
+      ],
+      "related_sanset_cases": [
+        "Case 07"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/05-ontap-nvme-hostnqn/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/05-ontap-nvme-hostnqn/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/05-ontap-nvme-hostnqn/break.sh",
+          "gameday/scripts/05-ontap-nvme-hostnqn/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "06-pflex-sdc-iops-limit",
+      "number": "06",
+      "task_id": "gameday-6",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "volume אחד איטי מ-host אחד",
+      "environment": "PowerFlex, דרך scli (ה-CLI של PowerFlex) או ה-GUI",
+      "environment_short": "PowerFlex",
+      "object": "מיפוי אחד של volume ל-SDC",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "מגבלת IOPS על המיפוי",
+      "trainee_view_html": "צוות אפליקציה ב-OpenShift: \"pod אחד שלנו, עם PVC של PowerFlex, איטי מאוד. pods אחרים על אותו מערך בסדר, וגם ה-node לא עמוס.\"",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>אם רק volume אחד איטי והמערכת בריאה, חפשו משהו שמוגדר על ה-volume הזה או על המיפוי שלו.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>ב-PowerFlex אפשר להגדיר מגבלה למיפוי של volume ל-SDC מסוים. בדקו את המיפוי עצמו, ב-GUI או ב-scli.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>מוצאים את ה-volume: <code>oc get pv PV_NAME -o jsonpath='{.spec.csi.volumeHandle}'</code>. ה-volumeHandle בנוי מ-system ID, מקף ו-volume ID. <code>scli --query_volume --volume_id VOLUME_ID</code> מראה את שם ה-volume במערך (בדוגמה <code>lab_vol1</code>). אחר כך <code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41</code>.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> מיפוי אחד של volume אחד ל-SDC אחד. SDC הוא הדרייבר של PowerFlex ב-host. מגבלה על מיפוי חלה רק על ה-SDC הזה. החופף בוחר PVC של PowerFlex ב-lab שיש עליו pod שרץ, ומשתמש ב-volume שלו וב-IP של ה-SDC ב-node של ה-pod.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (<code>scli --set_sdc_volume_limits</code>). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם <code>scli --login</code>; הסקריפט לא נוגע בסיסמה.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50\n./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41\n./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41\nscli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0\n</code></pre></div>\n<p><code>--limit_iops 0</code> מבטל את המגבלה. זו גם השורה ש-<code>restore.sh</code> שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.</p>\n<p><strong>מה בודקים בהרצה הראשונה של 06</strong> (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-<code>restore.sh</code> מסומנת <code>VERIFY</code>, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":</p>\n<ol>\n<li>לפני ה-break מריצים ביד, על המיפוי שנבחר, את <code>scli --query_sdc_volume_limits</code> (רק קריאה). רושמים איך הפלט מראה מיפוי בלי מגבלה: 0, או מילה כמו unlimited. אם <code>break.sh</code> לא מזהה את הפלט, הוא עוצר עם <code>cannot read the current IOPS limit</code> ולא משנה כלום.</li>\n<li>במדריך ה-CLI של scli לגרסה שלכם מוודאים ש-<code>--limit_iops 0</code> מבטל מגבלה. אם בגרסה שלכם ערך אחר עושה את זה, מתקנים את השורה המסומנת ב-<code>restore.sh</code> לפני ה-<code>--apply</code> הראשון, ומשתמשים באותו ערך בתיקון ביד.</li>\n<li>ב-dry run של <code>restore.sh</code> השורה שמודפסת היא <code>scli --set_sdc_volume_limits ... --limit_iops &lt;saved-limit_iops&gt;</code>. הערך נשמר ב-break: המגבלה שהייתה לפני, או 0 אם לא הייתה.</li>\n<li>אחרי ה-<code>--apply</code> הראשון של <code>restore.sh</code> מריצים שוב את הקריאה משלב 1. הפלט צריך להיות בדיוק מה שנרשם שם.</li>\n</ol>\n<p><strong>איך בודקים שהתיקון עבד:</strong> הפקודה <code>scli --query_sdc_volume_limits</code> מראה את הערך שהיה לפני ה-break (<code>restore.sh</code> מדפיס אותו). ה-pod חוזר למהירות רגילה.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה volumes אחרים על אותו SDC לא הושפעו?</li>\n<li>איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?</li>\n<li>איך היית מוצא את כל המיפויים עם מגבלה במערכת?</li>\n</ul>",
+      "what_the_script_changes": "מגדיר מגבלת IOPS על המיפוי של volume אחד ל-SDC אחד (scli --set_sdc_volume_limits). volumes אחרים, וגם אותו volume ב-SDC אחר, לא מושפעים. לפני ההרצה החופף מתחבר בעצמו עם scli --login; הסקריפט לא נוגע בסיסמה.",
+      "commands": {
+        "break_dry_run": [
+          "./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50"
+        ],
+        "break_apply": [
+          "./06-pflex-sdc-iops-limit/break.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --iops 50 --apply"
+        ],
+        "restore_dry_run": [
+          "./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41"
+        ],
+        "restore_apply": [
+          "./06-pflex-sdc-iops-limit/restore.sh --target lab-pflex --volume lab_vol1 --sdc-ip 10.0.0.41 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "scli --query_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41\nscli --set_sdc_volume_limits --volume_name lab_vol1 --sdc_ip 10.0.0.41 --limit_iops 0"
+      ],
+      "manual_fix_notes": [
+        "--limit_iops 0 מבטל את המגבלה. זו גם השורה ש-restore.sh שולח כשלא הייתה מגבלה לפני ה-break. אפשר לתקן גם מה-GUI, במיפוי של ה-volume.",
+        "מה בודקים בהרצה הראשונה של 06 (פעם אחת לכל גרסה של PowerFlex). השורה הזו ב-restore.sh מסומנת VERIFY, כי הסקריפט מניח ש-0 פירושו \"בלי מגבלה\":"
+      ],
+      "verify_fix": "הפקודה scli --query_sdc_volume_limits מראה את הערך שהיה לפני ה-break (restore.sh מדפיס אותו). ה-pod חוזר למהירות רגילה.",
+      "debrief_questions": [
+        "למה volumes אחרים על אותו SDC לא הושפעו?",
+        "איך מבדילים בנתונים בין מגבלה על מיפוי לבין שכן רועש?",
+        "איך היית מוצא את כל המיפויים עם מגבלה במערכת?"
+      ],
+      "related_sanset_cases": [],
+      "script_files": {
+        "break": [
+          "gameday/scripts/06-pflex-sdc-iops-limit/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/06-pflex-sdc-iops-limit/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/06-pflex-sdc-iops-limit/break.sh",
+          "gameday/scripts/06-pflex-sdc-iops-limit/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "07-ocp-pvc-wrong-sc",
+      "number": "07",
+      "task_id": "gameday-7",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "PVC תקוע ב-Pending",
+      "environment": "OpenShift, דרך oc או ה-console",
+      "environment_short": "OpenShift",
+      "object": "PVC אחד חדש ב-namespace של התרגול",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "שם StorageClass עם שגיאת כתיב",
+      "trainee_view_html": "צוות אפליקציה: \"פתחנו PVC בשם gd-app-data ב-namespace gd-lab, והוא תקוע ב-Pending כבר רבע שעה. ה-StorageClass עובד אצל אחרים.\"",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>מה ה-events של ה-PVC אומרים? ב-console: Storage &gt; PersistentVolumeClaims, או <code>oc describe pvc</code>.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>השוו את <code>storageClassName</code> של ה-PVC לרשימה של <code>oc get storageclass</code>, אות אחרי אות.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>אי אפשר לשנות StorageClass של PVC קיים. צריך למחוק וליצור מחדש. שמרו את ה-labels, כדי שהחופף יוכל לנקות בסוף.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> PVC אחד חדש ב-namespace של התרגול.</p>\n<p><strong>מה הסקריפט משנה:</strong> יוצר PVC אחד, ושם ה-StorageClass בו הוא העתק עם שגיאת כתיב של StorageClass אמיתי (שתי אותיות מוחלפות, או אות חסרה). אין StorageClass כזה, ולכן ה-PVC נשאר Pending ואף volume לא נוצר.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate\n./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./07-ocp-pvc-wrong-sc/restore.sh --target lab-ocp --namespace gd-lab\n./07-ocp-pvc-wrong-sc/restore.sh --target lab-ocp --namespace gd-lab --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>oc -n gd-lab describe pvc gd-app-data\noc get storageclass\noc -n gd-lab get pvc gd-app-data -o yaml &gt; gd-app-data.yaml\n# edit: fix storageClassName, remove status, uid, resourceVersion, creationTimestamp; keep the labels\noc -n gd-lab delete pvc gd-app-data\noc -n gd-lab create -f gd-app-data.yaml\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>oc -n gd-lab get pvc gd-app-data</code> מראה Bound עם ה-StorageClass הנכון (אם הנחפף בחר StorageClass של WaitForFirstConsumer, ה-PVC נשאר Pending עם אירוע WaitForFirstConsumer עד ש-pod משתמש בו, וגם זה תיקון נכון), ו-<code>oc -n gd-lab get pvc -l gameday=true</code> מראה אותו. אם ה-labels נמחקו, מוחקים את ה-PVC ביד. אם ה-reclaim policy של ה-StorageClass היא Retain, ה-PV נשאר אחרי ה-restore וצריך לנקות אותו ואת ה-volume במערך.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>איפה ראית את השגיאה הראשונה: ב-PVC, ב-events או ב-console?</li>\n<li>למה אי אפשר לתקן StorageClass על PVC קיים?</li>\n<li>איזו בדיקה לפני deploy הייתה תופסת את זה?</li>\n</ul>",
+      "what_the_script_changes": "יוצר PVC אחד, ושם ה-StorageClass בו הוא העתק עם שגיאת כתיב של StorageClass אמיתי (שתי אותיות מוחלפות, או אות חסרה). אין StorageClass כזה, ולכן ה-PVC נשאר Pending ואף volume לא נוצר.",
+      "commands": {
+        "break_dry_run": [
+          "./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate"
+        ],
+        "break_apply": [
+          "./07-ocp-pvc-wrong-sc/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply"
+        ],
+        "restore_dry_run": [
+          "./07-ocp-pvc-wrong-sc/restore.sh --target lab-ocp --namespace gd-lab"
+        ],
+        "restore_apply": [
+          "./07-ocp-pvc-wrong-sc/restore.sh --target lab-ocp --namespace gd-lab --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "oc -n gd-lab describe pvc gd-app-data\noc get storageclass\noc -n gd-lab get pvc gd-app-data -o yaml > gd-app-data.yaml\n# edit: fix storageClassName, remove status, uid, resourceVersion, creationTimestamp; keep the labels\noc -n gd-lab delete pvc gd-app-data\noc -n gd-lab create -f gd-app-data.yaml"
+      ],
+      "manual_fix_notes": [],
+      "verify_fix": "oc -n gd-lab get pvc gd-app-data מראה Bound עם ה-StorageClass הנכון (אם הנחפף בחר StorageClass של WaitForFirstConsumer, ה-PVC נשאר Pending עם אירוע WaitForFirstConsumer עד ש-pod משתמש בו, וגם זה תיקון נכון), ו-oc -n gd-lab get pvc -l gameday=true מראה אותו. אם ה-labels נמחקו, מוחקים את ה-PVC ביד. אם ה-reclaim policy של ה-StorageClass היא Retain, ה-PV נשאר אחרי ה-restore וצריך לנקות אותו ואת ה-volume במערך.",
+      "debrief_questions": [
+        "איפה ראית את השגיאה הראשונה: ב-PVC, ב-events או ב-console?",
+        "למה אי אפשר לתקן StorageClass על PVC קיים?",
+        "איזו בדיקה לפני deploy הייתה תופסת את זה?"
+      ],
+      "related_sanset_cases": [],
+      "script_files": {
+        "break": [
+          "gameday/scripts/07-ocp-pvc-wrong-sc/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/07-ocp-pvc-wrong-sc/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/07-ocp-pvc-wrong-sc/break.sh",
+          "gameday/scripts/07-ocp-pvc-wrong-sc/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "08-ocp-pvc-access-mode",
+      "number": "08",
+      "task_id": "gameday-8",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "PVC משותף שלא נוצר",
+      "environment": "OpenShift, דרך oc או ה-console",
+      "environment_short": "OpenShift",
+      "object": "PVC אחד חדש ב-namespace של התרגול",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "access mode שה-StorageClass לא נותן",
+      "trainee_view_html": "צוות אפליקציה: \"ביקשנו volume משותף בשם gd-shared-data ב-namespace gd-lab, לכמה pods. הוא לא נוצר, ועם אותו StorageClass PVCs רגילים נוצרים לנו בלי בעיה.\"",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>מה ה-events של ה-PVC אומרים, ומי כתב אותם? שימו לב לשם של ה-provisioner.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>בדקו את <code>accessModes</code> ואת <code>volumeMode</code> של ה-PVC. מה ה-CSI driver של ה-StorageClass הזה תומך בו?</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>volume של בלוק במצב Filesystem לא יכול להיות מחובר בכתיבה לכמה nodes. צריך ReadWriteOnce, או StorageClass של קבצים שנותן RWX.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> PVC אחד חדש ב-namespace של התרגול. access mode אומר כמה nodes יכולים לחבר את ה-volume. ReadWriteMany (RWX) הוא כמה nodes בכתיבה.</p>\n<p><strong>מה הסקריפט משנה:</strong> יוצר PVC אחד שמבקש ReadWriteMany (או ReadOnlyMany) עם <code>volumeMode: Filesystem</code> מ-StorageClass של בלוק. ה-CSI driver מסרב, ה-PVC נשאר Pending עם אירוע ProvisioningFailed. הנוסח של ההודעה תלוי ב-driver. הסקריפט לא יכול לשאול את ה-driver מה הוא תומך: אם ה-PVC נהיה Bound, מריצים restore ובוחרים StorageClass אחר.</p>\n<p><strong>תנאי מוקדם, פעם אחת:</strong> StorageClass של בלוק עם <code>volumeBindingMode: Immediate</code>. ה-StorageClass הרגיל שלנו של PowerFlex הוא <code>WaitForFirstConsumer</code>, ושם ה-PVC רק מחכה ל-pod בלי שום שגיאה, כך שאין תקלה למצוא. החופף יוצר פעם אחת, בקלאסטר של ה-lab בלבד, עותק בשם <code>gd-powerflex-immediate</code> (זה גם שלב 5 בהכנה). את ה-provisioner, ה-parameters ו-allowedTopologies (אם יש) מעתיקים מה-StorageClass של PowerFlex ב-lab, בלי annotations:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code># LAB ONLY (GameDay 07 and 08). Copy provisioner, parameters and allowedTopologies\n# (if any) from the lab PowerFlex StorageClass: oc get storageclass NAME -o yaml\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: gd-powerflex-immediate\n  labels:\n    gameday: \"true\"\nprovisioner: csi-vxflexos.dellemc.com\nparameters:\n  storagepool: LAB_POOL\n  systemID: LAB_SYSTEM_ID\nreclaimPolicy: Delete\nallowVolumeExpansion: true\nvolumeBindingMode: Immediate\n</code></pre></div>\n<p>יוצרים אותו עם <code>oc apply -f gd-powerflex-immediate.yaml</code>. <strong>אם הוא חסר:</strong> ה-dry run רק מדפיס את הבדיקה. עם <code>--apply</code> הסקריפט קורא את ה-StorageClass לפני כל שינוי. אם הוא לא קיים, או שה-<code>volumeBindingMode</code> שלו הוא <code>WaitForFirstConsumer</code>, הסקריפט עוצר עם <code>GAMEDAY STOP</code>, לא יוצר PVC, ואומר ליצור את <code>gd-powerflex-immediate</code>.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate\n./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./08-ocp-pvc-access-mode/restore.sh --target lab-ocp --namespace gd-lab\n./08-ocp-pvc-access-mode/restore.sh --target lab-ocp --namespace gd-lab --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>oc -n gd-lab describe pvc gd-shared-data\noc -n gd-lab get pvc gd-shared-data -o yaml &gt; gd-shared-data.yaml\n# edit: accessModes [ReadWriteOnce] (or a file StorageClass that gives RWX); keep the labels\noc -n gd-lab delete pvc gd-shared-data\noc -n gd-lab create -f gd-shared-data.yaml\n</code></pre></div>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ה-PVC Bound, עם ה-labels של התרגול. את הסיבה הנחפף מסביר במשפט: למה בלוק במצב Filesystem לא נותן RWX.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>מה ההבדל בין ReadWriteOnce ל-ReadWriteMany, ומי מחליט מה נתמך?</li>\n<li>מה היית עונה לצוות שבאמת צריך volume משותף?</li>\n<li>למה ההודעה באה מה-provisioner ולא מ-Kubernetes עצמו?</li>\n</ul>",
+      "what_the_script_changes": "יוצר PVC אחד שמבקש ReadWriteMany (או ReadOnlyMany) עם volumeMode: Filesystem מ-StorageClass של בלוק. ה-CSI driver מסרב, ה-PVC נשאר Pending עם אירוע ProvisioningFailed. הנוסח של ההודעה תלוי ב-driver. הסקריפט לא יכול לשאול את ה-driver מה הוא תומך: אם ה-PVC נהיה Bound, מריצים restore ובוחרים StorageClass אחר.",
+      "commands": {
+        "break_dry_run": [
+          "./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate"
+        ],
+        "break_apply": [
+          "./08-ocp-pvc-access-mode/break.sh --target lab-ocp --namespace gd-lab --storageclass gd-powerflex-immediate --apply"
+        ],
+        "restore_dry_run": [
+          "./08-ocp-pvc-access-mode/restore.sh --target lab-ocp --namespace gd-lab"
+        ],
+        "restore_apply": [
+          "./08-ocp-pvc-access-mode/restore.sh --target lab-ocp --namespace gd-lab --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "oc -n gd-lab describe pvc gd-shared-data\noc -n gd-lab get pvc gd-shared-data -o yaml > gd-shared-data.yaml\n# edit: accessModes [ReadWriteOnce] (or a file StorageClass that gives RWX); keep the labels\noc -n gd-lab delete pvc gd-shared-data\noc -n gd-lab create -f gd-shared-data.yaml"
+      ],
+      "manual_fix_notes": [],
+      "verify_fix": "ה-PVC Bound, עם ה-labels של התרגול. את הסיבה הנחפף מסביר במשפט: למה בלוק במצב Filesystem לא נותן RWX.",
+      "debrief_questions": [
+        "מה ההבדל בין ReadWriteOnce ל-ReadWriteMany, ומי מחליט מה נתמך?",
+        "מה היית עונה לצוות שבאמת צריך volume משותף?",
+        "למה ההודעה באה מה-provisioner ולא מ-Kubernetes עצמו?"
+      ],
+      "related_sanset_cases": [],
+      "script_files": {
+        "break": [
+          "gameday/scripts/08-ocp-pvc-access-mode/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/08-ocp-pvc-access-mode/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/08-ocp-pvc-access-mode/break.sh",
+          "gameday/scripts/08-ocp-pvc-access-mode/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    },
+    {
+      "id": "09-vc-vm-disk-iops-limit",
+      "number": "09",
+      "task_id": "gameday-9",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "VM איטי, והמערך אומר שהוא רגוע",
+      "environment": "vCenter, דרך PowerCLI ב-pwsh",
+      "environment_short": "vCenter",
+      "object": "דיסק וירטואלי אחד של VM אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "מגבלת IOPS על הדיסק",
+      "trainee_view_html": "בעלי <code>gd-lab-app01</code>: \"האפליקציה איטית מאז הבוקר. צוות האחסון אומר שהמערך רגוע.\" ב-VM &gt; Monitor &gt; Performance, ה-IOPS של דיסק אחד עומד על קו ישר.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>אם המערך רגוע וה-VM לא מצליח לעבור מספר קבוע של IOPS, חפשו הגדרה על ה-VM עצמו.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>בדקו את ההגדרות של כל דיסק בנפרד, לא רק של ה-VM.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> דיסק וירטואלי אחד (למשל Hard disk 2) של VM אחד. ב-vCenter אפשר לשים על כל דיסק של VM מגבלת IOPS (Limit - IOPs).</p>\n<p><strong>מה הסקריפט משנה:</strong> שם מגבלת IOPS על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100\n./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\"\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה המערך לא ראה שום בעיה?</li>\n<li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li>\n<li>מתי מגבלת IOPS על דיסק היא דבר טוב?</li>\n</ul>",
+      "what_the_script_changes": "שם מגבלת IOPS על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.",
+      "commands": {
+        "break_dry_run": [
+          "./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100"
+        ],
+        "break_apply": [
+          "./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100 --apply"
+        ],
+        "restore_dry_run": [
+          "./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\""
+        ],
+        "restore_apply": [
+          "./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --apply"
+        ]
+      },
+      "manual_fix_commands": [],
+      "manual_fix_notes": [
+        "ב-vSphere Client: VM > Edit Settings > Hard disk 2 > Limit - IOPs > Unlimited > OK."
+      ],
+      "verify_fix": "ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor > Performance ה-IOPS של הדיסק כבר לא תקוע על קו. restore.sh מדפיס שהערך כבר חזר ולא שולח שינוי.",
+      "debrief_questions": [
+        "למה המערך לא ראה שום בעיה?",
+        "איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?",
+        "מתי מגבלת IOPS על דיסק היא דבר טוב?"
+      ],
+      "related_sanset_cases": [
+        "Case 31"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/09-vc-vm-disk-iops-limit/break.ps1",
+          "gameday/scripts/09-vc-vm-disk-iops-limit/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/09-vc-vm-disk-iops-limit/restore.ps1",
+          "gameday/scripts/09-vc-vm-disk-iops-limit/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/09-vc-vm-disk-iops-limit/break.ps1",
+          "gameday/scripts/09-vc-vm-disk-iops-limit/break.sh",
+          "gameday/scripts/09-vc-vm-disk-iops-limit/restore.ps1",
+          "gameday/scripts/09-vc-vm-disk-iops-limit/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh",
+          "gameday/scripts/lib-vc.ps1"
+        ]
+      }
+    },
+    {
+      "id": "10-vc-vm-leftover-snapshot",
+      "number": "10",
+      "task_id": "gameday-10",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "datastore שמתמלא לאט",
+      "environment": "vCenter, דרך PowerCLI ב-pwsh",
+      "environment_short": "vCenter",
+      "object": "snapshot אחד של VM אחד",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "snapshot שנשכח",
+      "trainee_view_html": "צוות הגיבוי שואל למה ה-datastore של <code>gd-lab-db01</code> מתמלא לאט. מישהו זוכר \"גיבוי ידני\" מלפני כמה ימים. ה-VM עובד.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>בדקו את ה-VM עצמו לפני שבודקים את המערך.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>ב-VM &gt; Snapshots: יש snapshot? מתי נוצר ומה גודלו? ב-Datastore &gt; Files רואים לידו קבצי delta.</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>מוחקים את ה-snapshot (Delete), לא חוזרים אליו (Revert). Revert מוחק את כל מה שנכתב מאז.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> snapshot אחד של VM אחד, ששמו מתחיל ב-<code>gd-</code>. snapshot ב-VMware כותב כל שינוי לקובץ delta נפרד. הוא לא גיבוי, והוא גדל עם כל כתיבה.</p>\n<p><strong>מה הסקריפט משנה:</strong> לוקח snapshot אחד בשם <code>gd-...</code> של VM אחד, בלי זיכרון ובלי quiesce. הסקריפט מסרב ל-VM שכבר יש לו snapshot, ל-VM שצריך consolidation, ול-VM על datastore עם פחות מ-15% מקום פנוי. ה-restore מוחק רק את ה-snapshot שנוצר (לפי id של ה-VM, השם וה-id של ה-snapshot), בלי <code>-RemoveChildren</code>. לא משאירים את ה-snapshot ימים.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412\n./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412\n./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-vSphere Client: VM &gt; Snapshots, בוחרים את <code>gd-backup-0412</code> &gt; Delete. אחרי שהמשימה ב-vCenter מסתיימת, בודקים שלא נשאר Consolidation needed.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> ב-VM &gt; Snapshots אין snapshots, וב-Summary של ה-VM אין התרעה שצריך consolidation. <code>restore.sh</code> מדפיס שה-snapshot כבר נמחק.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה snapshot שנשכח מאט את ה-VM עם הזמן?</li>\n<li>מה ההבדל בין Delete ל-Revert, ומה היה קורה אם היית לוחץ על הלא נכון?</li>\n<li>איזו התרעה ב-vCenter הייתה תופסת snapshot ישן?</li>\n</ul>",
+      "what_the_script_changes": "לוקח snapshot אחד בשם gd-... של VM אחד, בלי זיכרון ובלי quiesce. הסקריפט מסרב ל-VM שכבר יש לו snapshot, ל-VM שצריך consolidation, ול-VM על datastore עם פחות מ-15% מקום פנוי. ה-restore מוחק רק את ה-snapshot שנוצר (לפי id של ה-VM, השם וה-id של ה-snapshot), בלי -RemoveChildren. לא משאירים את ה-snapshot ימים.",
+      "commands": {
+        "break_dry_run": [
+          "./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412"
+        ],
+        "break_apply": [
+          "./10-vc-vm-leftover-snapshot/break.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply"
+        ],
+        "restore_dry_run": [
+          "./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412"
+        ],
+        "restore_apply": [
+          "./10-vc-vm-leftover-snapshot/restore.sh --target lab-vc --vm gd-lab-db01 --snapshot gd-backup-0412 --apply"
+        ]
+      },
+      "manual_fix_commands": [],
+      "manual_fix_notes": [
+        "ב-vSphere Client: VM > Snapshots, בוחרים את gd-backup-0412 > Delete. אחרי שהמשימה ב-vCenter מסתיימת, בודקים שלא נשאר Consolidation needed."
+      ],
+      "verify_fix": "ב-VM > Snapshots אין snapshots, וב-Summary של ה-VM אין התרעה שצריך consolidation. restore.sh מדפיס שה-snapshot כבר נמחק.",
+      "debrief_questions": [
+        "למה snapshot שנשכח מאט את ה-VM עם הזמן?",
+        "מה ההבדל בין Delete ל-Revert, ומה היה קורה אם היית לוחץ על הלא נכון?",
+        "איזו התרעה ב-vCenter הייתה תופסת snapshot ישן?"
+      ],
+      "related_sanset_cases": [
+        "Case 28"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/10-vc-vm-leftover-snapshot/break.ps1",
+          "gameday/scripts/10-vc-vm-leftover-snapshot/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/10-vc-vm-leftover-snapshot/restore.ps1",
+          "gameday/scripts/10-vc-vm-leftover-snapshot/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/10-vc-vm-leftover-snapshot/break.ps1",
+          "gameday/scripts/10-vc-vm-leftover-snapshot/break.sh",
+          "gameday/scripts/10-vc-vm-leftover-snapshot/restore.ps1",
+          "gameday/scripts/10-vc-vm-leftover-snapshot/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh",
+          "gameday/scripts/lib-vc.ps1"
+        ]
+      }
+    },
+    {
+      "id": "11-pmax-sg-host-io-limit",
+      "number": "11",
+      "task_id": "gameday-15",
+      "chapter_id": "gameday",
+      "level": 5,
+      "title": "datastore אחד איטי, והשכנים שלו בסדר",
+      "environment": "PowerMax, דרך Unisphere או symcli (ה-CLI של Solutions Enabler). הנחפף מתחיל מ-vCenter ומ-vROps",
+      "environment_short": "PowerMax",
+      "object": "storage group אחד ב-lab",
+      "object_detail": null,
+      "object_detail_html": null,
+      "what_breaks": "host I/O limit נמוך על ה-SG",
+      "trainee_view_html": "בעלי <code>gd-lab-app02</code>: \"האפליקציה איטית מאז הצהריים.\" ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.",
+      "trainee_task_html": "החופף מכין את התקלה עם הסקריפט של התרחיש. מצאו את הסיבה ותקנו ביד. רשמו את המסך או הפלט שהוכיח את הסיבה, ואת הפעולה שתיקנה.",
+      "hints": [
+        {
+          "label": "רמז 1",
+          "html": "<p>אם רק datastore אחד איטי, והשכנים שלו על אותו מערך ועל אותם hosts בסדר, הבעיה כנראה לא בנתיבים ולא במערך כולו. חפשו משהו שמוגדר רק על מה שמגיש את ה-datastore הזה.</p>"
+        },
+        {
+          "label": "רמז 2",
+          "html": "<p>מ-Datastore &gt; Configure &gt; Device Backing לוקחים את ה-NAA, ומוצאים ב-PowerMax את ה-device ואת ה-SG שהוא חבר בו. בביצועים של ה-SG ב-Unisphere: ה-IOPS עולה ונעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>"
+        },
+        {
+          "label": "רמז 3",
+          "html": "<p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits. או: <code>symsg -sid &lt;SID&gt; show &lt;SG&gt;</code> והשורות Host I/O Limit.</p>"
+        }
+      ],
+      "mentor_view_html": "<p><strong>האובייקט היחיד שהסקריפט נוגע בו:</strong> storage group (SG) אחד של ה-lab, ששמו מתאים לתבנית של ה-lab ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). SG הוא קבוצת devices, והוא היחידה שעליה מגדירים host I/O limit: תקרת IOPS או MB/s לכל ה-SG. החופף בוחר SG שמחזיק רק את ה-devices של datastore אחד ב-lab (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>מה הסקריפט משנה:</strong> מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (<code>symsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max N</code>). ה-SID נלקח תמיד מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק ש-<code>symcfg list -sid &lt;SID&gt;</code> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הרצה</strong> מתוך התיקייה <code>gameday</code>. קודם dry run, ואז אותה שורה עם <code>--apply</code>:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<p>ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). או ב-symcli:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>symsg -sid &lt;SID&gt; show gd_lab_sg1\nsymsg -sid &lt;SID&gt; -sg gd_lab_sg1 set -iops_max NOLIMIT\n</code></pre></div>\n<p>בלי <code>-noprompt</code>: קוראים מה הפקודה מציגה ורק אז מאשרים. מורידים את המגבלה רק מה-SG הזה.</p>\n<p><strong>איך בודקים שהתיקון עבד:</strong> <code>symsg -sid &lt;SID&gt; show gd_lab_sg1</code> מראה בשורות Host I/O Limit שאין מגבלה. ב-Unisphere ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul>\n<li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li>\n<li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li>\n<li>איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?</li>\n<li>למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?</li>\n<li>איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?</li>\n</ul>",
+      "what_the_script_changes": "מגדיר על ה-SG האחד הזה host I/O limit של N IOPS (symsg -sid <SID> -sg gd_lab_sg1 set -iops_max N). ה-SID נלקח תמיד מ-lab-targets.conf, ולפני --apply הסקריפט בודק ש-symcfg list -sid <SID> מראה את מערך ה-lab. הוא לא נוגע בשום SG אחר (גם לא ב-parent), בפורט, ב-director או במערך כולו. הסקריפט מסרב ל-SG שלא מתאים לתבנית או שנמצא ב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. הוא שומר ב-state שלא הייתה מגבלה ואת הערך שהוא שם. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.",
+      "commands": {
+        "break_dry_run": [
+          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300"
+        ],
+        "break_apply": [
+          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply"
+        ],
+        "restore_dry_run": [
+          "./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1"
+        ],
+        "restore_apply": [
+          "./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply"
+        ]
+      },
+      "manual_fix_commands": [
+        "symsg -sid <SID> show gd_lab_sg1\nsymsg -sid <SID> -sg gd_lab_sg1 set -iops_max NOLIMIT"
+      ],
+      "manual_fix_notes": [
+        "ב-Unisphere: Storage > Storage Groups, בוחרים את gd_lab_sg1, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). או ב-symcli:",
+        "בלי -noprompt: קוראים מה הפקודה מציגה ורק אז מאשרים. מורידים את המגבלה רק מה-SG הזה."
+      ],
+      "verify_fix": "symsg -sid <SID> show gd_lab_sg1 מראה בשורות Host I/O Limit שאין מגבלה. ב-Unisphere ה-Host IO Limit % Time Exceeded של ה-SG יורד ל-0 וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של gd_lab_ds1 חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. restore.sh מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.",
+      "debrief_questions": [
+        "למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?",
+        "באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?",
+        "איך ה-limit מתחלק בין ה-directors של ה-port group, ומה קורה ל-host שמחובר רק לחלק מהם?",
+        "למה הסקריפט מסרב ל-parent SG? מה היה קורה ל-children אם המגבלה הייתה על ה-parent?",
+        "איך היית מוצא את כל ה-SGs במערך שיש עליהם host I/O limit, ומתי מגבלה כזו היא דבר טוב?"
+      ],
+      "related_sanset_cases": [
+        "Case 17"
+      ],
+      "script_files": {
+        "break": [
+          "gameday/scripts/11-pmax-sg-host-io-limit/break.sh"
+        ],
+        "restore": [
+          "gameday/scripts/11-pmax-sg-host-io-limit/restore.sh"
+        ],
+        "all": [
+          "gameday/scripts/11-pmax-sg-host-io-limit/break.sh",
+          "gameday/scripts/11-pmax-sg-host-io-limit/restore.sh"
+        ],
+        "shared": [
+          "gameday/scripts/lib.sh"
+        ]
+      }
+    }
+  ],
+  "boss_fight": {
+    "intro": "החופף מריץ שניים או שלושה תרחישים מעשיים בבת אחת, בשכבות שונות. הנחפף צריך למצוא ולתקן את כולם. חלק מהסימפטומים מסתירים זה את זה.",
+    "combinations": [],
+    "rules": [
+      "החופף קובע מגבלת זמן לפני שמתחילים.",
+      "אסור להסתכל בסקריפטים, ב-state/ או ב-gameday.log עד הסוף.",
+      "הנחפף עובד כמו בתקלה אמיתית: עדכון לצוותים שמתלוננים, ראיות, תיקון אחד בכל פעם.",
+      "בסוף מריצים restore.sh לכל תרחיש, ובודקים ב-gameday.log שלכל שינוי של break יש restore."
+    ]
+  },
+  "sanset": {
+    "intro": "SANset מריץ מקרים מוכנים של תקלות, על VM אמיתי ועל הנתונים האמיתיים שלו. במצב Simulated הוא שם בעיה מדומה מעל המספרים, ורק הדפדפן שלך רואה אותה. שום מערכת לא משתנה, ולכן אין צורך ב-lab או בחופף. רקע על SANset בפרק SANset.",
+    "how_to_play_html": "<ol>\n<li>נכנסים ל-SANset (את הכתובת מקבלים מהחופף) ופותחים בתפריט את <strong>Game days</strong>, בלשונית <strong>New game</strong>.</li>\n<li>ב-\"How do you want to play?\" בוחרים <strong>Simulated</strong>. לא בוחרים Real lab: שם שוברים ציוד אמיתי בפקודות, ואת זה אנחנו עושים בסקריפטים שלמעלה.</li>\n<li>ב-\"Pick a case\" בוחרים את המקרה לפי המספר שבטבלאות למטה. אפשר לסנן לפי רמה (Easy, Medium, Hard) ולפי טכנולוגיה. לא משתמשים ב-Surprise me, כדי לשמור על הסדר.</li>\n<li>משאירים את <strong>Detective</strong> דלוק (ברירת המחדל). הוא מסתיר את המסקנה של SANset, ומוסיף 20 נקודות.</li>\n<li>לוחצים <strong>Start the game</strong>, קוראים את הכרטיס, חוקרים, ועונים ב-\"Your answer\". הרמזים ב-Hints עולים בנקודות.</li>\n<li>בסוף רושמים את המספר, את הסיבה במשפט אחד ואת הציון. המשחקים שלך נשמרים בלשונית <strong>My games</strong>.</li>\n</ol>\n<p>חופף שרוצה לבחור מקרה בשביל הנחפף מדליק <strong>Game master</strong> ורושם את שם המשתמש של הנחפף. הנחפף מוצא את המשחק ב-My games, והחופף רואה את התשובה.</p>\n<div class=\"box warn\">\n<p class=\"boxh\">שימו לב</p>\n<p>בזמן המשחק SANset מראה כל מקרה רק כמספר (Case 01, Case 02...), כדי לא לגלות את התשובה. המספרים נקבעים לפי הסדר של הקטלוג, והם עלולים לזוז כש-SANset מתעדכן. לפני שמתחילים, בודקים שהרמה והטכנולוגיות בכרטיס מתאימות לטבלה. אם לא, החופף מוצא את המקרה לפי השם המלא שבחלק \"לחופף\".</p>\n</div>\n<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. משחקים סט אחד בכל פעם, לפי סדר השלבים (<a href=\"#start\">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לשלב שבו לומדים אותה. בעמודה \"מה לומדים\" כתוב מה המקרה מלמד, כמו ב-\"What it teaches\" ב-SANset. זה רמז לכיוון, לא התשובה.</p>",
+    "weeks": [
+      {
+        "week": 1,
+        "title": "מקרים קלים, מערכת אחת",
+        "intro": "מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה המשחק.",
+        "cases": [
+          {
+            "case": "Case 01",
+            "sanset_id": "quiet-throttle",
+            "name": "The quiet throttle",
+            "platform": "NetApp",
+            "difficulty": "Easy",
+            "technologies": [
+              "VM",
+              "NetApp"
+            ],
+            "teaches": "לפרק את ה-latency של LUN ב-NetApp לפי המקום שבו ONTAP מבלה את הזמן, ולמצוא מה קובע אותו."
+          },
+          {
+            "case": "Case 02",
+            "sanset_id": "night-shift-overtime",
+            "name": "The night shift that ran late",
+            "platform": "NetApp",
+            "difficulty": "Easy",
+            "technologies": [
+              "NetApp"
+            ],
+            "teaches": "לקרוא על מה node של NetApp עובד, כשהעומס של אף VM לא עלה."
+          },
+          {
+            "case": "Case 17",
+            "sanset_id": "the-ceiling",
+            "name": "The ceiling",
+            "platform": "PowerMax",
+            "difficulty": "Easy",
+            "technologies": [
+              "PowerMax"
+            ],
+            "teaches": "לקרוא את העומס של storage group ב-PowerMax מול הרגיל שלו ומול ההגדרות שלו."
+          },
+          {
+            "case": "Case 27",
+            "sanset_id": "starved-cpu",
+            "name": "Starved",
+            "platform": "VMware",
+            "difficulty": "Easy",
+            "technologies": [
+              "ESXi",
+              "VM"
+            ],
+            "teaches": "להפריד בין ה-latency שה-guest מדווח לבין מה ש-ESXi וה-SAN באמת מודדים."
+          },
+          {
+            "case": "Case 28",
+            "sanset_id": "forgotten-snapshot",
+            "name": "The forgotten snapshot",
+            "platform": "VMware",
+            "difficulty": "Easy",
+            "technologies": [
+              "ESXi",
+              "VM"
+            ],
+            "teaches": "לבדוק את ההגדרות של ה-VM ב-vCenter לפני שמאשימים את האחסון."
+          },
+          {
+            "case": "Case 29",
+            "sanset_id": "no-room-ds",
+            "name": "No room left",
+            "platform": "VMware",
+            "difficulty": "Easy",
+            "technologies": [
+              "ESXi",
+              "VM"
+            ],
+            "teaches": "לבדוק את מצב ה-datastore כשה-VM נתקע והמערך נראה בריא."
+          },
+          {
+            "case": "Case 41",
+            "sanset_id": "dim-light",
+            "name": "Dim light",
+            "platform": "MDS",
+            "difficulty": "Easy",
+            "technologies": [
+              "ESXi",
+              "VM",
+              "MDS"
+            ],
+            "teaches": "ללכת מהתרעה על transceiver (המשדר בקצה הכבל) ל-I/O שהיא פוגעת בו, ולדעת באיזה צד של הכבל לטפל."
+          },
+          {
+            "case": "Case 54",
+            "sanset_id": "pf-moving-day",
+            "name": "Moving day",
+            "platform": "PowerFlex",
+            "difficulty": "Easy",
+            "technologies": [
+              "PowerFlex"
+            ],
+            "teaches": "לקשר עבודת רקע של PowerFlex לשינויים שנעשו לאחרונה."
+          }
+        ],
+        "task_ids": [
+          "gameday-11"
+        ]
+      },
+      {
+        "week": 2,
+        "title": "רמה בינונית, בתוך מערכת אחת",
+        "intro": "הסיבה נמצאת בתוך מערכת אחת, אבל צריך לרדת בה כמה שכבות.",
+        "cases": [
+          {
+            "case": "Case 03",
+            "sanset_id": "crooked-writes",
+            "name": "Crooked writes",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "VM",
+              "NetApp"
+            ],
+            "teaches": "לעקוב מה-counters של LUN איטי ב-NetApp עד ה-guest שמאחוריו."
+          },
+          {
+            "case": "Case 04",
+            "sanset_id": "dinner-rush",
+            "name": "The loud sibling",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "VM",
+              "NetApp"
+            ],
+            "teaches": "לרדת מ-volume ב-NetApp ל-LUN אחד ול-VM אחד שהשתנו."
+          },
+          {
+            "case": "Case 06",
+            "sanset_id": "weak-link",
+            "name": "The weakest link",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "NetApp"
+            ],
+            "teaches": "להשוות את החלקים בתוך aggregate אחד זה לזה, ולא רק את הממוצע."
+          },
+          {
+            "case": "Case 08",
+            "sanset_id": "na-full-house",
+            "name": "Full house",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "NetApp"
+            ],
+            "teaches": "לקרוא את מצב ה-aggregate מעבר לעומס, כשרק הכתיבות איטיות."
+          },
+          {
+            "case": "Case 18",
+            "sanset_id": "pm-greedy-device",
+            "name": "The greedy device",
+            "platform": "PowerMax",
+            "difficulty": "Medium",
+            "technologies": [
+              "VM",
+              "PowerMax"
+            ],
+            "teaches": "לראות איך תקציב משותף אחד ב-PowerMax מתחלק, ומי גומר אותו."
+          },
+          {
+            "case": "Case 19",
+            "sanset_id": "pm-full-cache",
+            "name": "Nowhere to write",
+            "platform": "PowerMax",
+            "difficulty": "Medium",
+            "technologies": [
+              "PowerMax"
+            ],
+            "teaches": "לקרוא איך PowerMax מטפל בכתיבות, ולמה קריאות וכתיבות יכולות להתנהג אחרת."
+          },
+          {
+            "case": "Case 31",
+            "sanset_id": "queue-jam",
+            "name": "Queue jam",
+            "platform": "VMware",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "VM"
+            ],
+            "teaches": "לבדוק את ההגדרות של ה-VM ב-vCenter כשהמערך אומר שהוא רגוע."
+          },
+          {
+            "case": "Case 37",
+            "sanset_id": "memory-on-disk",
+            "name": "Memory on disk",
+            "platform": "VMware",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "VM"
+            ],
+            "teaches": "לבדוק מה המשאבים של ה-VM עצמו עושים ל-latency שה-guest מדווח."
+          },
+          {
+            "case": "Case 55",
+            "sanset_id": "rebuild",
+            "name": "After the failure",
+            "platform": "PowerFlex",
+            "difficulty": "Medium",
+            "technologies": [
+              "PowerFlex"
+            ],
+            "teaches": "לקרוא את מצב ההגנה של pool ב-PowerFlex ואת תעבורת הרקע."
+          },
+          {
+            "case": "Case 56",
+            "sanset_id": "pf-one-loud-volume",
+            "name": "One loud volume",
+            "platform": "PowerFlex",
+            "difficulty": "Medium",
+            "technologies": [
+              "VM",
+              "PowerFlex"
+            ],
+            "teaches": "להבין שכל ה-volumes ב-pool של PowerFlex חולקים את כל הדיסקים, ולמצוא את הרועש."
+          }
+        ],
+        "task_ids": [
+          "gameday-12"
+        ]
+      },
+      {
+        "week": 3,
+        "title": "רמה בינונית, לאורך הנתיב",
+        "intro": "הסיבה בשכבה אחרת מזו שמתלוננת. צריך ללכת לאורך הנתיב, מה-VM דרך ה-fabric עד המערך.",
+        "cases": [
+          {
+            "case": "Case 05",
+            "sanset_id": "waiting-room",
+            "name": "No seats left",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "MDS",
+              "NetApp"
+            ],
+            "teaches": "לבדוק כל שכבה בין host של ESXi לפורט של NetApp אחרי שינוי."
+          },
+          {
+            "case": "Case 07",
+            "sanset_id": "na-left-out",
+            "name": "Left out",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "MDS",
+              "NetApp"
+            ],
+            "teaches": "להבדיל בין zoning ל-LUN masking כשה-host רואה LUN רק ב-fabric אחד."
+          },
+          {
+            "case": "Case 10",
+            "sanset_id": "na-carrying-two",
+            "name": "Carrying two",
+            "platform": "NetApp",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "NetApp"
+            ],
+            "teaches": "לקרוא את מצב זוג ה-nodes ב-NetApp, ואילו סימפטומים בצד ה-host נובעים ממנו."
+          },
+          {
+            "case": "Case 20",
+            "sanset_id": "pm-left-out",
+            "name": "Not on the list",
+            "platform": "PowerMax",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "MDS",
+              "PowerMax"
+            ],
+            "teaches": "לקרוא masking view מקצה לקצה: storage group, port group, initiator group."
+          },
+          {
+            "case": "Case 42",
+            "sanset_id": "narrow-pipe",
+            "name": "Narrow pipe",
+            "platform": "MDS",
+            "difficulty": "Medium",
+            "technologies": [
+              "VM",
+              "UCS",
+              "MDS"
+            ],
+            "teaches": "לבדוק את הלינקים ב-port-channel אחד אחד, ולא לסמוך על הסכום של הערוץ."
+          },
+          {
+            "case": "Case 44",
+            "sanset_id": "ghost-path",
+            "name": "Ghost path",
+            "platform": "MDS",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "MDS"
+            ],
+            "teaches": "לקשר אירוע חד-פעמי בנתיבים של host לשינוי שנעשה ב-fabric."
+          },
+          {
+            "case": "Case 46",
+            "sanset_id": "lost-credits",
+            "name": "Lost credits",
+            "platform": "MDS",
+            "difficulty": "Medium",
+            "technologies": [
+              "UCS",
+              "MDS"
+            ],
+            "teaches": "לקרוא counters של לינק ולקשר אותם לקפיאות קצרות של VMs."
+          },
+          {
+            "case": "Case 49",
+            "sanset_id": "rush-hour",
+            "name": "Rush hour",
+            "platform": "MDS",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "VM",
+              "MDS"
+            ],
+            "teaches": "להבדיל בין לינק שפשוט מלא לבין device איטי עליו."
+          },
+          {
+            "case": "Case 57",
+            "sanset_id": "pf-out-of-touch",
+            "name": "Out of touch",
+            "platform": "PowerFlex",
+            "difficulty": "Medium",
+            "technologies": [
+              "ESXi",
+              "VM",
+              "PowerFlex"
+            ],
+            "teaches": "להשוות את מצב PowerFlex בין host ל-host, כשרק ה-VMs של host אחד סובלים."
+          }
+        ],
+        "task_ids": [
+          "gameday-13"
+        ]
+      },
+      {
+        "week": 4,
+        "title": "מקרים קשים",
+        "intro": "כמה שכבות, ורמזים שמובילים למקום הלא נכון.",
+        "cases": [
+          {
+            "case": "Case 11",
+            "sanset_id": "wrong-side",
+            "name": "Wrong side of the cluster",
+            "platform": "NetApp",
+            "difficulty": "Hard",
+            "technologies": [
+              "ESXi",
+              "MDS",
+              "NetApp"
+            ],
+            "teaches": "לעקוב אחרי הנתיבים של VM מה-host, דרך ה-fabric, עד ה-node של NetApp שמגיש את ה-LUN."
+          },
+          {
+            "case": "Case 12",
+            "sanset_id": "busy-neighbour",
+            "name": "The busy neighbour",
+            "platform": "NetApp",
+            "difficulty": "Hard",
+            "technologies": [
+              "VM",
+              "NetApp"
+            ],
+            "teaches": "להשוות את כל מי שחולק חומרה של NetApp עם ה-VM, ולמצוא מי השתנה כשה-VM עצמו נשאר אותו דבר."
+          },
+          {
+            "case": "Case 15",
+            "sanset_id": "static-on-the-line",
+            "name": "Static on the line",
+            "platform": "NetApp",
+            "difficulty": "Hard",
+            "technologies": [
+              "MDS",
+              "NetApp"
+            ],
+            "teaches": "לעבור על כל נתיב ה-FC, בצד ה-host ובצד המערך, כשהסוויצ'ים נראים נקיים."
+          },
+          {
+            "case": "Case 16",
+            "sanset_id": "shared-limit",
+            "name": "The shared limit",
+            "platform": "NetApp",
+            "difficulty": "Hard",
+            "technologies": [
+              "VM",
+              "NetApp"
+            ],
+            "teaches": "למצוא מה LUN ב-NetApp חולק עם אחרים, ומי גומר את זה."
+          },
+          {
+            "case": "Case 24",
+            "sanset_id": "pm-loud-front",
+            "name": "Loud at the front",
+            "platform": "PowerMax",
+            "difficulty": "Hard",
+            "technologies": [
+              "VM",
+              "PowerMax"
+            ],
+            "teaches": "להבדיל בין רכיב עמוס שמראה את הסימפטום לבין העומס שגורם לו."
+          },
+          {
+            "case": "Case 51",
+            "sanset_id": "dirty-fibre",
+            "name": "Dirty fibre",
+            "platform": "MDS",
+            "difficulty": "Hard",
+            "technologies": [
+              "UCS",
+              "MDS"
+            ],
+            "teaches": "לקרוא נתיב לינק אחרי לינק, ולמצוא את הלינק שלא בריא."
+          },
+          {
+            "case": "Case 58",
+            "sanset_id": "pf-mirror",
+            "name": "Mirror, mirror",
+            "platform": "PowerFlex",
+            "difficulty": "Hard",
+            "technologies": [
+              "PowerFlex"
+            ],
+            "teaches": "להשתמש בהבדל בין קריאה לכתיבה, ובשלילה, כדי למקם תקלה ב-PowerFlex."
+          }
+        ],
+        "task_ids": [
+          "gameday-14"
+        ]
+      }
+    ],
+    "hands_on_to_cases": [
+      {
+        "scenario": "01-mds-zone-member",
+        "label": "01 חצי מהנתיבים של host נעלמו",
+        "cases": [
+          "Case 07",
+          "Case 44"
+        ]
+      },
+      {
+        "scenario": "02-mds-port-shut",
+        "label": "02 הנתיבים דרך HBA אחד נעלמו",
+        "cases": [
+          "Case 44"
+        ]
+      },
+      {
+        "scenario": "03-ontap-fc-lif-down",
+        "label": "03 פחות נתיבים ל-NetApp",
+        "cases": [
+          "Case 11"
+        ]
+      },
+      {
+        "scenario": "04-ontap-qos-throttle",
+        "label": "04 VM איטי, והמערך לא עמוס",
+        "cases": [
+          "Case 01",
+          "Case 16"
+        ]
+      },
+      {
+        "scenario": "05-ontap-nvme-hostnqn",
+        "label": "05 datastore על NVMe נעלם מ-host אחד",
+        "cases": [
+          "Case 07"
+        ]
+      },
+      {
+        "scenario": "09-vc-vm-disk-iops-limit",
+        "label": "09 VM איטי, והמערך אומר שהוא רגוע",
+        "cases": [
+          "Case 31"
+        ]
+      },
+      {
+        "scenario": "10-vc-vm-leftover-snapshot",
+        "label": "10 datastore שמתמלא לאט",
+        "cases": [
+          "Case 28"
+        ]
+      },
+      {
+        "scenario": "11-pmax-sg-host-io-limit",
+        "label": "11 datastore אחד איטי, והשכנים שלו בסדר",
+        "cases": [
+          "Case 17"
+        ]
+      }
+    ],
+    "excluded_cases": [
+      {
+        "sanset_ids": [
+          "one-lane-road"
+        ],
+        "reason": "one-lane-road (One lane road): עוסק בהגדרות multipathing בתוך ה-host, שאנחנו לא מתרגלים."
+      },
+      {
+        "sanset_ids": [
+          "na-gone-dark",
+          "queue-full",
+          "timed-out",
+          "taken",
+          "no-room",
+          "heartbeat",
+          "burst-at-the-door"
+        ],
+        "reason": "מקרים שהראיה המרכזית בהם היא לוג של ESXi: na-gone-dark, queue-full, timed-out, taken, no-room, heartbeat, burst-at-the-door. אצלנו לא קוראים לוגים על ה-host, לכן הם רק למי שרוצה להעמיק."
+      }
+    ]
+  }
+}

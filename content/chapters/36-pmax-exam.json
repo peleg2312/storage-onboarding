@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "id": "pmax-exam",
+  "order": 36,
+  "title": "מבחן PowerMax",
+  "heading": "מבחן PowerMax",
+  "part": "PowerMax",
+  "part_id": "part-07",
+  "part_order": 7,
+  "minutes": 5,
+  "task_count": 3,
+  "task_ids": [
+    "pmax-exam-1",
+    "pmax-exam-2",
+    "pmax-exam-3"
+  ],
+  "links_to_chapters": [
+    "cheats",
+    "pmax-lab",
+    "pmax-perf",
+    "cases",
+    "start"
+  ],
+  "mentor_only_blocks": [],
+  "html": "<h1 class=\"ct\">מבחן PowerMax</h1>\n<p>המבחן סוגר את חלק ה-PowerMax. הוא בודק שהנחפף יודע לבנות, לשנות ולפרק הקצאה בלי עזרה, למצוא תקלה עם ראיות, ולהסביר את מה שהוא עושה.</p>\n<h2>איך המבחן עובד</h2>\n<ul>\n<li><strong>מי בוחן:</strong> החופף, או איש צוות ותיק שעובד עם PowerMax בייצור.</li>\n<li><strong>איך:</strong> פנים מול פנים. הנחפף עובד על המסך, הבוחן יושב לידו, צופה ושואל. מותר להשתמש ב-<a href=\"#cheats\">דפי השליפה</a> וב-help של הפקודות (למשל <code>symaccess -h</code>). אסור להשתמש ברשימות ממשימות קודמות ולא לשאול אנשים אחרים.</li>\n<li><strong>החלקים:</strong> חלק 1 (מעשי ב-lab) וחלק 2 (בעל פה) הם חובה. חלק 3 (חקירה בייצור, קריאה בלבד) לפי החלטת הבוחן, למשל כשחלק 1 עבר בקושי.</li>\n<li><strong>מעבר:</strong> כל הקריטריונים של כל חלק שנבחן. הקריטריונים מופיעים בתוך כל חלק, בבלוק לחופף.</li>\n<li><strong>אם לא עבר:</strong> הבוחן כותב אילו קריטריונים לא התקיימו. הנחפף חוזר על המשימות המתאימות (בנייה ופירוק: משימות 1, 4 ו-5 ב-<a href=\"#pmax-lab\">PowerMax 6</a>; ניטור וחקירה: משימות 7 ו-8 שם, ו-<a href=\"#pmax-perf\">PowerMax 4</a>; שאלות שלא נענו: הפרק שבו הנושא מוסבר), ונבחן שוב רק על החלק שלא עבר, אחרי שחזר על המשימות האלה.</li>\n<li><strong>עד שעוברים:</strong> לא ממשיכים לנושא הבא בחפיפה. בזמן הזה חוזרים על המשימות שהבוחן ציין.</li>\n</ul>\n<h2>משימות המבחן</h2>\n<div data-task-ref=\"pmax-exam-1\"></div>\n<div data-task-ref=\"pmax-exam-2\"></div>\n<div data-task-ref=\"pmax-exam-3\"></div>\n<div class=\"box link\">\n<p class=\"boxh\">חיבורים</p>\n<p>ההכנה למבחן: <a href=\"#pmax-lab\">PowerMax 6</a>, ו-<a href=\"#cases\">תיקי חקירה</a> של PowerMax. אחרי שעברת, ממשיכים לנושא הבא לפי התוכנית בפרק <a href=\"#start\">איך עובדים עם החפיפה</a>.</p>\n</div>"
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "id": "mds-exam",
+  "order": 25,
+  "title": "מבחן MDS",
+  "heading": "מבחן MDS",
+  "part": "Cisco MDS ו-Fabric",
+  "part_id": "part-05",
+  "part_order": 5,
+  "minutes": 5,
+  "task_count": 3,
+  "task_ids": [
+    "mds-exam-1",
+    "mds-exam-2",
+    "mds-exam-3"
+  ],
+  "links_to_chapters": [
+    "vmware",
+    "mds-lab"
+  ],
+  "mentor_only_blocks": [],
+  "html": "<h1 class=\"ct\">מבחן MDS</h1>\n<p>המבחן סוגר את חלק ה-MDS. הוא בודק שאתה יודע לעבוד לבד על fabric: לחשוף host בלי לטעות ובלי להשאיר נעילה, למצוא תקלה עם ראיות, ולהסביר מה אתה רואה. <strong>לא ממשיכים לנושא הבא (<a href=\"#vmware\">VMware</a>) לפני שעוברים את המבחן.</strong></p>\n<h2>איך זה עובד</h2>\n<ul>\n<li><strong>מי בוחן:</strong> החופף, או איש צוות ותיק אחר שהחופף מבקש. פנים מול פנים: הנחפף ליד המקלדת, הבוחן רואה כל פקודה.</li>\n<li><strong>שלושה חלקים:</strong> מבחן מעשי ב-lab (חובה), מבחן בעל פה (חובה), וחקירה בייצור בקריאה בלבד (לפי החלטת הבוחן). אפשר בימים שונים.</li>\n<li><strong>מה מותר:</strong> הפרקים של הקורס וההערות שלך. אסור לבקש מהבוחן פקודות או כיוון.</li>\n<li><strong>עובר:</strong> כל הסעיפים בקריטריון של כל חלק. אין \"כמעט עבר\".</li>\n<li><strong>לא עבר:</strong> הבוחן כותב מה חסר. חוזרים על המשימות שקשורות לזה (רשימה בקריטריון של כל חלק), ומנסים שוב רק את החלק שלא עבר, אחרי שחוזרים על המשימות האלה. בניסיון החוזר הבוחן בוחר תקלה אחרת.</li>\n<li><strong>גם במבחן:</strong> בחשיפת host לא עושים checkpoint, <code>show zone pending-diff</code> או <code>copy running-config startup-config</code>.</li>\n</ul>\n<h2>הכנה של הבוחן (לפני המבחן המעשי)</h2>\n<ul>\n<li>ESXi host ב-vCenter של ה-lab עם כרטיס FC לכל fabric, בלי zones, ו-LUN קטן במערך <strong>אחד</strong> של ה-lab שכבר מוגדר ל-WWPNs שלו. אם אין ESXi פנוי אחר, משתמשים ב-host החפיפה (esx03): אחרי ההסרה הנקייה ב-<a href=\"#mds-lab\">MDS 5</a> אין לו zones ואין לו device-alias.</li>\n<li>zone ישן של \"בדיקה\" ב-fabric A של ה-lab, עם device-alias משלו, שהנחפף יסיר במהלך המבחן.</li>\n<li>תקלה אחת מהרשימה שבקריטריון של המבחן המעשי. הבוחן רושם מראש מה שבר ואיך מחזירים.</li>\n<li>רישום של <code>show zone status</code> ו-<code>show device-alias status</code> בשני ה-fabrics לפני שהתקלה מוכנסת.</li>\n</ul>\n<div data-task-ref=\"mds-exam-1\"></div>\n<div data-task-ref=\"mds-exam-2\"></div>\n<div data-task-ref=\"mds-exam-3\"></div>\n<div class=\"box link\">\n<p class=\"boxh\">חיבורים</p>\n<p>המשימות שמכינות למבחן ב-<a href=\"#mds-lab\">MDS 5</a>. אחרי שעוברים: <a href=\"#vmware\">VMware 1</a>.</p>\n</div>"
+}

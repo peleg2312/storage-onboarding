@@ -1,0 +1,1111 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "glossary",
+  "count": 138,
+  "terms": [
+    {
+      "term": "Access modes (RWO / RWX / RWOP)",
+      "term_html": "Access modes (RWO / RWX / RWOP)",
+      "explanation_html": "מי יכול לעשות mount ל-volume: נוד אחד (RWO), כמה נודים יחד (RWX), או פוד אחד בלבד (RWOP)",
+      "explanation": "מי יכול לעשות mount ל-volume: נוד אחד (RWO), כמה נודים יחד (RWX), או פוד אחד בלבד (RWOP)",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "Active (I/O)",
+      "term_html": "Active (I/O)",
+      "explanation_html": "מצב נתיב בלשונית Paths ב-vCenter: הנתיב נושא I/O",
+      "explanation": "מצב נתיב בלשונית Paths ב-vCenter: הנתיב נושא I/O",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "Aggregate",
+      "term_html": "Aggregate",
+      "explanation_html": "מאגר דיסקים (קבוצות RAID) ב-ONTAP. ה-FlexVols יושבים מעליו",
+      "explanation": "מאגר דיסקים (קבוצות RAID) ב-ONTAP. ה-FlexVols יושבים מעליו",
+      "chapter_id": "ontap-family",
+      "chapter_label": "NetApp 0"
+    },
+    {
+      "term": "AIQUM / OCUM",
+      "term_html": "AIQUM / OCUM",
+      "explanation_html": "Active IQ Unified Manager (שמו הקודם OnCommand Unified Manager): כלי on-prem של NetApp להיסטוריית ביצועים, ספים, headroom וצפי קיבולת",
+      "explanation": "Active IQ Unified Manager (שמו הקודם OnCommand Unified Manager): כלי on-prem של NetApp להיסטוריית ביצועים, ספים, headroom וצפי קיבולת",
+      "chapter_id": "monitoring",
+      "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "ALUA",
+      "term_html": "ALUA",
+      "explanation_html": "המערך מסמן נתיבים כ-optimized / non-optimized",
+      "explanation": "המערך מסמן נתיבים כ-optimized / non-optimized",
+      "chapter_id": "multipath",
+      "chapter_label": "Multipath"
+    },
+    {
+      "term": "ANA",
+      "term_html": "ANA",
+      "explanation_html": "המקבילה של ALUA ב-NVMe",
+      "explanation": "המקבילה של ALUA ב-NVMe",
+      "chapter_id": "scsi",
+      "chapter_label": "SCSI ו-NVMe"
+    },
+    {
+      "term": "APD / PDL",
+      "term_html": "APD / PDL",
+      "explanation_html": "All Paths Down / Permanent Device Loss ב-ESXi",
+      "explanation": "All Paths Down / Permanent Device Loss ב-ESXi",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "Aria Operations (vROps)",
+      "term_html": "Aria Operations (vROps)",
+      "explanation_html": "כלי הניטור והקיבולת של VMware. ממנו לוקחים גרפים היסטוריים של VMs, hosts ו-datastores",
+      "explanation": "כלי הניטור והקיבולת של VMware. ממנו לוקחים גרפים היסטוריים של VMs, hosts ו-datastores",
+      "chapter_id": "virt",
+      "chapter_label": "וירטואליזציה מאפס"
+    },
+    {
+      "term": "ASM / disk group",
+      "term_html": "ASM / disk group",
+      "explanation_html": "ניהול הדיסקים של Oracle; DATA, REC, CRS",
+      "explanation": "ניהול הדיסקים של Oracle; DATA, REC, CRS",
+      "chapter_id": "databases",
+      "chapter_label": "מסדי נתונים"
+    },
+    {
+      "term": "ATS",
+      "term_html": "ATS",
+      "explanation_html": "נעילה ברמת בלוק (VAAI), גם ל-heartbeat של VMFS",
+      "explanation": "נעילה ברמת בלוק (VAAI), גם ל-heartbeat של VMFS",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "BB_Credit",
+      "term_html": "BB_Credit",
+      "explanation_html": "כמה frames מותר לשלוח לפני אישור",
+      "explanation": "כמה frames מותר לשלוח לפני אישור",
+      "chapter_id": "fc-flow",
+      "chapter_label": "FC 4"
+    },
+    {
+      "term": "Broker",
+      "term_html": "Broker",
+      "explanation_html": "שרת Kafka",
+      "explanation": "שרת Kafka",
+      "chapter_id": "kafka",
+      "chapter_label": "Kafka"
+    },
+    {
+      "term": "CatalogSource / Subscription / CSV",
+      "term_html": "CatalogSource / Subscription / CSV",
+      "explanation_html": "אובייקטי OLM: מקור operators, בקשת התקנה, גרסה מותקנת",
+      "explanation": "אובייקטי OLM: מקור operators, בקשת התקנה, גרסה מותקנת",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "CFS",
+      "term_html": "CFS",
+      "explanation_html": "Cisco Fabric Services: הפצת קונפיג בין MDS",
+      "explanation": "Cisco Fabric Services: הפצת קונפיג בין MDS",
+      "chapter_id": "mds",
+      "chapter_label": "MDS"
+    },
+    {
+      "term": "CP",
+      "term_html": "CP",
+      "explanation_html": "Consistency Point: הכתיבה המרוכזת של WAFL לדיסק",
+      "explanation": "Consistency Point: הכתיבה המרוכזת של WAFL לדיסק",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "CSI",
+      "term_html": "CSI",
+      "explanation_html": "Container Storage Interface",
+      "explanation": "Container Storage Interface",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "CSINode",
+      "term_html": "CSINode",
+      "explanation_html": "אובייקט שמחזיק את ה-nodeID של כל driver בנוד",
+      "explanation": "אובייקט שמחזיק את ה-nodeID של כל driver בנוד",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "CSM",
+      "term_html": "CSM",
+      "explanation_html": "Dell Container Storage Modules",
+      "explanation": "Dell Container Storage Modules",
+      "chapter_id": "csi",
+      "chapter_label": "CSI"
+    },
+    {
+      "term": "Datastore / VMFS",
+      "term_html": "Datastore / VMFS",
+      "explanation_html": "אזור אחסון ב-vCenter שעליו יושבים קבצי ה-VMs. VMFS הוא ה-file system של VMware על LUN",
+      "explanation": "אזור אחסון ב-vCenter שעליו יושבים קבצי ה-VMs. VMFS הוא ה-file system של VMware על LUN",
+      "chapter_id": "virt",
+      "chapter_label": "וירטואליזציה מאפס"
+    },
+    {
+      "term": "DataVolume (CDI)",
+      "term_html": "DataVolume (CDI)",
+      "explanation_html": "PVC + איך למלא אותו, ב-OpenShift Virtualization",
+      "explanation": "PVC + איך למלא אותו, ב-OpenShift Virtualization",
+      "chapter_id": "ocp-storage",
+      "chapter_label": "OpenShift 3"
+    },
+    {
+      "term": "DAVG / KAVG / GAVG",
+      "term_html": "DAVG / KAVG / GAVG",
+      "explanation_html": "latency מה-HBA והלאה / בתוך ESXi / מה שה-VM מרגישה. ב-vCenter: Physical device / Kernel / Command latency",
+      "explanation": "latency מה-HBA והלאה / בתוך ESXi / מה שה-VM מרגישה. ב-vCenter: Physical device / Kernel / Command latency",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "device-alias",
+      "term_html": "device-alias",
+      "explanation_html": "שם ל-WWPN ברמת fabric ב-MDS",
+      "explanation": "שם ל-WWPN ברמת fabric ב-MDS",
+      "chapter_id": "mds",
+      "chapter_label": "MDS"
+    },
+    {
+      "term": "DGWT",
+      "term_html": "DGWT",
+      "explanation_html": "Device Gateway Target, ב-PowerFlex Gen2",
+      "explanation": "Device Gateway Target, ב-PowerFlex Gen2",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "DIRL",
+      "term_html": "DIRL",
+      "explanation_html": "Dynamic Ingress Rate Limiting ב-MDS",
+      "explanation": "Dynamic Ingress Rate Limiting ב-MDS",
+      "chapter_id": "congestion",
+      "chapter_label": "Congestion"
+    },
+    {
+      "term": "DQLEN",
+      "term_html": "DQLEN",
+      "explanation_html": "עומק התור של device ב-ESXi (ב-vCenter: Maximum queue depth)",
+      "explanation": "עומק התור של device ב-ESXi (ב-vCenter: Maximum queue depth)",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "EC",
+      "term_html": "EC",
+      "explanation_html": "Erasure Coding",
+      "explanation": "Erasure Coding",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "ECT / SAN Analytics",
+      "term_html": "ECT / SAN Analytics",
+      "explanation_html": "SAN Analytics ב-MDS מודד לכל flow (initiator-target-LUN) את ה-ECT: כמה זמן לוקח ל-exchange להסתיים",
+      "explanation": "SAN Analytics ב-MDS מודד לכל flow (initiator-target-LUN) את ה-ECT: כמה זמן לוקח ל-exchange להסתיים",
+      "chapter_id": "congestion",
+      "chapter_label": "MDS 4"
+    },
+    {
+      "term": "EM",
+      "term_html": "EM",
+      "explanation_html": "emulation של ניהול ב-PowerMax, לא בנתיב הדאטה",
+      "explanation": "emulation של ניהול ב-PowerMax, לא בנתיב הדאטה",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "EMS",
+      "term_html": "EMS",
+      "explanation_html": "מערכת האירועים של ONTAP",
+      "explanation": "מערכת האירועים של ONTAP",
+      "chapter_id": "ontap-ops",
+      "chapter_label": "NetApp 2"
+    },
+    {
+      "term": "etcd",
+      "term_html": "etcd",
+      "explanation_html": "מסד הנתונים שמחזיק את כל האובייקטים של הקלאסטר. רגיש מאוד ל-latency של הדיסק",
+      "explanation": "מסד הנתונים שמחזיק את כל האובייקטים של הקלאסטר. רגיש מאוד ל-latency של הדיסק",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "FA",
+      "term_html": "FA",
+      "explanation_html": "emulation של front end FC ב-PowerMax",
+      "explanation": "emulation של front end FC ב-PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Fault set",
+      "term_html": "Fault set",
+      "explanation_html": "SDSs שעלולים ליפול יחד",
+      "explanation": "SDSs שעלולים ליפול יחד",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "fcalias",
+      "term_html": "fcalias",
+      "explanation_html": "שם לקבוצת WWPNs ב-MDS, בתוך VSAN, לשימוש ב-zones",
+      "explanation": "שם לקבוצת WWPNs ב-MDS, בתוך VSAN, לשימוש ב-zones",
+      "chapter_id": "mds-concepts",
+      "chapter_label": "MDS 2"
+    },
+    {
+      "term": "FCID",
+      "term_html": "FCID",
+      "explanation_html": "כתובת ניתוב ב-fabric",
+      "explanation": "כתובת ניתוב ב-fabric",
+      "chapter_id": "fc-names",
+      "chapter_label": "FC 2"
+    },
+    {
+      "term": "FCNS",
+      "term_html": "FCNS",
+      "explanation_html": "Name server של ה-fabric",
+      "explanation": "Name server של ה-fabric",
+      "chapter_id": "fc-login",
+      "chapter_label": "FC 3"
+    },
+    {
+      "term": "FI",
+      "term_html": "FI",
+      "explanation_html": "Fabric Interconnect של UCS",
+      "explanation": "Fabric Interconnect של UCS",
+      "chapter_id": "ucs",
+      "chapter_label": "UCS"
+    },
+    {
+      "term": "Finalizer",
+      "term_html": "Finalizer",
+      "explanation_html": "\"מנעול\" שמונע מחיקה של אובייקט K8s",
+      "explanation": "\"מנעול\" שמונע מחיקה של אובייקט K8s",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "FlexVol",
+      "term_html": "FlexVol",
+      "explanation_html": "volume לוגי ב-ONTAP בתוך aggregate. מכיל LUNs או קבצים",
+      "explanation": "volume לוגי ב-ONTAP בתוך aggregate. מכיל LUNs או קבצים",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "FLOGI / PLOGI / PRLI",
+      "term_html": "FLOGI / PLOGI / PRLI",
+      "explanation_html": "שלבי login ב-FC",
+      "explanation": "שלבי login ב-FC",
+      "chapter_id": "fc-login",
+      "chapter_label": "FC 3"
+    },
+    {
+      "term": "FPIN",
+      "term_html": "FPIN",
+      "explanation_html": "הודעת ביצועים מה-fabric ל-host",
+      "explanation": "הודעת ביצועים מה-fabric ל-host",
+      "chapter_id": "congestion",
+      "chapter_label": "Congestion"
+    },
+    {
+      "term": "GameDay",
+      "term_html": "GameDay",
+      "explanation_html": "סקריפטים שמכניסים תקלה מבוקרת ל-lab ומחזירים אותה, לתרגול חקירה",
+      "explanation": "סקריפטים שמכניסים תקלה מבוקרת ל-lab ומחזירים אותה, לתרגול חקירה",
+      "chapter_id": "gameday",
+      "chapter_label": "GameDay"
+    },
+    {
+      "term": "Gen1 / Gen2",
+      "term_html": "Gen1 / Gen2",
+      "explanation_html": "PowerFlex mirror (3.x/4.x) / EC (5.x)",
+      "explanation": "PowerFlex mirror (3.x/4.x) / EC (5.x)",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "Harvest",
+      "term_html": "Harvest",
+      "explanation_html": "אוסף מדדים מ-ONTAP ל-Prometheus ו-Grafana",
+      "explanation": "אוסף מדדים מ-ONTAP ל-Prometheus ו-Grafana",
+      "chapter_id": "ontap-ops",
+      "chapter_label": "NetApp 2"
+    },
+    {
+      "term": "HBA",
+      "term_html": "HBA",
+      "explanation_html": "כרטיס בשרת שמחבר אותו ל-SAN. לכל פורט שלו יש WWPN",
+      "explanation": "כרטיס בשרת שמחבר אותו ל-SAN. לכל פורט שלו יש WWPN",
+      "chapter_id": "storage-types",
+      "chapter_label": "בלוק, קובץ ואובייקט"
+    },
+    {
+      "term": "Headroom / performance capacity used",
+      "term_html": "Headroom / performance capacity used",
+      "explanation_html": "ב-ONTAP: כמה מהיכולת האופטימלית של node או aggregate בשימוש (מעבר לה ה-latency עולה מהר). headroom הוא מה שנשאר",
+      "explanation": "ב-ONTAP: כמה מהיכולת האופטימלית של node או aggregate בשימוש (מעבר לה ה-latency עולה מהר). headroom הוא מה שנשאר",
+      "chapter_id": "ontap-data",
+      "chapter_label": "NetApp 3"
+    },
+    {
+      "term": "HLU",
+      "term_html": "HLU",
+      "explanation_html": "LUN ID שה-host רואה",
+      "explanation": "LUN ID שה-host רואה",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Host I/O limit",
+      "term_html": "Host I/O limit",
+      "explanation_html": "תקרת IOPS ו/או MB/s על storage group ב-PowerMax",
+      "explanation": "תקרת IOPS ו/או MB/s על storage group ב-PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "IC / RCM",
+      "term_html": "IC / RCM",
+      "explanation_html": "חבילת גרסאות מאושרת ל-PowerFlex",
+      "explanation": "חבילת גרסאות מאושרת ל-PowerFlex",
+      "chapter_id": "pfmp",
+      "chapter_label": "PFMP"
+    },
+    {
+      "term": "IDMS / ICSP",
+      "term_html": "IDMS / ICSP",
+      "explanation_html": "הפניית images ל-registry פנימי בסביבה סגורה",
+      "explanation": "הפניית images ל-registry פנימי בסביבה סגורה",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "IG / PG / SG / MV",
+      "term_html": "IG / PG / SG / MV",
+      "explanation_html": "Initiator / Port / Storage Group, Masking View",
+      "explanation": "Initiator / Port / Storage Group, Masking View",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "igroup",
+      "term_html": "igroup",
+      "explanation_html": "קבוצת initiators ב-ONTAP",
+      "explanation": "קבוצת initiators ב-ONTAP",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "IMM / PMM",
+      "term_html": "IMM / PMM",
+      "explanation_html": "Instant / Protected Maintenance Mode ב-PowerFlex",
+      "explanation": "Instant / Protected Maintenance Mode ב-PowerFlex",
+      "chapter_id": "powerflex-ops",
+      "chapter_label": "PowerFlex 5"
+    },
+    {
+      "term": "IOPS / throughput / latency",
+      "term_html": "IOPS / throughput / latency",
+      "explanation_html": "כמה פעולות בשנייה, כמה דאטה בשנייה, וכמה זמן לוקחת כל פעולה",
+      "explanation": "כמה פעולות בשנייה, כמה דאטה בשנייה, וכמה זמן לוקחת כל פעולה",
+      "chapter_id": "performance",
+      "chapter_label": "ביצועים"
+    },
+    {
+      "term": "ISL / port-channel",
+      "term_html": "ISL / port-channel",
+      "explanation_html": "קישור בין שני סוויצ'ים. port-channel מאחד כמה קישורים לקישור לוגי אחד",
+      "explanation": "קישור בין שני סוויצ'ים. port-channel מאחד כמה קישורים לקישור לוגי אחד",
+      "chapter_id": "fc-flow",
+      "chapter_label": "FC 4"
+    },
+    {
+      "term": "ISR",
+      "term_html": "ISR",
+      "explanation_html": "העותקים המעודכנים של partition ב-Kafka",
+      "explanation": "העותקים המעודכנים של partition ב-Kafka",
+      "chapter_id": "kafka",
+      "chapter_label": "Kafka"
+    },
+    {
+      "term": "KubeVirt / OpenShift Virtualization",
+      "term_html": "KubeVirt / OpenShift Virtualization",
+      "explanation_html": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC",
+      "explanation": "הרצת VMs בתוך OpenShift. הדיסק של ה-VM הוא PVC",
+      "chapter_id": "ocp-storage",
+      "chapter_label": "OpenShift 3"
+    },
+    {
+      "term": "LIF",
+      "term_html": "LIF",
+      "explanation_html": "ממשק לוגי ב-ONTAP. ב-FC עם WWPN משלו",
+      "explanation": "ממשק לוגי ב-ONTAP. ב-FC עם WWPN משלו",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "LUN",
+      "term_html": "LUN",
+      "explanation_html": "דיסק לוגי שהמערך חושף לשרת כאחסון בלוק",
+      "explanation": "דיסק לוגי שהמערך חושף לשרת כאחסון בלוק",
+      "chapter_id": "storage-types",
+      "chapter_label": "בלוק, קובץ ואובייקט"
+    },
+    {
+      "term": "MachineConfig / MCP",
+      "term_html": "MachineConfig / MCP",
+      "explanation_html": "שינוי הגדרות בנודים של RHCOS / קבוצת נודים שמקבלת אותו",
+      "explanation": "שינוי הגדרות בנודים של RHCOS / קבוצת נודים שמקבלת אותו",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "MCP (Claude)",
+      "term_html": "MCP (Claude)",
+      "explanation_html": "Model Context Protocol: חיבור שדרכו Claude קורא מכלי חיצוני, כמו kuparashit ו-PaaS. לא לבלבל עם MachineConfigPool",
+      "explanation": "Model Context Protocol: חיבור שדרכו Claude קורא מכלי חיצוני, כמו kuparashit ו-PaaS. לא לבלבל עם MachineConfigPool",
+      "chapter_id": "kupa",
+      "chapter_label": "קופה ראשית"
+    },
+    {
+      "term": "MDM",
+      "term_html": "MDM",
+      "explanation_html": "Metadata Manager של PowerFlex",
+      "explanation": "Metadata Manager של PowerFlex",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "MetalLB",
+      "term_html": "MetalLB",
+      "explanation_html": "נותן כתובת IP חיצונית ל-service מסוג LoadBalancer. ב-PFMP מחזיק את הכתובת של ה-UI וה-REST",
+      "explanation": "נותן כתובת IP חיצונית ל-service מסוג LoadBalancer. ב-PFMP מחזיק את הכתובת של ה-UI וה-REST",
+      "chapter_id": "pfmp",
+      "chapter_label": "PFMP"
+    },
+    {
+      "term": "MG / FG",
+      "term_html": "MG / FG",
+      "explanation_html": "Medium (1MB) / Fine (4KB, דחיסה) Granularity, סוגי pool ב-PowerFlex",
+      "explanation": "Medium (1MB) / Fine (4KB, דחיסה) Granularity, סוגי pool ב-PowerFlex",
+      "chapter_id": "pflex-internals",
+      "chapter_label": "PowerFlex 2"
+    },
+    {
+      "term": "MOP",
+      "term_html": "MOP",
+      "explanation_html": "Method of Procedure: מסמך צעדים מאושר לשינוי, כולל בדיקות לפני ואחרי ודרך חזרה",
+      "explanation": "Method of Procedure: מסמך צעדים מאושר לשינוי, כולל בדיקות לפני ואחרי ודרך חזרה",
+      "chapter_id": "processes",
+      "chapter_label": "תהליכים"
+    },
+    {
+      "term": "mountPropagation Bidirectional",
+      "term_html": "mountPropagation Bidirectional",
+      "explanation_html": "mount מתוך container שנראה בנוד ובפודים אחרים",
+      "explanation": "mount מתוך container שנראה בנוד ובפודים אחרים",
+      "chapter_id": "csi",
+      "chapter_label": "OpenShift 4"
+    },
+    {
+      "term": "Multipathing",
+      "term_html": "Multipathing",
+      "explanation_html": "כמה נתיבים מהשרת לאותו LUN, לשרידות ולביצועים",
+      "explanation": "כמה נתיבים מהשרת לאותו LUN, לשרידות ולביצועים",
+      "chapter_id": "multipath",
+      "chapter_label": "Multipath"
+    },
+    {
+      "term": "MVM",
+      "term_html": "MVM",
+      "explanation_html": "Management VM של PFMP",
+      "explanation": "Management VM של PFMP",
+      "chapter_id": "pfmp",
+      "chapter_label": "PFMP"
+    },
+    {
+      "term": "NAA",
+      "term_html": "NAA",
+      "explanation_html": "מזהה של LUN (naa.6...)",
+      "explanation": "מזהה של LUN (naa.6...)",
+      "chapter_id": "scsi",
+      "chapter_label": "SCSI ו-NVMe"
+    },
+    {
+      "term": "NAbox",
+      "term_html": "NAbox",
+      "explanation_html": "appliance שמגיע עם Harvest, Prometheus ו-Grafana מוכנים לניטור ONTAP",
+      "explanation": "appliance שמגיע עם Harvest, Prometheus ו-Grafana מוכנים לניטור ONTAP",
+      "chapter_id": "ontap-ops",
+      "chapter_label": "NetApp 2"
+    },
+    {
+      "term": "Namespace (NVMe)",
+      "term_html": "Namespace (NVMe)",
+      "explanation_html": "המקבילה של LUN ב-NVMe",
+      "explanation": "המקבילה של LUN ב-NVMe",
+      "chapter_id": "ontap-nvme",
+      "chapter_label": "NetApp 6"
+    },
+    {
+      "term": "NDFC (DCNM)",
+      "term_html": "NDFC (DCNM)",
+      "explanation_html": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט",
+      "explanation": "Nexus Dashboard Fabric Controller, שמו הקודם DCNM: הממשק הגרפי של Cisco ל-fabric: topology, zoning והיסטוריית ביצועים לפורט",
+      "chapter_id": "monitoring",
+      "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "NO BACKUP (datastores)",
+      "term_html": "NO BACKUP (datastores)",
+      "explanation_html": "חוות datastores בלי גיבוי, ל-Kafka",
+      "explanation": "חוות datastores בלי גיבוי, ל-Kafka",
+      "chapter_id": "kafka",
+      "chapter_label": "Kafka"
+    },
+    {
+      "term": "NPIV / NPV",
+      "term_html": "NPIV / NPV",
+      "explanation_html": "הרבה logins בפורט אחד / סוויץ' edge שמעביר logins",
+      "explanation": "הרבה logins בפורט אחד / סוויץ' edge שמעביר logins",
+      "chapter_id": "fc-flow",
+      "chapter_label": "FC 4"
+    },
+    {
+      "term": "NQN",
+      "term_html": "NQN",
+      "explanation_html": "NVMe Qualified Name: שם של host או subsystem ב-NVMe",
+      "explanation": "NVMe Qualified Name: שם של host או subsystem ב-NVMe",
+      "chapter_id": "ontap-nvme",
+      "chapter_label": "NetApp 6"
+    },
+    {
+      "term": "OBFL",
+      "term_html": "OBFL",
+      "explanation_html": "לוג כשלים ששורד reboot ב-MDS",
+      "explanation": "לוג כשלים ששורד reboot ב-MDS",
+      "chapter_id": "mds",
+      "chapter_label": "MDS"
+    },
+    {
+      "term": "OCI / DII",
+      "term_html": "OCI / DII",
+      "explanation_html": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן; אצלנו SANset ממלא את המקום",
+      "explanation": "OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן; אצלנו SANset ממלא את המקום",
+      "chapter_id": "monitoring",
+      "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "Operator / OLM",
+      "term_html": "Operator / OLM",
+      "explanation_html": "Operator מתקין ומנהל רכיב בקלאסטר. OLM מנהל את ההתקנות והשדרוגים של ה-Operators",
+      "explanation": "Operator מתקין ומנהל רכיב בקלאסטר. OLM מנהל את ההתקנות והשדרוגים של ה-Operators",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "Oracle RAC",
+      "term_html": "Oracle RAC",
+      "explanation_html": "Oracle על כמה שרתים עם דיסקים משותפים",
+      "explanation": "Oracle על כמה שרתים עם דיסקים משותפים",
+      "chapter_id": "databases",
+      "chapter_label": "מסדי נתונים"
+    },
+    {
+      "term": "PaaS / brain",
+      "term_html": "PaaS / brain",
+      "explanation_html": "Claude Code לצוות / הכללים, הנהלים והידע שלו",
+      "explanation": "Claude Code לצוות / הכללים, הנהלים והידע שלו",
+      "chapter_id": "paas",
+      "chapter_label": "PaaS"
+    },
+    {
+      "term": "Paths (vCenter)",
+      "term_html": "Paths (vCenter)",
+      "explanation_html": "לשונית של device ב-Storage Devices: כל נתיב ומצבו",
+      "explanation": "לשונית של device ב-Storage Devices: כל נתיב ומצבו",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "PDS",
+      "term_html": "PDS",
+      "explanation_html": "PowerFlex Data Server, ב-Gen2",
+      "explanation": "PowerFlex Data Server, ב-Gen2",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "perennially reserved",
+      "term_html": "perennially reserved",
+      "explanation_html": "סימון של device בכל host ל-RDMs משותפים. צוות VMware מגדיר",
+      "explanation": "סימון של device בכל host ל-RDMs משותפים. צוות VMware מגדיר",
+      "chapter_id": "vmware-ops",
+      "chapter_label": "VMware 2"
+    },
+    {
+      "term": "PFMP / PFxM",
+      "term_html": "PFMP / PFxM",
+      "explanation_html": "פלטפורמת הניהול / PowerFlex Manager",
+      "explanation": "פלטפורמת הניהול / PowerFlex Manager",
+      "chapter_id": "pfmp",
+      "chapter_label": "PFMP"
+    },
+    {
+      "term": "port-monitor",
+      "term_html": "port-monitor",
+      "explanation_html": "מדיניות ספים ופעולות ב-MDS",
+      "explanation": "מדיניות ספים ופעולות ב-MDS",
+      "chapter_id": "congestion",
+      "chapter_label": "Congestion"
+    },
+    {
+      "term": "PowerCLI",
+      "term_html": "PowerCLI",
+      "explanation_html": "מודול PowerShell של VMware. אצלנו רק מול vCenter, אף פעם לא מול host",
+      "explanation": "מודול PowerShell של VMware. אצלנו רק מול vCenter, אף פעם לא מול host",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "Prometheus / Grafana",
+      "term_html": "Prometheus / Grafana",
+      "explanation_html": "Prometheus: מסד נתונים של מדדים לאורך זמן (Mimir או VictoriaMetrics שומרים לטווח ארוך). Grafana: הממשק שמציג מהם גרפים",
+      "explanation": "Prometheus: מסד נתונים של מדדים לאורך זמן (Mimir או VictoriaMetrics שומרים לטווח ארוך). Grafana: הממשק שמציג מהם גרפים",
+      "chapter_id": "monitoring",
+      "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "PVC / PV / StorageClass",
+      "term_html": "PVC / PV / StorageClass",
+      "explanation_html": "הבקשה לאחסון (PVC), ה-volume שנוצר בשבילה (PV), והתבנית שקובעת איך ליצור אותו (StorageClass)",
+      "explanation": "הבקשה לאחסון (PVC), ה-volume שנוצר בשבילה (PV), והתבנית שקובעת איך ליצור אותו (StorageClass)",
+      "chapter_id": "k8s-basics",
+      "chapter_label": "Kubernetes ו-OpenShift מאפס"
+    },
+    {
+      "term": "Queue depth",
+      "term_html": "Queue depth",
+      "explanation_html": "כמה פקודות I/O יכולות להיות בדרך בו בזמן, לכל LUN או לכל HBA",
+      "explanation": "כמה פקודות I/O יכולות להיות בדרך בו בזמן, לכל LUN או לכל HBA",
+      "chapter_id": "performance",
+      "chapter_label": "ביצועים"
+    },
+    {
+      "term": "RCG",
+      "term_html": "RCG",
+      "explanation_html": "Replication Consistency Group ב-PowerFlex",
+      "explanation": "Replication Consistency Group ב-PowerFlex",
+      "chapter_id": "pflex-services",
+      "chapter_label": "PowerFlex 3"
+    },
+    {
+      "term": "RDM",
+      "term_html": "RDM",
+      "explanation_html": "Raw Device Mapping",
+      "explanation": "Raw Device Mapping",
+      "chapter_id": "vmware-ops",
+      "chapter_label": "VMware 2"
+    },
+    {
+      "term": "Replica set",
+      "term_html": "Replica set",
+      "explanation_html": "קבוצת שרתי Mongo שמשכפלים זה את זה",
+      "explanation": "קבוצת שרתי Mongo שמשכפלים זה את זה",
+      "chapter_id": "databases",
+      "chapter_label": "מסדי נתונים"
+    },
+    {
+      "term": "RHCOS",
+      "term_html": "RHCOS",
+      "explanation_html": "מערכת ההפעלה הבלתי ניתנת לשינוי של נודי OpenShift",
+      "explanation": "מערכת ההפעלה הבלתי ניתנת לשינוי של נודי OpenShift",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "RKE2",
+      "term_html": "RKE2",
+      "explanation_html": "ה-Kubernetes שעליו רץ PFMP",
+      "explanation": "ה-Kubernetes שעליו רץ PFMP",
+      "chapter_id": "pfmp",
+      "chapter_label": "PFMP"
+    },
+    {
+      "term": "SAE",
+      "term_html": "SAE",
+      "explanation_html": "Scalable Availability Engine, PowerFlex 5.x",
+      "explanation": "Scalable Availability Engine, PowerFlex 5.x",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "SANset",
+      "term_html": "SANset",
+      "explanation_html": "הכלי שלנו לנתיב ול-latency של כל VM, offline",
+      "explanation": "הכלי שלנו לנתיב ול-latency של כל VM, offline",
+      "chapter_id": "sanset",
+      "chapter_label": "SANset"
+    },
+    {
+      "term": "SCC",
+      "term_html": "SCC",
+      "explanation_html": "Security Context Constraints: מה פוד מורשה לעשות (privileged, גישה לנוד). ה-CSI node pod צריך SCC מורחב",
+      "explanation": "Security Context Constraints: מה פוד מורשה לעשות (privileged, גישה לנוד). ה-CSI node pod צריך SCC מורחב",
+      "chapter_id": "ocp-platform",
+      "chapter_label": "OpenShift 1"
+    },
+    {
+      "term": "scini",
+      "term_html": "scini",
+      "explanation_html": "מודול הקרנל של ה-SDC",
+      "explanation": "מודול הקרנל של ה-SDC",
+      "chapter_id": "powerflex-ops",
+      "chapter_label": "PowerFlex 5"
+    },
+    {
+      "term": "SDC / SDS / SDT / SDR",
+      "term_html": "SDC / SDS / SDT / SDR",
+      "explanation_html": "Client / Server / NVMe Target / Replicator ב-PowerFlex",
+      "explanation": "Client / Server / NVMe Target / Replicator ב-PowerFlex",
+      "chapter_id": "powerflex",
+      "chapter_label": "PowerFlex 1"
+    },
+    {
+      "term": "SDR / Journal",
+      "term_html": "SDR / Journal",
+      "explanation_html": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים",
+      "explanation": "רכיב הרפליקציה של PowerFlex / קיבולת שמחזיקה שינויים",
+      "chapter_id": "pflex-services",
+      "chapter_label": "PowerFlex 3"
+    },
+    {
+      "term": "Service level (PowerMax)",
+      "term_html": "Service level (PowerMax)",
+      "explanation_html": "רמת ביצועים מוצהרת ל-SG (Diamond, Platinum, Gold וכו'): יעד response time, לא מיקום של דאטה",
+      "explanation": "רמת ביצועים מוצהרת ל-SG (Diamond, Platinum, Gold וכו'): יעד response time, לא מיקום של דאטה",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Shard / replica (Elastic)",
+      "term_html": "Shard / replica (Elastic)",
+      "explanation_html": "חלוקה של index, ועותקים שלה על nodes אחרים",
+      "explanation": "חלוקה של index, ועותקים שלה על nodes אחרים",
+      "chapter_id": "databases",
+      "chapter_label": "מסדי נתונים"
+    },
+    {
+      "term": "SLM",
+      "term_html": "SLM",
+      "explanation_html": "Selective LUN Map ב-ONTAP",
+      "explanation": "Selective LUN Map ב-ONTAP",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "Slow drain",
+      "term_html": "Slow drain",
+      "explanation_html": "device שלא מחזיר credits מהר",
+      "explanation": "device שלא מחזיר credits מהר",
+      "chapter_id": "congestion",
+      "chapter_label": "Congestion"
+    },
+    {
+      "term": "SnapMirror",
+      "term_html": "SnapMirror",
+      "explanation_html": "רפליקציה של ONTAP בין volumes, בדרך כלל בין אתרים",
+      "explanation": "רפליקציה של ONTAP בין volumes, בדרך כלל בין אתרים",
+      "chapter_id": "ontap-data",
+      "chapter_label": "NetApp 3"
+    },
+    {
+      "term": "SnapVX",
+      "term_html": "SnapVX",
+      "explanation_html": "snapshots של PowerMax",
+      "explanation": "snapshots של PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Solutions Enabler / symcli",
+      "term_html": "Solutions Enabler / symcli",
+      "explanation_html": "ה-CLI של PowerMax (פקודות sym*), מותקן על שרת ניהול",
+      "explanation": "ה-CLI של PowerMax (פקודות sym*), מותקן על שרת ניהול",
+      "chapter_id": "powermax-ops",
+      "chapter_label": "PowerMax 2"
+    },
+    {
+      "term": "Splunk",
+      "term_html": "Splunk",
+      "explanation_html": "מערכת הלוגים המרכזית: syslog מה-MDS וממערכות אחרות נשמר בה לטווח ארוך",
+      "explanation": "מערכת הלוגים המרכזית: syslog מה-MDS וממערכות אחרות נשמר בה לטווח ארוך",
+      "chapter_id": "monitoring",
+      "chapter_label": "ניטור ולוגים"
+    },
+    {
+      "term": "SRDF",
+      "term_html": "SRDF",
+      "explanation_html": "רפליקציה של PowerMax",
+      "explanation": "רפליקציה של PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "SRP",
+      "term_html": "SRP",
+      "explanation_html": "Storage Resource Pool",
+      "explanation": "Storage Resource Pool",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Storage vMotion",
+      "term_html": "Storage vMotion",
+      "explanation_html": "הזזת הדיסקים של VM בין datastores בלי לכבות אותה",
+      "explanation": "הזזת הדיסקים של VM בין datastores בלי לכבות אותה",
+      "chapter_id": "virt",
+      "chapter_label": "וירטואליזציה מאפס"
+    },
+    {
+      "term": "Subsystem (NVMe)",
+      "term_html": "Subsystem (NVMe)",
+      "explanation_html": "המקבילה של igroup+target ב-NVMe ב-ONTAP",
+      "explanation": "המקבילה של igroup+target ב-NVMe ב-ONTAP",
+      "chapter_id": "ontap-nvme",
+      "chapter_label": "NetApp 6"
+    },
+    {
+      "term": "SVM",
+      "term_html": "SVM",
+      "explanation_html": "Storage VM ב-ONTAP",
+      "explanation": "Storage VM ב-ONTAP",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "TDEV",
+      "term_html": "TDEV",
+      "explanation_html": "thin device ב-PowerMax",
+      "explanation": "thin device ב-PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "Thin / thick",
+      "term_html": "Thin / thick",
+      "explanation_html": "thin: מקום נתפס רק כשכותבים. thick: כל הגודל שמור מראש",
+      "explanation": "thin: מקום נתפס רק כשכותבים. thick: כל הגודל שמור מראש",
+      "chapter_id": "capacity",
+      "chapter_label": "קיבולת"
+    },
+    {
+      "term": "TieBreaker",
+      "term_html": "TieBreaker",
+      "explanation_html": "חבר ב-MDM cluster שרק מצביע, בלי metadata",
+      "explanation": "חבר ב-MDM cluster שרק מצביע, בלי metadata",
+      "chapter_id": "pflex-internals",
+      "chapter_label": "PowerFlex 2"
+    },
+    {
+      "term": "Trident",
+      "term_html": "Trident",
+      "explanation_html": "ה-CSI של NetApp (<code>csi.trident.netapp.io</code>)",
+      "explanation": "ה-CSI של NetApp (csi.trident.netapp.io)",
+      "chapter_id": "trident",
+      "chapter_label": "Trident"
+    },
+    {
+      "term": "TridentBackendConfig",
+      "term_html": "TridentBackendConfig",
+      "explanation_html": "ה-CR שמחבר את Trident ל-SVM",
+      "explanation": "ה-CR שמחבר את Trident ל-SVM",
+      "chapter_id": "trident",
+      "chapter_label": "Trident"
+    },
+    {
+      "term": "TxWait",
+      "term_html": "TxWait",
+      "explanation_html": "זמן ש-port חיכה בלי credits",
+      "explanation": "זמן ש-port חיכה בלי credits",
+      "chapter_id": "congestion",
+      "chapter_label": "Congestion"
+    },
+    {
+      "term": "Unisphere",
+      "term_html": "Unisphere",
+      "explanation_html": "ממשק הניהול הגרפי וה-REST של PowerMax",
+      "explanation": "ממשק הניהול הגרפי וה-REST של PowerMax",
+      "chapter_id": "powermax-ops",
+      "chapter_label": "PowerMax 2"
+    },
+    {
+      "term": "UNMAP",
+      "term_html": "UNMAP",
+      "explanation_html": "פקודת SCSI להחזרת מקום",
+      "explanation": "פקודת SCSI להחזרת מקום",
+      "chapter_id": "capacity",
+      "chapter_label": "קיבולת"
+    },
+    {
+      "term": "VAAI",
+      "term_html": "VAAI",
+      "explanation_html": "העברת פעולות מה-host למערך",
+      "explanation": "העברת פעולות מה-host למערך",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "VM stun",
+      "term_html": "VM stun",
+      "explanation_html": "עצירה קצרה של VM בזמן snapshot או consolidation",
+      "explanation": "עצירה קצרה של VM בזמן snapshot או consolidation",
+      "chapter_id": "kafka",
+      "chapter_label": "Kafka"
+    },
+    {
+      "term": "VMDK",
+      "term_html": "VMDK",
+      "explanation_html": "קובץ הדיסק של VM, יושב על datastore",
+      "explanation": "קובץ הדיסק של VM, יושב על datastore",
+      "chapter_id": "virt",
+      "chapter_label": "וירטואליזציה מאפס"
+    },
+    {
+      "term": "VolumeAttachment",
+      "term_html": "VolumeAttachment",
+      "explanation_html": "\"PV מחובר לנוד\" ב-K8s",
+      "explanation": "\"PV מחובר לנוד\" ב-K8s",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "volumeHandle",
+      "term_html": "volumeHandle",
+      "explanation_html": "מזהה ה-volume במערך בתוך PV",
+      "explanation": "מזהה ה-volume במערך בתוך PV",
+      "chapter_id": "journey",
+      "chapter_label": "מסע הבלוק"
+    },
+    {
+      "term": "VolumeSnapshot",
+      "term_html": "VolumeSnapshot",
+      "explanation_html": "בקשת snapshot ב-Kubernetes",
+      "explanation": "בקשת snapshot ב-Kubernetes",
+      "chapter_id": "ocp-storage",
+      "chapter_label": "OpenShift 3"
+    },
+    {
+      "term": "vRO",
+      "term_html": "vRO",
+      "explanation_html": "מנוע ה-workflows של VMware (היום Aria Automation Orchestrator). קיים אצלנו, צוות אחר מפעיל אותו, ואנחנו לא נוגעים בו",
+      "explanation": "מנוע ה-workflows של VMware (היום Aria Automation Orchestrator). קיים אצלנו, צוות אחר מפעיל אותו, ואנחנו לא נוגעים בו",
+      "chapter_id": "vmware-lab",
+      "chapter_label": "VMware 3"
+    },
+    {
+      "term": "VSAN",
+      "term_html": "VSAN",
+      "explanation_html": "fabric לוגי ב-MDS",
+      "explanation": "fabric לוגי ב-MDS",
+      "chapter_id": "fc-design",
+      "chapter_label": "FC 5"
+    },
+    {
+      "term": "vTree",
+      "term_html": "vTree",
+      "explanation_html": "volume וכל ה-snapshots שלו ב-PowerFlex",
+      "explanation": "volume וכל ה-snapshots שלו ב-PowerFlex",
+      "chapter_id": "pflex-internals",
+      "chapter_label": "PowerFlex 2"
+    },
+    {
+      "term": "WAFL",
+      "term_html": "WAFL",
+      "explanation_html": "מערכת הקבצים של ONTAP",
+      "explanation": "מערכת הקבצים של ONTAP",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
+      "term": "WAL / redo / journal",
+      "term_html": "WAL / redo / journal",
+      "explanation_html": "לוג כתיבה סדרתי עם sync בכל commit",
+      "explanation": "לוג כתיבה סדרתי עם sync בכל commit",
+      "chapter_id": "databases",
+      "chapter_label": "מסדי נתונים"
+    },
+    {
+      "term": "WFFC",
+      "term_html": "WFFC",
+      "explanation_html": "WaitForFirstConsumer",
+      "explanation": "WaitForFirstConsumer",
+      "chapter_id": "k8s",
+      "chapter_label": "OpenShift 2"
+    },
+    {
+      "term": "WP",
+      "term_html": "WP",
+      "explanation_html": "Write Pending ב-cache של PowerMax",
+      "explanation": "Write Pending ב-cache של PowerMax",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
+    },
+    {
+      "term": "WWPN / WWNN",
+      "term_html": "WWPN / WWNN",
+      "explanation_html": "מזהה פורט / node ב-FC",
+      "explanation": "מזהה פורט / node ב-FC",
+      "chapter_id": "fc-names",
+      "chapter_label": "FC 2"
+    },
+    {
+      "term": "XCOPY",
+      "term_html": "XCOPY",
+      "explanation_html": "העתקה בתוך המערך (VAAI)",
+      "explanation": "העתקה בתוך המערך (VAAI)",
+      "chapter_id": "vmware",
+      "chapter_label": "VMware 1"
+    },
+    {
+      "term": "Zoneset (full / active)",
+      "term_html": "Zoneset (full / active)",
+      "explanation_html": "אוסף ה-zones של VSAN. את ה-full עורכים, וה-active הוא מה שהופעל ורץ ב-fabric",
+      "explanation": "אוסף ה-zones של VSAN. את ה-full עורכים, וה-active הוא מה שהופעל ורץ ב-fabric",
+      "chapter_id": "fc-design",
+      "chapter_label": "FC 5"
+    },
+    {
+      "term": "Zoning / Masking",
+      "term_html": "Zoning / Masking",
+      "explanation_html": "הרשאה ב-fabric / במערך",
+      "explanation": "הרשאה ב-fabric / במערך",
+      "chapter_id": "fc-design",
+      "chapter_label": "FC 5"
+    },
+    {
+      "term": "קופה ראשית (kpr)",
+      "term_html": "קופה ראשית (kpr)",
+      "explanation_html": "הפורטל של הצוות: מלאי ופעולות",
+      "explanation": "הפורטל של הצוות: מלאי ופעולות",
+      "chapter_id": "kupa",
+      "chapter_label": "קופה ראשית"
+    }
+  ]
+}

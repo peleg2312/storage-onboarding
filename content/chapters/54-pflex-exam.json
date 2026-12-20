@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "id": "pflex-exam",
+  "order": 54,
+  "title": "מבחן PowerFlex",
+  "heading": "מבחן PowerFlex",
+  "part": "PowerFlex",
+  "part_id": "part-09",
+  "part_order": 9,
+  "minutes": 5,
+  "task_count": 3,
+  "task_ids": [
+    "pflex-exam-1",
+    "pflex-exam-2",
+    "pflex-exam-3"
+  ],
+  "links_to_chapters": [
+    "pflex-lab",
+    "ocp-platform",
+    "capstone"
+  ],
+  "mentor_only_blocks": [],
+  "html": "<h1 class=\"ct\">מבחן PowerFlex</h1>\n<p>המבחן בודק שאתה יכול לעבוד עם PowerFlex לבד: לבנות, למצוא תקלה, ולהסביר מה אתה רואה. עד שעוברים אותו לא ממשיכים לנושא הבא.</p>\n<ul><li><strong>מי בוחן:</strong> החופף, או חבר צוות ותיק שעובד עם PowerFlex. פנים מול פנים, ליד המסך. הבוחן לא עוזר בזמן המבחן, אבל מותר לשאול אותו שאלות הבהרה על המשימה.</li><li><strong>מה מותר:</strong> המדריכים של Dell וה-CLI Reference מספריית המסמכים, <code>scli --help</code>, והדפים של החפיפה. לא מותר: לבקש מאחר לעשות, או להשתמש ב-PaaS (ה-AI של הצוות) לפתרון.</li><li><strong>מבנה:</strong> מבחן מעשי ב-lab, ומבחן בעל פה. חקירה בייצור היא אופציונלית, לפי שיקול הבוחן.</li><li><strong>מעבר:</strong> לפי הקריטריונים שבסוף כל חלק. צריך לעבור גם את המעשי וגם את בעל פה.</li><li><strong>אם לא עברת:</strong> הבוחן רושם מה חסר. חוזרים על המשימות של הנושאים האלה מ-<a href=\"#pflex-lab\">PowerFlex 7</a> ומהפרקים הרלוונטיים, ומנסים שוב אחרי שחוזרים עליהן, עם תקלה אחרת ושאלות אחרות.</li></ul>\n<h2>משימות</h2>\n<div data-task-ref=\"pflex-exam-1\"></div>\n<div data-task-ref=\"pflex-exam-2\"></div>\n<div data-task-ref=\"pflex-exam-3\"></div>\n<div class=\"box link\"><p class=\"boxh\">חיבורים</p><p>הבא אחרי המעבר: <a href=\"#ocp-platform\">OpenShift 1</a>. מי שעבר יסמן את שורות PowerFlex ב-Checklist של <a href=\"#capstone\">פרויקט הסיום</a> בעמודת ה-lab.</p></div>"
+}

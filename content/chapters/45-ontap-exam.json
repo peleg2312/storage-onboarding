@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "id": "ontap-exam",
+  "order": 45,
+  "title": "מבחן NetApp",
+  "heading": "מבחן NetApp",
+  "part": "NetApp ONTAP",
+  "part_id": "part-08",
+  "part_order": 8,
+  "minutes": 5,
+  "task_count": 3,
+  "task_ids": [
+    "ontap-exam-1",
+    "ontap-exam-2",
+    "ontap-exam-3"
+  ],
+  "links_to_chapters": [
+    "ontap-lab",
+    "pflex-family"
+  ],
+  "mentor_only_blocks": [],
+  "html": "<h1 class=\"ct\">מבחן NetApp</h1>\n<p>המבחן סוגר את החלק של NetApp ONTAP. הוא נעשה <strong>פנים מול פנים</strong>, מול החופף או איש צוות ותיק שהחופף מבקש. <strong>לא ממשיכים ל-PowerFlex לפני שעוברים אותו.</strong></p>\n<ul><li><strong>מה יש בו:</strong> חלק מעשי ב-lab (חובה), חלק בעל פה (חובה), וחקירה על הייצור בקריאה בלבד (לפי החלטת הבוחן).</li><li><strong>עובר =</strong> עומד בכל סעיפי \"קריטריון מעבר\" של החלקים שנבחנו. סעיף אחד שלא התקיים = לא עבר באותו חלק.</li><li><strong>מותר:</strong> הסיכומים שלך והקורס. <strong>אסור:</strong> עזרה מאנשים, והעתקה של פקודות מוכנות של מישהו אחר.</li><li><strong>אם לא עברת:</strong> הבוחן כותב אילו סעיפים חסרו ואילו משימות לחזור עליהן (בדרך כלל מ-<a href=\"#ontap-lab\">NetApp 7</a> ומהפרק שבו נלמד הנושא). ניסיון חוזר רק בחלק שלא עבר, אחרי שהמשימות האלה נעשו שוב.</li><li><strong>בוחן:</strong> מכין את ה-lab מראש (נקי, בלי שאריות ממשימות קודמות), שומר את התקלה בסוד, ומוחק הכל בסוף אם הנחפף לא סיים את ההסרה.</li></ul>\n<div data-task-ref=\"ontap-exam-1\"></div>\n<div data-task-ref=\"ontap-exam-2\"></div>\n<div data-task-ref=\"ontap-exam-3\"></div>\n<div class=\"box link\"><p class=\"boxh\">חיבורים</p><p>עברת? הבא: <a href=\"#pflex-family\">PowerFlex</a>. את Trident, ה-CSI של NetApp ל-OpenShift, תלמד בחלק OpenShift.</p></div>"
+}

@@ -1,0 +1,1189 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-20T04:40:19Z",
+  "generator": "export.py",
+  "source": {
+    "html_file": "index.html",
+    "html_sha256": "755eb0352f26348917291d91e8116bf4a8e5e75cf2a3ba4a8e8264f814204075",
+    "html_bytes": 2040865,
+    "scripts_folder": "gameday",
+    "scripts_files": 32,
+    "scripts_sha256": "5165bd383df4152d238613311d8ccf0d27705ea5dfddce1989680804f2c9c87c"
+  },
+  "course": {
+    "title": "חפיפת צוות אחסון",
+    "language": "he",
+    "direction": "rtl"
+  },
+  "counts": {
+    "parts": 15,
+    "chapters": 78,
+    "tasks": 230,
+    "tasks_site_ch_total": 230,
+    "tasks_by_level": {
+      "1": 29,
+      "2": 50,
+      "3": 34,
+      "4": 69,
+      "5": 48
+    },
+    "tasks_by_kind": {
+      "hands_on_gameday": 11,
+      "sanset_gameday": 4,
+      "lab": 60,
+      "read_only": 89,
+      "paper": 30,
+      "unspecified": 36
+    },
+    "tasks_by_mode": {
+      "lab": 63,
+      "readonly": 109,
+      "paper": 28,
+      "gameday": 11,
+      "sanset": 4,
+      "exam": 15,
+      "unspecified": 0
+    },
+    "tasks_mode_from_site": 230,
+    "gameday_hands_on_scenarios": 11,
+    "sanset_cases_in_plan": 34,
+    "glossary_terms": 138,
+    "reading_minutes_total": 3065,
+    "task_minutes_total_estimate": 15885
+  },
+  "estimated_minutes_by_level": {
+    "1": 20,
+    "2": 30,
+    "3": 60,
+    "4": 120,
+    "5": 180
+  },
+  "levels": [
+    {
+      "level": 1,
+      "name": "בסיס",
+      "expectation": "למצוא, לקרוא, לחשב, לתעד. פקודות קריאה בלבד",
+      "expectation_html": "למצוא, לקרוא, לחשב, לתעד. פקודות קריאה בלבד",
+      "estimated_minutes_per_task": 20
+    },
+    {
+      "level": 2,
+      "name": "מתקדם",
+      "expectation": "לבצע תהליך מלא, ב-lab (סביבת תרגול שמותר לשבור בה) או בליווי",
+      "expectation_html": "לבצע תהליך מלא, ב-lab (סביבת תרגול שמותר לשבור בה) או בליווי",
+      "estimated_minutes_per_task": 30
+    },
+    {
+      "level": 3,
+      "name": "חשיבה",
+      "expectation": "שאלה בלי תשובה אחת. לנמק, לחשב, להשוות",
+      "expectation_html": "שאלה בלי תשובה אחת. לנמק, לחשב, להשוות",
+      "estimated_minutes_per_task": 60
+    },
+    {
+      "level": 4,
+      "name": "חקירה",
+      "expectation": "סימפטום בלבד. למצוא שורש עם ראיות",
+      "expectation_html": "סימפטום בלבד. למצוא שורש עם ראיות",
+      "estimated_minutes_per_task": 120
+    },
+    {
+      "level": 5,
+      "name": "Lab",
+      "expectation": "לשבור, לחזות, למדוד, לתקן",
+      "expectation_html": "לשבור, לחזות, למדוד, לתקן",
+      "estimated_minutes_per_task": 180
+    }
+  ],
+  "week_plan": [
+    {
+      "week": 1,
+      "label": "שלב 1",
+      "summary_js": "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)",
+      "chapters_text": "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מסביר בעל פה בלוק, LUN, NAA, IOPS מול latency, RAID, thin ו-ALUA, ומצייר מהזיכרון את רצף ההתחברות ל-fabric",
+      "milestone_html": "מסביר בעל פה בלוק, LUN, NAA, IOPS מול latency, RAID, thin ו-ALUA, ומצייר מהזיכרון את רצף ההתחברות ל-fabric"
+    },
+    {
+      "week": 2,
+      "label": "שלב 2",
+      "summary_js": "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS",
+      "chapters_text": "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מוצא LUN בשרת Linux עד ה-WWPN של הכרטיס, ומוצא host וה-zones שלו ב-SANset",
+      "milestone_html": "מוצא LUN בשרת Linux עד ה-WWPN של הכרטיס, ומוצא host וה-zones שלו ב-SANset"
+    },
+    {
+      "week": 3,
+      "label": "שלב 3",
+      "summary_js": "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter",
+      "chapters_text": "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "חושף host ב-lab בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab",
+      "milestone_html": "חושף host ב-lab בשני ה-fabrics, עובר את מבחן MDS, ויוצר datastore ו-RDM ב-lab"
+    },
+    {
+      "week": 4,
+      "label": "שלב 4",
+      "summary_js": "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1",
+      "chapters_text": "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-SRDF/A",
+      "milestone_html": "מוצא ב-vROps את ה-datastore האיטי, ומסביר storage group, masking view, WP ו-SRDF/A"
+    },
+    {
+      "week": 5,
+      "label": "שלב 5",
+      "summary_js": "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2",
+      "chapters_text": "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מקצה datastore מ-PowerMax מקצה לקצה, עובר את מבחן PowerMax, ומסביר SVM, LIF ו-igroup",
+      "milestone_html": "מקצה datastore מ-PowerMax מקצה לקצה, עובר את מבחן PowerMax, ומסביר SVM, LIF ו-igroup"
+    },
+    {
+      "week": 6,
+      "label": "שלב 6",
+      "summary_js": "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3",
+      "chapters_text": "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מקצה datastore מ-NetApp מקצה לקצה, עובר את מבחן NetApp, ומסביר מסלול כתיבה ב-PowerFlex",
+      "milestone_html": "מקצה datastore מ-NetApp מקצה לקצה, עובר את מבחן NetApp, ומסביר מסלול כתיבה ב-PowerFlex"
+    },
+    {
+      "week": 7,
+      "label": "שלב 7",
+      "summary_js": "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית",
+      "chapters_text": "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מתקין PowerFlex 4.6.2 ב-lab, ממפה volume ל-SDC ומוצא אותו ב-Grafana",
+      "milestone_html": "מתקין PowerFlex 4.6.2 ב-lab, ממפה volume ל-SDC ומוצא אותו ב-Grafana"
+    },
+    {
+      "week": 8,
+      "label": "שלב 8",
+      "summary_js": "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי",
+      "chapters_text": "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "עובר את מבחן PowerFlex, ומתקין CSI של PowerFlex ב-lab עד PVC שעובד",
+      "milestone_html": "עובר את מבחן PowerFlex, ומתקין CSI של PowerFlex ב-lab עד PVC שעובד"
+    },
+    {
+      "week": 9,
+      "label": "שלב 9",
+      "summary_js": "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4",
+      "chapters_text": "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "עובר את מבחן OpenShift, ופותר תיק חקירה מהסימפטום ועד הסיבה, עם ראיות מכל שכבה",
+      "milestone_html": "עובר את מבחן OpenShift, ופותר תיק חקירה מהסימפטום ועד הסיבה, עם ראיות מכל שכבה"
+    },
+    {
+      "week": 10,
+      "label": "שלב 10",
+      "summary_js": "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל",
+      "chapters_text": "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל",
+      "hours_raw": null,
+      "hours_approx": null,
+      "milestone": "מתקן לבד תקלה אמיתית ב-lab, מציג לוועדה ומשתתף בכוננות צל",
+      "milestone_html": "מתקן לבד תקלה אמיתית ב-lab, מציג לוועדה ומשתתף בכוננות צל"
+    }
+  ],
+  "weeks_js": [
+    [
+      "שלב 1",
+      "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"
+    ],
+    [
+      "שלב 2",
+      "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"
+    ],
+    [
+      "שלב 3",
+      "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"
+    ],
+    [
+      "שלב 4",
+      "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"
+    ],
+    [
+      "שלב 5",
+      "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"
+    ],
+    [
+      "שלב 6",
+      "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"
+    ],
+    [
+      "שלב 7",
+      "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"
+    ],
+    [
+      "שלב 8",
+      "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"
+    ],
+    [
+      "שלב 9",
+      "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"
+    ],
+    [
+      "שלב 10",
+      "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל"
+    ]
+  ],
+  "time_estimate": {
+    "source": "computed: chapter reading minutes + task data-h",
+    "reading_hours_approx": 51,
+    "tasks_hours_approx": 265,
+    "total_hours_approx": 316,
+    "hours_per_week": 40,
+    "weeks": 8
+  },
+  "parts": [
+    {
+      "order": 1,
+      "id": "part-01",
+      "title": "פתיחה",
+      "chapters": [
+        {
+          "id": "start",
+          "order": 1,
+          "title": "איך עובדים עם החפיפה",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/01-start.json"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "id": "part-02",
+      "title": "יסודות אחסון",
+      "chapters": [
+        {
+          "id": "disks",
+          "order": 2,
+          "title": "מה זה אחסון: ביטים, בלוקים ודיסקים",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/02-disks.json"
+        },
+        {
+          "id": "storage-types",
+          "order": 3,
+          "title": "בלוק, קובץ ואובייקט; DAS, NAS, SAN",
+          "minutes": 35,
+          "task_count": 0,
+          "file": "chapters/03-storage-types.json"
+        },
+        {
+          "id": "array",
+          "order": 4,
+          "title": "מה זה מערך אחסון",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/04-array.json"
+        },
+        {
+          "id": "scsi",
+          "order": 5,
+          "title": "SCSI ו-NVMe",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/05-scsi.json"
+        },
+        {
+          "id": "performance",
+          "order": 6,
+          "title": "ביצועים: IOPS, latency ותורים",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/06-performance.json"
+        },
+        {
+          "id": "protection",
+          "order": 7,
+          "title": "הגנה: RAID, EC, snapshots, רפליקציה",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/07-protection.json"
+        },
+        {
+          "id": "capacity",
+          "order": 8,
+          "title": "קיבולת: thin, דחיסה, UNMAP",
+          "minutes": 30,
+          "task_count": 2,
+          "file": "chapters/08-capacity.json"
+        },
+        {
+          "id": "multipath",
+          "order": 9,
+          "title": "Multipathing ו-ALUA",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/09-multipath.json"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "id": "part-03",
+      "title": "Fibre Channel",
+      "chapters": [
+        {
+          "id": "fc-phys",
+          "order": 10,
+          "title": "FC 1: מה זה, כבלים ואור",
+          "minutes": 30,
+          "task_count": 1,
+          "file": "chapters/10-fc-phys.json"
+        },
+        {
+          "id": "fc-names",
+          "order": 11,
+          "title": "FC 2: שמות, כתובות ו-frames",
+          "minutes": 35,
+          "task_count": 1,
+          "file": "chapters/11-fc-names.json"
+        },
+        {
+          "id": "fc-login",
+          "order": 12,
+          "title": "FC 3: התחברות ו-I/O",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/12-fc-login.json"
+        },
+        {
+          "id": "fc-flow",
+          "order": 13,
+          "title": "FC 4: credits, פורטים ו-NPIV",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/13-fc-flow.json"
+        },
+        {
+          "id": "fc-design",
+          "order": 14,
+          "title": "FC 5: zoning, VSAN ו-dual fabric",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/14-fc-design.json"
+        },
+        {
+          "id": "ip-storage",
+          "order": 15,
+          "title": "אחסון על IP",
+          "minutes": 30,
+          "task_count": 0,
+          "file": "chapters/15-ip-storage.json"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "id": "part-04",
+      "title": "Linux, וירטואליזציה ו-K8s",
+      "chapters": [
+        {
+          "id": "linux",
+          "order": 16,
+          "title": "Linux לאנשי אחסון",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/16-linux.json"
+        },
+        {
+          "id": "virt",
+          "order": 17,
+          "title": "וירטואליזציה מאפס",
+          "minutes": 35,
+          "task_count": 1,
+          "file": "chapters/17-virt.json"
+        },
+        {
+          "id": "k8s-basics",
+          "order": 18,
+          "title": "Kubernetes ו-OpenShift מאפס",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/18-k8s-basics.json"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "id": "part-05",
+      "title": "Cisco MDS ו-Fabric",
+      "chapters": [
+        {
+          "id": "mds-intro",
+          "order": 19,
+          "title": "MDS 1: מה זה סוויץ' SAN",
+          "minutes": 50,
+          "task_count": 1,
+          "file": "chapters/19-mds-intro.json"
+        },
+        {
+          "id": "mds-concepts",
+          "order": 20,
+          "title": "MDS 2: VSAN, zoning ו-aliases בפנים",
+          "minutes": 55,
+          "task_count": 0,
+          "file": "chapters/20-mds-concepts.json"
+        },
+        {
+          "id": "mds",
+          "order": 21,
+          "title": "MDS 3: העבודה בפועל",
+          "minutes": 105,
+          "task_count": 5,
+          "file": "chapters/21-mds.json"
+        },
+        {
+          "id": "congestion",
+          "order": 22,
+          "title": "MDS 4: Congestion ו-DIRL",
+          "minutes": 45,
+          "task_count": 6,
+          "file": "chapters/22-congestion.json"
+        },
+        {
+          "id": "ucs",
+          "order": 23,
+          "title": "UCS ו-Fabric Interconnect",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/23-ucs.json"
+        },
+        {
+          "id": "mds-lab",
+          "order": 24,
+          "title": "MDS 5: עבודה מעשית וניטור",
+          "minutes": 25,
+          "task_count": 12,
+          "file": "chapters/24-mds-lab.json"
+        },
+        {
+          "id": "mds-exam",
+          "order": 25,
+          "title": "מבחן MDS",
+          "minutes": 5,
+          "task_count": 3,
+          "file": "chapters/25-mds-exam.json"
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "id": "part-06",
+      "title": "VMware",
+      "chapters": [
+        {
+          "id": "vmware",
+          "order": 26,
+          "title": "VMware 1: ה-storage stack",
+          "minutes": 75,
+          "task_count": 4,
+          "file": "chapters/26-vmware.json"
+        },
+        {
+          "id": "vmware-ops",
+          "order": 27,
+          "title": "VMware 2: datastores ו-RDM",
+          "minutes": 65,
+          "task_count": 3,
+          "file": "chapters/27-vmware-ops.json"
+        },
+        {
+          "id": "vmware-lab",
+          "order": 28,
+          "title": "VMware 3: עבודה מעשית וניטור",
+          "minutes": 30,
+          "task_count": 12,
+          "file": "chapters/28-vmware-lab.json"
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "id": "part-07",
+      "title": "PowerMax",
+      "chapters": [
+        {
+          "id": "pmax-family",
+          "order": 29,
+          "title": "PowerMax 0: משפחה, דגמים וחומרה",
+          "minutes": 30,
+          "task_count": 1,
+          "file": "chapters/29-pmax-family.json"
+        },
+        {
+          "id": "powermax",
+          "order": 30,
+          "title": "PowerMax 1: הארכיטקטורה הלוגית",
+          "minutes": 55,
+          "task_count": 4,
+          "file": "chapters/30-powermax.json"
+        },
+        {
+          "id": "powermax-ops",
+          "order": 31,
+          "title": "PowerMax 2: עבודה יומיומית ותקלות",
+          "minutes": 45,
+          "task_count": 2,
+          "file": "chapters/31-powermax-ops.json"
+        },
+        {
+          "id": "pmax-data",
+          "order": 32,
+          "title": "PowerMax 3: SnapVX, SRDF והגירה",
+          "minutes": 40,
+          "task_count": 4,
+          "file": "chapters/32-pmax-data.json"
+        },
+        {
+          "id": "pmax-perf",
+          "order": 33,
+          "title": "PowerMax 4: ביצועים לעומק",
+          "minutes": 35,
+          "task_count": 3,
+          "file": "chapters/33-pmax-perf.json"
+        },
+        {
+          "id": "pmax-vmware",
+          "order": 34,
+          "title": "PowerMax 5: מול VMware",
+          "minutes": 30,
+          "task_count": 2,
+          "file": "chapters/34-pmax-vmware.json"
+        },
+        {
+          "id": "pmax-lab",
+          "order": 35,
+          "title": "PowerMax 6: עבודה מעשית וניטור",
+          "minutes": 30,
+          "task_count": 10,
+          "file": "chapters/35-pmax-lab.json"
+        },
+        {
+          "id": "pmax-exam",
+          "order": 36,
+          "title": "מבחן PowerMax",
+          "minutes": 5,
+          "task_count": 3,
+          "file": "chapters/36-pmax-exam.json"
+        }
+      ]
+    },
+    {
+      "order": 8,
+      "id": "part-08",
+      "title": "NetApp ONTAP",
+      "chapters": [
+        {
+          "id": "ontap-family",
+          "order": 37,
+          "title": "NetApp 0: משפחה, דגמים וחומרה",
+          "minutes": 35,
+          "task_count": 1,
+          "file": "chapters/37-ontap-family.json"
+        },
+        {
+          "id": "ontap",
+          "order": 38,
+          "title": "NetApp 1: הארכיטקטורה הלוגית ו-SAN",
+          "minutes": 50,
+          "task_count": 2,
+          "file": "chapters/38-ontap.json"
+        },
+        {
+          "id": "ontap-ops",
+          "order": 39,
+          "title": "NetApp 2: עבודה יומיומית ותקלות",
+          "minutes": 50,
+          "task_count": 2,
+          "file": "chapters/39-ontap-ops.json"
+        },
+        {
+          "id": "ontap-data",
+          "order": 40,
+          "title": "NetApp 3: snapshots, efficiency ו-SnapMirror",
+          "minutes": 40,
+          "task_count": 4,
+          "file": "chapters/40-ontap-data.json"
+        },
+        {
+          "id": "ontap-perf",
+          "order": 41,
+          "title": "NetApp 4: ביצועים לעומק",
+          "minutes": 30,
+          "task_count": 4,
+          "file": "chapters/41-ontap-perf.json"
+        },
+        {
+          "id": "ontap-vmware",
+          "order": 42,
+          "title": "NetApp 5: מול VMware",
+          "minutes": 30,
+          "task_count": 2,
+          "file": "chapters/42-ontap-vmware.json"
+        },
+        {
+          "id": "ontap-nvme",
+          "order": 43,
+          "title": "NetApp 6: NVMe ב-ONTAP",
+          "minutes": 30,
+          "task_count": 2,
+          "file": "chapters/43-ontap-nvme.json"
+        },
+        {
+          "id": "ontap-lab",
+          "order": 44,
+          "title": "NetApp 7: עבודה מעשית וניטור",
+          "minutes": 25,
+          "task_count": 15,
+          "file": "chapters/44-ontap-lab.json"
+        },
+        {
+          "id": "ontap-exam",
+          "order": 45,
+          "title": "מבחן NetApp",
+          "minutes": 5,
+          "task_count": 3,
+          "file": "chapters/45-ontap-exam.json"
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "id": "part-09",
+      "title": "PowerFlex",
+      "chapters": [
+        {
+          "id": "pflex-family",
+          "order": 46,
+          "title": "PowerFlex 0: מה זה ואיך זה נמכר",
+          "minutes": 30,
+          "task_count": 0,
+          "file": "chapters/46-pflex-family.json"
+        },
+        {
+          "id": "powerflex",
+          "order": 47,
+          "title": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/47-powerflex.json"
+        },
+        {
+          "id": "pflex-internals",
+          "order": 48,
+          "title": "PowerFlex 2: מה קורה בפנים",
+          "minutes": 50,
+          "task_count": 2,
+          "file": "chapters/48-pflex-internals.json"
+        },
+        {
+          "id": "pflex-services",
+          "order": 49,
+          "title": "PowerFlex 3: שירותי דאטה",
+          "minutes": 40,
+          "task_count": 1,
+          "file": "chapters/49-pflex-services.json"
+        },
+        {
+          "id": "pfmp",
+          "order": 50,
+          "title": "PowerFlex 4: PFMP וגרסאות",
+          "minutes": 40,
+          "task_count": 1,
+          "file": "chapters/50-pfmp.json"
+        },
+        {
+          "id": "powerflex-ops",
+          "order": 51,
+          "title": "PowerFlex 5: תפעול, scli ו-SDC",
+          "minutes": 40,
+          "task_count": 3,
+          "file": "chapters/51-powerflex-ops.json"
+        },
+        {
+          "id": "pflex-perf",
+          "order": 52,
+          "title": "PowerFlex 6: רשת, ביצועים וחקירה",
+          "minutes": 30,
+          "task_count": 1,
+          "file": "chapters/52-pflex-perf.json"
+        },
+        {
+          "id": "pflex-lab",
+          "order": 53,
+          "title": "PowerFlex 7: התקנה, עבודה מעשית וניטור",
+          "minutes": 30,
+          "task_count": 23,
+          "file": "chapters/53-pflex-lab.json"
+        },
+        {
+          "id": "pflex-exam",
+          "order": 54,
+          "title": "מבחן PowerFlex",
+          "minutes": 5,
+          "task_count": 3,
+          "file": "chapters/54-pflex-exam.json"
+        }
+      ]
+    },
+    {
+      "order": 10,
+      "id": "part-10",
+      "title": "OpenShift",
+      "chapters": [
+        {
+          "id": "ocp-platform",
+          "order": 55,
+          "title": "OpenShift 1: הפלטפורמה",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/55-ocp-platform.json"
+        },
+        {
+          "id": "k8s",
+          "order": 56,
+          "title": "OpenShift 2: אחסון ב-K8s",
+          "minutes": 35,
+          "task_count": 2,
+          "file": "chapters/56-k8s.json"
+        },
+        {
+          "id": "ocp-storage",
+          "order": 57,
+          "title": "OpenShift 3: אחסון מתקדם",
+          "minutes": 30,
+          "task_count": 2,
+          "file": "chapters/57-ocp-storage.json"
+        },
+        {
+          "id": "csi",
+          "order": 58,
+          "title": "OpenShift 4: CSI PowerFlex",
+          "minutes": 80,
+          "task_count": 4,
+          "file": "chapters/58-csi.json"
+        },
+        {
+          "id": "trident",
+          "order": 59,
+          "title": "OpenShift 5: Trident",
+          "minutes": 35,
+          "task_count": 3,
+          "file": "chapters/59-trident.json"
+        },
+        {
+          "id": "ocp-trouble",
+          "order": 60,
+          "title": "OpenShift 6: תקלות",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/60-ocp-trouble.json"
+        },
+        {
+          "id": "ocp-lab",
+          "order": 61,
+          "title": "OpenShift 7: CSI מעשי וניטור",
+          "minutes": 30,
+          "task_count": 12,
+          "file": "chapters/61-ocp-lab.json"
+        },
+        {
+          "id": "ocp-exam",
+          "order": 62,
+          "title": "מבחן OpenShift",
+          "minutes": 5,
+          "task_count": 3,
+          "file": "chapters/62-ocp-exam.json"
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "id": "part-11",
+      "title": "האפליקציות שעל האחסון",
+      "chapters": [
+        {
+          "id": "databases",
+          "order": 63,
+          "title": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/63-databases.json"
+        },
+        {
+          "id": "kafka",
+          "order": 64,
+          "title": "Kafka על VMs",
+          "minutes": 30,
+          "task_count": 0,
+          "file": "chapters/64-kafka.json"
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "id": "part-12",
+      "title": "הכלים של הצוות",
+      "chapters": [
+        {
+          "id": "kupa",
+          "order": 65,
+          "title": "קופה ראשית: הפורטל של הצוות",
+          "minutes": 30,
+          "task_count": 3,
+          "file": "chapters/65-kupa.json"
+        },
+        {
+          "id": "sanset",
+          "order": 66,
+          "title": "SANset: הנתיב של כל VM",
+          "minutes": 55,
+          "task_count": 1,
+          "file": "chapters/66-sanset.json"
+        },
+        {
+          "id": "paas",
+          "order": 67,
+          "title": "PaaS: Claude לכל הצוות",
+          "minutes": 30,
+          "task_count": 1,
+          "file": "chapters/67-paas.json"
+        }
+      ]
+    },
+    {
+      "order": 13,
+      "id": "part-13",
+      "title": "תפעול",
+      "chapters": [
+        {
+          "id": "monitoring",
+          "order": 68,
+          "title": "ניטור ולוגים",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/68-monitoring.json"
+        },
+        {
+          "id": "processes",
+          "order": 69,
+          "title": "תהליכים ו-MOP",
+          "minutes": 40,
+          "task_count": 2,
+          "file": "chapters/69-processes.json"
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "id": "part-14",
+      "title": "חיבור ותרגול",
+      "chapters": [
+        {
+          "id": "journey",
+          "order": 70,
+          "title": "מסע הבלוק",
+          "minutes": 50,
+          "task_count": 2,
+          "file": "chapters/70-journey.json"
+        },
+        {
+          "id": "connect",
+          "order": 71,
+          "title": "הכל מתחבר",
+          "minutes": 30,
+          "task_count": 3,
+          "file": "chapters/71-connect.json"
+        },
+        {
+          "id": "cases",
+          "order": 72,
+          "title": "תיקי חקירה",
+          "minutes": 20,
+          "task_count": 14,
+          "file": "chapters/72-cases.json"
+        },
+        {
+          "id": "lab",
+          "order": 73,
+          "title": "Lab",
+          "minutes": 15,
+          "task_count": 0,
+          "file": "chapters/73-lab.json"
+        },
+        {
+          "id": "gameday",
+          "order": 74,
+          "title": "GameDay: תקלות לתרגול",
+          "minutes": 135,
+          "task_count": 15,
+          "file": "chapters/74-gameday.json"
+        },
+        {
+          "id": "capstone",
+          "order": 75,
+          "title": "פרויקט סיום",
+          "minutes": 15,
+          "task_count": 0,
+          "file": "chapters/75-capstone.json"
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "id": "part-15",
+      "title": "ספרייה",
+      "chapters": [
+        {
+          "id": "docs",
+          "order": 76,
+          "title": "מסמכי ונדור וספריית ידע",
+          "minutes": 60,
+          "task_count": 0,
+          "file": "chapters/76-docs.json"
+        },
+        {
+          "id": "cheats",
+          "order": 77,
+          "title": "דפי שליפה",
+          "minutes": 40,
+          "task_count": 0,
+          "file": "chapters/77-cheats.json"
+        },
+        {
+          "id": "glossary",
+          "order": 78,
+          "title": "מילון מונחים",
+          "minutes": 50,
+          "task_count": 0,
+          "file": "chapters/78-glossary.json"
+        }
+      ]
+    }
+  ],
+  "chapter_order": [
+    "start",
+    "disks",
+    "storage-types",
+    "array",
+    "scsi",
+    "performance",
+    "protection",
+    "capacity",
+    "multipath",
+    "fc-phys",
+    "fc-names",
+    "fc-login",
+    "fc-flow",
+    "fc-design",
+    "ip-storage",
+    "linux",
+    "virt",
+    "k8s-basics",
+    "mds-intro",
+    "mds-concepts",
+    "mds",
+    "congestion",
+    "ucs",
+    "mds-lab",
+    "mds-exam",
+    "vmware",
+    "vmware-ops",
+    "vmware-lab",
+    "pmax-family",
+    "powermax",
+    "powermax-ops",
+    "pmax-data",
+    "pmax-perf",
+    "pmax-vmware",
+    "pmax-lab",
+    "pmax-exam",
+    "ontap-family",
+    "ontap",
+    "ontap-ops",
+    "ontap-data",
+    "ontap-perf",
+    "ontap-vmware",
+    "ontap-nvme",
+    "ontap-lab",
+    "ontap-exam",
+    "pflex-family",
+    "powerflex",
+    "pflex-internals",
+    "pflex-services",
+    "pfmp",
+    "powerflex-ops",
+    "pflex-perf",
+    "pflex-lab",
+    "pflex-exam",
+    "ocp-platform",
+    "k8s",
+    "ocp-storage",
+    "csi",
+    "trident",
+    "ocp-trouble",
+    "ocp-lab",
+    "ocp-exam",
+    "databases",
+    "kafka",
+    "kupa",
+    "sanset",
+    "paas",
+    "monitoring",
+    "processes",
+    "journey",
+    "connect",
+    "cases",
+    "lab",
+    "gameday",
+    "capstone",
+    "docs",
+    "cheats",
+    "glossary"
+  ],
+  "files": {
+    "chapters": [
+      "chapters/01-start.json",
+      "chapters/02-disks.json",
+      "chapters/03-storage-types.json",
+      "chapters/04-array.json",
+      "chapters/05-scsi.json",
+      "chapters/06-performance.json",
+      "chapters/07-protection.json",
+      "chapters/08-capacity.json",
+      "chapters/09-multipath.json",
+      "chapters/10-fc-phys.json",
+      "chapters/11-fc-names.json",
+      "chapters/12-fc-login.json",
+      "chapters/13-fc-flow.json",
+      "chapters/14-fc-design.json",
+      "chapters/15-ip-storage.json",
+      "chapters/16-linux.json",
+      "chapters/17-virt.json",
+      "chapters/18-k8s-basics.json",
+      "chapters/19-mds-intro.json",
+      "chapters/20-mds-concepts.json",
+      "chapters/21-mds.json",
+      "chapters/22-congestion.json",
+      "chapters/23-ucs.json",
+      "chapters/24-mds-lab.json",
+      "chapters/25-mds-exam.json",
+      "chapters/26-vmware.json",
+      "chapters/27-vmware-ops.json",
+      "chapters/28-vmware-lab.json",
+      "chapters/29-pmax-family.json",
+      "chapters/30-powermax.json",
+      "chapters/31-powermax-ops.json",
+      "chapters/32-pmax-data.json",
+      "chapters/33-pmax-perf.json",
+      "chapters/34-pmax-vmware.json",
+      "chapters/35-pmax-lab.json",
+      "chapters/36-pmax-exam.json",
+      "chapters/37-ontap-family.json",
+      "chapters/38-ontap.json",
+      "chapters/39-ontap-ops.json",
+      "chapters/40-ontap-data.json",
+      "chapters/41-ontap-perf.json",
+      "chapters/42-ontap-vmware.json",
+      "chapters/43-ontap-nvme.json",
+      "chapters/44-ontap-lab.json",
+      "chapters/45-ontap-exam.json",
+      "chapters/46-pflex-family.json",
+      "chapters/47-powerflex.json",
+      "chapters/48-pflex-internals.json",
+      "chapters/49-pflex-services.json",
+      "chapters/50-pfmp.json",
+      "chapters/51-powerflex-ops.json",
+      "chapters/52-pflex-perf.json",
+      "chapters/53-pflex-lab.json",
+      "chapters/54-pflex-exam.json",
+      "chapters/55-ocp-platform.json",
+      "chapters/56-k8s.json",
+      "chapters/57-ocp-storage.json",
+      "chapters/58-csi.json",
+      "chapters/59-trident.json",
+      "chapters/60-ocp-trouble.json",
+      "chapters/61-ocp-lab.json",
+      "chapters/62-ocp-exam.json",
+      "chapters/63-databases.json",
+      "chapters/64-kafka.json",
+      "chapters/65-kupa.json",
+      "chapters/66-sanset.json",
+      "chapters/67-paas.json",
+      "chapters/68-monitoring.json",
+      "chapters/69-processes.json",
+      "chapters/70-journey.json",
+      "chapters/71-connect.json",
+      "chapters/72-cases.json",
+      "chapters/73-lab.json",
+      "chapters/74-gameday.json",
+      "chapters/75-capstone.json",
+      "chapters/76-docs.json",
+      "chapters/77-cheats.json",
+      "chapters/78-glossary.json"
+    ],
+    "tasks": "tasks.json",
+    "glossary": "glossary.json",
+    "gameday_scenarios": "gameday/scenarios.json",
+    "gameday_scripts": [
+      "gameday/scripts/01-mds-zone-member/break.sh",
+      "gameday/scripts/01-mds-zone-member/restore.sh",
+      "gameday/scripts/02-mds-port-shut/break.sh",
+      "gameday/scripts/02-mds-port-shut/restore.sh",
+      "gameday/scripts/03-ontap-fc-lif-down/break.sh",
+      "gameday/scripts/03-ontap-fc-lif-down/restore.sh",
+      "gameday/scripts/04-ontap-qos-throttle/break.sh",
+      "gameday/scripts/04-ontap-qos-throttle/restore.sh",
+      "gameday/scripts/05-ontap-nvme-hostnqn/break.sh",
+      "gameday/scripts/05-ontap-nvme-hostnqn/restore.sh",
+      "gameday/scripts/06-pflex-sdc-iops-limit/break.sh",
+      "gameday/scripts/06-pflex-sdc-iops-limit/restore.sh",
+      "gameday/scripts/07-ocp-pvc-wrong-sc/break.sh",
+      "gameday/scripts/07-ocp-pvc-wrong-sc/restore.sh",
+      "gameday/scripts/08-ocp-pvc-access-mode/break.sh",
+      "gameday/scripts/08-ocp-pvc-access-mode/restore.sh",
+      "gameday/scripts/09-vc-vm-disk-iops-limit/break.ps1",
+      "gameday/scripts/09-vc-vm-disk-iops-limit/break.sh",
+      "gameday/scripts/09-vc-vm-disk-iops-limit/restore.ps1",
+      "gameday/scripts/09-vc-vm-disk-iops-limit/restore.sh",
+      "gameday/scripts/10-vc-vm-leftover-snapshot/break.ps1",
+      "gameday/scripts/10-vc-vm-leftover-snapshot/break.sh",
+      "gameday/scripts/10-vc-vm-leftover-snapshot/restore.ps1",
+      "gameday/scripts/10-vc-vm-leftover-snapshot/restore.sh",
+      "gameday/scripts/11-pmax-sg-host-io-limit/break.sh",
+      "gameday/scripts/11-pmax-sg-host-io-limit/restore.sh",
+      "gameday/scripts/README.md",
+      "gameday/scripts/gameday-install.sh",
+      "gameday/scripts/lab-targets.example.conf",
+      "gameday/scripts/lib-vc.ps1",
+      "gameday/scripts/lib.sh",
+      "gameday/scripts/prod-deny.example.conf"
+    ],
+    "gameday_scripts_archive": "gameday/scripts.tar"
+  },
+  "warnings": [
+    "this filesystem dropped the exec bit on 24 .sh files; use gameday/scripts.tar (modes kept) or run: chmod +x gameday/scripts/*.sh gameday/scripts/*/*.sh",
+    "task pmax-exam-1: 2 mentor <details>; joined in mentor_html"
+  ],
+  "validation": {
+    "passed": true,
+    "problems": []
+  }
+}
