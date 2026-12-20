@@ -609,9 +609,9 @@ a.file:hover{border-color:var(--line3);background:var(--hover)}
 .msg .mb{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:16px}
 .msg.staff{background:var(--bg2)}
 .msg.review_approved{border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--okbg)}
-.msg.review_approved .mh span{color:var(--ok);font-weight:500}
+.msg.review_approved .mh span:not(.av){color:var(--ok);font-weight:500}
 .msg.review_needs_work{border-color:color-mix(in srgb,var(--warn) 35%,transparent);background:var(--warnbg)}
-.msg.review_needs_work .mh span{color:var(--warn);font-weight:500}
+.msg.review_needs_work .mh span:not(.av){color:var(--warn);font-weight:500}
 .msg.answer{border-color:var(--line3);box-shadow:inset 0 3px 0 var(--acc)}
 .stars{display:inline-flex;gap:4px}
 .stars button{width:38px;height:36px;border-radius:7px;border:1px solid var(--line3);background:var(--raise);cursor:pointer;font-weight:600;font-variant-numeric:tabular-nums}
