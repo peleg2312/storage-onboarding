@@ -1,0 +1,660 @@
+# HISTORY: decision log of the storage-team onboarding project ("חפיפות")
+
+This file is the full record of how this project came to be, written for a Claude session that has no
+access to the original claude.ai channel, its threads, artifacts or memory. Peleg (storage /
+infrastructure engineer, air-gapped network) moved to a different claude.ai account on 2026-12-20, and
+everything from the old account is now in this repo.
+
+- **Period covered:** 2026-12-17 21:29 to 2026-12-20 08:55.
+- **Times:** all times are **UTC**, as the sources record them. Israel time (Asia/Jerusalem) in December
+  is UTC+2, so 21:29 UTC = 23:29 in Israel.
+- **Sources:** the channel timeline, the three work threads (course content, offline system, 3D
+  lessons) and the channel memory file. Quotes in Hebrew are Peleg's own words, copied verbatim and
+  shortened. Some of his requests were made on a voice call in English through speech-to-text, so they
+  are quoted in English and some product names in them were garbled (see the note at 2026-12-18 10:51).
+- **Repo paths used below:** `system/` (offline web system source), `site/` (the course website files,
+  including `lessons/*`), `content/` (structured content export, GameDay scripts, task list),
+  `visual-lessons/` (3D lesson sources), `demo/` (the in-browser demo of the system), `docs/`,
+  `archive/` (copies of the claude.ai artifacts from the old account, e.g. Peleg's task marks in
+  `archive/artifacts/task-list/marks.json`). The claude.ai artifacts themselves stay on the old account
+  and are not the source of truth any more.
+
+---
+
+## 1. Overview
+
+### 1.1 What exists now (2026-12-20)
+
+| Thing | What it is | Where |
+|---|---|---|
+| Course site "חפיפת צוות אחסון" | Hebrew RTL single-page course: 78 chapters, 10 stages ("שלב 1–10"), **230 tasks**, 5 mentor exams, lab chapters after each part, GameDay chapter, glossary, 10 inline SVG/HTML diagrams, 8 embedded 3D lessons. Was a claude.ai artifact. | `site/` (archived copy in `archive/artifacts/`) |
+| Offline system | Self-hosted web app for their OpenShift: two roles (one manager = the only חופף, plus נחפפים), chapters/tasks from the course, submissions with inline mentor comments, exams that gate the next subject, built-in GameDay break/restore runners. Python with no external dependencies, SQLite, Hebrew UI, fonts bundled. Current package **1.2.2**. | `system/` |
+| Content export | Structured data of the course (chapters, tasks, glossary, GameDay scenarios, scripts) used to seed the system. | `content/` |
+| 8 interactive 3D lessons | One offline HTML file each (~830–890 KB, mostly the 3D library), light 3D with automatic 2D fallback when WebGL is missing. Embedded in their chapters in the site and the system. | `visual-lessons/`, `site/lessons/`, system `static/lessons/` |
+| Demo | claude.ai artifact "מערכת חפיפה - הדגמה": the system's real frontend with a fake in-browser backend (localStorage), role switch, simulated GameDay. **Behind**: it does not have submissions/review (1.2.0) and later changes. | `demo/` |
+| Task list / marking page | Page "כל המשימות בחפיפה" with each task's full question and Peleg's marks (relevance ok/half/no, quality good/wording/bad, note). | `archive/artifacts/task-list/` (marks in `marks.json`) |
+| Questions doc | "השאלות בחפיפה": every question exactly as the trainee sees it, in stage order. | `archive/artifacts/` |
+| The git repo | This repo, made 2026-12-20 08:51 (5 commits on main at first delivery), with `CLAUDE.md`, `docs/STATE.md`, `.claude/settings.json` plugins. | repo root |
+
+### 1.2 Offline system version history
+
+| Version | Built (UTC) | What changed | Tests |
+|---|---|---|---|
+| 1.0.0 | 12-18 00:24 | First package. Trainee, mentor and admin screens, submissions, 10 GameDay runners (old set incl. PowerMax and a PSP one), content loaded from an **old** copy of the site (64 chapters, 189 tasks, old terms מנחה/מתאמן). | 143 server, 148 UI |
+| 1.0.1 | 12-18 09:43 | Content reloaded from the current site (183 tasks, 8 weeks), terms חופף/נחפף, neutral GameDay titles. Only 5 of 10 GameDays could run from the system. | 143, 148 |
+| 1.0.2 | 12-18 10:03 | GameDay runners aligned 1:1 with the course's 10 scenarios; PSP and PowerMax runners removed; added 04, 07–10. | 153, 148 |
+| 1.1.0 | 12-18 13:06 | Two roles (admin/123), redesign, exam gating, no times on trainee side, PowerMax GameDay (scenario 11) back, 78 chapters / 294 tasks. | 168 server reported by coordinator (one test could not run: needs a site copy at a fixed path); content thread reported 173 |
+| 1.1.1 | 12-18 22:39 | 24 "חקירה על הנייר" tasks removed → 270. | 173, 199 UI |
+| 1.1.2 | 12-18 22:48 | 5 theoretical fault investigations removed → 265. | 173, 199 |
+| 1.1.3 | 12-19 15:22 | Chapter-order rule: 66 tasks reworded/moved. | pass |
+| 1.1.4 | 12-19 15:54 | Subject fit, paper duplicates of labs removed → 250. | 173, 199 |
+| 1.1.5 | 12-19 16:06 | Linux/OpenShift tasks fitted to the real lab. | pass |
+| 1.1.6 | 12-19 16:20 | Trident rewritten for NVMe/TCP (read-only). | pass |
+| 1.1.7 | 12-19 16:30 | 14 term-research tasks simplified. | pass |
+| 1.1.8 | 12-19 17:00 | 55 mentor-prep tasks moved to trainee, 12 removed → 238 (then 5 Linux removed → 233 without a new package). | pass |
+| 1.1.9 | 12-19 17:05 | 10 new diagrams. | pass |
+| 1.1.10 | 12-19 17:24 | NAA used only for the LUN identifier. | pass |
+| 1.1.11 | 12-19 18:19 | First 2 lessons embedded (NetApp, PowerFlex); sanitizer/CSP/full-screen support. | 180, 199 |
+| 1.2.0 | 12-19 23:08 | Submissions and mentor review (inline highlights, pass/fail on exams), all 8 lessons, 4 content fixes. | 189, 222 |
+| 1.2.1 | 12-20 04:25 | Improvement round from Peleg's marks → 231 tasks. | 189, 222 |
+| 1.2.2 | 12-20 04:42 | mds-2 removed, paas-1 rewritten → **230 tasks**. Current. | all pass |
+
+Each new package archived the previous one. None of these packages has ever been installed on
+OpenShift or run against real systems.
+
+### 1.3 Course size over time
+
+| When | Tasks | Estimate |
+|---|---|---|
+| Original chat (before this channel) | 284 seen by the coordinator; 311 in the last version the old chat published (21:39, 12-17) | 9–10 weeks rough |
+| 12-17 21:42 | 167 after the first cut | |
+| 12-17 23:05 | 183 (67 chapters, 10 GameDay + 34 SANset cases) | ~300 h, 8 weeks |
+| 12-18 11:40 | 294 (78 chapters, labs, exams, monitoring, research tasks) | ~570 h, 15 weeks |
+| 12-18 12:16 | 294 | re-estimated ~370 h, 10 weeks (export later: ~375 h = 51 reading + 324 tasks) |
+| 12-18 22:38 | 270 | ~350 h, 9 weeks |
+| 12-18 22:48 | 265 | ~345 h |
+| 12-19 15:54 | 250 | ~337 h (51 reading + 286 tasks), ~9 weeks |
+| 12-19 17:00 | 238 | |
+| 12-19 17:02 | 233 | |
+| 12-20 04:25 | 231 | |
+| 12-20 04:42 | **230** | (not re-stated) |
+
+### 1.4 Who did what
+
+The work ran in one claude.ai "channel" with a **coordinator** session that talked to Peleg and routed
+work to three **threads**:
+
+- **Coordinator (channel session):** answered Peleg, relayed each request to the right thread with its
+  reading of it, kept the channel memory, prepared the final repo/Claude Desktop instructions.
+- **Thread "בדיקת פערים באתר החפיפה" (content thread):** took over the course site from Peleg's
+  earlier claude.ai chat, owned all course content, GameDay scenarios and scripts, the content export,
+  the task list/marking page and questions doc, embedding of lessons into chapters, and from
+  12-18 22:34 on also built the install packages (it also made some app changes for the lessons).
+- **Thread "מערכת חפיפה offline" (system thread):** built the offline system (API, DB, static UI,
+  auth, tests, OpenShift packaging), the claude.ai demo artifact, the two-role simplification and
+  redesign, exam gating, submissions/review, built 1.0.0 and 1.2.0 (see note in §4.4), and made this repo.
+- **Thread "שיעורים חזותיים עם Visualize" (lessons thread):** built the 8 3D lessons with the
+  Visualize tool, checked them in software-rendered headless Chrome, and reported 4 contradictions in
+  the chapters to the content thread.
+
+---
+
+## 2. Chronological log
+
+Format per entry: **Peleg's words** → understood as → decided / done → not done / rejected.
+
+### 2026-12-17 (UTC)
+
+**21:29 – Taking over the old chat.**
+- Peleg: «אתה יכול לראות את השיחה שלי בclaude הרגיל של החפטפות שיחה שעכשיו רצה»
+- The coordinator could read (not write) his claude.ai chat "Storage onboarding course for team", which
+  was building the course site. Last seen state: 61 chapters, 284 tasks; his last ask there was a short
+  chapter on SQL, Postgres, Mongo, Elastic and Kafka on VMs.
+
+**21:30 – «לבדוק מה חסר בו»** → a gap review of the site was started (content thread created).
+
+**21:30 – «נשמע שיש יותר מדי משימות לא? מה זה 284»**
+- Answer: 284 are trainee exercises, ~28/week over 10 weeks; heavy mainly because 79 were investigation
+  tasks. Claude suggested marking some as required and some as optional (later replaced by cutting).
+
+**21:31 – «עומד להיגמר הטוקנים אני רוצה שתקח פיקוד ותשמש בשלך»**
+- The old chat was running out of usage; Claude took command of the **same** site artifact (new
+  versions, not a copy). Open asks inherited from the old chat: SANset, kuparashit (קופה ראשית) and
+  PaaS from their git repos; a clearer site using the unslop and ui-ux-pro-max skills; DB/Kafka sections.
+- Result: the old chat published a last version at 21:39 that already had full chapters for SANset,
+  קופה ראשית and PaaS and the DB/Kafka sections (311 tasks). The content thread continued from it.
+
+**21:32 – «נראה לי תוריד משימות שפחות קריטיות טפחות מלמדות או חוזרות על עצמן או בנושאים פחות קשורים למשל על Kafka לא צריך משימה»**
+- Decided: cut instead of only proposing required/optional. DB and Kafka sections stay reading-only,
+  no tasks. Done: 311 → 167 tasks (21:42).
+
+**21:34 – «גם יכול להשתמש בsan gameday ... תיצור סקריפטים שעושים את זה וזה יהיה הכי נוח ולא תלוי בן אדם שידפוק הכל»**
+- Understood: a SAN GameDay with scripts that inject a fault and restore it. Coordinator added safety
+  design: explicit lab target, refuse without it, dry-run mode, matching restore script, scripts only
+  written, never run by Claude.
+
+**21:35 – «חלק תקלות אמיתיות השכרה ינסו להבין את הפיתרון ויפתרו פיזית בעצמם חלק GameDay תיאורטי»**
+- Decided: two parts, practical (script breaks, trainee fixes physically) and theoretical.
+
+**21:35 / 21:41 – «... תמשיך ותסיים מאיפה 'הוא עצר»**, «אוקי אני רואה שהוא נעצר תמשיך אתה»
+- Content thread re-read the old chat and the live site before the first edit.
+
+**21:43 – "Work with multiple agents and sub agents and all of that work good fast efficient make things look good make sure everything is the best"**
+- Decided: parallel subagents per part, one writer (the thread) merges and publishes.
+
+**22:09 – «שים לב אומרים קופה ראשית, חלק מהגרפים במצב שחור יש טקסט בבולד ולא מבינים מילה»**
+- The coordinator first read "קופה ראשית" as a bad translation; the thread found the site wrote
+  "כופה" and fixed it to **"קופה ראשית"** in 19 places (the team tool's real name). Dark-mode contrast in
+  diagrams fixed (cause was in the sequence diagrams). Not checked in a real browser.
+
+**22:11 – «במשימות צריך להיות מובנות דברים שאפשר לעשות והגיוניים ... בgameday התיאורטי שתמש בsanset gameday ... לא בא לי שתדפוק את כל הvc או כל הpowermax»**
+- Decided: every task clear and doable; anything that must already be set up or broken gets written
+  setup steps or a script. Theoretical GameDay = SANset's own game-day cases (tell the trainee to log in
+  and which cases). Practical scripts name the system (NetApp, OpenShift, PowerFlex, MDS, vCenter) and
+  touch one specific object only.
+- Done: 10 practical scenarios, 34 SANset cases in 4 groups; ~370 clarity fixes.
+
+**22:11 – «תוודה שכל ההסברים מובנים שלא יוצא מצב שאתה מדבר על מושג שלא מובן ולא הסברת אתו ... וקישורי»**
+- Rule: no term before it is explained, clear Hebrew. The cut-off "וקישורי" was read as "and links":
+  a dedicated pass checked links and cross-references.
+
+**22:12 – «תוריד psa מvc»** → VMware Pluggable Storage Architecture (NMP/SATP/PSP) content removed.
+
+**22:12 – «ותזכור שאני לא יכול להריץ פקודות על הesx לא יכול להשתמש בesxcli יכול דרך הui של vceneter»**
+- Rule: vCenter UI and vROps only; no esxcli, no ESXi shell/SSH, no host logs. 55 fixes.
+
+**22:14 – «... כמה זמן יקח לבן אדם ממוצע ... 5 ימים בשבוע 8 שעות כל יום»**
+- Rough answer from old numbers: ~370 h, 9–10 weeks. Final answer at 23:05: ~300 h, 8 weeks
+  (74 h reading at ~1,000 words/hour, ~235 h tasks; week plan 34/38/32/32/38/38/42/47 h; week 8 heavy
+  because of practical GameDay, final project and shadow on-call).
+
+**22:19 – «... תגרום לזה אשכרה להיות מערכת אמיתית מקצה לקצה עם ראיה של נחפף וראיה של חופף ... יוכלו להגיש דברים ... כמה נחפפים בו זמנית שיעבדו סקירפטים שירצו»**
+- Claude offered two options: (1) a self-hosted app on their OpenShift, works offline, can run GameDay
+  scripts on the lab; (2) keep it on claude.ai (only reachable by Claude users, not from the closed
+  network, can't run scripts). Recommended 1.
+- **22:23 – «הראשונה»** → system thread created. Content was to be exported as structured data.
+
+**22:31 – «תעבוד בלי הפסקה על לשפר את החליפות לעשות הכל הכי מקצועי שיש ...»**
+- Both threads: review rounds until a fresh review finds nothing significant.
+
+**23:05 – content report:** 67 chapters, 183 tasks (from 311), three review rounds (253 fixes in rounds
+2–3), חופף/נחפף everywhere, task-type label on each task (paper, lab, read-only, GameDay, SANset).
+Export written: `manifest.json`, `chapters/NN-id.json`, `tasks.json` (183), `glossary.json`
+(122 terms), `gameday/scenarios.json`, `scripts.tar`, and `export.py` that regenerates all of it.
+Not verified: scripts never run (lines marked VERIFY for PowerCLI, ONTAP, PowerFlex); design and dark
+mode only checked from code; lab facts to confirm (2 fabrics, 4-node ONTAP, 3 PowerFlex servers,
+PowerFlex Manager setup steps, PowerFlex CSI YAML fields).
+
+### 2026-12-18 (UTC)
+
+**00:24 – System 1.0.0 delivered** (see §1.2). Trainee: chapters by weeks, tasks, hints, submission
+with files, progress. Mentor: several trainees, who is behind, review queue approve/return, GameDay
+for one trainee. Admin: users, lab systems, deny list, content import, audit log. GameDay: real runs
+off until enabled, every run starts with dry run, typed confirmation, audit. Install: `oc new-build`
+(binary, internal Python image) then `oc apply -k deploy/openshift/`; README (Hebrew) lists what to
+fill in (image path, namespace instead of REPLACE-NAMESPACE, storageClass, admin Secret, lab Secrets,
+network access, `GAMEDAY_DENY` words for production). Six review rounds. Not tested: real systems,
+image build, OpenShift deploy, real browser. Two content issues found: old terms מנחה/מתאמן in the
+system's copy, and some GameDay titles revealing the cause.
+
+**09:35 – «הartifacte זה כמו האתר שיהיה דרך הזיפ הזה?»** → No: same content, but the package is a
+full system with logins, roles, submissions and scripts; the artifact is a read-only site.
+
+**09:35 – «תראה לי אותה»** → system thread asked to run it with demo data and take screenshots.
+
+**09:36 – «... תתקן את שניהם»** (old terms + GameDay titles that reveal the cause)
+- Done (1.0.1): the old terms came only from the system's old copy; reloaded from the current site;
+  two cause-revealing GameDay titles neutralised ("הנתיבים דרך HBA אחד נעלמו", "datastore שמתמלא לאט"),
+  script name / broken object moved to the mentor-only part.
+
+**09:36 – «תריץ לי אותה שאני אוכל להתשמש בה»** → Claude can't host it reachable to him. Gave a
+local run command (needs Python 3.9+), from the unpacked package:
+`cd app && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false ONB_ADMIN_PASSWORD='...' python3 -m onboarding`,
+then http://localhost:8080 as admin. (PowerShell variant also given.)
+
+**09:37 – «תעשה ARTIFACTE»** → Decided: build an interactive **demo artifact**: same static frontend,
+fake backend in the browser (localStorage), role switch נחפף/חופף/מנהל, demo banner, GameDay simulated
+only. **09:46 – «וגם יצרת את ה as artifacte?»** → not yet, in progress.
+
+**09:43 → 09:46 – «כן»** to aligning the system's GameDay runners to the course (drop PSP and PowerMax
+runners, add 04 and 07–10). Done in 1.0.2 (10:03). Lab needs: OpenShift namespace labelled
+`gameday=true`, a block StorageClass with `Immediate`, a vCenter VM with no snapshots and no disk limit.
+
+**10:43 – voice call: "I see you said you did know Power Max game day. Why?" / "Yeah, I want Power Max added back. And ... tell me all the game day simulation things and scripts you did?"**
+- The PowerMax runners had been dropped with the 1:1 alignment. Decided: add a PowerMax practical
+  scenario back (one object only). The list given then (10 practical, one object each, restore script):
+  1 MDS member removed from a zone; 2 MDS F port shut; 3 ONTAP FC LIF down; 4 ONTAP QoS IOPS limit on a
+  volume; 5 ONTAP host NQN typo (NVMe); 6 PowerFlex IOPS limit for one SDC; 7 OpenShift PVC with wrong
+  StorageClass name; 8 OpenShift PVC asking shared access from a block StorageClass; 9 vCenter IOPS limit
+  on a VM disk; 10 vCenter leftover snapshot. Theory: 4 SANset sessions/sets, easy to hard, no hints.
+- Done (11:40): **11 – PowerMax Host I/O Limit on one storage group** (`11-pmax-sg-host-io-limit`,
+  run by course task `gameday-15`), `pmax` target kind back (options `sid` required, `api_version`;
+  allow-list key `storage_group`).
+
+**10:45 – "Okay, I wanted to remove NVMe over TCP things from the NetApp."**
+- Done: all NVMe/TCP removed from NetApp (and at that time from Trident). NVMe over **FC** stays, so
+  GameDay 5 (it is NVMe/FC) stays.
+
+**10:45 – "can you go over all of the text and make sure everything is good, everything is real ... you need to ask people if it TIB, TB, I don't want it ... every missions ... in the right place? And it's enough? And I want more deep searching and learning questions."**
+**10:46 – "Not I don't want questions of do me RAM table, cache table. This is stupid for me. I want practical question, deep learning, Neta, PowerMax, PowerFlex, MDSs, VC"**
+**10:47 – "... put some things, like some words like deal, some analytics ... the person need to research about the subject"**
+- Understood: full quality pass; cut "ask people" tasks and table-filling theory; add practical deep
+  research questions in their real stack; new task type "term research" ("deal" read as dedupe).
+- Done: review in 8 parallel groups: 22 tasks removed, 54 added; later cross-review removed 5
+  duplicates, ~70 fixes (MDS commands, ONTAP field names, PowerFlex CSI settings, OCUM rename), 16 new
+  glossary terms.
+
+**10:51 – the big structural request (voice).** Key lines: "in MDS, need to create zone, FC alias,
+device alias ... In the NetApp, need to create vServer, um, Leaves FC ... Volume, Loon, iGroup, Loon
+Mapping ... PowerMax, SG, host mapping ... PowerFlex need to set up PowerFlex 4.6.2 with the PFP
+installer ... C side in the OpenShift ... 4.22 ... VC create and data store, RDM ... search things in
+the Oku, ... OCI ... Sunset ... PowerMax chart tables and in PowerFlex Monitor with the Grafana ...
+volume attachment in the CSI ... take the E6 PWN and put them in the MDS zone ... full path end to end
+... It need to be after each part ... They need to do exam with the chofef ... MDS, PowerMax, PowerFlex,
+NetApp ... OpenShift ... In a VRO, we don't touch, but we need to know it exists."
+- Garbled names as decoded by the coordinator: Neta = NetApp, Leaves FC = FC LIFs, Loon = LUN,
+  PFP installer = PFMP installer, C side = CSI, E6 PWN = ESXi pWWN, Oku = OCUM, Sunset Sheet = SANset,
+  chofef = חופף, VRO = vRealize Orchestrator; "VFX OS" and "next dashboard" unclear (treated as
+  PowerFlex OS / Nexus Dashboard / NAbox-Harvest dashboards).
+- Done (11:40): a lab chapter after each part (MDS zone/fcalias/device-alias; NetApp SVM, FC LIF,
+  volume, LUN, igroup, mapping; PowerMax SG, host group, port group, masking view; PowerFlex 4.6.2
+  install with PFMP; PowerFlex CSI on OpenShift; vCenter datastore/RDM; VolumeAttachment), monitoring
+  investigation tasks (vROps, OCUM, OCI, SANset, Unisphere charts, Grafana), end-to-end path tasks,
+  monitoring chapter rewritten (vRO mention only), **5 mentor exams** (MDS, PowerMax, NetApp,
+  PowerFlex, OpenShift; chapters `mds-exam`, `pmax-exam`, `ontap-exam`, `pflex-exam`, `ocp-exam`,
+  3 tasks each; site `data-mode="exam"`, seed `mode: "exam"`, `kind` stays `task`).
+- Result: 294 tasks, ~570 h, 14–15 weeks. Not verified: PowerMax REST fields, Unisphere menus, PFMP
+  4.6.2 screens, CSI support on OpenShift 4.22, AIQUM/NDFC menus, whether they have OCI or NDFC.
+
+**11:00 – voice: "switch the design of the system to look more professional and better and readable ... people will look at the screen for a lot of hours straight ... we need only manager and person that do it, the Nechfaf ... admin and password 123 ... he's the only Chofef ... Make the system you did a little bit simpler, more stupid"**
+- Decided: two roles only (one manager = the only חופף; נחפפים), default login admin/123 created by
+  the system, manager creates trainee accounts, change-password optional (README says change it on a
+  shared network); redesign for long reading (bigger text, short lines, calm contrast, light/dark, RTL,
+  fonts bundled offline). The system thread built exam gating: chapters after an exam stay locked until
+  the manager passes its mandatory parts (11 mandatory exam parts in total).
+
+**11:43 – «מה זה 300 משימות איך הגענו לזה תפרט לי»**
+- Answer: the jump 183 → 294 came mostly from his asks: 69 lab tasks, 15 exam tasks. Per subject
+  (tasks / hours at that time): fundamentals 48/~52, MDS 30/~42, vCenter 18/~25, PowerMax 35/~55,
+  NetApp 37/~52, PowerFlex 42/~78, OpenShift 32/~55, tools & processes 22/~20, cases 14/~28,
+  GameDay 15/~40, docs 1. By type: 111 investigation, 77 lab, 74 paper, 15 exam, 13 practical GameDay,
+  4 SANset. Claude proposed merging overlapping investigation tasks down to ~200–220 and asked "לקצץ?"
+  — **never answered directly** (asked again at 12:09, 12:58, 13:06); later cuts went another way.
+
+**12:09 – «גם מהצד של הנחפף תוריד זמנים וכאלה ופרקי זמן»**
+- Rule: trainee sees no times. Done: trainee sees "שלב 1–10", no hours, no reading minutes, no "you're
+  behind", no exam time limits; manager keeps all of it. Weeks became stages; SANset groups renamed
+  "סט 1–4"; "מה השתנה ב-fabric השבוע" → "שינויים אחרונים ב-fabric"; part 3 of all 5 exams marked
+  "חלק 3 (לפי החלטת הבוחן)" with `data-optional="1"` (MDS part 3 had been mandatory, made consistent).
+  Waits like "לא לפני שבוע" became "אחרי שחוזרים על המשימות". Technical times (sampling intervals etc.)
+  kept as content.
+
+**12:09 – «תוריד את הזמנים הניחוש שלך לכמה זמן יקח הוא נראה לי מוגזם תסתכל מחדש תחשוב שהם יודעים טיפה ולא טיפשים»**
+- Re-estimate for an infra person who knows a bit: ~370 h (was 570), 10 stages/weeks. Per subject
+  before→after: fundamentals 37→22, FC & IP 28→16, Linux/virt/K8s basics 16→12, MDS & UCS 55→36, team
+  tools/monitoring 26→16, VMware 37→23, PowerMax 67→44, NetApp 66→44, PowerFlex 86→59, OpenShift 65→44,
+  end-to-end/cases/GameDay 85→55. Most tasks 15 min–1 h, end-to-end 2–3 h, PFMP install still ~16 h.
+
+**12:58 – demo artifact published** ("מערכת חפיפה - הדגמה"): two roles, new design, exams, no
+times for trainee. Built with 449 tests and 405 real-browser checks in the demo build.
+
+**13:06 – package 1.1.0** (final for that day; see §1.2).
+
+**19:01 – «תרשום לי את כל המשימות»** → page "כל המשימות בחפיפה" with all 294 tasks by part and
+chapter, plus `all-tasks.md` (numbered titles) in the content folder.
+**19:23 – «רק את השאלה לא צריך הסבר תעשה קצר»** → page reduced to task titles only.
+
+**22:33 – «מה זה חקירות על הנייר תוריד נשמע מיותר לא?»**
+- These were 24 written fault scenarios with no system, already covered better by GameDay and SANset.
+  Removed (array-5, scsi-4, performance-5, protection-6, capacity-4, multipath-5, fc-names-5, fc-flow-6,
+  ip-storage-3, mds-intro-5, ucs-3, pmax-perf-3, pmax-perf-4, pflex-family-4, pflex-internals-5,
+  pflex-services-5, pflex-perf-4, pflex-perf-5, ocp-platform-5, csi-8, trident-5, sanset-5, paas-5,
+  connect-6). Kept fc-design-1 "לבנות zones על הנייר" (not one of them). → 270 tasks, 1.1.1.
+
+**22:35 – «ותעשה לי עוד מסמך של השאלות פשוט תרשום את השאלה בדיוק כמו שהנחפף מקבל אותה»**
+- Questions doc "השאלות בחפיפה" created (270 questions with hints).
+
+**22:42 – «אם זה תאורטי ולא משהו שאפשר לראות בתקלה תוריד»** then **22:44 – «לא להוריד כל התאורטיות רק תחקיר תקלה תיאורטי»**
+- Context: 24 more level-4 paper tasks (14 case files + 10 others) were listed with options.
+- Final rule (the 22:44 correction wins): remove only theoretical **fault investigations**; keep other
+  theory (design, calculations, term research). Removed 5: "השרת לא רואה את הדיסק", "השרתים שמאחורי
+  ה-edge", "חקירה: lag שגדל" (SnapMirror), "חקירה: volume מתמלא בלי סיבה", "חקירה: latency אחרי
+  שינוי" (PowerMax SRDF). Kept: "latency בתוך ה-host" and case files 1–14 (real outputs/screens, half
+  are real incidents of theirs). → 265, 1.1.2.
+
+### 2026-12-19 (UTC)
+
+**15:01 – «בקובץ רשימת המשימות לתרשום לי אשכרה את השאלה כמו שהנחפף רואה ואני אסצו לך האם השאלה רלוונטית לא רלוונטית חצי חצי»**
+- The task list page became a marking page: all 265 full questions, buttons רלוונטי / חצי חצי /
+  לא רלוונטי, saved in the page's database (collection "marks") so Claude can read them, filters,
+  counter, "העתק סיכום" button, phone-friendly.
+
+**15:07 – «עוד פעם יש הרבה משימות שמדברות על דברים שאחר כך שהמשימות שכל פרק יהיו קשורות לפרק או לפרקים לפני»**
+**15:10 – «והרבה המשימות יסודות האחסון נשמע לי כאילו צריכים להיות בפרקים אחרים»**
+- Rule: a task may rely only on its own chapter and earlier ones. Done (1.1.3): 236 checked, 66 changed
+  (43 reworded, 23 moved to where the topic is taught, 9 of them from fundamentals). Task ids kept so
+  marks stay attached. 5 fundamentals tasks that broke the rule were left untouched because he had
+  marked them "no". Marking page and questions doc reordered by stage.
+
+**15:33 – «עדיין דברים משימות נמצאות בפרקים שלא מתאימים להם למשל zone לא בmds ולמה צריך ליצור zone על הנייר אם יש מעבדה ליצור שם zone»**
+**15:34 – «יש לי מעבדה מקצה לקצה של netapp mds לesx עם fi אותו דבר עם powermax במקום netapp»**
+- Rules: each task in its own subject's chapter; no paper task that a lab task already does. Labs are
+  written on his real chains: NetApp or PowerMax → MDS A/B → UCS FI → ESXi.
+- Done (1.1.4): 15 paper tasks removed or folded into labs (fc-design-1, fc-design-2, mds-concepts-2,
+  virt-4, vmware-3, vmware-ops-3, powermax-3, ontap-3, ontap-nvme-3, pflex-internals-3,
+  pflex-internals-4, ocp-trouble-5, kupa-4, monitoring-1, journey-3), 4 moved (mds-4 "NPV מאפס" to the
+  MDS 5 lab as a port-channel-to-FI task, powermax-ops-3, pmax-vmware-3, docs-2). → 250 tasks.
+  (A progress line said "5 moved", the report lists 4.)
+- **15:52 – «סיימת?»** → almost; done at 15:54.
+
+**15:55 – «יש לי שרת לינוקס שיושב על esx שמחובר לnetapp דרך mds ו openshift שיש עליו CSI powerflex»**
+- Answer to Claude's question whether the lab has a Linux FC host and FC OpenShift workers: no.
+  Done (1.1.5): Linux tasks run on a VM (NetApp LUN as RDM via vCenter; trainee discovers, grows,
+  removes the disk, runs fio and UNMAP, understands why multipath is at ESXi); OpenShift end-to-end lab
+  task switched from NetApp to PowerFlex CSI (one volume on two nodes, Block and RWX); the FC-worker
+  exam question moved to PowerFlex.
+
+**16:08 – «Trident אצלנו הוא nvme tcp אבל אין מעבדה»** and **16:09 – «ותעשה לי את המסמך שאלות מעודכן»**
+- Done (1.1.6): Trident chapter got a short NVMe/TCP explanation (NVMe/TCP LIFs, ports 4420 and 8009,
+  `nvme_tcp` module, `/etc/nvme/hostnqn`, FC vs NVMe/TCP table); igroup/zoning/multipath assumptions
+  removed from that path; two Trident tasks stay read-only in production (namespace → subsystem → host
+  NQN → `nvme list-subsys`); no Trident lab. NetApp part still has no NVMe/TCP. Questions doc updated
+  to exactly 250 questions.
+
+**16:22 – «מה אם לסמן רלוונטי לא ככה ככה שאלה טוב לא טובה מנוסחת לא טוב»**
+- Marking page got a second row: שאלה טובה / מנוסחת לא טוב / שאלה לא טובה, plus a free note; stored with
+  the relevance mark ({mark ok|half|no, quality good|wording|bad, note}); his 16 marks kept. Phone look
+  not checked.
+
+**16:27 – «את המשימות הסבר תעשה פשוט יותר, מושגים הסבר לא זיון שכל פשוט שמות המושגים ולחקור עליהם»**
+- Done (1.1.7): all 14 term tasks = one instruction line + list of terms; mentor-only answer guidance kept.
+
+**16:41 – «יש הרבה יותר מדי משימות שהחופף צריך לעשות דברים ... בפרקים של היסודות וfc לא צריך»**
+- Read as: too many tasks need the mentor to prepare things; too many tasks in fundamentals/FC. The
+  middle ("הרבה יותר מדי נראה בלי") was unclear. Claude asked: remove all 16 fundamentals/FC tasks, or
+  only the 8 he marked not relevant? **16:44 – «רק את הלא רלוונטיות»**.
+- Done (1.1.8): 55 tasks moved to the trainee (he creates SG, volume, LUN, OpenShift faults himself;
+  read-only tasks pick their object by a clear rule); mentor keeps exams, GameDay, case files, one-line
+  approvals and end checks. Removed 12: disks-1, disks-3, storage-types-3, scsi-1, scsi-5, performance-4,
+  performance-6, fc-flow-4 (his "no") + powermax-5, powermax-ops-5, pmax-vmware-3, ontap-5 (covered by
+  GameDay or lab). → 238. One-time lab prep for all trainees: a dedicated ESXi host for onboarding,
+  outside the cluster, in maintenance mode, no zones; the Linux VM with three NetApp LUNs as RDM; a
+  Linux VM template in the lab vCenter.
+
+**16:53 – "Use ai-studio-skill and visualize skill to make things more understandable ... like netapp machine and powerflex machine and csi"**
+- There was no ai-studio-skill; diagrams started as offline SVG.
+- **16:53 – «איך אפשר להוסיף לך סקילים מגיט?»**, **16:54 – «אתה לא יכול לשלוף אותו ולחפש לפי שם בגיט?»**
+  → Claude explained (send the repo link; a multi-file skill needs a zip upload in claude.ai settings)
+  and could not find it by name.
+- **16:55 – github.com/scrolltide/ai-studio-skill** → **rejected**: it builds marketing sites with
+  scroll animations (parallax, video, WebGL), pulls libraries from the internet (won't work offline),
+  makes no system diagrams, and has 35 files (can't be saved from a card).
+- **16:56 – github.com/Aaryan1524/Visualize** → **accepted**: builds interactive lessons as one
+  offline HTML file. Lessons thread created.
+- Done (17:05, 1.1.9): 10 diagrams: NetApp 1 (LUN to host: igroup, four LIFs, SLM, Active (I/O) vs
+  Active paths), PowerFlex 1 (protection domain, fault sets, storage pool, volume), PowerFlex 4 (PFMP
+  on the MVMs, not in the data path), OpenShift 4 (PowerFlex CSI roles), FC 2 (WWPN/FCID along the
+  path), MDS 2 (VSAN, zoneset, zone, device-alias), "הכל מתחבר" (both lab chains), and build order for
+  the MDS 5, PowerMax 6 and OpenShift 7 labs. PowerMax masking view already had a diagram. Not checked
+  in a browser.
+
+**16:57 – «תנסה לגרום לזה להיות קליל או אולי שהbackend יריץ את הרוב ואז יהיה קל על הchrome»**,
+**16:57 – «רוצה 3d אם יהיה ברור יותר»**
+- Decided: as light as possible, precomputed at build time; 3D where physical layout helps, 2D for
+  logical objects. The first NetApp lesson (17:10) came out **2D** (238 KB) because Claude had no
+  browser to check 3D.
+
+**17:01 – «כן ותביא לי את המסמך החדש של השאלות שאני אסמן שוב ואעבור עליהם»** (yes to removing
+linux-1, linux-2, linux-3, linux-10, multipath-6) → 233 tasks; marking page and questions doc sent
+(8 of his marks remained on remaining tasks).
+
+**17:20 – «שאני מדבר naa אז אני מדבר על המזהה של lun בnetapp ובpowermax ...»**, **17:22 – «כן, תשנה»**
+- Rule: NAA = only the LUN identifier (NetApp `naa.600a0980`+serial, PowerMax `naa.60000970`+SID+device).
+  In FC 2 and its task the first hex digit of a WWN is now "סוג ה-WWN". Done in 1.1.10.
+
+**17:23 – «בחשיפה אל תשכח lun lun mapping וטיפה כזה» «בnetapp»** → lessons show every real object in
+exposure order (vol, LUN, igroup with WWPNs, lun mapping with LUN ID and reporting nodes, rescan in
+vCenter, pick by NAA), same rule for PowerFlex and CSI.
+
+**17:23 – «ולמה אתה עושה עיצוב 3d?»** (meaning: why didn't you) → Claude said 2D was the safe choice
+without a browser and that 3D needs WebGL and is ~3× heavier. **17:26 – «מה אתה מתכוון ב3d צריך? זה
+מחשב רגיל בלי כרטיס מסך cpu windows 10 תגרום לזה לעבוד טוב ותבדוק אצלך»** and **«ולא רוצה אפליקציה
+חיצונית שהכל יופיע בתוך chrome»**
+- Decided: 3D for a Windows 10 CPU-only PC: low-poly, no heavy effects, render only when something
+  moves, capped pixel ratio, automatic 2D fallback, one HTML page in Chrome, nothing to install.
+- Done (17:36): NetApp lesson in 3D, 835 KB, 60 fps in Chrome with software rendering, falls back to
+  2D with WebGL off, no network calls.
+
+**17:41 – «סבבה תעשה להכל ושהכח יהיה ברור ... נעביר את החומר בצורה הטובה ביותר המלמדת ביותר»**
+- Done (18:22): 8 lessons (§1.1), each with an objects panel, the command or UI path per step, and two
+  "break something" challenges; 830–890 KB each; all checked in software-rendered Chrome. The lessons
+  thread found 4 contradictions in the chapters (fixed later, see 23:05).
+
+**18:11 – «ואיך זה מתחבר לאתר חפיפה אפשר שזה יהיה בתוכו?»**
+- Decided: each lesson inside its chapter (iframe, "מסך מלא" button, Esc closes), separate files in
+  the site, static files in the system with no network. Done for NetApp and PowerFlex in 1.1.11
+  (18:19). App changes made by the content thread for this: the sanitizer keeps only iframes to
+  `lessons/NAME.html` (sandboxed, `allow-scripts`, no referrer), lessons are served with their own CSP
+  (sandbox, `frame-ancestors 'self'`), full-screen toggle in `core.js`, `.lesson` styles in
+  `content.css`, `tests/test_lessons.py` (7 tests), a README section "שיעורים אינטראקטיביים".
+
+**18:12 – «וגם האתר חפיפה רוצה שנחפפים ישלו לחופף את המסמכים ותשובות והחופף יכול לשלוח להם תיקונים ודברים וההארות על המבחן וכזה תעהנאת זה אינטרנטיבי ונוח ונראה טוב»**
+- Decided: build it in the offline system (it has users and storage), not the claude.ai site.
+- Done (in 1.2.0): mentor selects a passage in the answer → "הערה על הקטע", numbered highlights with
+  comments, can attach files to a comment or decision, exams use "עבר"/"לא עבר" instead of
+  approve/return, a "לבדיקה" list with new trainee replies. Trainee: "מחכה לך" on the home page
+  (returned answers with open-comment count, new messages), reply and "סימון שטופל" per comment,
+  "להתחיל מהתשובה הקודמת", every version kept. Only the trainee screen was checked in a real browser;
+  the mentor review screen was checked only by automated tests. The demo was not updated.
+
+**18:22–23:02 – usage limit.** Work paused for about 4.5 hours.
+- **19:07 – «תעשה לי שניה את השראות מקצה קצה בצד שיראה טוב בטלפון אל תשנה מה שעשית למחשב»** — a phone
+  version of the end-to-end lesson; **cancelled** by **20:52 – «תתעלם מההודעה האחרונה של לעשות בטלפון
+  תעבוד רגיל ואל תבזבז סתם טוקנים תיהיה יעיל וחכם»**. Rule: efficient work, one build at the end,
+  short reports.
+
+**23:05 – all 8 lessons placed**, each in the first chapter where all its terms are explained: FC 5
+(server connects to FC), MDS 5 (expose a new host), PowerMax 2, NetApp 1, NetApp 5 (vCenter: LUN to
+datastore/RDM), PowerFlex 1, OpenShift 5 / Trident (CSI to a pod; its last step is Trident), "הכל
+מתחבר" (lab chains). 4 fixes: CSI sequence diagrams now schedule the pod before CreateVolume (their
+StorageClasses are WaitForFirstConsumer); VolumeAttachment is created by the attach/detach controller
+and only updated by the attacher; vCenter shows a non-optimized ALUA path as plain "Active"; the
+onboarding ESXi host has one name everywhere, **esx03**.
+
+**23:08 – package 1.2.0** (189 server, 222 UI tests).
+
+### 2026-12-20 (UTC)
+
+**04:14 – «תמשיך לשפר את החפיפות»**
+- Round driven by his marks (28 marks read). Done (1.2.1, 231 tasks): removed linux-11 and linux-14
+  (his "no"; Linux chapter is now reading only); improved his "half" tasks: MDS 1 "הצעה לבטל את NPV"
+  (his note: a simple detailed explanation instead of half a page), "המקום שלא חזר" (capacity-3),
+  "לספור נתיבים" (multipath-1, count from the four-paths diagram, no `multipath -ll`), "הגרף אומר שהכל
+  בסדר" (performance-2). Moved: login/credits term research (fc-flow-9) to MDS 5; MachineConfig check
+  (ocp-platform-1) to Trident because it uses NVMe/TCP; operators upgrade (ocp-platform-6) to
+  OpenShift 7. 12 small fixes (incl. removing a sentence in PowerFlex 7 about how many days the install
+  takes; cleanup and mentor points in the NVMe/FC lab ontap-nvme-2).
+- Asked about two tasks he had not marked. **04:39 – «תוריד 1, תשכתב 2»**: mds-2 "לקרוא פורט" removed
+  (its unique part, a server port and who is connected to each port, moved into fc-phys-3); paas-1
+  rewritten (trainee picks a datastore, asks Claude, then checks the NAA, the array type from the NAA,
+  the device in SANset and the VMs himself, and marks each Claude output correct, stale or wrong).
+  → **230 tasks, package 1.2.2** (04:42).
+
+**08:46 – «באתר הכפתורים לא לחיצים לי ולא עובדים לי טוב והעיצוב של האתר לא וואו וartifacte תעשה לי את כל התאר עם צד נחפף צד חופף וכזה, נראה לי הכי טוב זה יהיה ליצור פרויקט בclaude code ושיהיה בgit ולשים לו כל מיני plugins amrhl כמו impactable ui ux promax superpower ponytail ...»**
+- Decided: not to fix the buttons/design in this channel, but to package everything as a git repo for
+  Claude Code, where the next step is a real-browser pass over every button and a redesign of both
+  sides. Done (08:51): repo with 5 commits on main, `CLAUDE.md` (project, architecture, run/test/build,
+  two roles, all his rules), `docs/STATE.md` (state, gaps, next steps), `.claude/settings.json` with
+  plugins superpowers, frontend-design, playwright, ui-ux-pro-max, impeccable, ponytail (each checked
+  against its marketplace; "impactable" taken to mean **impeccable**, the design pack). Installing the
+  plugins needs internet. Delivered as `storage-onboarding-repo.tar.gz` and `storage-onboarding.bundle`;
+  189 tests pass in a fresh clone; nothing pushed anywhere. The buttons complaint itself was **not
+  investigated or fixed** in the channel.
+
+**08:53 – «מה לשים בclaude desktop בשביל שיתחיל לעבוד ויקח ממך כל מה שהוא צריך וחסר לו ...»**
+- Claude gave a prompt to paste in Claude Desktop's Code tab: read CLAUDE.md and STATE.md first;
+  open both sides with Playwright and fix every broken button/flow; redesign both sides (Hebrew RTL,
+  readable for long hours); commit each step, keep tests passing, add Playwright tests; publish and
+  build the package; list anything missing in `docs/MISSING.md`. (That prompt pointed to the old
+  account's artifacts, which the account move below made unusable.)
+
+**08:54 – «אני רוצה לרשום במשתמש אחר אז אני אצטרך ליצור פרויקט חדש שם את תרשום לי הכל הכל הכל וכל מה שיש עשית והכל פה שאני אשלח לן»**
+- Decided: the repo must be self-contained: `archive/artifacts/` (site incl. lessons, task list page
+  with a JSON dump of his marks, questions doc, the 8 lesson artifacts, the demo), `archive/` copies of
+  other project files with value, this `docs/HISTORY.md`, and CLAUDE.md/STATE.md updated to point only
+  to repo paths.
+
+---
+
+## 3. Standing rules Peleg gave (with date and his words)
+
+Course content
+1. **Terms חופף (mentor) and נחפף (trainee)** everywhere, never מנחה/מתאמן/חונך. Already his term in the
+   old chat; enforced 12-18 09:36 («תתקן את שניהם»).
+2. **No tasks on databases or Kafka; cut repetitive, low-value, less related tasks** – 12-17 21:32:
+   «על Kafka לא צריך משימה». DB/Kafka chapters are reading-only.
+3. **GameDay with scripts, not a person breaking things** – 12-17 21:34: «תיצור סקריפטים שעושים את זה ...
+   ולא תלוי בן אדם». Two parts – 21:35: «חלק תקלות אמיתיות ... חלק GameDay תיאורטי». Theory = SANset's own
+   game-day cases; practical scripts break **one specific object** and restore it – 22:11: «לא בא לי שתדפוק
+   את כל הvc או כל הpowermax». Must include a PowerMax practical scenario – 12-18 10:43.
+4. **The team tool is called "קופה ראשית"** – 12-17 22:09: «שים לב אומרים קופה ראשית».
+5. **Every task clear, doable, logical; any required setup or fault is written out or scripted** –
+   12-17 22:11.
+6. **No term before it is explained; clear readable Hebrew** – 12-17 22:11: «שלא יוצא מצב שאתה מדבר על
+   מושג שלא מובן ולא הסברת אתו».
+7. **No PSA content** – 12-17 22:12: «תוריד psa מvc».
+8. **No ESXi commands, no esxcli; vCenter UI (and vROps) only** – 12-17 22:12: «אני לא יכול להריץ פקודות
+   על הesx לא יכול להשתמש בesxcli יכול דרך הui של vceneter».
+9. **No NVMe over TCP in the NetApp part** – 12-18 10:45 (voice). NVMe/FC stays.
+10. **No "ask people" trivia (TiB vs TB); everything real; tasks in the right place; enough coverage;
+    more deep research questions** – 12-18 10:45 (voice).
+11. **No table-filling / generic theory ("RAM table", "cache table"); practical deep questions on
+    NetApp, PowerMax, PowerFlex, MDS, vCenter** – 12-18 10:46: "This is stupid for me".
+12. **Term-research tasks exist** (12-18 10:47) and must be **just the list of term names** – 12-19 16:27:
+    «פשוט שמות המושגים ולחקור עליהם».
+13. **Hands-on lab after each part, monitoring investigation, end-to-end paths, a mentor exam to pass
+    after each main subject (MDS, PowerMax, PowerFlex, NetApp, OpenShift); vRO mention only** –
+    12-18 10:51 (voice): "It need to be after each part", "In a VRO, we don't touch, but we need to know
+    it exists".
+14. **Trainee sees no times or time frames** – 12-18 12:09: «גם מהצד של הנחפף תוריד זמנים וכאלה ופרקי
+    זמן». Plan = "שלב 1–10"; SANset groups = "סט 1–4"; hours stay manager-only.
+15. **Estimates assume a capable infra person** – 12-18 12:09: «תחשוב שהם יודעים טיפה ולא טיפשים».
+16. **Remove only theoretical fault investigations; keep other theory** – 12-18 22:44: «לא להוריד כל
+    התאורטיות רק תחקיר תקלה תיאורטי» (overrides his 22:42 wording).
+17. **A task may rely only on its own chapter and earlier chapters** – 12-19 15:07.
+18. **Each task lives in its own subject's chapter; no paper task that a lab does** – 12-19 15:33:
+    «zone לא בmds ולמה צריך ליצור zone על הנייר אם יש מעבדה».
+19. **Lab tasks use his real chains NetApp/PowerMax → MDS → UCS FI → ESXi** – 12-19 15:34.
+20. **Linux in the lab is a VM on that ESXi (NetApp via MDS), no Linux FC HBA; OpenShift uses PowerFlex
+    CSI, no FC workers** – 12-19 15:55.
+21. **Production Trident is NVMe/TCP, no Trident lab (read-only tasks)** – 12-19 16:08.
+22. **"NAA" = only the LUN identifier; first hex digit of a WWN = "סוג ה-WWN"** – 12-19 17:20/17:22.
+23. **Exposure is shown with every real object in order (incl. LUN and LUN mapping)** – 12-19 17:23:
+    «בחשיפה אל תשכח lun lun mapping».
+24. **Fewer tasks that need the mentor to prepare things; the trainee does the setup** – 12-19 16:41.
+25. **Ask Peleg before removing any task he hasn't marked "no"** – working rule kept in channel memory
+    from the 12-19/12-20 rounds (applied when Claude asked about mds-2 and paas-1); not a quote.
+26. **MDS: no checkpoint / pending-diff / copy run start when exposing a new host** and **PowerMax and
+    NetApp fully separate** – these rules predate this channel (from his earlier chat); they were
+    carried in memory and applied throughout (e.g. the MDS lesson has "בלי checkpoint ובלי copy run
+    start"). No date or quote in the sources.
+
+System and lessons
+27. **Self-hosted end-to-end system with trainee and mentor views, status, submissions, many trainees,
+    runnable scripts** – 12-17 22:19, option chosen 22:23: «הראשונה».
+28. **Two roles only: one manager = the only חופף (admin / 123) who creates trainee accounts; keep it
+    simple; professional, very readable for long hours** – 12-18 11:00 (voice): "Make the system you
+    did a little bit simpler, more stupid".
+29. **Trainees submit documents/answers; mentor sends corrections, comments, highlights, also on exams**
+    – 12-19 18:12.
+30. **Lessons: 3D where clearer, light for a Windows 10 CPU-only PC, everything inside Chrome, nothing
+    to install** – 12-19 16:57 «רוצה 3d אם יהיה ברור יותר», 17:26 «זה מחשב רגיל בלי כרטיס מסך cpu windows
+    10 תגרום לזה לעבוד טוב ותבדוק אצלך», «ולא רוצה אפליקציה חיצונית שהכל יופיע בתוך chrome».
+31. **Lessons for all main subjects, inside the course site** – 12-19 17:41, 18:11.
+
+Way of working
+32. **Parallel agents, polish, review until nothing significant is left** – 12-17 21:43 (English),
+    22:31: «תעבוד בלי הפסקה ... הכי מקצועי שיש».
+33. **Be efficient; don't waste tokens; one package build at the end; short reports** – 12-19 20:52:
+    «אל תבזבז סתם טוקנים תיהיה יעיל וחכם».
+34. **Everything is offline / air-gapped** (their environment has no internet): no CDN, external fonts or
+    network calls in the system, diagrams or lessons.
+
+---
+
+## 4. Rejected, deferred, unanswered, untested
+
+### 4.1 Rejected or reversed
+- **Required/optional split of tasks** (12-17): replaced by actual cuts at his request.
+- **Building the system on claude.ai** (12-17 22:19): rejected for a self-hosted app (option 1).
+- **ai-studio-skill (scrolltide)** (12-19 16:55): rejected – marketing-site animations, internet
+  dependencies, 35 files, no system diagrams.
+- **2D-only lessons** (12-19): first NetApp lesson was 2D; reversed to 3D on his request.
+- **Phone version of the end-to-end lesson** (12-19 19:07): cancelled by him at 20:52.
+- **Removing all theoretical tasks** (12-18 22:42): corrected by him at 22:44 to fault investigations only.
+- **Removing all 16 fundamentals/FC tasks** (option 1 on 12-19 16:42): he chose only his "no" ones.
+- **Separate mentor role and multiple managers** (in 1.0.x): removed for two roles.
+- **Old PSP GameDay runner**: removed and not brought back (PSA/PSP rule).
+
+### 4.2 Questions asked and never answered
+- Merge overlapping investigation tasks to ~200–220 (asked 12-18 11:44, repeated three times). Never
+  answered; later his own cuts brought the count to 230.
+- Do they have OCI and NDFC at all? Which Unisphere/PFMP 4.6.2/AIQUM/NDFC menus and PowerMax REST
+  fields are right? Is PowerFlex CSI supported on OpenShift 4.22 (his version text)?
+- Lab facts to confirm (12-17): 2 fabrics, 4-node ONTAP cluster, 3 PowerFlex servers (note: the
+  PowerFlex lesson shows 6 SDS servers in 3 fault sets), PowerFlex Manager setup steps, OpenShift fault
+  setup steps, PowerFlex CSI YAML fields.
+- The unclear phrase «הרבה יותר מדי נראה בלי» (12-19 16:41) was never clarified.
+
+### 4.3 Never tested
+- **GameDay scripts and runners against real systems** – only dry-run / mocks / simulation. Lines marked
+  VERIFY in the scripts need checking in the lab. Real runs are off by default.
+- **OpenShift install**: image build and `oc apply -k deploy/openshift/` never tried.
+- **Mentor review screen (1.2.0) in a real browser** – only automated tests.
+- **Course site look and dark mode** in a real browser (12-17/12-19 reports say checked from code only).
+- **Marking page on a phone** (12-19 16:24).
+- Diagrams in a real browser (12-19 17:05).
+- 1.1.0 note: one system test needs a site copy at a fixed path (`/home/user/src-artifact-final/index.html`);
+  the content thread created a local copy to run it rather than changing the test.
+
+### 4.4 Open problems now
+- **Peleg's complaint (12-20 08:46): the site's buttons don't click / don't work well, and the design
+  isn't "wow"** («הכפתורים לא לחיצים לי ולא עובדים לי טוב והעיצוב של האתר לא וואו»). Not investigated;
+  this is the first job in the new environment (real-browser pass with Playwright, then a redesign of
+  both sides). Which site he meant (the claude.ai course site, the demo, or both) was not asked.
+- **The demo is behind**: it has two roles, exams and no-times, but not submissions/review (1.2.0),
+  the lessons or the content rounds after 12-18 (it was updated last on 12-18).
+- **Who built 1.2.0**: the system thread reported building it (23:08) and so did the content thread's
+  report; a separate cross-session note also says the content thread built 1.2.0 from the shared tree.
+  Either way, 1.2.0 contained both the submissions feature and the lessons, and 1.2.2 supersedes it.
+- Plugins in `.claude/settings.json` need internet to install.
+
+---
+
+## 5. Glossary of project terms
+
+| Term | Meaning in this project |
+|---|---|
+| **חופף** | The mentor. In the system: the single manager account (default `admin` / `123`). |
+| **נחפף / נחפפים** | Trainee(s). |
+| **חפיפה / חפיפות** | Onboarding (the course / the project; also the channel's name). |
+| **שלב N** | One of the 10 stages the trainee sees instead of weeks (manager sees hours/weeks). |
+| **סט 1–4** | The four SANset theoretical GameDay groups (easy → hard, no hints at the end). |
+| **GameDay** | Fault drills. Practical: a script breaks one lab object, the trainee finds and fixes it, a restore script undoes it (dry run first, allow/deny lists, audit). Theoretical: SANset game-day cases. 11 practical scenarios now (10 + PowerMax). |
+| **SANset** | The team's own tool (also replaces "DII" per their notes); has a LUN page and its own game-day cases used for the theoretical GameDay. |
+| **קופה ראשית (kuparashit)** | A team tool with its own chapter (its source was in their git; mistakenly written "כופה" before 12-17). |
+| **PaaS** | Team tool/process with its own chapter; task paas-1 has the trainee check Claude's answers about a datastore. |
+| **host החפיפה = esx03** | The dedicated lab ESXi host for onboarding: outside the cluster, maintenance mode, no zones (MDS 5, pmax-lab-4 labs). |
+| **שרשראות ה-lab** | Peleg's lab paths NetApp or PowerMax → MDS A/B → UCS FI → ESXi; plus OpenShift with PowerFlex CSI. |
+| **חקירה על הנייר** | Former task type: written fault scenario with no system. Removed 12-18. |
+| **תיקי חקירה 1–14** | Case files built on real outputs/screens, half from real incidents. Kept. |
+| **משימת מעבדה / Lab** | Hands-on task in the lab; lab chapter after each part. |
+| **מבחן חופף** | Mentor exam after MDS, PowerMax, NetApp, PowerFlex, OpenShift. Chapters `mds-exam`, `pmax-exam`, `ontap-exam`, `pflex-exam`, `ocp-exam`; 3 parts each, part 3 "לפי החלטת הבוחן" (optional); 11 mandatory parts gate the next chapters. Seed `mode: "exam"`, `kind: "task"`. |
+| **חקר מונחים** | Term-research task: a list of term names, the trainee researches and explains them to the חופף. |
+| **סימונים (marks)** | Peleg's per-task marks: relevance `ok`/`half`/`no` (רלוונטי / חצי חצי / לא רלוונטי), quality `good`/`wording`/`bad`, and a note. `archive/artifacts/task-list/marks.json`. |
+| **סוג ה-WWN** | First hex digit of a WWN. Never called NAA. |
+| **NAA** | Only the LUN identifier: NetApp `naa.600a0980…`, PowerMax `naa.60000970…`. |
+| **data-h** | Per-task hours field in the site (manager-only use). |
+| **הכל מתחבר** | The end-to-end chapter (lab chains lesson and diagram). |
+| **Package / חבילת התקנה** | `onboarding-system-X.Y.Z.tar.gz` + `.sha256`, built by `tools/make_bundle.sh` in the system source. |
+| **Demo / הדגמה** | The in-browser demo of the system (`demo/`). |
