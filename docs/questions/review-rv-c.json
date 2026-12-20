@@ -1,0 +1,4 @@
+[
+  {"id": "k8s-1", "action": "merge", "into": "ocp-lab-3", "why": "אותו מסלול (PVC, פוד, VolumeAttachment, מיפוי ל-SDC ומחיקה) נעשה שוב ב-ocp-lab-3 על ההתקנה של הנחפף. את הבדיקה בנוד (drv_cfg ו-findmnt) אפשר להעביר לשם כצעד אחד."},
+  {"id": "journey-1", "action": "merge", "into": "pmax-lab-4", "why": "אותה טבלת נתיבים מ-vCenter דרך MDS עד פורט ה-PowerMax כבר נעשית ב-pmax-lab-4. מה שחדש כאן (HLU מול ה-L ב-Runtime Name, ו-symbolic-port-name ב-MDS) נכנס שם כשני צעדים."}
+]
