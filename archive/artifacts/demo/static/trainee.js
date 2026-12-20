@@ -1,0 +1,403 @@
+/* Course reading (shared by everyone) and the trainee's own pages. */
+"use strict";
+(function () {
+  var H = App.h, esc = H.esc, $ = H.$, $$ = H.$$;
+  var KIND = {gameday_hands: '<span class="gdk hands">GameDay · מעשי</span>', gameday_theory: '<span class="gdk theory">GameDay · עיוני</span>', exam: '<span class="gdk exam">בוחן</span>'};
+  /* a chapter the trainee can't open yet: which exam opens it */
+  function lockLine(lk) {
+    return lk.exam_parts > 1 ? "נפתח אחרי שהחופף מאשר את " + lk.exam_parts + " החלקים של " + lk.exam_chapter_title
+      : "נפתח אחרי שהחופף מאשר את הבוחן: " + (lk.exam_chapter_title && lk.exam_chapter_title !== lk.exam_title ? lk.exam_chapter_title + ", " : "") + lk.exam_title;
+  }
+  /* sized inline so it reads right before the stylesheet styles .lockic */
+  function lockIcon() { return '<span class="lockic" aria-hidden="true">' + H.icon("lock").replace("<svg", '<svg width="16" height="16" style="vertical-align:-2px;flex:none"') + "</span>"; }
+
+  function outline(user) {
+    var key = "outline:" + (user || "");
+    var c = App.cache[key];
+    if (c && Date.now() - c.at < 15000) return Promise.resolve(c.data);
+    return App.get("/api/outline" + (user ? "?user=" + user : "")).then(function (d) { App.cache[key] = {at: Date.now(), data: d}; return d; });
+  }
+  App.outline = outline;
+  App.dropOutline = function () { Object.keys(App.cache).forEach(function (k) { if (k.indexOf("outline:") === 0) delete App.cache[k]; }); };
+
+  /* a trainee sees the plan as stages, with no weeks, dates or reading times: no schedule pressure.
+     The manager keeps the weeks and times for tracking. */
+  function stage(w) { return H.isStaff() ? w.label : "שלב " + (w.ord || w.week); }
+  function groups(d) {
+    var g = d.weeks.map(function (w) { return {key: "w" + w.ord, week: w.ord, label: stage(w), descr: w.descr, chapters: []}; });
+    var lib = {key: "lib", week: null, label: "ספרייה", descr: "חומר עזר: תיעוד, שליפים ומילון", chapters: []};
+    d.chapters.forEach(function (c) {
+      var x = c.week ? g.filter(function (w) { return w.week === c.week; })[0] : null;
+      (x || lib).chapters.push(c);
+    });
+    if (lib.chapters.length) g.push(lib);
+    return g;
+  }
+
+  /* ---------- table of contents ---------- */
+  function tocHtml(d, current, user) {
+    var reads = d.reads || [], statuses = d.status || {};
+    return groups(d).map(function (g) {
+      var open = g.chapters.some(function (c) { return c.id === current; });
+      var done = g.chapters.filter(function (c) { return reads.indexOf(c.id) >= 0; }).length;
+      return '<div class="grp"><button type="button" class="wkh" aria-expanded="' + open + '"><span class="wkt">' + esc(g.label) + (g.descr && g.week ? '<span class="wkd">' + esc(g.descr) + "</span>" : "") + '</span><span class="pp">' +
+        (d.reads && g.week ? '<span class="sr">נקראו </span>' + done + "/" + g.chapters.length : "") + "</span></button><div" + (open ? "" : " hidden") + ">" +
+        g.chapters.map(function (c) {
+          var r = reads.indexOf(c.id) >= 0, lk = d.locked && d.locked[c.id];
+          /* the trainee sees a locked chapter in the list, but can't open it */
+          if (lk && !user) return '<span class="locked" title="' + esc(lockLine(lk)) + '">' + lockIcon() + "<span>" + esc(c.title) + '</span><span class="sr"> (נעול. ' + esc(lockLine(lk)) + ")</span></span>";
+          return '<a href="#/ch/' + esc(c.id) + (user ? "?user=" + user : "") + '"' + (c.id === current ? ' aria-current="page"' : "") + ">" +
+            (d.reads ? '<span class="ck' + (r ? " y" : "") + '" aria-hidden="true"></span>' + (r ? '<span class="sr">(נקרא) </span>' : "") : "") +
+            (lk ? lockIcon() + '<span class="sr">(נעול לנחפף) </span>' : "") + "<span>" + esc(c.title) + "</span>" + (c.tasks ? '<span class="tc">' + taskCount(c) + "</span>" : "") + "</a>";
+        }).join("") + "</div></div>";
+    }).join("");
+  }
+  function taskCount(c) { return c.tasks === 1 ? "משימה אחת" : c.tasks + " משימות"; }
+  function bindToc(root) {
+    $$(".wkh", root).forEach(function (b) {
+      b.addEventListener("click", function () { var n = b.nextElementSibling; n.hidden = !n.hidden; b.setAttribute("aria-expanded", !n.hidden); });
+    });
+  }
+
+  /* ---------- course outline ---------- */
+  App.route("/course", function (v, p, q) {
+    var user = H.isStaff() ? q.user : null;
+    return Promise.all([outline(user), user ? App.get("/api/manager/trainee/" + user) : Promise.resolve(null)]).then(function (r) {
+      var d = r[0], tr = r[1];
+      var reads = d.reads || [], st = d.status || {};
+      var html = '<div class="wrap"><div class="ph"><div><p class="eyebrow">' + (tr ? "ההתקדמות של " + esc(tr.user.display_name) : "תוכנית החפיפה") + "</p><h1>" +
+        (tr ? "תוכנית החפיפה" : (H.isStaff() ? H.weeksWord((d.weeks || []).length) : (d.weeks || []).length + " שלבים") + ", " + d.chapters.filter(function (c) { return c.week; }).length + " פרקים") + "</h1><p>" +
+        (tr ? "הפרקים שהנחפף סימן כנקראו, שבוע אחרי שבוע. בתוך פרק רואים ליד כל משימה את הסטטוס, ההגשות והרמזים שנפתחו." : (H.isStaff() ? "כל שבוע" : "כל שלב") + " בנוי מפרקים לקריאה וממשימות. מתחילים " + (H.isStaff() ? "מהשבוע" : "מהשלב") + " הנוכחי וממשיכים לפי הסדר.") + "</p></div>" +
+        (tr ? '<a class="btn" href="#/trainee/' + tr.user.id + '">חזרה לכרטיס של ' + esc(tr.user.display_name) + "</a>" : "") + "</div><div class='stack'>";
+      groups(d).forEach(function (g) {
+        var n = g.chapters.length, rd = g.chapters.filter(function (c) { return reads.indexOf(c.id) >= 0; }).length;
+        html += '<section class="card" id="wk-' + g.key + '"><div class="hd"><div><p class="eyebrow">' + esc(g.label) + "</p><h2>" + esc(g.descr) + "</h2></div>" +
+          (d.reads && g.week ? '<div class="hdprog"><div class="row between small muted"><span>נקראו</span><span>' + rd + "/" + n + "</span></div>" + H.bar(H.pct(rd, n)) + "</div>" : "") +
+          '</div><div class="list">' + g.chapters.map(function (c) {
+            var r = reads.indexOf(c.id) >= 0, lk = d.locked && d.locked[c.id];
+            if (lk && !tr) return '<div class="li locked">' + lockIcon() + '<span class="grow"><span class="t">' + esc(c.title) + '<span class="sr"> (נעול)</span></span><span class="s">' + esc(lockLine(lk)) + "</span></span>" +
+              (c.tasks ? '<span class="chip">' + taskCount(c) + "</span>" : "") + "</div>";
+            return '<a class="li' + (lk ? " locked" : "") + '" href="#/ch/' + esc(c.id) + (tr ? "?user=" + tr.user.id : "") + '">' +
+              (d.reads ? '<span class="ck lg' + (r ? " y" : "") + '" aria-hidden="true"></span>' + (r ? '<span class="sr">נקרא: </span>' : "") : "") +
+              (lk ? lockIcon() : "") + '<span class="grow"><span class="t">' + esc(c.title) + '</span><span class="s">' + (lk ? "נעול לנחפף. " + esc(lockLine(lk)) : esc(c.part) + (c.minutes && H.isStaff() ? " · " + c.minutes + " דק׳ קריאה" : "")) + "</span></span>" +
+              (c.tasks ? '<span class="chip">' + taskCount(c) + "</span>" : "") + "</a>";
+          }).join("") + "</div></section>";
+      });
+      v.innerHTML = html + "</div></div>";
+      /* a week card on the home page opens the plan at that week */
+      var wsec = q.week && document.getElementById("wk-w" + String(q.week).replace(/\D/g, ""));
+      if (wsec) setTimeout(function () { wsec.scrollIntoView({block: "start"}); }, 30);
+    });
+  }, {nav: "course"});
+
+  /* ---------- chapter reader ---------- */
+  App.route("/task/:id", function (v, p, q) {
+    return App.get("/api/task/" + encodeURIComponent(p.id)).then(function (t) {
+      location.replace("#/ch/" + t.chapter_id + "?" + (q.user ? "user=" + q.user + "&" : "") + "task=" + encodeURIComponent(t.id));
+    });
+  }, {nav: "course"});
+
+  App.route("/ch/:id", function (v, p, q) {
+    var staff = H.isStaff(), user = staff ? q.user : null;
+    return Promise.all([outline(user), App.get("/api/chapter/" + encodeURIComponent(p.id) + (user ? "?user=" + user : ""))]).then(function (r) {
+      var d = r[0], c = r[1], ch = c.chapter;
+      var wk = d.weeks.filter(function (w) { return w.ord === ch.week; })[0];
+      var viewing = user ? '<div class="alert info" style="margin:14px 0 0"><div class="grow">צופים בפרק כפי שהוא אצל <b>' + esc(nameOf(user)) + "</b>: ליד כל משימה מופיעים הסטטוס, ההגשות והרמזים שנפתחו.</div>" +
+        '<a class="btn sm" href="#/ch/' + esc(ch.id) + '">לצפייה רגילה</a></div>' +
+        (c.locked_for_trainee ? '<div class="alert warn" style="margin:10px 0 0"><div class="grow">' + lockIcon() + " הפרק עדיין נעול לנחפף. " + esc(lockLine(c.locked_for_trainee)) + "</div></div>" : "") : "";
+      v.innerHTML = '<div class="reader"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>כל הפרקים</b><button type="button" class="btn sm" id="tocx">סגירה</button></div>' + tocHtml(d, ch.id, user) + "</nav>" +
+        '<article class="prose" id="c-' + esc(ch.id) + '">' + viewing +
+        '<div class="row between" style="margin-top:10px"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/course' + (user ? "?user=" + user : "") + '">תוכנית החפיפה</a><span aria-hidden="true">›</span><span>' + (wk ? esc(stage(wk)) : "ספרייה") + '</span><span aria-hidden="true">›</span><span>' + esc(ch.part) + "</span></div>" +
+        '<button type="button" class="btn sm tocbtn" id="tocbtn" aria-expanded="false" aria-controls="toc">כל הפרקים</button></div>' +
+        '<h1 class="chtitle">' + esc(ch.title) + "</h1>" +
+        '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
+        (wk ? "<span>" + esc(stage(wk)) + " · " + esc(wk.descr) + "</span>" : "") + (c.read ? H.pill("ok", "נקרא") : "") + "</div>" +
+        '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article></div>";
+      var body = $("#chbody");
+      H.enhanceContent(body);
+      if (user) $$("a[href^='#/ch/']", body).forEach(function (a) { a.setAttribute("href", a.getAttribute("href") + "?user=" + user); });
+      var used = {};
+      c.tasks.forEach(function (t) {
+        var slot = body.querySelector('[data-task="' + cssEsc(t.id) + '"]');
+        var el = document.createElement("div");
+        el.innerHTML = taskCard(t, staff, user);
+        var card = el.firstChild;
+        if (slot) slot.replaceWith(card); else body.appendChild(card);
+        used[t.id] = 1;
+        bindTask(card, t, staff, user);
+      });
+      bindToc(v);
+      var tb = $("#tocbtn"), toc = $("#toc");
+      tb.addEventListener("click", function () { toc.classList.toggle("open"); tb.setAttribute("aria-expanded", toc.classList.contains("open")); });
+      toc.addEventListener("click", function (e) { if (e.target.closest("a")) { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); } });
+      toc.addEventListener("keydown", function (e) { if (e.key === "Escape" && toc.classList.contains("open")) { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); tb.focus(); } });
+      /* on a phone the open list covers the page, its button included: it carries its own way out */
+      $("#tocx").addEventListener("click", function () { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); tb.focus(); });
+      var cur = toc.querySelector("[aria-current]"); if (cur) cur.scrollIntoView({block: "center"});
+      bindReadBar(v, c);
+      readProgress();
+      if (q.task) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { tEl.scrollIntoView({behavior: "smooth", block: "start"}); tEl.classList.add("flash"); }, 60); }
+    });
+  }, {nav: "course"});
+
+  var traineeNames = {};
+  function nameOf(id) { return traineeNames[id] || "הנחפף"; }
+  App.rememberTrainee = function (id, name) { traineeNames[id] = name; };
+  function cssEsc(s) { return String(s).replace(/["\\]/g, "\\$&"); }
+
+  function readBar(c, user) {
+    if (App.me.user.role !== "trainee") return "";
+    return '<div class="readbar' + (c.read ? " done" : "") + '" id="readbar"><div><b>' + (c.read ? "הפרק מסומן כנקרא" : "סיימת לקרוא?") + '</b><div class="small">' +
+      (c.read ? "אפשר לחזור אליו בכל זמן." : "הסימון מעדכן את ההתקדמות אצל החופף, ומעביר לפרק הבא.") + "</div></div>" +
+      '<button type="button" class="btn ' + (c.read ? "" : "pri") + '" id="markread">' + (c.read ? "ביטול הסימון" : "סיימתי לקרוא") + "</button></div>";
+  }
+  function bindReadBar(v, c) {
+    var b = $("#markread"); if (!b) return;
+    b.addEventListener("click", function () {
+      H.busy(b, true);
+      App.post("/api/my/read/" + encodeURIComponent(c.chapter.id), {read: !c.read}).then(function () {
+        App.dropOutline();
+        if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שהחופף מאשר את הבוחן."); App.render(); }
+        else if (!c.read && c.next) { H.toast("הפרק סומן כנקרא. הפרק הבא: " + c.next.title); location.hash = "#/ch/" + c.next.id; }
+        else App.render();
+      }, function (e) { H.busy(b, false); H.fail(e); });
+    });
+  }
+  function pager(c, user) {
+    var u = user ? "?user=" + user : "";
+    return '<nav class="pn" aria-label="מעבר בין פרקים">' + (c.prev ? '<a href="#/ch/' + esc(c.prev.id) + u + '"><small>הפרק הקודם</small><b>' + esc(c.prev.title) + "</b></a>" : "<span></span>") +
+      (c.next ? (c.next.locked && !user ? '<span class="nx locked"><small>הפרק הבא נעול</small><b>' + lockIcon() + esc(c.next.title) + "</b><small>נפתח אחרי שהחופף מאשר את הבוחן</small></span>" :
+        '<a class="nx" href="#/ch/' + esc(c.next.id) + u + '"><small>הפרק הבא</small><b>' + esc(c.next.title) + "</b></a>") : "") + "</nav>";
+  }
+  var progUpd = null;
+  function readProgress() {
+    var bar = $("#readprog"); if (!bar) return;
+    bar.hidden = false;
+    /* one listener at a time, even when moving from chapter to chapter */
+    if (progUpd) window.removeEventListener("scroll", progUpd);
+    function upd() {
+      if (!document.getElementById("chbody")) { bar.hidden = true; window.removeEventListener("scroll", upd); progUpd = null; return; }
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.firstChild.style.width = (h > 0 ? Math.min(100, 100 * window.scrollY / h) : 0) + "%";
+    }
+    progUpd = upd;
+    window.addEventListener("scroll", upd, {passive: true}); upd();
+  }
+
+  /* ---------- task card ---------- */
+  function taskCard(t, staff, user) {
+    var st = t.status || null;
+    var html = '<section class="task st-' + (st || "none") + (t.kind !== "task" ? " gd" : "") + '" id="task-' + esc(t.id) + '" aria-labelledby="tt-' + esc(t.id) + '">' +
+      '<div class="th">' + H.lvl(t.level) + (KIND[t.kind] || "") + '<span class="grow"></span>' + ((!staff || user) ? H.taskPill(st) : "") +
+      '<span class="tiny muted mono" title="מזהה המשימה">' + esc(t.id) + "</span></div>" +
+      '<h3 class="tt" id="tt-' + esc(t.id) + '">' + esc(t.title) + "</h3>" +
+      '<div class="tb">' + t.body_html + "</div>" +
+      (t.kind === "exam" ? '<div class="alert info"><div class="grow">' + (staff ? "זה בוחן. כשמאשרים את ההגשה, נפתחים לנחפף הפרקים שאחריו עד הבוחן הבא." : "זה בוחן שהחופף בודק. אחרי שהוא מאשר אותו, נפתחים הפרקים הבאים בתוכנית.") + "</div></div>" : "");
+    (t.hints || []).forEach(function (h, i) {
+      var opened = (t.hints_opened || []).indexOf(i) >= 0;
+      html += '<details class="hint" data-hint="' + i + '"><summary>' + esc(h.label) + (opened && (staff || user) ? ' <span class="pill warn nodot" style="margin-inline-start:8px">הנחפף פתח</span>' : "") + "</summary>" + (h.html == null ? '<div class="hbody muted small" data-hbody>הרמז נטען כשפותחים אותו</div>' : h.html) + "</details>";
+    });
+    if (staff && t.mentor_html) html += '<details class="mentor"><summary>לחופף בלבד: נקודות לבדיקה</summary>' + H.mentorNotes(t.mentor_html) + "</details>";
+    html += '<div class="tf">';
+    var subs = t.submissions || [];
+    if (subs.length) {
+      html += '<div class="hist"><span class="muted">הגשות קודמות:</span>' + subs.map(function (s) {
+        return '<a href="' + (staff ? "#/review/" : "#/sub/") + s.id + '">' + H.subPill(s.status) + ' <span class="muted tiny">' + H.fmtDate(s.created_at) + "</span></a>";
+      }).join("") + "</div>";
+    }
+    if (staff) {
+      if (t.scenario) html += '<div class="row"><a class="btn sm" href="#/gameday?scenario=' + esc(t.scenario) + '">פתיחה במסוף GameDay</a><span class="small muted">לתרחיש הזה יש סקריפט שבירה ושחזור.</span></div>';
+      else if (!subs.length) html += '<div class="small muted">' + (user ? "עוד אין הגשות למשימה הזו." : "כאן הנחפף מגיש את התשובה, וההגשה מגיעה אליך לבדיקה.") + "</div>";
+    } else if (st === "approved") {
+      html += '<div class="row" style="color:var(--ok);font-weight:700">' + H.icon("check").replace("<svg", '<svg style="width:20px;height:20px"') + " המשימה אושרה</div>" +
+        (subs.length ? '<div class="small muted">רוצים להוסיף משהו? <a href="#/sub/' + subs[0].id + '">כותבים הערה בהגשה</a>.</div>' : "");
+    } else {
+      var open = st !== "submitted";
+      html += (st === "submitted" ? '<div class="row between"><span class="small muted">ההגשה אצל החופף. אפשר לשלוח גרסה מעודכנת אם צריך.</span><button type="button" class="btn sm" data-reopen>הגשת גרסה מעודכנת</button></div>' : "") +
+        (st === "needs_work" ? '<div class="alert warn"><div class="grow"><b>החופף ביקש תיקון.</b> <a href="#/sub/' + subs[0].id + '">לקריאת המשוב</a>. אחרי התיקון מגישים כאן גרסה חדשה.</div></div>' : "") +
+        '<form class="form sub"' + (open ? "" : " hidden") + '><label class="f">התשובה שלך<span class="h">פקודות, פלטים והסבר במילים שלך. הטיוטה נשמרת אוטומטית בדפדפן הזה.</span>' +
+        '<textarea class="in" name="body" rows="5" dir="auto" placeholder="מה בדקת, מה מצאת ולמה"></textarea></label>' +
+        '<label class="drop">' + H.icon("clip").replace("<svg", '<svg style="width:18px;height:18px"') + '<span>צירוף קבצים: צילומי מסך, פלטים, לוגים (עד 5 קבצים, עד 10 MB כל אחד)</span><input type="file" multiple></label>' +
+        '<div class="files" data-files aria-live="polite"></div><div class="row"><button class="btn pri" type="submit">הגשה לחופף</button><span class="small muted" data-saved aria-live="polite"></span></div></form>';
+    }
+    return html + "</div></section>";
+  }
+
+  function bindTask(card, t, staff, user) {
+    $$("details.hint", card).forEach(function (d) {
+      d.addEventListener("toggle", function () {
+        if (!d.open || staff || d.dataset.sent) return;
+        d.dataset.sent = 1;
+        var i = +d.dataset.hint, body = d.querySelector("[data-hbody]");
+        if ((t.hints_opened || []).indexOf(i) >= 0 && !body) return;
+        if (body) body.textContent = "טוען את הרמז…";
+        App.post("/api/my/task/" + encodeURIComponent(t.id) + "/hint/" + i).then(function (r) {
+          if (!t.hints_opened) t.hints_opened = [];
+          if (t.hints_opened.indexOf(i) < 0) t.hints_opened.push(i);
+          if (body) { var w = document.createElement("div"); w.innerHTML = r.html || ""; body.replaceWith(w); }
+        }, function (e) {
+          delete d.dataset.sent;
+          if (body) body.textContent = "לא הצלחנו לטעון את הרמז. סוגרים ופותחים שוב כדי לנסות שוב.";
+          H.fail(e);
+        });
+      });
+    });
+    var f = card.querySelector("form.sub"); if (!f) return;
+    var re = card.querySelector("[data-reopen]");
+    if (re) re.addEventListener("click", function () { f.hidden = false; re.parentElement.remove(); f.querySelector("textarea").focus(); });
+    var key = "onb-draft:" + App.me.user.id + ":" + t.id, ta = f.querySelector("textarea"), saved = f.querySelector("[data-saved]");
+    try { ta.value = localStorage.getItem(key) || ""; } catch (e) {}
+    var started = !!t.status;
+    ta.addEventListener("input", H.debounce(function () {
+      try { localStorage.setItem(key, ta.value); saved.textContent = "הטיוטה נשמרה"; } catch (e) {}
+      if (!started && ta.value.trim()) { started = true; App.post("/api/my/task/" + encodeURIComponent(t.id) + "/start").catch(function () {}); }
+    }, 500));
+    var files = [], list = f.querySelector("[data-files]"), input = f.querySelector("input[type=file]"), drop = f.querySelector(".drop");
+    function draw() {
+      list.innerHTML = files.map(function (x, i) { return '<span class="file">' + H.icon("file") + '<b dir="auto">' + esc(x.name) + '</b><span class="muted">' + H.fmtSize(x.size) + '</span><button type="button" aria-label="הסרת ' + esc(x.name) + '" data-rm="' + i + '">×</button></span>'; }).join("");
+    }
+    function add(fl) {
+      if (files.length + fl.length > 5) return H.toast("אפשר לצרף עד 5 קבצים", true);
+      H.readFiles(fl, 10).then(function (r) { files = files.concat(r); draw(); }, H.fail);
+    }
+    input.addEventListener("change", function () { add(input.files); input.value = ""; });
+    list.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b) { files.splice(+b.dataset.rm, 1); draw(); } });
+    ["dragover", "dragenter"].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.remove("over"); }); });
+    drop.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer.files.length) add(e.dataTransfer.files); });
+    ta.addEventListener("paste", function (e) {
+      var items = (e.clipboardData && e.clipboardData.files) || [];
+      if (items.length) { e.preventDefault(); add(items); H.toast("הקובץ מהלוח צורף"); }
+    });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!ta.value.trim() && !files.length) { ta.focus(); return H.toast("כותבים תשובה או מצרפים קובץ", true); }
+      var b = f.querySelector("[type=submit]"); H.busy(b, true);
+      App.post("/api/submissions", {task_id: t.id, body: ta.value, files: files.map(function (x) { return {name: x.name, mime: x.mime, data: x.data}; })}).then(function () {
+        try { localStorage.removeItem(key); } catch (e2) {}
+        H.toast("ההגשה נשלחה לחופף"); App.dropOutline();
+        var back = "#/ch/" + t.chapter_id + "?task=" + encodeURIComponent(t.id);
+        if (location.hash === back) App.render(); else location.replace(back);
+      }, function (x) { H.busy(b, false); H.fail(x); });
+    });
+  }
+
+  /* ---------- trainee home ---------- */
+  App.route("/", function (v) {
+    if (App.me.user.role !== "trainee") return App.mentorHome(v);
+    return App.get("/api/my").then(function (d) {
+      var p = d.progress, u = App.me.user, first = u.display_name.split(" ")[0];
+      var wk = p.weeks.filter(function (w) { return w.week === p.current_week; })[0];
+      var next = d.next;
+      var cta = next ? (next.task ? '<a class="btn pri" href="#/task/' + esc(next.task.id) + '">למשימה הבאה: ' + esc(next.task.title) + "</a>" :
+        '<a class="btn pri" href="#/ch/' + esc(next.id) + '">' + (p.flag === "not_started" ? "להתחיל: " : "להמשיך לקרוא: ") + esc(next.title) + "</a>") : '<a class="btn pri" href="#/course">לתוכנית החפיפה</a>';
+      var lead = p.flag === "done" ? "סיימת את כל התוכנית. כל הכבוד." :
+        p.flag === "not_started" ? "מתחילים מהפרק הראשון. בסוף רוב הפרקים יש משימה, והחופף רואה מה הגשת." :
+        wk ? "עכשיו בשלב " + wk.week + ": " + wk.descr + "." : "";
+      var html = '<div class="wrap"><div class="stack">' +
+        '<section class="hero"><div><h1>שלום ' + esc(first) + "</h1><p>" + esc(lead) + '</p><div class="row">' + cta +
+        '<a class="btn" href="#/course">כל התוכנית</a></div></div>' +
+        '<div class="sum"><b>' + p.pct + '%</b><span>מהתוכנית הושלמו</span></div>' + weekRun(p) + "</section>";
+      if (d.gate) {
+        var g = d.gate, gl = g.locked_chapters === 1 ? "פרק אחד נעול" : g.locked_chapters + " פרקים נעולים";
+        html += '<div class="alert ' + (g.status === "needs_work" ? "warn" : "info") + '">' + lockIcon() + '<div class="grow"><b>' + gl + " עד " + (g.parts > 1 ? esc(g.chapter_title) : "הבוחן: " + esc(g.title)) + "</b><div class=\"small\">" +
+          (g.parts > 1 ? "יש בו " + g.parts + " חלקים שהחופף צריך לאשר. " + (g.status === "submitted" ? "כל החלקים הוגשו ומחכים לחופף." : "החלק הבא: " + esc(g.title) + ".") + " " : "") +
+          (g.status === "submitted" ? (g.parts > 1 ? "אחרי האישור הפרקים נפתחים." : "הבוחן הוגש ומחכה לחופף. אחרי האישור הפרקים נפתחים.") : g.status === "needs_work" ? "החופף החזיר את החלק הזה לתיקון. אחרי תיקון ואישור הפרקים נפתחים." : "מגישים, ואחרי שהחופף מאשר נפתחים הפרקים הבאים.") +
+          '</div></div><a class="btn sm" href="#/task/' + esc(g.task_id) + '">לבוחן</a></div>';
+      }
+      d.drills.forEach(function (dr) {
+        html += '<a class="fault" href="#/drill/' + dr.id + '" style="text-decoration:none"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small" style="display:block">התחיל ' + H.ago(dr.started_at) + ". לוחצים כדי לראות את התסמין.</span></span><span class=\"btn sm danger\" aria-hidden=\"true\">לתרגיל</span></a>";
+      });
+      if (d.fixes.length) {
+        html += '<section class="card" style="border-color:var(--warn)"><div class="hd"><h2>החופף ביקש תיקון</h2></div><div class="list">' + d.fixes.map(function (f) {
+          return '<a class="li" href="#/task/' + esc(f.task_id) + '">' + H.pill("bad", "לתיקון") + '<span class="grow"><span class="t">' + esc(f.title) + "</span></span><span class=\"small muted\" aria-hidden=\"true\">לתיקון ←</span></a>";
+        }).join("") + "</div></section>";
+      }
+      html += '<section><div class="sechd"><h2>השלבים</h2></div><div class="weeks">' +
+        p.weeks.map(function (w) {
+          return '<a class="wk' + (w.week === p.current_week ? " cur" : "") + (w.complete ? " done" : "") + '" href="#/course?week=' + w.week + '"><span class="t"><span>שלב ' + w.week + '</span></span><span class="d">' + esc(w.descr) + "</span>" + H.bar(w.pct, w.complete ? "mint" : "") +
+            '<span class="tiny muted">' + w.read + "/" + w.chapters + " פרקים · " + w.approved + "/" + w.tasks + " משימות" + (w.week === p.current_week ? '<span class="sr"> (השלב הנוכחי)</span>' : "") + "</span></a>";
+        }).join("") + "</div></section>" +
+        '<div class="grid g2"><section class="card"><div class="hd"><h2>משוב אחרון</h2><a href="#/my">כל ההגשות</a></div>' +
+        (d.feedback.length ? '<div class="list">' + d.feedback.map(function (s) {
+          return '<a class="li" href="#/sub/' + s.id + '">' + H.subPill(s.status) + '<span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + H.ago(s.reviewed_at) + "</span></span></a>";
+        }).join("") + "</div>" : H.emptyState("עוד אין משוב", "אחרי שמגישים משימה, המשוב של החופף יופיע כאן.")) + "</section>" +
+        '<section class="card"><div class="hd"><h2>במספרים</h2></div><div class="grid g2">' +
+        stat(p.counts.read + "/" + p.counts.chapters, "פרקים נקראו") + stat(p.counts.approved + "/" + p.counts.tasks, "משימות אושרו") +
+        stat(p.counts.submitted, "הגשות ממתינות לבדיקה") + stat(p.counts.needs_work, "משימות לתיקון", p.counts.needs_work ? "alert" : "") + "</div></section></div>";
+      v.innerHTML = html + "</div></div>";
+    });
+  }, {nav: "home"});
+  /* the weeks as one fibre run: a cable segment per week, lit as far as the trainee got */
+  function weekRun(p) {
+    return '<ol class="run" style="--n:' + p.weeks.length + '" aria-label="ההתקדמות לפי שלב">' + p.weeks.map(function (w) {
+      var cur = w.week === p.current_week;
+      return '<li class="' + (w.complete ? "done" : "") + (cur ? " cur" : "") + '"><a href="#/course?week=' + w.week + '"' + (cur ? ' aria-current="step"' : "") + '>' +
+        '<span class="cab" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, w.pct)) + '%"></i></span>' +
+        '<span class="wl" aria-hidden="true"><b><span class="wn">שלב </span>' + w.week + '</b><span class="pc">' + w.pct + "%</span></span>" +
+        '<span class="sr">שלב ' + w.week + ": " + w.pct + "% הושלמו" + (cur ? ", השלב הנוכחי" : "") + "</span></a></li>";
+    }).join("") + "</ol>";
+  }
+  function stat(val, label, cls) { return '<div class="stat ' + (cls || "") + '" style="box-shadow:none"><span class="v">' + esc(val) + '</span><span class="l">' + esc(label) + "</span></div>"; }
+  App.stat = stat;
+
+  /* ---------- my submissions ---------- */
+  App.route("/my", function (v) {
+    return App.get("/api/submissions").then(function (d) {
+      /* each task is listed once, by its latest submission; versions it replaced go to the bottom,
+         so a returned answer that was already fixed and resent doesn't look like it still waits for a fix */
+      var latest = {};
+      d.items.forEach(function (s) { if (!latest[s.task_id] || s.id > latest[s.task_id]) latest[s.task_id] = s.id; });
+      d.items.forEach(function (s) { s.group = latest[s.task_id] === s.id ? s.status : "older"; });
+      var groupsDef = [["needs_work", "הוחזרו לתיקון"], ["pending", "ממתינות לבדיקה"], ["approved", "אושרו"], ["older", "גרסאות קודמות"]];
+      var html = '<div class="wrap narrow"><div class="ph"><div><h1>ההגשות שלי</h1><p>כל מה ששלחת לחופף, עם המשוב עליו.</p></div></div>';
+      if (!d.items.length) html += '<div class="card">' + H.emptyState("עוד לא הגשת כלום", "בסוף רוב הפרקים יש משימה. התשובה נשלחת מתוך הפרק עצמו.") + '<p style="text-align:center"><a class="btn pri" href="#/">להמשיך בחפיפה</a></p></div>';
+      groupsDef.forEach(function (g) {
+        var items = d.items.filter(function (s) { return s.group === g[0]; });
+        if (!items.length) return;
+        html += '<section class="card" style="margin-bottom:16px"><div class="hd"><h2>' + g[1] + ' <span class="muted" style="font-weight:500">(' + items.length + ')</span></h2></div><div class="list">' + items.map(function (s) {
+          return '<a class="li" href="#/sub/' + s.id + '"><span class="grow"><span class="t">' + esc(s.task.title) + '</span><span class="s">הוגש ' + H.fmtDate(s.created_at) +
+            (s.comments.length ? " · " + (s.comments.length === 1 ? "תגובה אחת" : s.comments.length + " תגובות") : "") + (s.files.length ? " · " + (s.files.length === 1 ? "קובץ אחד" : s.files.length + " קבצים") : "") + "</span></span>" + H.subPill(s.status) + "</a>";
+        }).join("") + "</div></section>";
+      });
+      v.innerHTML = html + "</div>";
+    });
+  }, {nav: "subs", roles: ["trainee"]});
+
+  App.route("/sub/:id", function (v, p) {
+    if (H.isStaff()) { location.replace("#/review/" + p.id); return; }
+    return App.get("/api/submissions/" + p.id).then(function (s) {
+      v.innerHTML = '<div class="wrap narrow"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/my">ההגשות שלי</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + '</span></div>' +
+        '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + H.subPill(s.status) + (s.reviewer ? '<span class="small muted">נבדק על ידי ' + esc(s.reviewer) + " · " + H.fmtDate(s.reviewed_at) + "</span>" : "") + "</p></div>" +
+        '<a class="btn" href="#/task/' + esc(s.task.id) + '">למשימה בפרק</a></div>' + App.subThread(s) +
+        '<form class="card form cform" style="margin-top:16px"><label class="f">תגובה לחופף<textarea class="in" rows="3" dir="auto" placeholder="שאלה, הבהרה או עדכון"></textarea></label><div><button class="btn pri" type="submit">שליחת תגובה</button></div></form>' +
+        (s.status === "needs_work" ? '<div class="alert warn" style="margin-top:16px"><div class="grow">כדי להגיש גרסה מתוקנת חוזרים למשימה בפרק.</div><a class="btn sm" href="#/task/' + esc(s.task.id) + '">לתקן ולהגיש</a></div>' : "") + "</div>";
+      App.commentForm(v, s.id, App.render);
+      App.readNotes("#/sub/" + s.id);
+    });
+  }, {nav: "subs"});
+
+  /* ---------- drill (trainee view) ---------- */
+  App.route("/drill/:id", function (v, p) {
+    if (H.isStaff()) return App.drillStaff(v, p);
+    return App.get("/api/drills/" + p.id).then(function (d) {
+      var live = d.state === "live";
+      v.innerHTML = '<div class="wrap narrow"><div class="ph"><div><p class="eyebrow">תרגיל GameDay</p><h1>' + esc(d.title) + '</h1><p class="row">' +
+        (live ? H.pill("bad", "התקלה פעילה עכשיו") : H.pill("ok", "התרגיל הסתיים")) + "</p></div>" +
+        '<div style="text-align:end"><div class="timer" id="timer" role="timer" aria-label="' + (live ? "זמן מאז שהתקלה התחילה" : "משך התרגיל") + '">00:00</div><div class="small muted">' + (live ? "מאז שהתקלה התחילה" : "משך התרגיל") + "</div></div></div>" +
+        '<div class="card stack"><div class="symptom prose"><h3 style="margin-top:12px">מה רואים</h3>' + H.symptomHtml(d.body_html) + "</div>" +
+        '<div class="alert info"><div class="grow"><b>איך עובדים:</b> חוקרים לפי הסדר: שכבה, מערכת, אובייקט. מתעדים כל פקודה ומה ראית, ומגישים את הניתוח במשימה. לא משנים הגדרות במעבדה בלי לתאם עם החופף.</div></div>' +
+        '<div class="row"><a class="btn pri" href="#/task/' + esc(d.task_id) + '">להגשת הניתוח</a>' + (d.submission ? H.subPill(d.submission.status) : "") + "</div></div></div>";
+      H.enhanceContent(v);
+      App.readNotes("#/drill/" + d.id);
+      var start = d.started_at, end = live ? null : (d.ended_at || Date.now() / 1000), still = App.stillHere;
+      function tick() {
+        var el = $("#timer"); if (!el || !start || (still && !still())) return;
+        var s = Math.max(0, Math.floor((end || Date.now() / 1000) - start));
+        el.textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+        if (!end) setTimeout(tick, 1000);
+      }
+      tick();
+    });
+  }, {nav: "home"});
+})();

@@ -1,0 +1,318 @@
+{
+ "collection": "marks",
+ "note": "Peleg's marks on the task list page: mark ok/half/no, optional quality and note. Task ids as they were when marked; some were later removed or reworked.",
+ "count": 28,
+ "documents": [
+  {
+   "data": {
+    "at": "2026-12-19T15:28:27.658Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 10
+   },
+   "id": "capacity-1",
+   "updatedAt": "2026-12-19T15:28:27.617355Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:29:54.220Z",
+    "label": "חצי חצי",
+    "mark": "half",
+    "n": 11
+   },
+   "id": "capacity-3",
+   "updatedAt": "2026-12-19T15:29:54.236105Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:04:58.504Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 1
+   },
+   "id": "disks-1",
+   "updatedAt": "2026-12-19T15:04:58.525872Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:05:08.074Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 2
+   },
+   "id": "disks-3",
+   "updatedAt": "2026-12-19T15:05:08.105154Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:31:19.728Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 16
+   },
+   "id": "fc-flow-4",
+   "updatedAt": "2026-12-19T15:31:19.670662Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:31:02.789Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 15
+   },
+   "id": "fc-names-2",
+   "updatedAt": "2026-12-19T15:31:02.727593Z",
+   "version": 2
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:30:50.303Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 14
+   },
+   "id": "fc-phys-2",
+   "updatedAt": "2026-12-19T15:30:50.220047Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:09:16.657Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 12
+   },
+   "id": "k8s-basics-1",
+   "updatedAt": "2026-12-19T17:09:16.53072Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:09:40.073Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 13
+   },
+   "id": "k8s-basics-5",
+   "updatedAt": "2026-12-19T17:09:39.930607Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T16:25:54.389Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 17
+   },
+   "id": "linux-1",
+   "updatedAt": "2026-12-19T16:25:54.320492Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T16:40:40.335Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 21
+   },
+   "id": "linux-10",
+   "updatedAt": "2026-12-19T16:40:40.239145Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:04:44.842Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 9
+   },
+   "id": "linux-11",
+   "updatedAt": "2026-12-19T17:04:44.770201Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:04:50.714Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 10
+   },
+   "id": "linux-14",
+   "updatedAt": "2026-12-19T17:04:50.628332Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T16:26:07.811Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 18
+   },
+   "id": "linux-2",
+   "updatedAt": "2026-12-19T16:26:07.70277Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T16:26:12.274Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 19
+   },
+   "id": "linux-3",
+   "updatedAt": "2026-12-19T16:26:12.218141Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:10:47.799Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 15
+   },
+   "id": "mds-1",
+   "updatedAt": "2026-12-19T17:10:47.733957Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:10:28.166Z",
+    "label": "חצי חצי",
+    "mark": "half",
+    "n": 14,
+    "note": "שנה במקום חצי עמוד לפשוט הסבר מפורט",
+    "qlabel": "מנוסחת לא טוב",
+    "quality": "wording"
+   },
+   "id": "mds-intro-4",
+   "updatedAt": "2026-12-19T17:10:28.033746Z",
+   "version": 6
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:30:18.303Z",
+    "label": "חצי חצי",
+    "mark": "half",
+    "n": 12
+   },
+   "id": "multipath-1",
+   "updatedAt": "2026-12-19T15:30:18.229928Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:30:32.495Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 13
+   },
+   "id": "multipath-2",
+   "updatedAt": "2026-12-19T15:30:32.459194Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T16:40:33.448Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 20
+   },
+   "id": "multipath-6",
+   "updatedAt": "2026-12-19T16:40:33.401334Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:05:50.548Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 6
+   },
+   "id": "performance-1",
+   "updatedAt": "2026-12-19T15:05:50.488334Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:06:55.617Z",
+    "label": "חצי חצי",
+    "mark": "half",
+    "n": 7
+   },
+   "id": "performance-2",
+   "updatedAt": "2026-12-19T15:06:55.593512Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:07:02.867Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 8
+   },
+   "id": "performance-4",
+   "updatedAt": "2026-12-19T15:07:02.81081Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:07:15.908Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 9
+   },
+   "id": "performance-6",
+   "updatedAt": "2026-12-19T15:07:15.864469Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:05:31.736Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 4
+   },
+   "id": "scsi-1",
+   "updatedAt": "2026-12-19T15:05:31.689972Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:05:42.208Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 5
+   },
+   "id": "scsi-5",
+   "updatedAt": "2026-12-19T15:05:42.169771Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T15:05:26.103Z",
+    "label": "לא רלוונטי",
+    "mark": "no",
+    "n": 3
+   },
+   "id": "storage-types-3",
+   "updatedAt": "2026-12-19T15:05:26.094407Z",
+   "version": 1
+  },
+  {
+   "data": {
+    "at": "2026-12-19T17:05:18.329Z",
+    "label": "רלוונטי",
+    "mark": "ok",
+    "n": 11
+   },
+   "id": "virt-1",
+   "updatedAt": "2026-12-19T17:05:18.191692Z",
+   "version": 1
+  }
+ ]
+}
