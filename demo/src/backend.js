@@ -15,11 +15,12 @@
 
   var STATE_KEY = "onb-demo-state-v1";
   var SESSION_KEY = "onb-demo-session";
-  var STATE_VERSION = 5;   // 5: the 10-week plan and exam gating in plan order (a state from an older demo is reseeded)
+  var STATE_VERSION = 6;   // 6: submissions with marked notes, replies, handled, files both ways and sub_seen (an older state is reseeded)
   var MANAGER_PASSWORD = "123", TRAINEE_PASSWORD = "1234";
   var DEMO_IP = "127.0.0.1";
-  var MAX_STORED_FILE = 256 * 1024;   // bytes of an attachment kept in the state (bigger: name/size only)
   var MAX_UPLOAD_MB = 10, MAX_FILES = 5;
+  var DEMO_MAX_FILE = 400 * 1024;      // the demo keeps attachments in the browser, so it takes smaller ones
+  var FILE_KEY = "onb-demo-file-";     // each attachment's body is its own localStorage key, a data URL
   var DRY_RUN_TTL = 15 * 60;
   var AUDIT_CAP = 3000, NOTIF_CAP = 600;
   var MANAGER = ["admin"];   // two roles: the manager (admin, the one and only חופף) and trainees
@@ -188,6 +189,29 @@
     var ls = store();
     if (ls) { try { ls.removeItem(k); } catch (e) { /* ignore */ } }
   }
+  /* an attachment's body: false when the browser has no room left for it (with no localStorage at all it stays in memory) */
+  var usable = null;
+  function storageUsable(ls) {
+    if (usable === null) { try { ls.setItem("onb-demo-probe", "1"); ls.removeItem("onb-demo-probe"); usable = true; } catch (e) { usable = false; } }
+    return usable;
+  }
+  function fileSet(k, v) {
+    var ls = store();
+    if (!ls || !storageUsable(ls)) { mem[k] = v; return true; }
+    try { ls.setItem(k, v); delete mem[k]; return true; } catch (e) { return false; }
+  }
+  function fileGet(k) { return lsGet(k); }
+  /* every stored attachment body (a reset or a reseed removes them all) */
+  function dropAllFiles() {
+    Object.keys(mem).forEach(function (k) { if (k.indexOf(FILE_KEY) === 0) delete mem[k]; });
+    var ls = store();
+    if (!ls) return;
+    try {
+      var keys = [];
+      for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf(FILE_KEY) === 0) keys.push(k); }
+      keys.forEach(function (k) { ls.removeItem(k); });
+    } catch (e) { /* ignore */ }
+  }
 
   /* ---------------------------------------------------------------- content (read-only, from window.ONB_CONTENT) */
   var C = null;
@@ -222,7 +246,7 @@
 
   function emptyState() {
     return {v: STATE_VERSION, seeded_at: now(), seq: {}, users: [], reads: [], status: [], hints: [], subs: [], files: [],
-            comments: [], notifs: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
+            comments: [], seen: [], notifs: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
   }
   function nextId(table) { S.seq[table] = (S.seq[table] || 0) + 1; return S.seq[table]; }
   function commit() {
@@ -336,7 +360,8 @@
     var u = req.user;
     var unread = S.notifs.filter(function (n) { return n.user_id === u.id && n.read_at === null; }).length;
     var out = {user: publicUser(u, isManager(u)), unread: unread, title: APP_TITLE, content: setting("content_info", {})};
-    if (isManager(u)) { out.pending = queueRows().length; out.gameday_apply = true; }
+    if (!isManager(u)) out.waiting = traineeFixes(u).length + replyRows(u).length;
+    if (isManager(u)) { out.pending = queueRows().length; out.replies = replyRows(u).length; out.gameday_apply = true; }
     return out;
   }, {name: "me"});
 
@@ -578,6 +603,8 @@
     return {ok: true, html: hints[n].html || ""};
   }, {roles: ["trainee"]});
 
+  /* the demo keeps attachments in the browser: each file's body is its own localStorage key, as a data URL,
+     and a file bigger than this is refused with a Hebrew message (the installed system takes up to MAX_UPLOAD_MB) */
   function checkFiles(files) {
     need(Array.isArray(files) && files.length <= MAX_FILES, "אפשר לצרף עד " + MAX_FILES + " קבצים");
     return files.map(function (f) {
@@ -589,9 +616,21 @@
       need(size >= 0, "קובץ פגום: " + name);
       need(size <= MAX_UPLOAD_MB * 1024 * 1024, "הקובץ " + name + " גדול מ-" + MAX_UPLOAD_MB + " MB");
       need(size > 0, "הקובץ " + name + " ריק");
+      need(size <= DEMO_MAX_FILE, "בהדגמה אפשר לצרף קבצים עד " + (DEMO_MAX_FILE / 1024) + " KB, והקובץ " + name +
+           " גדול יותר. במערכת המותקנת אפשר עד " + MAX_UPLOAD_MB + " MB.", 413);
       var mime = s(get(f, "mime"), 100).toLowerCase();
       if (!MIME.test(mime)) mime = "application/octet-stream";
       return {name: name, mime: mime, size: size, data: raw};
+    });
+  }
+  /* api._save_files: every key written goes into req.written, so a failed request removes them (api._cleanup) */
+  function saveFiles(req, subId, files, commentId) {
+    files.forEach(function (f) {
+      var id = nextId("files"), key = FILE_KEY + id;
+      req.written.push(key);
+      if (!fileSet(key, "data:" + f.mime + ";base64," + f.data))
+        throw new HttpError(413, "אין מספיק מקום בדפדפן לשמור את הקובץ " + f.name + ". אפשר לאפס את ההדגמה (בסרגל למטה) ולנסות שוב.");
+      S.files.push({id: id, submission_id: subId, name: f.name, mime: f.mime, size: f.size, comment_id: commentId || null});
     });
   }
 
@@ -608,14 +647,12 @@
     need(!st || st.status !== "approved", "המשימה כבר אושרה. אפשר להוסיף הערה בהגשה הקיימת.");
     var sid = nextId("subs");
     S.subs.push({id: sid, user_id: u.id, task_id: tid, body: body, status: "pending", created_at: now(), reviewed_by: null, reviewed_at: null, score: null});
-    files.forEach(function (f) {
-      var keep = f.size <= MAX_STORED_FILE;
-      S.files.push({id: nextId("files"), submission_id: sid, name: f.name, mime: f.mime, size: f.size, stored: keep, data: keep ? f.data : null});
-    });
+    saveFiles(req, sid, files);
     setStatus(u.id, tid, "submitted");
     var what = (t.kind || "task") === "exam" ? "בוחן להגשה" : "הגשה חדשה";
     managerIds().forEach(function (mid) { notify(mid, "submission", what + " מ" + u.display_name + ": " + t.title, "#/review/" + sid); });
     audit(u, "submission.create", {id: sid, task: tid, files: files.length});
+    markSeen(u.id, sid);
     return {id: sid};
   }, {roles: ["trainee"]});
 
@@ -625,21 +662,57 @@
     if (req.user.role === "trainee") need(sub.user_id === req.user.id, "אין הגשה כזו", 404);
     return sub;
   }
-  function subFull(sub) {
+  function seenAt(uid, sid) {
+    for (var i = 0; i < S.seen.length; i++) if (S.seen[i].user_id === uid && S.seen[i].submission_id === sid) return S.seen[i].seen_at;
+    return 0;
+  }
+  function markSeen(uid, sid) {
+    for (var i = 0; i < S.seen.length; i++) if (S.seen[i].user_id === uid && S.seen[i].submission_id === sid) { S.seen[i].seen_at = now(); return; }
+    S.seen.push({user_id: uid, submission_id: sid, seen_at: now()});
+  }
+  function commentsOf(sid) { return S.comments.filter(function (c) { return c.submission_id === sid; }).sort(function (a, b) { return a.id - b.id; }); }
+  /* a note on a part of the answer that nobody marked as handled */
+  function isOpenNote(c) { return c.quote !== null && c.quote !== undefined && (c.parent_id === null || c.parent_id === undefined) && !c.resolved_at; }
+  /* api.sub_counts: what on this submission is new for the viewer (written by the other side since the last visit) */
+  function unreadFor(sub, viewer) {
+    var seen = seenAt(viewer.id, sub.id);
+    return commentsOf(sub.id).filter(function (c) {
+      var a = userById(c.author_id);
+      if (!a || c.created_at <= seen) return false;
+      return viewer.role === "trainee" ? a.role !== "trainee" : a.role === "trainee";
+    }).length;
+  }
+  function fileRow(f) { return pick(f, ["id", "name", "mime", "size"]); }
+  function subFull(sub, viewer) {
     var t = content().task[sub.task_id], u = userById(sub.user_id);
     var o = pick(sub, ["id", "user_id", "task_id", "body", "status", "created_at", "reviewed_by", "reviewed_at", "score"]);
     o.task = t ? {id: t.id, title: t.title, chapter_id: t.chapter_id, level: t.level, kind: t.kind || "task"} : {id: sub.task_id, title: "(משימה שהוסרה מהתוכן)"};
     o.trainee = u ? {id: u.id, display_name: u.display_name, username: u.username} : null;
-    o.files = S.files.filter(function (f) { return f.submission_id === sub.id; }).map(function (f) { return pick(f, ["id", "name", "mime", "size"]); });
-    o.comments = S.comments.filter(function (c) { return c.submission_id === sub.id; }).sort(function (a, b) { return a.id - b.id; }).map(function (c) {
-      var a = userById(c.author_id) || {};
-      return {id: c.id, body: c.body, kind: c.kind, created_at: c.created_at, author: a.display_name, author_role: a.role, author_id: c.author_id};
+    var mine = S.files.filter(function (f) { return f.submission_id === sub.id; });
+    o.files = mine.filter(function (f) { return !f.comment_id; }).map(fileRow);
+    o.comments = commentsOf(sub.id).filter(function (c) { return userById(c.author_id); }).map(function (c) {
+      var a = userById(c.author_id);
+      return {id: c.id, body: c.body, kind: c.kind, created_at: c.created_at, quote: c.quote === undefined ? null : c.quote,
+              anchor_start: c.anchor_start === undefined ? null : c.anchor_start, anchor_end: c.anchor_end === undefined ? null : c.anchor_end,
+              parent_id: c.parent_id === undefined ? null : c.parent_id, resolved_at: c.resolved_at || null,
+              author: a.display_name, author_role: a.role, author_id: c.author_id,
+              files: mine.filter(function (f) { return f.comment_id === c.id; }).map(fileRow)};
     });
+    o.open_notes = o.comments.filter(isOpenNote).length;
+    o.versions = S.subs.filter(function (x) { return x.user_id === sub.user_id && x.task_id === sub.task_id; })
+      .sort(function (a, b) { return a.id - b.id; }).map(function (x) { return pick(x, ["id", "status", "created_at"]); });
+    if (viewer) o.unread = unreadFor(sub, viewer);
     if (sub.reviewed_by) { var r = userById(sub.reviewed_by); o.reviewer = r ? r.display_name : null; }
     return o;
   }
 
-  route("GET", "/api/submissions/:sid", function (req, p) { return subFull(subAccess(req, pyInt(p.sid))); });
+  route("GET", "/api/submissions/:sid", function (req, p) {
+    var sub = subAccess(req, intId(p.sid)), out = subFull(sub, req.user);
+    out.seen_before = seenAt(req.user.id, sub.id);   // the page marks what arrived since the last visit
+    markSeen(req.user.id, sub.id);
+    req.dirty = true;
+    return out;
+  });
 
   route("GET", "/api/submissions", function (req) {
     var rows = S.subs.slice();
@@ -647,22 +720,72 @@
     else if (req.query.user) { var uid = pyInt(req.query.user); rows = rows.filter(function (x) { return x.user_id === uid; }); }
     if (req.query.task) rows = rows.filter(function (x) { return x.task_id === req.query.task; });
     rows.sort(function (a, b) { return b.id - a.id; });
-    return {items: rows.slice(0, 200).map(subFull)};
+    return {items: rows.slice(0, 200).map(function (x) { return subFull(x, req.user); })};
   });
 
   function taskTitle(tid) { var t = content().task[tid]; return t ? t.title : tid; }
 
+  /* api._anchor: a note on a part of the answer, the quoted text and where it sits in the answer */
+  function anchor(sub, b) {
+    var quote = get(b, "quote");
+    if (quote === null || quote === "") return [null, null, null];
+    need(isStr(quote) && quote.length <= 3000, "הקטע המסומן ארוך מדי");
+    var start = get(b, "start"), end = get(b, "end");
+    var okInts = isInt(start) && isInt(end);
+    need(okInts && start >= 0 && start < end && end <= sub.body.length && sub.body.slice(start, end) === quote,
+         "הקטע המסומן לא נמצא בתשובה. מסמנים אותו שוב.");
+    return [quote, start, end];
+  }
+  function addComment(req, sub, u, body, kind, files, quote, start, end, parent) {
+    var cid = nextId("comments");
+    S.comments.push({id: cid, submission_id: sub.id, author_id: u.id, body: body, kind: kind, created_at: now(),
+                     quote: quote === undefined ? null : quote, anchor_start: start === undefined ? null : start, anchor_end: end === undefined ? null : end,
+                     parent_id: parent === undefined ? null : parent, resolved_at: null, resolved_by: null});
+    if (files && files.length) saveFiles(req, sub.id, files, cid);
+    return cid;
+  }
+
   route("POST", "/api/submissions/:sid/comments", function (req, p) {
-    var sub = subAccess(req, pyInt(p.sid));
-    var body = textField(get(req.json(), "body"), "ההערה");
-    need(body, "ההערה ריקה");
+    var sub = subAccess(req, intId(p.sid)), b = req.json();
+    var body = textField(get(b, "body"), "ההערה");
     need(body.length <= 20000, "ההערה ארוכה מדי");
-    var u = req.user;
-    S.comments.push({id: nextId("comments"), submission_id: sub.id, author_id: u.id, body: body, kind: "comment", created_at: now()});
+    var files = checkFiles(get(b, "files") || []);
+    need(body || files.length, "ההערה ריקה");
+    var u = req.user, parent = get(b, "parent_id"), q = [null, null, null];
+    if (parent !== null) {
+      parent = intId(parent, "התגובה");
+      var pr = null;
+      S.comments.forEach(function (c) { if (c.id === parent && c.submission_id === sub.id) pr = c; });
+      need(pr && (pr.parent_id === null || pr.parent_id === undefined), "אין הערה כזו בהגשה", 404);
+    } else {
+      q = anchor(sub, b);
+      need(body || !q[0], "כותבים מה להעיר על הקטע המסומן");
+    }
     var title = taskTitle(sub.task_id);
-    if (u.role === "trainee") managerIds().forEach(function (mid) { notify(mid, "comment", "תגובה חדשה מ" + u.display_name + " על " + title, "#/review/" + sub.id); });
-    else notify(sub.user_id, "comment", "תגובה חדשה מ" + u.display_name + " על ההגשה שלך: " + title, "#/sub/" + sub.id);
-    audit(u, "submission.comment", {id: sub.id});
+    var cid = addComment(req, sub, u, body, "comment", files, q[0], q[1], q[2], parent);
+    if (u.role === "trainee") {
+      var what = parent !== null ? "תשובה להערה" : "תגובה חדשה";
+      managerIds().forEach(function (mid) { notify(mid, "comment", what + " מ" + u.display_name + " על " + title, "#/review/" + sub.id); });
+    } else {
+      var w = q[0] ? "הערה על קטע בתשובה שלך" : parent !== null ? "תשובה להערה שלך" : "תגובה חדשה על ההגשה שלך";
+      notify(sub.user_id, "comment", w + " מ" + u.display_name + ": " + title, "#/sub/" + sub.id);
+    }
+    audit(u, "submission.comment", {id: sub.id, comment: cid, note: !!q[0], reply: parent !== null, files: files.length});
+    markSeen(u.id, sub.id);   // your own message is not news to you
+    return {ok: true, id: cid};
+  });
+
+  /* either side marks a note on the answer as handled, or opens it again */
+  route("POST", "/api/comments/:cid/resolve", function (req, p) {
+    var id = intId(p.cid), cm = null;
+    S.comments.forEach(function (c) { if (c.id === id) cm = c; });
+    need(cm && (cm.parent_id === null || cm.parent_id === undefined) && cm.quote !== null && cm.quote !== undefined, "אין הערה כזו", 404);
+    var sub = subAccess(req, cm.submission_id);
+    var b = req.json(), done = has(b, "resolved") ? b.resolved : true;
+    need(typeof done === "boolean", "ערך לא תקין");
+    cm.resolved_at = done ? now() : null;
+    cm.resolved_by = done ? req.user.id : null;
+    audit(req.user, "submission.note_resolve", {id: sub.id, comment: cm.id, resolved: done});
     return {ok: true};
   });
 
@@ -675,32 +798,36 @@
     need(decision === "approved" || text, "כשמחזירים לתיקון צריך לכתוב מה לתקן");
     var score = get(b, "score");
     need(score === null || (isInt(score) && score >= 1 && score <= 5), "ציון בין 1 ל-5");
+    var files = checkFiles(get(b, "files") || []);
     var u = req.user, latest = 0;
     S.subs.forEach(function (x) { if (x.user_id === sub.user_id && x.task_id === sub.task_id && x.id > latest) latest = x.id; });
     sub.status = decision; sub.reviewed_by = u.id; sub.reviewed_at = now(); sub.score = score;
     var label = decision === "approved" ? "אושרה" : "הוחזרה לתיקון";
-    S.comments.push({id: nextId("comments"), submission_id: sub.id, author_id: u.id, body: text || "אושר", kind: "review_" + decision, created_at: now()});
+    addComment(req, sub, u, text || "אושר", "review_" + decision, files);
     if (latest === sub.id) setStatus(sub.user_id, sub.task_id, decision);
     var tk = content().task[sub.task_id], exam = !!tk && (tk.kind || "task") === "exam", textN;
-    /* parts of this exam chapter the trainee still needs approved (this one included, when it wasn't) */
+    /* parts of this exam chapter the trainee still needs approved (counted after this decision) */
     var left = tk ? examPartsLeft(sub.user_id, tk.chapter_id) : 0;
     if (exam && decision === "approved" && latest === sub.id && left)
       textN = "עברת את החלק הזה של הבוחן: " + tk.title + ". נשארו עוד " + (left === 1 ? "חלק אחד" : left + " חלקים") + " שהחופף צריך לאשר.";
     else if (exam && decision === "approved" && latest === sub.id) textN = "עברת את הבוחן: " + tk.title + ". הפרקים שאחריו נפתחו.";
-    else if (exam) textN = "הבוחן " + (decision === "approved" ? "אושר" : "הוחזר לתיקון") + ": " + tk.title;
+    else if (exam && decision === "approved") textN = "הבוחן אושר: " + tk.title;
+    else if (exam) textN = "הבוחן לא עבר הפעם: " + tk.title + ". ההערות של החופף מחכות לך, ואחרי התיקון מגישים שוב.";
     else textN = "ההגשה " + label + ": " + taskTitle(sub.task_id);
     notify(sub.user_id, "review", textN, "#/sub/" + sub.id);
-    audit(u, "submission.review", {id: sub.id, decision: decision, score: score});
+    audit(u, "submission.review", {id: sub.id, decision: decision, score: score, files: files.length});
+    markSeen(u.id, sub.id);
     return {ok: true};
   }, {roles: MANAGER});
 
-  /* the real server streams the file; the demo page shows it from fileInfo() */
+  /* the real server streams the file; the demo page shows it from fileInfo() (demo.js) */
   route("GET", "/api/files/:fid", function (req, p) {
     var id = isdigit(p.fid) && p.fid.length < 18 ? parseInt(p.fid, 10) : -1, f = null;
     S.files.forEach(function (x) { if (x.id === id) f = x; });
     need(f, "אין קובץ כזה", 404);
     subAccess(req, f.submission_id);
-    return {demo_file: true, id: f.id, name: f.name, mime: f.mime, size: f.size, stored: !!f.stored};
+    need(fileGet(FILE_KEY + f.id) !== null, "הקובץ חסר באחסון", 404);
+    return {demo_file: true, id: f.id, name: f.name, mime: f.mime, size: f.size};
   });
 
   /* ---------- progress ---------- */
@@ -802,10 +929,14 @@
   }, {roles: ["trainee"]});
 
   /* ---------- the manager (the one חופף) ---------- */
-  /* submissions waiting for the manager: the latest attempt of each trainee at each task, oldest first */
-  function queueRows() {
+  function latestIds() {
     var latest = {};
     S.subs.forEach(function (x) { var k = x.user_id + "|" + x.task_id; if (!latest[k] || x.id > latest[k]) latest[k] = x.id; });
+    return latest;
+  }
+  /* submissions waiting for the manager: the latest attempt of each trainee at each task, oldest first */
+  function queueRows() {
+    var latest = latestIds();
     return S.subs.filter(function (x) { return x.status === "pending" && latest[x.user_id + "|" + x.task_id] === x.id && userById(x.user_id); })
       .sort(function (a, b) { return a.created_at - b.created_at; })
       .map(function (x) {
@@ -815,8 +946,48 @@
                 files: S.files.filter(function (f) { return f.submission_id === x.id; }).length};
       });
   }
+  /* api.reply_rows: submissions where the other side wrote since the viewer last opened them. For a trainee only the
+     mentor's notes and messages count (a decision reaches them as a fix or as feedback); for the manager, the trainees'
+     messages on submissions that are not waiting in the queue */
+  function replyRows(viewer) {
+    var trainee = viewer.role === "trainee";
+    return S.subs.filter(function (x) { return userById(x.user_id) && (trainee ? x.user_id === viewer.id : x.status !== "pending"); })
+      .map(function (x) {
+        var seen = seenAt(viewer.id, x.id), cs = commentsOf(x.id), t = content().task[x.task_id];
+        var unread = cs.filter(function (c) {
+          var a = userById(c.author_id);
+          if (!a || c.created_at <= seen) return false;
+          return trainee ? a.role !== "trainee" && c.kind === "comment" : a.role === "trainee";
+        }).length;
+        return {id: x.id, user_id: x.user_id, task_id: x.task_id, status: x.status, trainee: userById(x.user_id).display_name,
+                title: t ? t.title : null, kind: t ? (t.kind || "task") : null, unread: unread,
+                last_at: cs.length ? maxOf(cs, function (c) { return c.created_at; }) : null};
+      })
+      .filter(function (r) { return r.unread; })
+      .sort(function (a, b) { return (b.last_at || 0) - (a.last_at || 0); });
+  }
+  /* api.inbox for a trainee: the latest attempts returned for a fix, newest decision first, with their open notes */
+  function traineeFixes(u) {
+    var latest = latestIds();
+    return S.subs.filter(function (x) { return x.user_id === u.id && x.status === "needs_work" && latest[x.user_id + "|" + x.task_id] === x.id; })
+      .sort(function (a, b) { return (b.reviewed_at || 0) - (a.reviewed_at || 0); })
+      .map(function (x) {
+        var t = content().task[x.task_id];
+        return {id: x.id, task_id: x.task_id, created_at: x.created_at, reviewed_at: x.reviewed_at, title: t ? t.title : null,
+                kind: t ? (t.kind || "task") : null, open_notes: commentsOf(x.id).filter(isOpenNote).length};
+      });
+  }
 
-  route("GET", "/api/manager/queue", function () { return {items: queueRows()}; }, {roles: MANAGER});
+  route("GET", "/api/manager/queue", function (req) { return {items: queueRows(), replies: replyRows(req.user)}; }, {roles: MANAGER});
+
+  /* what waits for this person: for a trainee, answers to fix and new notes; for the manager, answers to check and replies */
+  route("GET", "/api/inbox", function (req) {
+    var u = req.user;
+    if (isManager(u)) return {to_check: queueRows(), replies: replyRows(u)};
+    var fixes = traineeFixes(u), ids = {};
+    fixes.forEach(function (f) { ids[f.id] = 1; });
+    return {fixes: fixes, replies: replyRows(u).filter(function (r) { return !ids[r.id]; })};
+  });
 
   route("GET", "/api/manager/overview", function () {
     var trainees = S.users.filter(function (u) { return u.role === "trainee" && u.active; }).sort(byKey(function (u) { return u.display_name; }));
@@ -1764,6 +1935,14 @@
   var REVIEW_OK = ["מצוין, מדויק.", "יפה. נכון וקצר.", "טוב מאוד.", "נכון. בפעם הבאה תוסיף גם איך היית מאמת את זה במערכת.", "עבודה מסודרת.",
                    "בדיוק. זה גם מה שרואים אצלנו בפועל.", "נכון, ונימוק טוב.", "", "", "מעולה. שווה לשמור את זה בצד לתחקירים."];
 
+  /* uri's first answer to the MDS lab's removal task: brief, with the parts the manager marks */
+  var URI_LAB5 = "fabric A: הוצאתי את ה-zone מ-ZS_LAB_A ומחקתי אותו, ואז zone commit.\nאחר כך מחקתי את ה-device-alias esx03_vmhba2 ו-device-alias commit.\nב-B עשיתי אותו דבר.\nה-alias נמחק אחרון כי ככה כתוב במשימה.";
+  var ZONE_STATUS = "mds-lab-a# show zone member pwwn 20:00:00:25:b5:0a:00:13 vsan 20\nmds-lab-a# show device-alias name esx03_vmhba2\nDevice Alias esx03_vmhba2 not present\n" +
+    "mds-lab-a# show zone status vsan 20 | include session|zones|aliases\n    session: none\n    zones: 14 zone members: 31\n    aliases: 0 alias members: 0\n";
+  var MULTIPATH_PROD = "mpathk (360000970000197900456533030304235) dm-11 EMC,SYMMETRIX\nsize=2.0T features='1 queue_if_no_path' hwhandler='1 alua' wp=rw\n" +
+    "|-+- policy='service-time 0' prio=50 status=active\n| |- 1:0:0:4 sdq 65:0   active ready running\n| |- 1:0:1:4 sdr 65:16  active ready running\n" +
+    "| |- 2:0:0:4 sds 65:32  active ready running\n| `- 2:0:1:4 sdt 65:48  active ready running\n`-+- policy='service-time 0' prio=10 status=enabled\n" +
+    "  |- 1:0:2:4 sdu 65:64  active ready running\n  |- 1:0:3:4 sdv 65:80  active ready running\n  |- 2:0:2:4 sdw 65:96  active ready running\n  `- 2:0:3:4 sdx 65:112 active ready running\n";
   var MULTIPATH_LL = "[root@lab-lnx01 ~]# multipath -ll\n" +
     "mpatha (360000970000197900123533030303441) dm-2 EMC,SYMMETRIX\n" +
     "size=50G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw\n" +
@@ -1820,6 +1999,7 @@
 
   function seed() {
     var real = Date.now() / 1000, r = rng(20261218), events = [], subIds = {};
+    dropAllFiles();
     S = emptyState();
     var cc = content(), g = gd();
     var EX = examsFor(0);   // the exams in plan order (no user 0: statuses are empty)
@@ -1912,9 +2092,27 @@
           });
           var rt = reviewTime(t, r);
           if (redo) {
+            var noteIds = [];
+            /* the manager marks parts of the answer and writes on each, then returns it */
+            (redo.notes || []).forEach(function (n, k) {
+              ev(rt - 900 + 240 * k, function () {
+                var body = redo.first, start = body.indexOf(n[0]);
+                if (start < 0) throw new Error("seed: note quote not in the answer: " + n[0]);
+                var b = {body: n[1], quote: n[0], start: start, end: start + n[0].length};
+                if (n[2]) b.files = n[2];
+                noteIds[k] = as("admin", "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/comments", b).id;
+              });
+            });
             ev(rt, function () { as("admin", "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/review", {decision: "needs_work", comment: redo.back, score: 2}); });
+            /* the trainee answers a note (one level deep) and marks notes as handled */
+            if (redo.noteReply) ev(rt + 1500, function () {
+              as(who, "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/comments", {body: redo.noteReply[1], parent_id: noteIds[redo.noteReply[0]]});
+            });
+            (redo.handled || []).forEach(function (k, j) {
+              ev(rt + 1800 + 60 * j, function () { as(who, "POST", "/api/comments/" + noteIds[k] + "/resolve", {resolved: true}); });
+            });
             if (redo.stays) return;   // returned, and not fixed yet
-            ev(rt + 2400, function () { as(who, "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/comments", {body: redo.reply}); });
+            if (redo.reply) ev(rt + 2400, function () { as(who, "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/comments", {body: redo.reply}); });
             ev(rt + 4200, function () {
               var b = {task_id: st.task, body: redo.then || answers[st.task]};
               if (files) b.files = files;
@@ -1924,7 +2122,13 @@
           }
           if (has(special.pending || {}, st.task)) return;
           var c = REVIEW_OK[Math.floor(r() * REVIEW_OK.length)], sc = r() < 0.15 ? null : (r() < 0.6 ? 5 : 4);
-          ev(rt, function () { as("admin", "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/review", {decision: "approved", comment: c, score: sc}); });
+          var back = (special.backFiles || {})[st.task];
+          if (back) c = back.comment;
+          ev(rt, function () {
+            var b = {decision: "approved", comment: c, score: sc};
+            if (back) b.files = back.files;
+            as("admin", "POST", "/api/submissions/" + subIds[who + ":" + st.task] + "/review", b);
+          });
         });
       }
       function inPlan(c) { return c.week !== null && c.week !== undefined; }
@@ -1955,18 +2159,31 @@
       /* noam: fast. Weeks 1-3 and the MDS lab, passed all parts of the MDS exam, now in the VMware chapters it opened */
       plan("noam", weeks([1]), 19, 15, ANS_A, {redo: {
         "capacity-1": {first: "subscription = 1,100 / 300 = 367%.\nDRR = 160 / 420 = 0.38.\nה-pool מלא 160 / 300 = 53%.\n7:1 כנראה כולל thin.",
-                       back: "ה-subscription וה-pool נכונים, אבל ה-DRR חישבת הפוך: מה שנכתב חלקי מה שנצרך פיזית. תתקן ותגיש שוב.",
-                       reply: "צודקת, התבלבלתי בכיוון. מתקן."}}});
-      plan("noam", weeks([2]), 14, 10, ANS_A, {redo: {
-        "mds-concepts-2": {first: "ב-active zoneset ה-member של השרת בלי *, כי ה-WWPN הישן כבר לא מחובר. משנים את ה-WWPN מאחורי ה-device-alias ו-device-alias commit, וה-zone מתעדכן לבד.",
-                           back: "נכון ל-enhanced. חסר מה קורה ב-basic ולמה שם זה לא מספיק, ומה עוד צריך לשנות במערך. תשלים ותגיש שוב.",
-                           reply: "הוספתי את basic ואת העדכון של ה-host במערך."}}});
+                       notes: [["DRR = 160 / 420 = 0.38.", "הפוך: DRR הוא מה שנכתב חלקי מה שנצרך פיזית. יחס מתחת ל-1 אומר שהמערך מנפח את הדאטה."],
+                               ["7:1 כנראה כולל thin.", "נכון בכיוון. מה עוד נכנס ל-7:1 חוץ מ-thin?"]],
+                       back: "ה-subscription וה-pool נכונים, אבל ה-DRR חישבת הפוך. ראה את שתי ההערות על התשובה, תתקן ותגיש שוב.",
+                       noteReply: [0, "צודקת, התבלבלתי בכיוון. 420 / 160 = 2.6:1."], handled: [0],
+                       reply: "תיקנתי, ובשורה האחרונה הוספתי את ה-snapshots."}}});
+      plan("noam", weeks([2]), 14, 10, ANS_A);
       plan("noam", toFirstExam(), 9, wd(5) + 1, ANS_A);
       var NOAM_EXAM = [[wd(4), 10, 40, wd(4), 13, 10, 5, "עבר. חשף host בשני ה-fabrics בסדר הנכון, ואימת ב-active לפני שעבר ל-B. את ה-alias השגוי מצא לבד תוך כמה דקות, בלי לנחש."],
                        [wd(4), 14, 20, wd(4), 15, 35, 4, "עבר. הסביר בלי לגמגם את הרצף מ-FLOGI עד LUN ואת ה-lock של enhanced. בספירת הזוגות של smart zoning תיקן את עצמו."],
                        [wd(3), 11, 50, wd(3), 15, 5, 5, "עבר. סיכום מסודר בחמש שורות, כל טענה עם ראיה. לחזק: congestion, כשנגיע לתיקי החקירה."]];
       /* the exam chapter itself is read before the session with the manager */
       ev(at(NOAM_EXAM[0][0], 8, 45), function () { as("noam", "POST", "/api/my/read/" + EX[0].chapter_id, {read: true}); });
+      /* his first try at the practical part did not pass: a marked note, a return, and the retake the next day */
+      var NOAM_FAIL = "המבחן המעשי עם דנה. host: esx-lab04.\nב-A יצרתי device-alias ו-zone, הוספתי ל-zoneset ועשיתי activate.\nמיד אחרי זה עברתי ל-B ועשיתי אותו דבר.\nבסוף ב-vCenter היו 2 נתיבים במקום 4, ולא הספקתי למצוא למה.";
+      ev(at(wd(5), 13, 50), function () { as("noam", "POST", "/api/my/task/" + examTasks[0].id + "/start"); });
+      ev(at(wd(5), 14, 0), function () { subIds["noam:fail"] = as("noam", "POST", "/api/submissions", {task_id: examTasks[0].id, body: NOAM_FAIL}).id; });
+      ev(at(wd(5), 15, 55), function () {
+        var q = "מיד אחרי זה עברתי ל-B ועשיתי אותו דבר.", st = NOAM_FAIL.indexOf(q);
+        as("admin", "POST", "/api/submissions/" + subIds["noam:fail"] + "/comments",
+           {body: "כאן זה נשבר: לא אימתת ב-A (show zoneset active, show flogi) לפני שעברת ל-B. ה-alias ב-A הצביע על ה-WWPN של vmhba3.", quote: q, start: st, end: st + q.length});
+      });
+      ev(at(wd(5), 16, 10), function () {
+        as("admin", "POST", "/api/submissions/" + subIds["noam:fail"] + "/review", {decision: "needs_work", score: 2,
+           comment: "לא עבר הפעם. הסדר נכון, אבל בלי אימות בין ה-fabrics. מחר בבוקר חוזרים על החלק המעשי עם host אחר."});
+      });
       examTasks.forEach(function (t, i) {
         var x = NOAM_EXAM[Math.min(i, NOAM_EXAM.length - 1)];
         examPart("noam", t, at(x[0], x[1], x[2]));
@@ -1981,7 +2198,9 @@
       /* yael: weeks 1-3 and the MDS lab; all parts of her MDS exam wait for the manager */
       var ANS_Y = {};
       [ANS_A, ANS_B, ANS_C].forEach(function (o) { Object.keys(o).forEach(function (k) { ANS_Y[k] = o[k]; }); });
-      plan("yael", weeks([1]), 19, 14, ANS_Y, {files: {"multipath-1": [{name: "multipath-ll.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_LL)}]}, redo: {
+      plan("yael", weeks([1]), 19, 14, ANS_Y, {files: {"multipath-1": [{name: "multipath-ll.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_LL)}]},
+        backFiles: {"multipath-1": {comment: "מצוין, והפלט מה-lab עוזר. מצרפת דוגמה מהייצור עם 8 נתיבים להשוואה: שימי לב ל-prio של ה-ANO.",
+                                    files: [{name: "multipath-prod-example.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_PROD)}]}}, redo: {
         "performance-2": {first: "ממוצע 2.5ms. p99 בערך 0.5ms. המשתמש מרגיש קפיצות של 200ms.",
                           back: "נכון, אבל חסר החלק האחרון: מה רואים בגרף של ממוצעים בדגימות של 5 דקות, ומה בדגימות של 20 שניות.",
                           reply: "הוספתי, מגישה שוב."},
@@ -1990,29 +2209,40 @@
                         reply: "השלמתי את הסדר, fabric אחד בכל פעם."}}});
       plan("yael", weeks([2]), 13, 9, ANS_Y);
       plan("yael", toFirstExam(), 8, wd(4), ANS_Y);
-      var YAEL_EXAM = [[wd(3), 11, 0], [wd(3), 14, 50], [wd(2), 12, 30]];
+      var YAEL_EXAM = [[wd(2), 11, 0], [wd(1), 14, 50], [wd(1), 15, 30]];
+      /* she reads the glossary today, while she waits for the manager */
+      ev(at(0, 9, 10), function () { as("yael", "POST", "/api/my/read/glossary", {read: true}); });
       ev(at(YAEL_EXAM[0][0], 8, 40), function () { as("yael", "POST", "/api/my/read/" + EX[0].chapter_id, {read: true}); });
       examTasks.forEach(function (t, i) { var x = YAEL_EXAM[Math.min(i, YAEL_EXAM.length - 1)]; examPart("yael", t, at(x[0], x[1], x[2] + 5 * i)); });
 
       /* uri: slow and brief. Weeks 1-2, then stopped half-way into the MDS lab, before the exam; one answer still waits for a fix */
       var ANS_U = {}, labRest = {};
       Object.keys(ANS_A).forEach(function (k) { ANS_U[k] = brief(ANS_A[k]); });
-      (cc.byChapter["mds-lab"] || []).slice(5).forEach(function (t) { labRest[t.id] = true; });
+      /* he stopped after the removal task (mds-lab-5): the rest of the lab is not done yet */
+      var lab = cc.byChapter["mds-lab"] || [], stop = lab.map(function (t) { return t.id; }).indexOf("mds-lab-5");
+      lab.slice(stop + 1).forEach(function (t) { labRest[t.id] = true; });
       plan("uri", weeks([1]), 33, 27, ANS_U, {redo: {
         "performance-2": {first: ANS_U["performance-2"], then: ANS_A["performance-2"],
                           back: "חסרים p99 ומה רואים בגרף של ממוצעים. תשלים לפי השאלה.",
                           reply: "השלמתי."}}});
       plan("uri", weeks([2]), 26, 15, ANS_U);
       plan("uri", only(["mds-lab"]), 13, 8, ANS_U, {skip: labRest, redo: {
-        "mds-lab-5": {first: ANS_U["mds-lab-5"], stays: true,
-                      back: "חסר האימות: show zone member pwwn, session none ו-rescan בצד ה-host, בשני ה-fabrics. וגם למה ה-alias נמחק אחרון. תשלים ותגיש שוב, ואז נקבע את הבוחן."}}});
+        "mds-lab-5": {first: URI_LAB5, stays: true,
+                      notes: [["ואז zone commit.", "חסר activate לפני ה-commit. בלי activate ה-zone עדיין בזונסט הפעיל, וה-host עדיין רואה את ה-target. מה מראה show zoneset active אחרי השלב הזה?"],
+                              ["ה-alias נמחק אחרון כי ככה כתוב במשימה.", "זה לא נימוק. מה היה קורה ל-zone שמפנה ל-alias שכבר נמחק?"],
+                              ["ב-B עשיתי אותו דבר.", "איך אימתת ב-A לפני שעברת ל-B? מצרפת דוגמה של פלט תקין אחרי הסרה, להשוואה.",
+                               [{name: "zone-status-after-removal.txt", mime: "text/plain", data: b64FromUtf8(ZONE_STATUS)}]]],
+                      back: "חסר האימות: show zone member pwwn, session none ו-rescan בצד ה-host, בשני ה-fabrics. ראה את שלוש ההערות על התשובה. תשלים ותגיש שוב, ואז נקבע את הבוחן.",
+                      noteReply: [1, "אם ה-alias נמחק קודם, ה-zone נשאר עם member שהוא רק שם, בלי WWPN מאחוריו. בהגשה הבאה אסביר את זה."],
+                      handled: [0]}}});
 
-      /* omer: four days in */
-      ev(at(4, 10, 40), function () { as("omer", "POST", "/api/my/read/start", {read: true}); });
-      ev(at(3, 11, 15), function () { as("omer", "POST", "/api/my/read/disks", {read: true}); });
-      ev(at(2, 9, 30), function () { as("omer", "POST", "/api/my/task/disks-1/start"); });
+      /* omer: four days in; reads the first chapters of week 1, and his first answer waits for the manager */
+      ["start", "disks", "storage-types", "array", "scsi", "performance"].forEach(function (cid, k) {
+        ev(at(4 - Math.floor(k / 2), 9 + 2 * (k % 2), 40), function () { as("omer", "POST", "/api/my/read/" + cid, {read: true}); });
+      });
+      ev(at(1, 10, 5), function () { as("omer", "POST", "/api/my/task/performance-1/start"); });
       ev(at(1, 10, 25), function () {
-        as("omer", "POST", "/api/submissions", {task_id: "disks-1", body: "1. 32Gbps / 8 = 4GB/s, כלומר 4,000MB/s.\n2. 7.68TB הם 6.98TiB.\n3. 50TiB הם 54.98TB.\n4. 500Gi - 500G = 36,870,912,000 בתים.\nלא הייתי בטוח אם צריך להתחשב בקידוד 64b/66b בסעיף הראשון, אז השארתי בלי."});
+        as("omer", "POST", "/api/submissions", {task_id: "performance-1", body: "1. 25,000 × 16KB = 400MB/s.\n2. 1.2GB/s חלקי 512KB = כ-2,400 IOPS.\n3. 8 threads ב-2ms: כל אחד 500 בשנייה, סה\"כ 4,000 IOPS.\n4. ב-0.5ms: 16,000 IOPS.\nלא הייתי בטוח אם 1.2GB/s זה 1,200 או 1,229 MB, אז חישבתי לפי 1,200."});
       });
 
       /* GameDay: a finished drill for noam (break, investigation, restore), and the next one planned */
@@ -2046,6 +2276,16 @@
       events.sort(function (a, b) { return a.t - b.t || a.n - b.n; });
       events.forEach(function (e) { CLOCK = Math.max(CLOCK, e.t); e.fn(); });
 
+      /* every thread was opened by both sides after its last message, except uri's answer to a note, which the manager
+         has not read yet (it waits for her as a new reply) */
+      var fresh = subIds["uri:mds-lab-5"];
+      S.subs.forEach(function (x) {
+        var cs = commentsOf(x.id);
+        if (!cs.length) return;
+        var last = maxOf(cs, function (c) { return c.created_at; }) + 60;
+        var who = [x.user_id].concat(x.id === fresh ? [] : managerIds());
+        who.forEach(function (uid) { if (seenAt(uid, x.id) < last) { CLOCK = last; markSeen(uid, x.id); } });
+      });
       /* what people already saw: everything but the last day or so */
       S.notifs.forEach(function (n) { if (n.created_at < real - 30 * 3600) n.read_at = Math.min(n.created_at + 3 * 3600, real - 3600); });
       S.users.forEach(function (u) { if (u.username === "admin") u.last_seen = Math.min(at(1, 16, 10), real - 600); });
@@ -2075,7 +2315,7 @@
     var qi = url.indexOf("?"), path = qi < 0 ? url : url.slice(0, qi), query = parseQuery(qi < 0 ? "" : url.slice(qi + 1));
     var hash = path.indexOf("#"); if (hash >= 0) path = path.slice(0, hash);
     var body = null, dirty = method !== "GET";
-    var req = {method: method, path: path, query: query, user: null,
+    var req = {method: method, path: path, query: query, user: null, written: [], dirty: false,
       json: function () {
         if (body === null) {
           var raw = bodyText === undefined || bodyText === null ? "" : String(bodyText);
@@ -2099,11 +2339,12 @@
         var params = {};
         rt.names.forEach(function (n, k) { params[n] = m[k + 1]; });
         var res = rt.fn(req, params);
-        if (dirty && !asUser) commit();
+        if ((dirty || req.dirty) && !asUser) commit();
         return {status: 200, json: res === undefined || res === null ? {ok: true} : JSON.parse(JSON.stringify(res))};
       }
       throw new HttpError(404, "אין כתובת כזו");
     } catch (e) {
+      req.written.forEach(lsDel);   // the rows were rolled back: do not leave their files behind (api._cleanup)
       if (asUser) throw e instanceof HttpError ? new Error("seed: " + e.status + " " + e.message) : e;
       rollback();   // a failed request leaves nothing behind (what it logged on purpose was committed first)
       if (e instanceof HttpError) {
@@ -2147,7 +2388,7 @@
     }).map(function (u) { return {username: u.username, display_name: u.display_name, role: u.role}; });
   };
   api.reset = function () {
-    lsDel(STATE_KEY); lsDel(SESSION_KEY);
+    lsDel(STATE_KEY); lsDel(SESSION_KEY); dropAllFiles();
     S = null; savedJson = null; CLOCK = null;
     content(); gd();
     seed();
@@ -2157,7 +2398,9 @@
     ready();
     var id = pyInt(fid), f = null;
     S.files.forEach(function (x) { if (x.id === id) f = x; });
-    return f ? {name: f.name, mime: f.mime, size: f.size, dataBase64: f.stored ? f.data : null} : null;
+    if (!f) return null;
+    var url = fileGet(FILE_KEY + f.id), i = url ? url.indexOf(";base64,") : -1;
+    return {name: f.name, mime: f.mime, size: f.size, dataUrl: url || null, dataBase64: i >= 0 ? url.slice(i + 8) : null};
   };
   api.passwords = {manager: MANAGER_PASSWORD, trainee: TRAINEE_PASSWORD};
   api.version = STATE_VERSION;

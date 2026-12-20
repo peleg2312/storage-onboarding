@@ -13,7 +13,9 @@ function makeStorage(store) {
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
     setItem: function (k, v) { store[k] = String(v); },
     removeItem: function (k) { delete store[k]; },
-    clear: function () { Object.keys(store).forEach(function (k) { delete store[k]; }); }
+    clear: function () { Object.keys(store).forEach(function (k) { delete store[k]; }); },
+    key: function (i) { return Object.keys(store)[i] === undefined ? null : Object.keys(store)[i]; },
+    get length() { return Object.keys(store).length; }
   };
 }
 

@@ -77,30 +77,30 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   function chOf(tid) { return sh.content.tasks.filter(function (t) { return t.id === tid; })[0].chapter_id; }
 
   await section("seed: one manager, four trainees, exams", async function () {
-    eq(EXAMS, ["mds-exam-1", "mds-exam-2", "mds-exam-3", "pmax-exam-1", "pmax-exam-2", "ontap-exam-1", "ontap-exam-2",
+    eq(EXAMS, ["mds-exam-1", "mds-exam-2", "pmax-exam-1", "pmax-exam-2", "ontap-exam-1", "ontap-exam-2",
                "pflex-exam-1", "pflex-exam-2", "ocp-exam-1", "ocp-exam-2"], "the course's own exam parts that gate, in course order");
     eq(EXAMS.map(chOf).filter(function (x, i, a) { return a.indexOf(x) === i; }), ["mds-exam", "pmax-exam", "ontap-exam", "pflex-exam", "ocp-exam"], "five exam chapters");
-    eq(["pmax-exam-3", "ontap-exam-3", "pflex-exam-3", "ocp-exam-3"].map(function (id) { return sh.content.tasks.filter(function (t) { return t.id === id; })[0].kind; }),
-       ["task", "task", "task", "task"], "a part up to the examiner stays an ordinary task");
+    eq(["mds-exam-3", "pmax-exam-3", "ontap-exam-3", "pflex-exam-3", "ocp-exam-3"].map(function (id) { return sh.content.tasks.filter(function (t) { return t.id === id; })[0].kind; }),
+       ["task", "task", "task", "task", "task"], "a part up to the examiner stays an ordinary task");
     var r = await as("admin", "GET", "/api/manager/overview");
     var by = {};
     r.json.trainees.forEach(function (t) { by[t.user.username] = t; });
     eq(Object.keys(by).sort(), ["noam", "omer", "uri", "yael"], "four trainees");
-    eq(by.noam.exams, {passed: 3, total: 11, waiting: 0}, "noam passed the three MDS parts");
-    eq(by.yael.exams, {passed: 0, total: 11, waiting: 3}, "yael's three MDS parts wait");
-    eq(by.uri.exams, {passed: 0, total: 11, waiting: 0}, "uri has sent none");
+    eq(by.noam.exams, {passed: 2, total: 10, waiting: 0}, "noam passed the two MDS parts");
+    eq(by.yael.exams, {passed: 0, total: 10, waiting: 2}, "yael's two MDS parts wait");
+    eq(by.uri.exams, {passed: 0, total: 10, waiting: 0}, "uri has sent none");
     eq([by.noam.flag, by.yael.flag, by.uri.flag, by.omer.flag], ["on_track", "on_track", "behind", "on_track"], "flags");
     ok(!("mentor" in by.noam) && !("mentor_id" in by.noam.user), "no mentor in the overview");
     r = await call("GET", "/api/manager/queue");
     eq(r.json.items.map(function (x) { return [x.trainee, x.task_id, x.kind]; }),
-       [["יעל אברהם", "mds-exam-1", "exam"], ["יעל אברהם", "mds-exam-2", "exam"], ["יעל אברהם", "mds-exam-3", "exam"],
-        ["עומר ביטון", "disks-1", "task"], ["נועם כהן", "vmware-4", "task"]], "queue: yael's three exam parts, then two tasks");
+       [["יעל אברהם", "mds-exam-1", "exam"], ["יעל אברהם", "mds-exam-2", "exam"],
+        ["נועם כהן", "vmware-4", "task"], ["עומר ביטון", "performance-1", "task"]], "queue: yael's two exam parts, then two tasks, oldest first");
     ok(r.json.items.every(function (x) { return !("mine" in x) && !("mentor_id" in x); }), "no mine/mentor_id in the queue");
-    eq((await call("GET", "/api/me")).json.pending, 5, "the manager's pending count");
+    eq((await call("GET", "/api/me")).json.pending, 4, "the manager's pending count");
     r = await call("GET", "/api/manager/trainee/" + userId("noam"));
     eq(r.json.exams.map(function (e) { return [e.id, e.status, e.passed]; }).slice(0, 4),
-       [["mds-exam-1", "approved", true], ["mds-exam-2", "approved", true], ["mds-exam-3", "approved", true], ["pmax-exam-1", null, false]], "noam's exams");
-    eq(r.json.exams.map(function (e) { return e.locks > 0; }).slice(0, 4), [false, false, false, true], "the exam parts not passed hold the chapters after them");
+       [["mds-exam-1", "approved", true], ["mds-exam-2", "approved", true], ["pmax-exam-1", null, false], ["pmax-exam-2", null, false]], "noam's exams");
+    eq(r.json.exams.map(function (e) { return e.locks > 0; }).slice(0, 4), [false, false, true, false], "the first exam part not passed holds the chapters after it");
     eq(r.json.locked_chapters, r.json.exams.reduce(function (n, e) { return n + e.locks; }, 0), "locked_chapters is their sum");
     ok(r.json.submissions.some(function (x) { return x.kind === "exam" && x.status === "approved"; }), "trainee page lists the exam submissions with their kind");
     ok(!("mentor" in r.json), "no mentor on the trainee page");
@@ -111,16 +111,16 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq([r.json.progress.current_week, r.json.progress.expected_week, r.json.progress.flag], [3, 3, "on_track"], "noam is in week 3, on time");
     eq(r.json.progress.weeks.slice(0, 2).map(function (w) { return w.complete; }), [true, true], "weeks 1 and 2 complete, kupa, SANset and PaaS included");
     eq(r.json.next, {id: "vmware-ops", title: r.json.next.title, minutes: r.json.next.minutes}, "his next is the VMware reading the MDS exam opened");
-    eq(r.json.exams.length, 11, "/api/my lists the exam parts");
+    eq(r.json.exams.length, 10, "/api/my lists the exam parts");
     ok(!("mentor" in r.json), "no mentor on /api/my");
     r = await as("yael", "GET", "/api/my");
-    eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts, r.json.gate.chapter_title], ["mds-exam-1", "submitted", 3, "מבחן MDS"], "yael waits on the MDS exam, all three parts sent");
-    eq(r.json.next, null, "nothing to send while it waits");
+    eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts, r.json.gate.chapter_title], ["mds-exam-1", "submitted", 2, "מבחן MDS"], "yael waits on the MDS exam, both parts sent");
+    eq(r.json.next && r.json.next.task.id, "mds-exam-3", "while it waits, her next is the exam's optional part (an ordinary task in that chapter)");
     r = await as("uri", "GET", "/api/my");
-    eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts], ["mds-exam-1", null, 3], "uri stopped before the MDS exam");
+    eq([r.json.gate.task_id, r.json.gate.status, r.json.gate.parts], ["mds-exam-1", null, 2], "uri stopped before the MDS exam");
     eq(r.json.fixes.map(function (f) { return f.task_id; }), ["mds-lab-5"], "uri has one answer to fix");
     r = await as("omer", "GET", "/api/my");
-    eq([r.json.gate.task_id, r.json.next.id], ["mds-exam-1", "storage-types"], "omer: the MDS exam locks what follows, next is his reading");
+    eq([r.json.gate.task_id, r.json.next.id], ["mds-exam-1", "protection"], "omer: the MDS exam locks what follows, next is his reading");
     // plan order: chapters late on the page but in an early week
     var hi = sh.content.chapters.filter(function (c) { return ["kupa", "sanset", "paas", "monitoring", "processes", "databases"].indexOf(c.id) >= 0; })
       .map(function (c) { return c.id + ":" + c.week + "/" + c.ord; });
@@ -128,6 +128,57 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     for (var c of ["kupa", "sanset", "paas"]) eq((await as("omer", "GET", "/api/chapter/" + c)).status, 200, c + " (week 2) is open before the MDS exam (week 3)");
     eq((await call("GET", "/api/chapter/monitoring")).status, 403, "monitoring (week 4) waits for the MDS exam");
     for (c of ["kupa", "sanset", "paas", "monitoring", "processes"]) eq((await as("noam", "GET", "/api/chapter/" + c)).status, 200, c + " is open for noam, who passed MDS");
+  });
+
+  await section("seeded review threads: notes, replies, handled, files both ways", async function () {
+    // uri's MDS lab answer was returned with three marked notes; he answered one and marked another handled
+    var inbox = (await as("uri", "GET", "/api/inbox")).json;
+    eq(inbox.fixes.map(function (f) { return [f.task_id, f.open_notes]; }), [["mds-lab-5", 2]], "uri's inbox: one fix, two notes still open");
+    eq(inbox.replies, [], "no other replies for uri");
+    var me = (await call("GET", "/api/me")).json;
+    eq(me.waiting, 1, "uri's /api/me counts what waits for him");
+    ok(!("pending" in me) && !("replies" in me), "a trainee has no manager counts");
+    var sub = (await call("GET", "/api/submissions/" + inbox.fixes[0].id)).json;
+    var notes = sub.comments.filter(function (c) { return c.quote !== null && c.parent_id === null; });
+    eq(notes.length, 3, "three marked notes");
+    ok(notes.every(function (n) { return sub.body.slice(n.anchor_start, n.anchor_end) === n.quote; }), "each note's anchor points at its quote in the answer");
+    eq(notes.map(function (n) { return !!n.resolved_at; }), [true, false, false], "the first note is handled");
+    eq(notes[2].files.map(function (f) { return f.name; }), ["zone-status-after-removal.txt"], "the manager sent a file with a note");
+    var reply = sub.comments.filter(function (c) { return c.parent_id === notes[1].id; });
+    eq([reply.length, reply[0] && reply[0].author_role], [1, "trainee"], "uri answered the second note");
+    eq(sub.open_notes, 2, "open_notes");
+    eq(sub.status, "needs_work", "returned");
+    ok(sub.comments.some(function (c) { return c.kind === "review_needs_work"; }), "the return decision is in the thread");
+    eq(Object.keys(sub).filter(function (k) { return ["versions", "seen_before", "unread", "reviewer", "open_notes"].indexOf(k) >= 0; }).sort(),
+       ["open_notes", "reviewer", "seen_before", "unread", "versions"], "the submission's extra fields");
+    var info = B.fileInfo(notes[2].files[0].id);
+    ok(info && /^data:text\/plain;base64,/.test(info.dataUrl) && /session: none/.test(Buffer.from(info.dataBase64, "base64").toString()), "the note's file body is kept in the browser");
+
+    // the manager: uri's reply waits as a new reply; noam's failed exam try is in his history
+    var q = (await as("admin", "GET", "/api/manager/queue")).json;
+    eq(q.replies.map(function (r) { return [r.trainee, r.task_id, r.unread]; }), [["אורי דוד", "mds-lab-5", 1]], "the manager's replies: uri's answer to a note");
+    me = (await call("GET", "/api/me")).json;
+    eq([me.pending, me.replies, me.gameday_apply], [4, 1, true], "the manager's /api/me counts");
+    ok(!("waiting" in me), "the manager has no trainee count");
+    var ib = (await call("GET", "/api/inbox")).json;
+    eq([ib.to_check.length, ib.replies.length], [4, 1], "the manager's inbox: to check and replies");
+    var opened = (await call("GET", "/api/submissions/" + q.replies[0].id)).json;
+    eq(opened.unread, 1, "the reply is unread before opening");
+    ok(opened.seen_before > 0, "seen_before: the last visit");
+    eq((await call("GET", "/api/manager/queue")).json.replies, [], "opening the submission clears the reply");
+    var hist = (await call("GET", "/api/manager/trainee/" + userId("noam"))).json.submissions.filter(function (x) { return x.task_id === "mds-exam-1"; });
+    eq(hist.map(function (x) { return x.status; }), ["approved", "needs_work"], "noam's practical part: failed once, then passed");
+    var fail = (await call("GET", "/api/submissions/" + hist[1].id)).json;
+    eq([fail.versions.length, fail.versions[0].id, fail.comments.filter(function (c) { return c.quote; }).length], [2, hist[1].id, 1], "the failed try: two versions, a marked note");
+    var cap = (await call("GET", "/api/submissions?user=" + userId("noam") + "&task=capacity-1")).json.items;
+    eq(cap.map(function (x) { return x.status; }), ["approved", "needs_work"], "noam fixed capacity-1 after the notes");
+    eq([cap[1].open_notes, cap[1].comments.filter(function (c) { return c.parent_id; }).length], [1, 1], "one note handled, one answered");
+    var ys = (await call("GET", "/api/submissions?user=" + userId("yael") + "&task=multipath-1")).json.items[0];
+    eq([ys.files.map(function (f) { return f.name; }), ys.comments.filter(function (c) { return c.kind === "review_approved"; })[0].files.map(function (f) { return f.name; })],
+       [["multipath-ll.txt"], ["multipath-prod-example.txt"]], "yael's file, and the file the manager sent back with the approval");
+    var omer = (await as("omer", "GET", "/api/inbox")).json;
+    eq([omer.fixes, omer.replies], [[], []], "omer waits for nothing");
+    eq((await call("GET", "/api/me")).json.waiting, 0, "omer's count is 0");
   });
 
   await section("exam gating", async function () {
@@ -156,7 +207,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
        exam_chapter_title: "מבחן PowerMax", exam_parts: 2, exam_status: null}, "outline names the lock");
     ok(!ol.locked.glossary && !ol.locked["pmax-family"] && !ol.locked.vmware, "library and opened chapters are not locked");
     eq([ol.locked["ocp-platform"].exam_id, ol.locked.cases.exam_id], ["pmax-exam-1", "pmax-exam-1"], "every later chapter names the earliest exam that holds it");
-    eq(ol.exams.map(function (e) { return e.passed; }), [true, true, true, false, false, false, false, false, false, false, false], "outline lists the exam parts");
+    eq(ol.exams.map(function (e) { return e.passed; }), [true, true, false, false, false, false, false, false, false, false], "outline lists the exam parts");
     // search hides locked chapters and their tasks from the trainee, not from the manager
     r = await call("GET", "/api/search?q=Trident");
     ok(!r.json.chapters.some(function (c) { return c.id === "trident"; }) && !r.json.tasks.some(function (t) { return chOf(t.id) === "trident"; }), "trainee search skips locked chapters");
@@ -168,25 +219,20 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     ok(r.status === 200 && !("locked_for_trainee" in r.json) && r.json.next.locked === false, "the manager's own view has no locks");
     eq((await call("GET", "/api/outline?user=" + userId("noam"))).json.locked.cases.exam_id, "pmax-exam-1", "outline for a trainee, as the manager");
 
-    // yael's three parts wait: the chapters open only when the last one is approved
+    // yael's two parts wait: the chapters open only when the last one is approved
     var MDS_WAIT = function (n) { return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את " + n + " החלקים של \"מבחן MDS\". כל החלקים הוגשו ומחכים לחופף."; };
     var q = (await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; });
-    eq(q.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2", "mds-exam-3"], "yael's parts in the queue");
-    eq((await as("yael", "GET", "/api/chapter/vmware")).json.error, MDS_WAIT(3), "yael: locked while the parts wait");
+    eq(q.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2"], "yael's parts in the queue");
+    eq((await as("yael", "GET", "/api/chapter/vmware")).json.error, MDS_WAIT(2), "yael: locked while the parts wait");
     r = await as("admin", "POST", "/api/submissions/" + q[0].id + "/review", {decision: "approved", comment: "עברה", score: 5});
     eq(r.status, 200, "the manager approves the first part");
-    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את החלק הזה של הבוחן: מבחן מעשי: host חדש מאפס, עם תקלה. נשארו עוד 2 חלקים שהחופף צריך לאשר.",
-       "the notice of an approved part with parts still waiting (the real app's text)");
+    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את החלק הזה של הבוחן: מבחן מעשי: host חדש מאפס, עם תקלה. נשארו עוד חלק אחד שהחופף צריך לאשר.",
+       "the notice of an approved part with a part still waiting (the real app's text)");
     r = await call("GET", "/api/chapter/vmware");
-    eq([r.status, r.json.error], [403, MDS_WAIT(2)], "two parts left: still locked");
-    eq((await call("GET", "/api/my")).json.gate.parts, 2, "the gate counts the parts left");
+    eq([r.status, r.json.error, r.json.exam && r.json.exam.id], [403, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"מבחן בעל פה\".", "mds-exam-2"], "one part left: the one-part sentence");
+    eq((await call("GET", "/api/my")).json.gate.parts, 1, "the gate counts the parts left");
     await as("admin", "POST", "/api/submissions/" + q[1].id + "/review", {decision: "approved", comment: "עברה"});
-    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את החלק הזה של הבוחן: מבחן בעל פה. נשארו עוד חלק אחד שהחופף צריך לאשר.",
-       "one part left: the notice says so");
-    r = await as("yael", "GET", "/api/chapter/vmware");
-    eq([r.status, r.json.error, r.json.exam && r.json.exam.id], [403, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"חקירה בייצור, בקריאה בלבד\".", "mds-exam-3"], "one part left: the one-part sentence");
-    await as("admin", "POST", "/api/submissions/" + q[2].id + "/review", {decision: "approved", comment: "עברה"});
-    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: חקירה בייצור, בקריאה בלבד. הפרקים שאחריו נפתחו.",
+    eq((await as("yael", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: מבחן בעל פה. הפרקים שאחריו נפתחו.",
        "the last part: the exam is passed");
     eq((await call("GET", "/api/chapter/vmware")).status, 200, "all parts approved: open");
     r = await call("GET", "/api/my");
@@ -194,7 +240,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
 
     // uri: the gate names the first part not sent; a returned part keeps the chapters locked; an older attempt does not open them
     var lockU = function () { return call("GET", "/api/chapter/vmware").then(function (x) { return x.json.error; }); };
-    var NEXT = function (t) { return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 3 החלקים של \"מבחן MDS\". החלק הבא להגשה: \"" + t + "\"."; };
+    var NEXT = function (t) { return "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"מבחן MDS\". החלק הבא להגשה: \"" + t + "\"."; };
     B.loginAs("uri");
     eq(await lockU(), NEXT("מבחן מעשי: host חדש מאפס, עם תקלה"), "uri: the first part to send");
     r = await call("POST", "/api/submissions", {task_id: "mds-exam-1", body: "המעשי עם דנה."});
@@ -205,19 +251,19 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.json.items[0].text, "בוחן להגשה מאורי דוד: מבחן מעשי: host חדש מאפס, עם תקלה", "the manager hears of an exam submission");
     r = await call("POST", "/api/submissions/" + s1 + "/review", {decision: "needs_work", comment: "לא אימת ב-active לפני שעבר ל-B. נחזור על זה."});
     eq(r.status, 200, "part returned");
-    eq((await as("uri", "GET", "/api/notifications")).json.items[0].text, "הבוחן הוחזר לתיקון: מבחן מעשי: host חדש מאפס, עם תקלה", "uri told the part was returned");
+    eq((await as("uri", "GET", "/api/notifications")).json.items[0].text, "הבוחן לא עבר הפעם: מבחן מעשי: host חדש מאפס, עם תקלה. ההערות של החופף מחכות לך, ואחרי התיקון מגישים שוב.",
+       "uri told the part did not pass (the real app's text)");
     r = await call("GET", "/api/my");
     eq([r.json.gate.task_id, r.json.gate.status], ["mds-exam-1", "needs_work"], "gate shows the return");
     eq(await lockU(), NEXT("מבחן מעשי: host חדש מאפס, עם תקלה"), "the returned part is next to send again");
     var s2 = (await call("POST", "/api/submissions", {task_id: "mds-exam-1", body: "חזרתי על האימות."})).json.id;
     await call("POST", "/api/submissions", {task_id: "mds-exam-2", body: "בעל פה."});
-    await call("POST", "/api/submissions", {task_id: "mds-exam-3", body: "חקירה."});
-    eq(await lockU(), "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 3 החלקים של \"מבחן MDS\". כל החלקים הוגשו ומחכים לחופף.", "all sent");
+    eq(await lockU(), "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"מבחן MDS\". כל החלקים הוגשו ומחכים לחופף.", "all sent");
     r = await as("admin", "POST", "/api/submissions/" + s1 + "/review", {decision: "approved", comment: "בדיעבד"});
     eq(r.status, 200, "approving the older attempt");
     eq((await as("uri", "GET", "/api/notifications")).json.items[0].text, "הבוחן אושר: מבחן מעשי: host חדש מאפס, עם תקלה", "an older attempt: plain approval notice");
     var mine = (await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.trainee === "אורי דוד" && x.kind === "exam"; });
-    eq(mine.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2", "mds-exam-3"], "uri's three parts wait");
+    eq(mine.map(function (x) { return x.task_id; }), ["mds-exam-1", "mds-exam-2"], "uri's two parts wait");
     for (var i = 0; i < mine.length; i++) await call("POST", "/api/submissions/" + mine[i].id + "/review", {decision: "approved", comment: "עבר"});
     eq((await as("uri", "GET", "/api/chapter/vmware")).status, 200, "the latest attempts approved: open");
 
@@ -256,7 +302,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(r.status, 200, "a trainee for this section");
     var ex = (await as("dor", "GET", "/api/my")).json.exams;
     eq(ex.map(function (e) { return e.id; }), EXAMS, "/api/my lists the exam parts in plan order");
-    await passExams("dor", 9);   // MDS, PowerMax, NetApp and PowerFlex; OpenShift still open
+    await passExams("dor", 8);   // MDS, PowerMax, NetApp and PowerFlex; OpenShift still open
     var my = (await as("dor", "GET", "/api/my")).json;
     eq([my.gate.task_id, my.gate.chapter_id, my.gate.parts, my.gate.status], ["ocp-exam-1", "ocp-exam", 2, null], "the gate: the OpenShift exam");
     // databases and kafka sit after ocp-exam on the page (ord 62, 63 > 61) but in week 8, before it in the plan
@@ -269,15 +315,15 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq(my.gate.locked_chapters, 6, "the gate counts them");
     r = await call("POST", "/api/submissions", {task_id: "ocp-exam-1", body: "המעשי."});
     eq((await call("GET", "/api/chapter/journey")).json.error,
-       "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". החלק הבא להגשה: \"" + ex[10].title + "\".", "one part sent: the next part to send");
+       "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". החלק הבא להגשה: \"" + ex[9].title + "\".", "one part sent: the next part to send");
     var r2 = await call("POST", "/api/submissions", {task_id: "ocp-exam-2", body: "בעל פה."});
     eq((await call("GET", "/api/chapter/journey")).json.error,
        "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את 2 החלקים של \"" + my.gate.chapter_title + "\". כל החלקים הוגשו ומחכים לחופף.", "both sent: waiting");
     eq((await call("GET", "/api/my")).json.gate.status, "submitted", "the gate waits for the manager");
     await as("admin", "POST", "/api/submissions/" + r.json.id + "/review", {decision: "approved", comment: "עבר"});
-    eq((await as("dor", "GET", "/api/chapter/journey")).json.error, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"" + ex[10].title + "\".", "one part left: the one-part sentence");
+    eq((await as("dor", "GET", "/api/chapter/journey")).json.error, "הפרק עדיין נעול. הוא נפתח אחרי שהחופף מאשר את הבוחן \"" + ex[9].title + "\".", "one part left: the one-part sentence");
     await as("admin", "POST", "/api/submissions/" + r2.json.id + "/review", {decision: "approved", comment: "עבר"});
-    eq((await as("dor", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: " + ex[10].title + ". הפרקים שאחריו נפתחו.", "passed: the chapters after it open");
+    eq((await as("dor", "GET", "/api/notifications")).json.items[0].text, "עברת את הבוחן: " + ex[9].title + ". הפרקים שאחריו נפתחו.", "passed: the chapters after it open");
     eq((await call("GET", "/api/outline")).json.locked, {}, "nothing locked");
     eq((await call("GET", "/api/my")).json.gate, null, "no gate");
   });
@@ -348,6 +394,102 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await call("POST", "/api/submissions", {task_id: "cases-1", body: "x"})).json.error,
        "המשימה כבר אושרה. אפשר להוסיף הערה בהגשה הקיימת.", "no submit after approval");
     eq((await call("POST", "/api/submissions/" + sid2 + "/comments", {body: "תודה!"})).status, 200, "comment");
+  });
+
+  await section("notes on a marked part, replies, handled, files both ways", async function () {
+    var r = await as("admin", "POST", "/api/users", {username: "roni", display_name: "רוני גל", start_date: "2026-12-01", password: "roni"});
+    eq(r.status, 200, "a trainee for this section");
+    var body = "שלב 1: בדקתי את ה-FLOGI.\nשלב 2: יצרתי zone והפעלתי.\nשלב 3: rescan.";
+    var file = Buffer.from("show flogi database\n").toString("base64");
+    r = await as("roni", "POST", "/api/submissions", {task_id: "performance-1", body: body, files: [{name: "flogi.txt", mime: "text/plain", data: file}]});
+    eq(r.status, 200, "submit with a file");
+    var sid = r.json.id;
+    var q = "יצרתי zone והפעלתי", st = body.indexOf(q);
+    // validation, as in api._anchor and api.comment
+    eq((await as("admin", "POST", "/api/submissions/" + sid + "/comments", {body: "x", quote: q, start: st, end: st + q.length + 1})).json.error,
+       "הקטע המסומן לא נמצא בתשובה. מסמנים אותו שוב.", "an anchor that does not match the quote");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", quote: q, start: "1", end: 4})).json.error,
+       "הקטע המסומן לא נמצא בתשובה. מסמנים אותו שוב.", "anchor positions are numbers");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", quote: "א".repeat(3001), start: 0, end: 3001})).json.error, "הקטע המסומן ארוך מדי", "quote too long");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "", quote: q, start: st, end: st + q.length})).json.error, "ההערה ריקה", "a note needs text or a file");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: 5})).json.error, "ההערה צריך להיות טקסט", "body is text");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", parent_id: 99999})).status, 404, "reply to a note that does not exist");
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", parent_id: true})).json.error, "התגובה לא תקין", "parent_id is an id");
+    // a note with a file from the manager
+    var back = Buffer.from("zoneset activate name ZS vsan 10\n").toString("base64");
+    r = await call("POST", "/api/submissions/" + sid + "/comments", {body: "חסר activate של ה-zoneset", quote: q, start: st, end: st + q.length,
+                                                                      files: [{name: "example.txt", mime: "text/plain", data: back}]});
+    eq(r.status, 200, "the manager writes a note on a marked part, with a file");
+    var nid = r.json.id;
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "רמז", parent_id: nid})).status, 200, "the manager can reply too");
+    var rid = (await call("GET", "/api/submissions/" + sid)).json.comments.filter(function (c) { return c.parent_id === nid; })[0].id;
+    eq((await call("POST", "/api/submissions/" + sid + "/comments", {body: "x", parent_id: rid})).json.error, "אין הערה כזו בהגשה", "replies are one level deep");
+    r = await as("roni", "GET", "/api/notifications");
+    eq(r.json.items.slice(0, 2).map(function (n) { return n.text; }),
+       ["תשובה להערה שלך מדנה לוי: חשבון בסיס", "הערה על קטע בתשובה שלך מדנה לוי: חשבון בסיס"], "the trainee hears of the note and the reply");
+    var my = (await call("GET", "/api/inbox")).json;
+    eq(my.replies.map(function (x) { return [x.id, x.unread]; }), [[sid, 2]], "the trainee's inbox: new notes on a pending answer");
+    eq((await call("GET", "/api/me")).json.waiting, 1, "and /api/me counts it");
+    var sub = (await call("GET", "/api/submissions/" + sid)).json;
+    eq([sub.unread, sub.open_notes], [2, 1], "two unread, one open note");
+    eq((await call("GET", "/api/inbox")).json.replies, [], "opening it clears the inbox");
+    var note = sub.comments.filter(function (c) { return c.id === nid; })[0];
+    eq([note.quote, note.anchor_start, note.anchor_end, note.files.length], [q, st, st + q.length, 1], "the note as the trainee sees it");
+    eq(sub.files.map(function (f) { return f.name; }), ["flogi.txt"], "the answer's own files leave out the note's");
+    eq((await call("GET", "/api/files/" + note.files[0].id)).json.name, "example.txt", "the trainee opens the manager's file");
+    // the trainee answers and marks it handled
+    r = await call("POST", "/api/submissions/" + sid + "/comments", {body: "הוספתי activate", parent_id: nid, files: [{name: "fixed.txt", mime: "text/plain", data: file}]});
+    eq(r.status, 200, "the trainee answers the note with a file");
+    eq((await call("POST", "/api/comments/" + rid + "/resolve", {resolved: true})).json.error, "אין הערה כזו", "a reply can't be marked handled");
+    eq((await call("POST", "/api/comments/" + nid + "/resolve", {resolved: "yes"})).json.error, "ערך לא תקין", "resolved is true or false");
+    eq((await call("POST", "/api/comments/" + nid + "/resolve", {})).status, 200, "handled (the default)");
+    eq((await call("GET", "/api/submissions/" + sid)).json.open_notes, 0, "no open notes");
+    eq((await call("POST", "/api/comments/" + nid + "/resolve", {resolved: false})).status, 200, "opened again");
+    eq((await call("GET", "/api/submissions/" + sid)).json.open_notes, 1, "open again");
+    eq((await as("noam", "POST", "/api/comments/" + nid + "/resolve", {resolved: true})).status, 404, "another trainee can't reach it");
+    eq((await call("GET", "/api/files/" + note.files[0].id)).status, 404, "nor its files");
+    r = await as("admin", "GET", "/api/notifications");
+    eq(r.json.items[0].text, "תשובה להערה מרוני גל על חשבון בסיס", "the manager hears of the answer");
+    // the manager returns it with a file; the trainee sends a new version; versions
+    r = await call("POST", "/api/submissions/" + sid + "/review", {decision: "needs_work", comment: "ראה את ההערה", files: [{name: "ref.txt", mime: "text/plain", data: back}]});
+    eq(r.status, 200, "return with a file");
+    sub = (await as("roni", "GET", "/api/submissions/" + sid)).json;
+    eq(sub.comments.filter(function (c) { return c.kind === "review_needs_work"; })[0].files.map(function (f) { return f.name; }), ["ref.txt"], "the decision carries the file");
+    eq((await call("GET", "/api/inbox")).json.fixes.map(function (f) { return [f.id, f.open_notes]; }), [[sid, 1]], "a fix with its open note");
+    r = await call("POST", "/api/submissions", {task_id: "performance-1", body: body + "\nשלב 4: zoneset activate."});
+    var sid2 = r.json.id;
+    sub = (await call("GET", "/api/submissions/" + sid2)).json;
+    eq(sub.versions.map(function (v) { return [v.id, v.status]; }), [[sid, "needs_work"], [sid2, "pending"]], "two versions");
+    eq((await call("GET", "/api/inbox")).json.fixes, [], "the new version takes it off the fixes");
+    // files: the demo's own size cap, and bad files, with Hebrew errors; nothing is left behind
+    var keys = function () { return Object.keys(store._store).filter(function (k) { return k.indexOf("onb-demo-file-") === 0; }).length; };
+    var n0 = keys();
+    var big = Buffer.alloc(400 * 1024 + 1, 65).toString("base64");
+    r = await call("POST", "/api/submissions/" + sid2 + "/comments", {body: "x", files: [{name: "ok.txt", mime: "text/plain", data: file}, {name: "big.log", mime: "text/plain", data: big}]});
+    eq([r.status, r.json.error], [413, "בהדגמה אפשר לצרף קבצים עד 400 KB, והקובץ big.log גדול יותר. במערכת המותקנת אפשר עד 10 MB."], "a file over the demo's cap");
+    eq(keys(), n0, "a refused request stores no file");
+    eq((await call("POST", "/api/submissions/" + sid2 + "/comments", {body: "x", files: [{name: "e.txt", data: "@@@"}]})).json.error, "קובץ פגום: e.txt", "a broken file");
+    eq((await call("POST", "/api/submissions/" + sid2 + "/comments", {body: "x", files: [1, 2, 3, 4, 5, 6]})).json.error, "אפשר לצרף עד 5 קבצים", "at most five files");
+    r = await call("POST", "/api/submissions/" + sid2 + "/comments", {files: [{name: "only.txt", mime: "text/plain", data: file}]});
+    eq(r.status, 200, "a message with only a file");
+    eq(keys(), n0 + 1, "its body is stored");
+    // the browser is full: a Hebrew error, and the request leaves nothing
+    var realSet = store.setItem;
+    store.setItem = function (k, v) { if (k.indexOf("onb-demo-file-") === 0) throw new Error("QuotaExceededError"); return realSet.call(store, k, v); };
+    var before = (await call("GET", "/api/submissions/" + sid2)).json.comments.length;
+    r = await call("POST", "/api/submissions/" + sid2 + "/comments", {body: "x", files: [{name: "full.txt", mime: "text/plain", data: file}]});
+    store.setItem = realSet;
+    eq([r.status, r.json.error], [413, "אין מספיק מקום בדפדפן לשמור את הקובץ full.txt. אפשר לאפס את ההדגמה (בסרגל למטה) ולנסות שוב."], "no room in the browser");
+    eq((await call("GET", "/api/submissions/" + sid2)).json.comments.length, before, "and no comment was added");
+    // exams read pass / fail
+    var ex = sh.content.tasks.filter(function (t) { return t.kind === "exam"; })[0];
+    r = await as("admin", "GET", "/api/audit");
+    eq(r.status, 404, "no such route");
+    r = await as("admin", "GET", "/api/admin/audit?action=submission.note_resolve");
+    ok(r.json.items.some(function (a) { return a.detail.comment === nid && a.detail.resolved === false; }), "audit: note opened again");
+    r = await call("GET", "/api/admin/audit?action=submission.comment");
+    ok(r.json.items.some(function (a) { return a.detail.comment === nid && a.detail.note === true && a.detail.files === 1; }), "audit: the note, with its file");
+    ok(ex, "the course has exams");
   });
 
   await section("overview flags", async function () {
@@ -640,15 +782,15 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   await section("state of an older demo is reseeded", async function () {
     var old = sh.makeStorage();
     var st = JSON.parse(store.getItem("onb-demo-state-v1"));
-    st.v = 4; st.targets = st.targets.filter(function (t) { return t.kind !== "pmax"; });   // a demo from before the 10-week plan
+    st.v = 5; st.targets = st.targets.filter(function (t) { return t.kind !== "pmax"; });   // a demo from before submissions with marked notes
     old.setItem("onb-demo-state-v1", JSON.stringify(st));
     var B4 = sh.boot(old);
-    eq(B4.version, 5, "state version 5");
+    eq(B4.version, 6, "state version 6");
     eq(B4.demoUsers().map(function (u) { return u.role; }).indexOf("mentor"), -1, "reseeded without mentors");
     B4.loginAs("admin");
     var r = await B4.handle("GET", "/api/admin/targets");
     eq(r.json.items.map(function (t) { return t.name; }).sort(), ["lab-mds-a", "lab-ocp", "lab-ontap", "lab-pflex", "lab-pmax", "lab-vcenter"], "reseeded with the PowerMax target");
-    eq((await B4.handle("GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; }).length, 3, "and the course's exam parts");
+    eq((await B4.handle("GET", "/api/manager/queue")).json.items.filter(function (x) { return x.kind === "exam"; }).length, 2, "and the course's exam parts");
   });
 
   await section("drills", async function () {
@@ -675,11 +817,11 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
   await section("admin content and audit", async function () {
     var r = await as("admin", "GET", "/api/admin/export");
     eq([r.status, r.json.chapters.length, r.json.tasks.length], [200, 78, sh.content.tasks.length], "export");
-    eq(r.json.tasks.filter(function (t) { return t.kind === "exam"; }).length, 11, "export has the exam parts");
+    eq(r.json.tasks.filter(function (t) { return t.kind === "exam"; }).length, 10, "export has the exam parts");
     var exp = r.json;
     r = await call("POST", "/api/admin/import", {content: exp});
     ok(r.status === 200 && r.json.stats, "import preview");
-    eq([r.json.stats.chapters, r.json.stats.tasks, r.json.stats.exams], [78, sh.content.tasks.length, 11], "import preview counts exams");
+    eq([r.json.stats.chapters, r.json.stats.tasks, r.json.stats.exams], [78, sh.content.tasks.length, 10], "import preview counts exams");
     // the import path applies the exam rule: mode "exam" makes an exam part, an optional part stays a task
     var mini = {chapters: [{id: "c1", ord: 0, part: "p", title: "פרק", html: "<p>x</p>", week: 1}],
                 tasks: [{id: "c1-1", chapter_id: "c1", ord: 1, level: 1, title: "מעשי", body_html: "x", kind: "task", mode: "exam"},
@@ -730,7 +872,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     var r = await as("admin", "GET", "/api/gameday");
     eq(r.json.faults.length, 0, "no open faults after reset");
     r = await call("GET", "/api/manager/queue");
-    eq(r.json.items.length, 5, "seeded queue (yael's three exam parts, omer, noam)");
+    eq(r.json.items.length, 4, "seeded queue (yael's two exam parts, noam, omer)");
     eq((await as("noam", "GET", "/api/chapter/cases")).status, 403, "locks back after reset");
     r = await as("admin", "GET", "/api/admin/targets");
     eq(r.json.items.length, 6, "6 targets");
