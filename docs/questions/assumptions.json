@@ -766,50 +766,5 @@
   "where": "cases",
   "weight": "low",
   "id": "a96"
- },
- {
-  "topic": "משימות להוריד או לאחד",
-  "q": "להוריד את המשימה \"אותו WWPN בשלושה מקורות\"?",
-  "assumed": "המשימה 'WWPN אחד, ארבע מערכות' (connect-2) עושה את אותו חיפוש של WWPN, ובעוד מערכות.",
-  "where": "kupa-2",
-  "weight": "mid",
-  "id": "a97",
-  "round": 3
- },
- {
-  "topic": "משימות להוריד או לאחד",
-  "q": "לאחד את \"מה קופה ראשית עשתה: שינוי אמיתי, צעד אחרי צעד\" לתוך \"Add ESX Host ב-lab\"?",
-  "assumed": "שתיהן מפרקות חשיפת host של קופה ראשית לצעדים. ב-kupa-3 עושים את זה באמת ב-lab, והוספתי לה שאלה על job שנכשל באמצע.",
-  "where": "processes-1 → kupa-3",
-  "weight": "mid",
-  "id": "a98",
-  "round": 3
- },
- {
-  "topic": "משימות להוריד או לאחד",
-  "q": "לאחד את \"מקצה לקצה: קלאסטר הבדיקות מ-vCenter, דרך MDS, עד datastore\" לתוך \"קלאסטר הבדיקות מאפס: zoning ו-Unisphere\"?",
-  "assumed": "ה-zoning מול ה-PowerMax נבנה כבר ב-MDS 5 ונבנה שוב ב-pmax-lab-1. מה שחדש כאן (Targets בלי Devices לפני ההרשאה, ובדיקת vMotion) נכנס בשני צעדים ל-pmax-lab-1.",
-  "where": "vmware-lab-6 → pmax-lab-1",
-  "weight": "mid",
-  "id": "a99",
-  "round": 3
- },
- {
-  "topic": "משימות להוריד או לאחד",
-  "q": "לאחד את \"מחזור החיים של PVC, שלב אחרי שלב\" לתוך \"StorageClass, PVC ופוד: VolumeAttachment מקרוב\"?",
-  "assumed": "אותו מסלול (PVC, פוד, VolumeAttachment, מיפוי ל-SDC ומחיקה) נעשה שוב ב-ocp-lab-3 על ההתקנה של הנחפף. את הבדיקה בנוד (drv_cfg ו-findmnt) אפשר להעביר לשם כצעד אחד.",
-  "where": "k8s-1 → ocp-lab-3",
-  "weight": "mid",
-  "id": "a100",
-  "round": 3
- },
- {
-  "topic": "משימות להוריד או לאחד",
-  "q": "לאחד את \"מ-VM אחד עד ה-device ב-PowerMax, כל הנתיבים\" לתוך \"מקצה לקצה: SG נוסף לקלאסטר, מ-vCenter ועד ה-device\"?",
-  "assumed": "אותה טבלת נתיבים מ-vCenter דרך MDS עד פורט ה-PowerMax כבר נעשית ב-pmax-lab-4. מה שחדש כאן (HLU מול ה-L ב-Runtime Name, ו-symbolic-port-name ב-MDS) נכנס שם כשני צעדים.",
-  "where": "journey-1 → pmax-lab-4",
-  "weight": "mid",
-  "id": "a101",
-  "round": 3
  }
 ]
