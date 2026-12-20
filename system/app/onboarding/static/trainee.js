@@ -86,7 +86,8 @@
       v.innerHTML = html + "</div></div>";
       /* a week card on the home page opens the plan at that week */
       var wsec = q.week && document.getElementById("wk-w" + String(q.week).replace(/\D/g, ""));
-      if (wsec) setTimeout(function () { wsec.scrollIntoView({block: "start"}); }, 30);
+      var still = App.stillHere;
+      if (wsec) setTimeout(function () { if (!still || still()) wsec.scrollIntoView({block: "start"}); }, 30);
     });
   }, {nav: "course"});
 
@@ -133,10 +134,14 @@
       toc.addEventListener("keydown", function (e) { if (e.key === "Escape" && toc.classList.contains("open")) { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); tb.focus(); } });
       /* on a phone the open list covers the page, its button included: it carries its own way out */
       $("#tocx").addEventListener("click", function () { toc.classList.remove("open"); tb.setAttribute("aria-expanded", "false"); tb.focus(); });
-      var cur = toc.querySelector("[aria-current]"); if (cur) cur.scrollIntoView({block: "center"});
+      /* bring the current chapter into the list's view: scroll the list only (scrollIntoView would move the page too) */
+      var cur = toc.querySelector("[aria-current]");
+      if (cur) toc.scrollTop += cur.getBoundingClientRect().top - toc.getBoundingClientRect().top - toc.clientHeight / 2 + cur.offsetHeight / 2;
       bindReadBar(v, c);
       readProgress();
-      if (q.task) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { tEl.scrollIntoView({behavior: "smooth", block: "start"}); tEl.classList.add("flash"); }, 60); }
+      /* a link to a task jumps straight to it (no long animated scroll that could still run after leaving the page) */
+      var still = App.stillHere;
+      if (q.task) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
     });
   }, {nav: "course"});
 

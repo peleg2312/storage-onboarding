@@ -300,7 +300,8 @@ App.render = function () {
     shell(r.opts.nav);
     closeNav(); $("#readprog").hidden = true;
     var view = $("#view");
-    if (!r.opts.keepScroll) window.scrollTo(0, 0);
+    /* "instant" also stops a smooth scroll still running on the page we left */
+    if (!r.opts.keepScroll) window.scrollTo({top: 0, left: 0, behavior: "instant"});
     view.innerHTML = r.opts.bare ? "" : loading();
     var token = App.renderToken = (App.renderToken || 0) + 1;
     App.stillHere = function () { return token === App.renderToken; };
