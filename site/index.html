@@ -9066,9 +9066,9 @@ lun show -fields qos-policy-group
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powerflex-1" id="cb-powerflex-1"> בוצע</label></div>
 <p class="ext">מפת המערכות</p>
 <p>מכירים את מערכות ה-PowerFlex שלנו לפני שעובדים עליהן. עם החופף, בקריאה בלבד.</p>
-<ol><li>לכל מערכת, ב-PowerFlex Manager, רשום: גרסת Manager וגרסת core, Gen1 או Gen2, מספר nodes, איפה רץ ה-MDM, ומי הצרכנים.</li><li>במערכת אחת רשום לכל pool: MG או FG, מספר SDSים, אחוז spare ו-zero padding.</li><li>באותה מערכת רשום את 4 רשתות הדאטה, עם subnet ו-MTU.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>בכל pool: האם ה-spare גדול מהחלק שה-SDS הגדול תופס? מה המשמעות אם לא?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>גרסת Manager וגרסת core בנפרד (למשל Manager 4.6 עם core 4.5.x).</li><li>pools מסוג FG מזוהים, ויש להם acceleration pool.</li><li>חשבון spare: ה-SDS הגדול חלקי ה-raw של ה-pool, מול האחוז שמוגדר. אם ה-spare קטן יותר, rebuild של ה-SDS הזה לא יגיע לסוף.</li><li>4 רשתות דאטה, subnet לכל אחת (class B בחדשות, class C בישנות), MTU כמו שמוגדר בפועל.</li></ul></details>
+<ol><li>לכל מערכת, ב-PowerFlex Manager, רשום: גרסת Manager וגרסת core, Gen1 או Gen2, מספר nodes, איפה רץ ה-MDM, ומי הצרכנים.</li><li>במערכת אחת רשום לכל pool: MG או FG, מספר SDSים ו-zero padding.</li><li>באותה מערכת רשום את 4 רשתות הדאטה, עם subnet ו-MTU.</li></ol>
+<p><strong>שאלות</strong></p><ol><li>מצאת pool מסוג MG ו-pool מסוג FG. במה הם שונים, ולאיזה עומס כל אחד מתאים?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>גרסת Manager וגרסת core בנפרד (למשל Manager 4.6 עם core 4.5.x).</li><li>pools מסוג FG מזוהים, ויש להם acceleration pool.</li><li>MG מול FG: MG ביחידות של 1MB, כתיבה במקום, בלי compression, ביצועים צפויים. FG ביחידות של 4KB, תמיד thin, עם compression, וצריך acceleration pool ל-metadata. FG חוסך מקום, MG פשוט ומהיר יותר בכתיבות גדולות.</li><li>את חשבון ה-spare עושים בהמשך, ב-PowerFlex 5.</li><li>4 רשתות דאטה, subnet לכל אחת (class B בחדשות, class C בישנות), MTU כמו שמוגדר בפועל.</li></ul></details>
 </div>
 <div class="ex" data-h="0.5" data-lv="3" id="ex-powerflex-3" data-mode="paper">
 <div class="exh"><span class="lv">רמה 3 · חשיבה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="powerflex-3" id="cb-powerflex-3"> בוצע</label></div>
@@ -9277,8 +9277,8 @@ lun show -fields qos-policy-group
 <p class="ext">MDM cluster: מה שורד מה</p>
 <p>בודקים בייצור איך ה-MDM cluster (מי שמנהל את המפה של המערכת) פרוס, ואיזה כשל יעצור את הניהול. עם החופף, בקריאה בלבד.</p>
 <ol><li>ב-PowerFlex Manager, במסך ה-MDM cluster, רשום כמה חברים יש ומה המצב (Normal או Degraded).</li><li>לכל חבר רשום תפקיד (Primary, Secondary, TieBreaker, Standby) ו-node.</li><li>מתיעוד ההתקנה מצא לכל node באיזה ארון הוא ועל איזה זוג מתגים.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>איזה כשל יחיד (node, ארון, מתג) משאיר את ה-cluster בלי רוב? אם אין, הראה למה.</li><li>ה-node של ה-Primary נופל. מה קורה ל-I/O קיים, ומה לבקשה ליצור volume באותן שניות?</li><li>למה TieBreaker לא מחליף Primary, ומה Standby נותן?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 חברים שורדים אובדן של אחד, 5 שורדים שניים. צריך רוב.</li><li>שני חברים באותו ארון או מאחורי אותו מתג: כשל שם משאיר בלי רוב. ה-I/O ממשיך, שינויים לא.</li><li>I/O קיים ממשיך: ה-SDC מדבר ישירות עם ה-SDSים לפי המפה שיש לו. שינויים (volume, mapping, rebuild) מחכים כמה שניות עד שה-Secondary הופך ל-Primary.</li><li>TieBreaker בלי metadata, רק מצביע. Standby הוא MDM מותקן שמצרפים במקום חבר שנפל.</li><li>התשובה לפי המסך האמיתי, לא תרשים כללי.</li></ul></details>
+<p><strong>שאלות</strong></p><ol><li>איזה כשל יחיד (node, ארון, מתג) משאיר את ה-cluster בלי רוב? אם אין, הראה למה.</li><li>ה-node של ה-Primary נופל. מה קורה ל-I/O קיים, ומה לבקשה ליצור volume באותן שניות?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 חברים שורדים אובדן של אחד, 5 שורדים שניים. צריך רוב.</li><li>שני חברים באותו ארון או מאחורי אותו מתג: כשל שם משאיר בלי רוב. ה-I/O ממשיך, שינויים לא.</li><li>I/O קיים ממשיך: ה-SDC מדבר ישירות עם ה-SDSים לפי המפה שיש לו. שינויים (volume, mapping, rebuild) מחכים כמה שניות עד שה-Secondary הופך ל-Primary.</li><li>אם הנחפף לא יודע: TieBreaker בלי metadata, רק מצביע, ולכן לא יכול להיות Primary.</li><li>התשובה לפי המסך האמיתי, לא תרשים כללי.</li></ul></details>
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
@@ -9749,9 +9749,9 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <p class="ext">האם ה-pool שורד כשל היום?</p>
 <p>ממשיכים ב-scli, בקריאה בלבד: האם pool בייצור ישרוד היום נפילה של ה-SDS הגדול שלו.</p>
 <ol><li>בחר pool. מ-<code>scli --query_storage_pool</code> רשום raw, spare, תפוס, פנוי, מדיניות rebuild ו-rebalance, ו-parallelism.</li><li>מ-<code>scli --query_all_sds</code> מצא את ה-SDS הגדול ב-pool ואת הקיבולת שלו.</li><li>חשב כמה אחוז מה-raw הוא תופס, והשווה ל-spare.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>אם ה-SDS הגדול נופל עכשיו, ה-rebuild יגיע לסוף? מה קובע כמה זמן ייקח?</li><li>אפשר היום להכניס אותו ל-PMM (תחזוקה שמעתיקה קודם את הדאטה)? הראה חשבון.</li><li>מה מדיניות ה-rebuild עושה ל-latency של האפליקציות בזמן כשל?</li></ol>
+<p><strong>שאלות</strong></p><ol><li>אם ה-SDS הגדול נופל עכשיו, ה-rebuild יגיע לסוף? מה קובע כמה זמן ייקח?</li><li>אפשר היום להכניס אותו ל-PMM (תחזוקה שמעתיקה קודם את הדאטה)? הראה חשבון.</li></ol>
 <details><summary>רמז</summary><p>כש-SDSים בגדלים שונים, הגדול קובע, לא הממוצע.</p></details>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>spare מול ה-SDS הגדול חלקי ה-raw. SDS שהוא 1/8 דורש 12.5% לפחות.</li><li>גדלים שונים: 6 של 50TB ו-2 של 100TB (500TB). הגדול הוא 20%, ולכן 10% לא מספיק, גם אם ה"ממוצע" 12.5%.</li><li>rebuild מסתיים רק אם spare ופנוי לפחות בגודל הדאטה שהיה על ה-SDS. הזמן: כמות הדאטה, מספר SDSים, רשת, מדיניות.</li><li>PMM: פנוי + spare, פחות 5% מה-pool, לפחות בגודל ה-SDS, ועדיין שורדים כשל נוסף.</li><li>מדיניות: no_limit מהיר ופוגע באפליקציות; limit_concurrent_io, favor_application_io, dynamic_bandwidth_throttling מאטים. rebuild איטי = יותר זמן עם עותק יחיד. parallelism (ברירת מחדל 2) לכל device.</li><li>לא משנים כלום. spare חסר הוא ממצא לחופף.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>spare מול ה-SDS הגדול חלקי ה-raw. SDS שהוא 1/8 דורש 12.5% לפחות.</li><li>גדלים שונים: 6 של 50TB ו-2 של 100TB (500TB). הגדול הוא 20%, ולכן 10% לא מספיק, גם אם ה"ממוצע" 12.5%.</li><li>rebuild מסתיים רק אם spare ופנוי לפחות בגודל הדאטה שהיה על ה-SDS. הזמן: כמות הדאטה, מספר SDSים, רשת, מדיניות.</li><li>PMM: פנוי + spare, פחות 5% מה-pool, לפחות בגודל ה-SDS, ועדיין שורדים כשל נוסף.</li><li>מדיניות ה-rebuild נרשמת כאן. מה היא עושה ל-latency רואים על אירוע אמיתי בחקירה של PowerFlex 7.</li><li>לא משנים כלום. spare חסר הוא ממצא לחופף.</li></ul></details>
 </div>
 
 <div class="box link">
@@ -9949,8 +9949,8 @@ scli --query_all_sdc          # consumers, connected or not
 <p class="ext">installer VM ושלושה MVMs</p>
 <p>ממשיכים מהגיליון החתום: פורסים ב-vCenter של ה-lab את ה-installer VM ו-3 ה-MVMs (ה-VMs שיריצו את PFMP), לפי המדריך.</p>
 <ol><li>פרוס את ה-installer VM מה-OVA (דיסק thin, datastore ו-port group מהגיליון) והדלק.</li><li>פרוס 3 MVMs לפי הגיליון: משאבים, שם, IP קבוע, DNS ו-NTP.</li><li>בכל VM בדוק כתובת ושם: <code>ip -br addr</code>, <code>hostname -f</code>.</li><li>בכל VM בדוק DNS בשני הכיוונים, שעון מסונכרן (<code>chronyc tracking</code>), ו-ping ל-MVMs ול-gateway.</li><li>רשום על איזה ESXi host רץ כל VM.</li><li>החופף בודק וחותם. בלי חתימה לא ממשיכים.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>שני MVMs על אותו host, והוא נופל. מה מפסיק לעבוד ומה ממשיך (<a href="#pfmp">PowerFlex 4</a>)?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>4 VMs דולקים, שמות וכתובות כמו בגיליון.</li><li>NTP מאותו מקור בכולם. בלי זה לא מתקינים PFMP.</li><li>DNS בשני הכיוונים, כולל לשם של ה-UI.</li><li>שני MVMs על host אחד: etcd צריך 2 מתוך 3, ולכן נפילת ה-host מפילה UI, REST ו-provisioning. לא את ה-I/O.</li></ul></details>
+<p><strong>שאלות</strong></p><ol><li>מה ישאיר את 3 ה-MVMs על hosts שונים גם אחרי ש-DRS מזיז VMs, ולמה זה חשוב (<a href="#pfmp">PowerFlex 4</a>)?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>4 VMs דולקים, שמות וכתובות כמו בגיליון.</li><li>NTP מאותו מקור בכולם. בלי זה לא מתקינים PFMP.</li><li>DNS בשני הכיוונים, כולל לשם של ה-UI.</li><li>כלל VM/Host ב-vCenter מסוג "Separate Virtual Machines" על 3 ה-MVMs (anti-affinity). בלעדיו DRS יכול לשים שניים על host אחד, ונפילת ה-host מפילה את etcd (צריך 2 מתוך 3): UI, REST ו-provisioning נופלים, ה-I/O לא.</li></ul></details>
 </div>
 <div class="ex" data-h="3.5" data-lv="5" id="ex-pflex-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-4" id="cb-pflex-lab-4"> בוצע</label></div>
@@ -9984,8 +9984,8 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <p class="ext">פריסת מערכת ה-block ואימות</p>
 <p>ה-Manager מוגדר וה-MTU נבדק. עכשיו פורסים את מערכת ה-block על 3 ה-R650: MDM cluster, SDSים, PD ו-pool.</p>
 <ol><li>בדוק ב-<code>lsblk -f</code> שה-devices פנויים: בלי partitions ובלי file system.</li><li>חשב את ה-spare המינימלי: כמה אחוז מה-raw תופס ה-SDS הגדול.</li><li>פרוס בדרך שנבחרה בתכנון. קרא ל-PD <code>pd_lab</code> ול-pool (MG) <code>sp_lab_mg</code>. אל תסמן Force overwrite בלי אישור החופף: הוא מוחק את כל מה שעל ה-devices.</li><li>עקוב ב-Events ורשום כל שגיאה ומה פתר אותה.</li><li>אמת לפי החלק "אימות" למעלה: MDM cluster, SDSים ו-devices, pool. רשום גרסת core וגרסת Manager בנפרד.</li><li>כתוב דף מסירה של עמוד אחד: כתובות, שמות, גרסאות, spare ולמה, ומה לא נבדק.</li><li>החופף בודק וחותם. בלי חתימה לא ממשיכים.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>למה ב-lab ה-spare חייב להיות הרבה יותר מ-10%?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 SDSים שווים, כל אחד שליש, ולכן spare של 34% לפחות.</li><li>MDM cluster של 3 ב-Normal, Primary, Secondary ו-TieBreaker על nodes שונים.</li><li>כל SDS מחובר, כל device תקין, pool מסוג MG.</li><li>core 4.5.x ו-Manager 4.6.2, בנפרד.</li><li>Force overwrite: אם סומן, הנחפף יודע מה נמחק ולמה זה היה בטוח.</li><li>דף המסירה מספיק כדי שאחר ימשיך בלי לשאול.</li></ul></details>
+<p><strong>שאלות</strong></p><ol><li>מה Force overwrite מוחק, ומתי מותר לסמן אותו?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>spare: 3 SDSים שווים, כל אחד שליש, ולכן 34% לפחות.</li><li>MDM cluster של 3 ב-Normal, Primary, Secondary ו-TieBreaker על nodes שונים.</li><li>כל SDS מחובר, כל device תקין, pool מסוג MG.</li><li>core 4.5.x ו-Manager 4.6.2, בנפרד.</li><li>Force overwrite מוחק כל partition ו-file system על ה-devices שנבחרו. מותר רק כשהוכח ב-<code>lsblk -f</code> שאין עליהם כלום שצריך, ובאישור החופף.</li><li>דף המסירה מספיק כדי שאחר ימשיך בלי לשאול.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="4" id="ex-pfmp-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pfmp-4" id="cb-pfmp-4"> בוצע</label></div>
@@ -10008,8 +10008,8 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <p class="ext">Protection domain ו-storage pool</p>
 <p>ה-SDC מחובר. לפני שיוצרים volumes, מתרגלים יצירה ומחיקה של PD ו-pool. בסוף המערכת חוזרת למצב שהיה.</p>
 <ol><li>בדוק אם יש device פנוי: מופיע ב-<code>lsblk</code> של node ולא ב-<code>scli --query_sds --sds_name sds-lab-01</code>.</li><li>אם יש בכל 3 ה-nodes: כתוב תחזית. מה יקרה ל-<code>sp_lab_mg</code> כשתיצור pool חדש, ויהיה rebalance?</li><li>צור ב-<code>pd_lab</code> pool מסוג MG בשם <code>sp_lab2</code>, עם device מכל node ו-spare נכון. zero padding נקבע רק ביצירה.</li><li>בדוק את התחזית ב-<code>scli --query_storage_pool</code>.</li><li>אם אין devices פנויים: צור PD ריק <code>pd_test</code> ובו pool ריק <code>sp_test</code>, נסה ליצור volume ורשום את השגיאה.</li><li>מחק את מה שיצרת: devices, pool, PD.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>למה pool בלי devices מכמה SDSים לא יכול להחזיק volume?</li><li>למה המחיקה חייבת להיות בסדר הזה?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>PD הוא גבול של כשל ושל מיפוי SDSים. pool הוא קבוצת devices בתוך PD, ו-volume מתפזר על כל ה-devices שלו.</li><li>pool חדש לוקח devices פנויים, לא קיבולת מ-<code>sp_lab_mg</code>. rebalance רק בתוך pool שקיבל devices.</li><li>spare ל-pool החדש לפי מספר ה-SDSים שתורמים לו.</li><li>מירור צריך שני SDSים שונים. השגיאה צוטטה.</li><li>מחיקה: volumes, devices, pool, PD. אי אפשר למחוק אובייקט שיש תחתיו אובייקטים.</li></ul></details>
+<p><strong>שאלות</strong></p><ol><li>למה pool בלי devices מכמה SDSים לא יכול להחזיק volume?</li><li>מתי תשים SDSים ב-PD נפרד, ומתי מספיק pool נפרד?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>PD הוא גבול של כשל ושל מיפוי SDSים. pool הוא קבוצת devices בתוך PD, ו-volume מתפזר על כל ה-devices שלו.</li><li>pool חדש לוקח devices פנויים, לא קיבולת מ-<code>sp_lab_mg</code>. rebalance רק בתוך pool שקיבל devices.</li><li>spare ל-pool החדש לפי מספר ה-SDSים שתורמים לו.</li><li>מירור צריך שני SDSים שונים. השגיאה צוטטה.</li><li>PD נפרד כשרוצים גבול כשל ובידוד: rebuild ותעבורה נשארים בתוך ה-PD, וכשל בו לא נוגע באחר. pool נפרד מספיק לסוג מדיה או מדיניות שונה על אותם SDSים.</li><li>מחיקה: volumes, devices, pool, PD. אי אפשר למחוק אובייקט שיש תחתיו אובייקטים.</li></ul></details>
 </div>
 <div class="ex" data-h="1.5" data-lv="5" id="ex-pflex-lab-9" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-9" id="cb-pflex-lab-9"> בוצע</label></div>
@@ -10042,15 +10042,15 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <p class="ext">Maintenance mode ב-lab</p>
 <p>ממשיכים עם <code>vol_lab01</code> תחת עומס: מכניסים SDS לתחזוקה בשתי הדרכים ורואים מה כל אחת עושה. IMM נכנס מיד בלי להעתיק דאטה. PMM מעתיק קודם את הדאטה של ה-SDS.</p>
 <ol><li>בחר SDS שלא על ה-node של ה-MDM הראשי (<code>scli --query_cluster</code>).</li><li>בדוק שאין rebuild או rebalance, ושיש מקום ל-PMM (החשבון ב-<a href="#powerflex-ops">PowerFlex 5</a>).</li><li>הפעל את ה-fio על <code>vol_lab01</code> ותן לו לרוץ עד הסוף.</li><li>כתוב תחזית ל-IMM ול-PMM: זמן כניסה, latency, קיבולת פנויה.</li><li>הכנס את ה-SDS ל-IMM, עשה reboot ל-node, וצא מ-IMM כשהוא חוזר.</li><li>חזור על זה ב-PMM.</li><li>רשום בטבלה, לכל מצב, תחזית מול מדידה.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>מתי בייצור תבחר IMM ומתי PMM?</li><li>למה PMM עדיף כשיש תקלה ידועה ב-node?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>לפני: לא ה-node של ה-MDM הראשי; אין rebuild; מקום ל-PMM: פנוי + spare, פחות 5%, לפחות בגודל ה-SDS.</li><li>IMM: כניסה מיידית. בזמן התחזוקה לחלק מהדאטה עותק אחד, וכשל נוסף מסוכן. קיבולת כמעט לא משתנה. ביציאה rebuild רק של מה שהשתנה.</li><li>PMM: כניסה ארוכה, כי נבנה עותק זמני על SDSים אחרים. latency יכול לעלות בזמן הכניסה. הקיבולת הפנויה יורדת בערך בדאטה של ה-SDS. בזמן התחזוקה שני עותקים לכל הדאטה.</li><li>IMM ל-reboot קצר של node בריא. PMM להחלפת חומרה, תחזוקה ארוכה, או node חשוד, כי אין תקופה עם עותק יחיד.</li><li>טעויות: ה-node של ה-MDM הראשי; reboot לפני שה-SDS במצב תחזוקה; PMM בלי בדיקת מקום; בלי fio.</li></ul></details>
+<p><strong>שאלות</strong></p><ol><li>מתי בייצור תבחר IMM ומתי PMM, ולמה?</li><li>SDS אחד ב-IMM, ועכשיו נופל SDS אחר. מה קורה לדאטה?</li></ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>לפני: לא ה-node של ה-MDM הראשי; אין rebuild; מקום ל-PMM: פנוי + spare, פחות 5%, לפחות בגודל ה-SDS.</li><li>IMM: כניסה מיידית. בזמן התחזוקה לחלק מהדאטה עותק אחד, וכשל נוסף מסוכן. קיבולת כמעט לא משתנה. ביציאה rebuild רק של מה שהשתנה.</li><li>PMM: כניסה ארוכה, כי נבנה עותק זמני על SDSים אחרים. latency יכול לעלות בזמן הכניסה. הקיבולת הפנויה יורדת בערך בדאטה של ה-SDS. בזמן התחזוקה שני עותקים לכל הדאטה.</li><li>IMM ל-reboot קצר של node בריא. PMM להחלפת חומרה, תחזוקה ארוכה, או node חשוד, כי אין תקופה עם עותק יחיד.</li><li>כשל שני בזמן IMM: דאטה ששני העותקים שלה על שני ה-SDSים האלה לא זמינה עד שאחד מהם חוזר. ב-PMM זה לא קורה, כי הדאטה הועתקה לפני.</li><li>טעויות: ה-node של ה-MDM הראשי; reboot לפני שה-SDS במצב תחזוקה; PMM בלי בדיקת מקום; בלי fio.</li></ul></details>
 </div>
 <div class="ex" data-h="2" data-lv="5" id="ex-pflex-lab-12" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-12" id="cb-pflex-lab-12"> בוצע</label></div>
 <p class="ext">משימה משולבת: datastore ב-vCenter מ-PowerFlex</p>
 <p>הנתיב המלא: volume של PowerFlex הופך ל-datastore בקלאסטר הבדיקות esxcluster test (2 ESXi), ומוסר בסדר הנכון. תנאי: לשני ה-hosts יש SDC ב-Block → Hosts. אם אין, שאל את החופף. לא מריצים פקודות על ESXi.</p>
 <ol><li>מצא את ה-SDC של כל host לפי הכתובת שלו (<code>scli --query_all_sdc</code>).</li><li>צור volume של 200GB בשם <code>vol_pflex_ds01</code> ומפה אותו לשני ה-SDCs (ב-scli עם <code>--allow_multi_map</code>).</li><li>ב-vCenter עשה Rescan Storage לקלאסטר, ומצא את ה-device בכל host (Host → Configure → Storage Devices). הראה איך המזהה שלו קשור ל-Volume ID.</li><li>צור datastore מסוג VMFS 6.</li><li>הוסף ל-VM של Linux דיסק של 20GB על ה-datastore, והרץ עליו fio.</li><li>בזמן העומס השווה latency: הדיסק ב-vCenter, ה-volume וה-SDC ב-PowerFlex Manager.</li><li>אם יש בקלאסטר datastore של PowerMax והחופף מאשר: Storage vMotion לשם ובחזרה. רשום MB/s לכל כיוון.</li><li>הסר ב-vCenter (<a href="#vmware-ops">VMware 2</a>): הדיסק מה-VM, unmount, מחיקת ה-datastore, Detach בכל host.</li><li>רק אחרי זה: unmap משני ה-SDCs, Rescan, ומחיקת ה-volume.</li></ol>
-<p><strong>שאלות</strong></p><ol><li>למה ה-latency ב-vCenter קצת גבוה מזה שב-PowerFlex?</li><li>מה קורה ב-hosts אם עושים unmap לפני Detach?</li><li>למה Storage vMotion בין PowerMax ל-PowerFlex עובר כולו דרך ה-host?</li></ol>
+<p><strong>שאלות</strong></p><ol><li>מה קורה ב-hosts אם עושים unmap לפני Detach?</li><li>למה Storage vMotion בין PowerMax ל-PowerFlex עובר כולו דרך ה-host?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-SDC זוהה לפי כתובת, לא לפי ניחוש שם.</li><li>mapping לשני ה-hosts, אחרת ה-datastore לא משותף ו-vMotion נכשל.</li><li>מזהה ה-device ב-ESXi מכיל את ה-Volume ID, והנחפף הראה את זה.</li><li>vCenter כולל את התור של ה-host וה-VM. פער גדול: הגבלה, תור או עומס על ה-host.</li><li>unmap לפני Detach משאיר device מת ב-hosts.</li><li>אין XCOPY בין מערכים שונים: קריאה ב-FC וכתיבה דרך ה-SDC ברשת ה-IP. הקצב ב-lab הוא נקודת התחלה לתכנון, לא הבטחה.</li><li>בסוף אין שאריות בשום מקום.</li></ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-pflex-lab-14" data-mode="readonly">
@@ -11163,12 +11163,13 @@ oc get nodes --show-labels | grep vxflexos
 <p><strong>שאלות</strong></p>
 <ol>
 <li>למה עובדים לפי השם ב-by-id ולא לפי <code>/dev/scinia</code>?</li>
-<li>מתי שם ה-SDC ב-PowerFlex שווה לשם הנוד?</li>
+<li>יש לך device ב-by-id בנוד. איך תמצא איזה פוד משתמש בו?</li>
 </ol>
 <details>
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
 <li>ה-GUID מ-<code>drv_cfg --query_guid</code> זהה ל-nodeID ב-CSINode ול-GUID של ה-SDC ב-PFMP, עם כתובת ה-IP של הנוד.</li>
+<li>מ-device לפוד: המזהה בשם ה-by-id הוא ה-volumeHandle. מוצאים PV עם אותו volumeHandle, ממנו את ה-PVC (claimRef), ואת הפודים שמשתמשים ב-PVC (<code>oc describe pvc</code>, שדה Used By).</li>
 <li>שם ה-SDC הוא שם הנוד רק אם <code>X_CSI_RENAME_SDC_ENABLED</code> מופעל ב-values.</li>
 <li>השם ב-by-id הוא <code>emc-vol-</code> ואחריו מזהה המערכת ומזהה ה-volume, בדיוק כמו ה-volumeHandle של ה-PV.</li>
 <li>האות של <code>/dev/scini*</code> יכולה להשתנות אחרי restart של ה-SDC. השם ב-by-id יציב.</li>
@@ -11656,8 +11657,8 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>מה בודקים לפני שנוגעים ב-VolumeAttachment של נוד שכבר לא בקלאסטר?</li>
-<li>למה אסור להסיר finalizer מ-VolumeAttachment לפני בדיקה במערך?</li>
+<li>איזה מהחשודים שמצאת דחוף, ואיזה יכול לחכות? למה?</li>
+<li>VolumeAttachment של נוד שכבר לא בקלאסטר: מה בודקים לפני שמסירים לו finalizer, ולמה?</li>
 </ol>
 <details>
 <summary>רמז: הפקודה</summary>
@@ -11667,6 +11668,7 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <summary>לחופף: מה צריך להופיע בתשובה טובה</summary>
 <ul>
 <li>VA תקין: ATTACHED=true, ה-PV קיים, הנוד קיים ו-Ready.</li>
+<li>דחוף: VA ב-attached=false או VA ישן שחוסם חיבור בנוד אחר (Multi-Attach), כי פוד לא עולה עכשיו. יכול לחכות: PVs ב-Released (מקום) ו-VA יתום בודד. הרבה VAs יתומים יחד דחופים, כמו בתקלה 3.</li>
 <li>VA ל-PV שלא קיים: יתום, בדיוק החומר של תקלה 3. ה-attacher ממשיך לנסות ליישב אותו.</li>
 <li>deletionTimestamp ישן עם finalizer של <code>external-attacher</code>: ה-detach נכשל שוב ושוב. הסיבה ב-detachError ובלוג ה-attacher.</li>
 <li>VA לנוד שכבר לא בקלאסטר: מוודאים שהנוד באמת כבוי ושה-volume לא ממופה אליו במערך, לפני כל פעולה.</li>
@@ -11861,7 +11863,7 @@ mirror:
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>למה במערך ה-volume הוא 8GB ולא 5?</li>
+<li>הפוד עבר לנוד אחר. מה קרה ל-VolumeAttachment ולמיפוי ב-PowerFlex, ולמה Deployment יכול לקבל Multi-Attach error לזמן קצר?</li>
 <li>למה ה-VolumeAttachment נמחק רק אחרי שהמיפוי ירד?</li>
 </ol>
 <details>
@@ -11871,10 +11873,10 @@ mirror:
 <li>שם ה-VA הוא <code>csi-</code> ו-hash של ה-PV, ה-driver והנוד: VA אחד לכל צירוף PV ונוד. ה-finalizer <code>external-attacher/csi-vxflexos-dellemc-com</code> מבטיח שה-VA לא ייעלם לפני שה-unmap הצליח.</li>
 <li>ה-VA נוצר על ידי ה-attach/detach controller אחרי שהפוד שובץ. ה-csi-attacher קורא ל-ControllerPublish שממפה ל-SDC, ו-<code>attached: true</code> רק אחרי שהמיפוי הצליח.</li>
 <li>ב-scli ה-volume ממופה ל-SDC אחד, וה-GUID שלו הוא ה-nodeID של הנוד ב-CSINode.</li>
-<li>5Gi הופך ל-8GB: PowerFlex מקצה בכפולות של 8GB.</li>
+<li>הגודל במערך 8GB ולא 5 (כפולות של 8GB, כמו ב-PowerFlex 7).</li>
 <li>ניתוק בסדר הפוך: unmount בנוד, אחר כך ControllerUnpublish והמיפוי יורד, ורק אז ה-VA נעלם.</li>
 <li>מעבר נוד: VA חדש, מיפוי ל-SDC אחר, הנתונים שרדו.</li>
-<li>Deployment: אם הפוד החדש עלה על אותו נוד, ה-VA והמיפוי לא זזו. אם על נוד אחר: VA חדש, ולפעמים Multi-Attach error חולף עד שהישן משתחרר.</li>
+<li>Deployment: אם הפוד החדש עלה על אותו נוד, ה-VA והמיפוי לא זזו. אם על נוד אחר: VA חדש. Multi-Attach error חולף כי הפוד החדש נוצר לפני שהישן סיים להשתחרר, ו-RWO מרשה נוד אחד.</li>
 </ul>
 </details>
 </div>
@@ -11890,13 +11892,12 @@ mirror:
 <li>ב-VolumeSnapshotContent מצא את ה-snapshotHandle. ב-scli מצא את ה-snapshot ואת ה-vTree שלו.</li>
 <li>שנה את הקובץ בפוד המקורי.</li>
 <li>צור PVC בשם <code>lab-pvc-restore</code> מה-snapshot, ופוד שמשתמש בו על נוד אחר. בדוק את ה-sha256sum.</li>
-<li>העבר את פוד השחזור לנוד של הפוד המקורי. בדוק אם ה-mount הצליח, ומה כתוב ב-events.</li>
 <li>נקה: קודם את פוד השחזור ו-<code>lab-pvc-restore</code>, ואז את <code>lab-snap-1</code>. ודא ב-scli שלא נשאר snapshot. <code>lab-pvc-1</code> נשאר.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>למה ה-mount של השחזור נכשל על הנוד של המקור?</li>
-<li>מה זה אומר שהשחזור יושב באותו vTree של המקור?</li>
+<li>צוות האפליקציה שואל אם ה-snapshot הוא גיבוי. מה תענה, לפי מה שראית ב-scli?</li>
+<li>מה ה-deletionPolicy של ה-VolumeSnapshotClass קובע, ומה נשאר במערך אם הוא Retain?</li>
 </ol>
 <details>
 <summary>רמז: ה-yaml</summary>
@@ -11915,8 +11916,9 @@ deletionPolicy: Delete</code></pre>
 <li>ה-snapshotHandle בנוי כמו volumeHandle. ב-scli ה-snapshot הוא volume מסוג snapshot באותו vTree של המקור. בגרסת 4.x עד 126 snapshots ל-vTree.</li>
 <li>השחזור ב-CSI PowerFlex הוא בדרך כלל snapshot של ה-snapshot: באותו vTree, לא עותק מלא, ונספר במגבלה. אם אצלנו זה נראה אחרת, הנחפף כותב מה ראה.</li>
 <li>ה-checksum בשחזור שווה לזה שלפני השינוי.</li>
-<li>xfs מסרב לעשות mount ל-file system עם UUID שכבר mounted באותו נוד (ב-kernel log: duplicate UUID). על נוד אחר זה עובד. פתרונות: נוד אחר, או <code>nouuid</code> ב-mountOptions. אם ה-mount הצליח, הנחפף בדק ב-findmnt אם ה-driver הוסיף <code>nouuid</code>.</li>
-<li>סדר ניקוי: קודם מה שמשתמש ב-snapshot, אחר כך ה-VolumeSnapshot. עם deletionPolicy Delete הוא מוחק גם את ה-VolumeSnapshotContent ואת ה-snapshot במערך. עם Retain מנקים ידנית.</li>
+<li>לא גיבוי: ה-snapshot והשחזור באותו vTree, באותו pool ובאותו מערך. כשל של ה-pool או מחיקת ה-vTree מוחקים את כולם. snapshot טוב לחזרה מהירה אחרי שינוי שהשתבש.</li>
+<li>אם פוד השחזור עלה על הנוד של המקור וה-mount נכשל: אותו UUID של XFS, כמו ב-PowerFlex 7. לכן השחזור על נוד אחר.</li>
+<li>סדר ניקוי: קודם מה שמשתמש ב-snapshot, אחר כך ה-VolumeSnapshot. עם deletionPolicy Delete הוא מוחק גם את ה-VolumeSnapshotContent ואת ה-snapshot במערך. עם Retain נשארים ה-VolumeSnapshotContent וה-snapshot במערך, ותופסים מקום עד שמנקים ידנית.</li>
 </ul>
 </details>
 </div>
@@ -11934,7 +11936,7 @@ deletionPolicy: Delete</code></pre>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>מה הגודל במערך אחרי ההגדלה, ולמה?</li>
+<li>מי מגדיל את ה-volume ומי את ה-file system? מה קורה אם אין פוד שמשתמש ב-PVC?</li>
 <li>מי דחה את ההקטנה, ואיך בכל זאת נותנים לצוות PVC קטן יותר?</li>
 </ol>
 <details>
@@ -12063,7 +12065,6 @@ deletionPolicy: Delete</code></pre>
 <ol>
 <li>למה <code>blk-b</code> ראה תוכן ישן בקריאה בלי direct?</li>
 <li>מתי מותר לתת לצוות אפליקציה PVC של RWX Block, ומתי לא?</li>
-<li>מה קורה לכתיבה ב-<code>blk-a</code> אם SDS אחד נופל?</li>
 </ol>
 <details>
 <summary>רמז: הפקודות</summary>
@@ -12086,7 +12087,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>עם RWX אין Multi-Attach error: שני VAs, אחד לכל נוד, ו-scli מראה שני SDCs ממופים. ה-GUID של כל SDC שווה ל-nodeID של הנוד שלו.</li>
 <li>בלי direct, <code>blk-b</code> קורא מה-cache של הנוד שלו ולא יודע שהנוד השני כתב. עם direct הוא רואה את הכתיבה. לכן העקביות ב-RWX Block באחריות האפליקציה.</li>
 <li>RWX Block רק לתוכנה שמתאמת בעצמה בין נודים (תוכנת cluster). file system רגיל על device כזה, עם mount משני נודים, משחית אותו.</li>
-<li>ה-SDC מדבר ישירות עם כל ה-SDSים ב-pool, מכתובת הנוד ברשת הנתונים של PowerFlex. הנתונים בשני עותקים, ולכן SDS שנופל לא עוצר כתיבה, ו-PowerFlex מתחיל rebuild.</li>
+<li>ה-SDC מדבר ישירות עם כל ה-SDSים ב-pool, מכתובת הנוד ברשת הנתונים של PowerFlex.</li>
 <li>מחיקת <code>blk-b</code> מוחקת רק את ה-VA שלו, וה-volume יוצא רק מה-SDC שלו. מחיקת ה-PVC מוחקת את ה-volume (reclaimPolicy Delete).</li>
 <li>Permission denied ב-dd: הרשאה של הפוד (SCC), לא בעיית אחסון.</li>
 </ul>
@@ -13642,9 +13643,8 @@ show port-monitor active</code></pre>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
-<li>מספר הנתיבים שווה למספר ה-vmhbas כפול מספר פורטי ה-PG שכל vmhba רואה ב-fabric שלו? אם לא, למה?</li>
+<li>מספר הנתיבים שווה למספר ה-vmhbas כפול מספר פורטי ה-PG שכל vmhba רואה ב-fabric שלו? אם חסר נתיב, דרך איזה פורט, ולמה?</li>
 <li>המספר שאחרי L ב-Runtime Name שווה ל-HLU שמצאת ב-Unisphere?</li>
-<li>יש פורט ב-PG שאין דרכו נתיב? מה הסיבה?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>פענוח נכון של כל NAA: <code>naa.60000970</code>, אחריו 12 ספרות SID, ואחריו 12 תווי hex שהם ה-ASCII של מספר ה-device.</li><li>WWPNs של פורטי FA מתחילים ב-<code>50:00:09:7</code> (ה-OUI של EMC). את ה-WWPN של vmhba לוקחים מ-vCenter (Storage Adapters).</li><li>ב-MDS ה-host מופיע ב-FLOGI על ה-port-channel של ה-FI (NPV), לא על פורט פיזי. כל vmhba מופיע ב-fabric אחד בלבד.</li><li>symbolic-port-name של פורט PowerMax נראה בערך כך: <code>SYMMETRIX::000197900123::SAF- 1d::FC::...</code>. המערך רושם אותו ב-name server, וממנו יודעים איזה director:port נמצא באיזה fabric בלי לפתוח את Unisphere.</li><li>ה-L ב-Runtime Name הוא ה-HLU מה-masking view. ב-Unisphere (פרטי ה-masking view, עמודת Host LUN Address) הוא מוצג ב-hex, וב-vCenter בעשרוני, ולכן מעל 9 המספרים נראים שונים. device יכול לקבל HLU שונה ב-views שונים, וזה תקין כל עוד אין התנגשות.</li><li>כל הנתיבים התקינים Active (I/O), כי PowerMax הוא symmetric active/active. נתיב חסר: בודקים ב-Unisphere (Hosts, פרטי ה-initiator) אם ה-initiator Logged In לפורט, ואם ה-zone מכיל את שני הצדדים.</li><li>מי שמביא fabric אחד או נתיב אחד לא סיים את המשימה.</li></ul></details>
 </div>
