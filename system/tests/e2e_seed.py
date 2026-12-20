@@ -123,7 +123,7 @@ out["chapter"] = ch_ids[0]
 
 tg = admin.call("POST", "/api/admin/targets", {"name": "lab-mds-a", "kind": "mds", "base_url": "https://lab-mds-a.lab.local",
                                                "identity": "lab-mds-a", "secret_ref": "gd-lab-mds-a", "options": {},
-                                               "allowed_objects": ["vsan=20", "zone=z_esx01_*", "member=esx01_hba*", "interface=fc1/4[0-9]"]})
+                                               "allowed_objects": ["vsan=20", "zone=z_esx01_*", "zone=z_esx03_*", "member=esx01_hba*", "member=lab_*", "interface=fc1/4[0-9]"]})
 out["target"] = tg["id"]
 g = admin.call("GET", "/api/gameday")
 mds = [s for s in g["scenarios"] if s["kind"] == "mds"]
