@@ -88,7 +88,7 @@ t1, t2, t3 = plain[:3]
 trainees["noam"].call("POST", "/api/my/task/%s/start" % t1)
 trainees["noam"].call("POST", "/api/my/task/%s/hint/0" % t1, ok=False)
 s1 = trainees["noam"].call("POST", "/api/submissions", {
-    "task_id": t1, "body": "בדקתי את ה-zoning ב-VSAN 20.\nיש שני initiators ו-target אחד, בדיוק כמו שצריך.",
+    "task_id": t1, "body": "בדקתי את ה-zoning ב-VSAN 20.\nב-zone יש fcalias אחד של initiator ו-fcalias אחד של target, בדיוק כמו שצריך.",
     "files": [{"name": "show-zone.txt", "mime": "text/plain", "data": base64.b64encode(b"zone name z1 vsan 20\n  member pwwn 10:00:00:00:c9:00:00:01\n").decode()}]})
 trainees["noam"].call("POST", "/api/submissions", {"task_id": t2, "body": "תשובה למשימה השנייה."})
 admin.call("POST", "/api/submissions/%d/review" % s1["id"], {"decision": "approved", "comment": "מצוין, מדויק.", "score": 5})

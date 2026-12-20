@@ -68,7 +68,7 @@ class FlowTest(unittest.TestCase):
             res.append(c.post("/api/submissions", {"task_id": "performance-1", "body": "תשובה של %s" % name,
                                                    "files": [{"name": "log %s.txt" % name, "mime": "text/plain",
                                                               "data": helpers.b64(FILE_BYTES)}]}))
-            res.append(c.post("/api/submissions", {"task_id": "performance-2", "body": "answer 2 by %s" % name}))
+            res.append(c.post("/api/submissions", {"task_id": "capacity-1", "body": "answer 2 by %s" % name}))
             return res
 
         with ThreadPoolExecutor(3) as ex:
@@ -83,7 +83,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(st, 400, "empty answer refused")
         st, b = self.c["t1"].post("/api/submissions", {"task_id": "no-such-task", "body": "x"})
         self.assertEqual(st, 404)
-        st, b = self.c["t1"].post("/api/submissions", {"task_id": "performance-2", "body": "x",
+        st, b = self.c["t1"].post("/api/submissions", {"task_id": "capacity-1", "body": "x",
                                                        "files": [{"name": "a", "data": "!!!not base64"}]})
         self.assertEqual(st, 400)
 
@@ -132,7 +132,7 @@ class FlowTest(unittest.TestCase):
         items = q["items"]
         self.assertEqual(len(items), 6)
         self.assertEqual({(i["trainee"], i["task_id"]) for i in items},
-                         {(t, d) for t in ("T1", "T2", "T3") for d in ("performance-1", "performance-2")})
+                         {(t, d) for t in ("T1", "T2", "T3") for d in ("performance-1", "capacity-1")})
         self.assertFalse(any("mine" in i or "mentor_id" in i for i in items))
         d1 = next(i for i in items if i["trainee"] == "T1" and i["task_id"] == "performance-1")
         self.assertEqual(d1["files"], 1)
@@ -190,7 +190,7 @@ class FlowTest(unittest.TestCase):
         st, q = m.get("/api/manager/queue")
         self.assertEqual(len(q["items"]), 4)
         # approved task cannot be submitted again
-        st, b = self.c["t1"].post("/api/submissions", {"task_id": "performance-2", "body": "again"})
+        st, b = self.c["t1"].post("/api/submissions", {"task_id": "capacity-1", "body": "again"})
         self.assertEqual(st, 400)
         # mark notifications read
         st, _ = self.c["t1"].post("/api/notifications/read", {"ids": [reviews[0]["id"]]})

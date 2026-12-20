@@ -71,6 +71,9 @@ async function blocked(page) {
       const layer = hit && hit.closest("#toasts, #res, :has(> #q:focus), [role=menu], [role=dialog], " +
         "body:has(#tocbtn[aria-expanded=true]) #toc, figure:has(button[aria-pressed=true]), #mainnav.open");
       if (layer && !layer.contains(el)) return;
+      /* content scrolled up under the sticky header is just out of view */
+      const hdr = document.querySelector("header");
+      if (hdr && hit && hdr.contains(hit) && !hdr.contains(el) && rc.top < hdr.getBoundingClientRect().bottom) return;
       if (hit && hit !== el && !el.contains(hit) && !(el.labels && [...el.labels].some(l => l.contains(hit))))
         out.push(el.tagName + ' "' + (el.textContent || el.getAttribute("aria-label") || el.name || "").trim().slice(0, 30) + '" under ' + hit.tagName + "." + String(hit.className).slice(0, 30));
     });
