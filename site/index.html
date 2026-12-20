@@ -7478,7 +7478,7 @@ lun mapping show -vserver &lt;svm&gt; -path /vol/vol_ds01/lun1
 </code></pre></div>
 <ul>
 <li><strong>Portset:</strong> מגביל דרך אילו LIFs igroup רואה LUNs.</li>
-<li><strong>Selective LUN Map (SLM):</strong> ברירת מחדל. LUN מפורסם <strong>רק דרך LIFs על ה-node שמחזיק אותו ועל השותף שלו ב-HA</strong>, לא דרך כל ה-cluster. ב-cluster של 4 nodes, host רואה נתיבים רק לזוג אחד. <strong>כשמעבירים volume ל-aggregate ב-HA pair אחר</strong>, צריך להוסיף reporting nodes, אחרת הנתיבים נעלמים.</li>
+<li><strong>Selective LUN Map (SLM):</strong> ברירת מחדל. LUN מפורסם <strong>רק דרך LIFs על ה-node שמחזיק אותו ועל השותף שלו ב-HA</strong>, לא דרך כל ה-cluster. ב-cluster של 4 nodes, host רואה נתיבים רק לזוג אחד. ב-lab יש HA pair אחד, ולכן שם ה-host רואה נתיבים לשני ה-nodes. <strong>כשמעבירים volume ל-aggregate ב-HA pair אחר</strong>, צריך להוסיף reporting nodes, אחרת הנתיבים נעלמים.</li>
 </ul>
 <div class="code"><pre dir="ltr"><code>lun mapping show -fields reporting-nodes
 lun mapping add-reporting-nodes -vserver ... -path ... -igroup ... -destination-aggregate ...
@@ -7755,16 +7755,16 @@ volume show -vserver &lt;svm&gt; -fields dedupe-space-saved,compression-space-sa
 <ol>
 <li><strong>בדיקה:</strong> <code>storage failover show</code>, <code>vserver show -fields allowed-protocols</code>, <code>network interface show -vserver &lt;svm&gt; -data-protocol fcp -fields home-node,wwpn</code>, <code>igroup show -vserver &lt;svm&gt; -fields initiator</code>. ה-NetApp של ה-lab מחובר ל-MDS של ה-lab, שמחולק לשני fabrics בעזרת VSAN 10 (A) ו-VSAN 20 (B). שם הרץ <code>show zone member pwwn &lt;WWPN&gt; vsan &lt;10 או 20&gt;</code> לכל vmhba של host ה-lab שמחובר ל-MDS הזה (WWPN מ-vCenter, Storage Adapters). חסר zone ל-LIF? הוסף לפי <a href="#mds">MDS 3</a>: fcalias ל-LIF, zone עם ה-fcalias של ה-vmhba (init) וה-fcalias של ה-LIF (target), zoneset, activate ו-commit. VSAN 10 עד הסוף, ורק אז VSAN 20.</li>
 <li><strong>הקצאה:</strong> volume <code>vol_lab_xx_mv</code> ו-LUN של 20GB על aggregate של ה-node הראשון, <code>lun map</code> ל-igroup של ה-lab, Rescan ו-datastore <code>DS_LAB_XX_MV</code>.</li>
-<li><strong>vol move</strong> ל-aggregate ב-HA pair השני, כולל reporting nodes בסדר שבפרק. אם יש pair אחד: ל-node השותף.</li>
+<li><strong>vol move</strong> ל-aggregate של ה-node השותף. ב-lab יש HA pair אחד (2 nodes), ולכן ה-reporting nodes כבר כוללים את שני ה-nodes. בדוק את זה לפני, ב-<code>lun mapping show -fields reporting-nodes</code>.</li>
 <li><strong>ניקוי:</strong> Delete Datastore ו-Detach בכל host, <code>lun unmap</code>, מחיקת ה-LUN, <code>volume offline</code> ו-<code>volume delete</code>. zones מסעיף 1 נשארים.</li>
 </ol>
 <p><strong>רשום</strong> את לשונית Paths לפני, באמצע ואחרי ה-vol move: כמה נתיבים, מצב כל אחד, ולאיזה node הוא הולך.</p>
 <details>
 <summary>נקודות לחופף</summary>
 <ul>
-<li>הסדר הנכון בין pairs: <code>lun mapping add-reporting-nodes</code> ל-nodes של ה-pair היעד, Rescan Storage ובדיקה שנוספו נתיבים, vol move, ואחרי ה-cutover <code>remove-reporting-nodes</code> של ה-pair הישן ו-Rescan. עד ה-cutover ה-Active (I/O) נשאר ב-LIFs של ה-node הישן; אחריו הוא עובר ל-LIFs של ה-node החדש.</li>
+<li>ב-lab (pair אחד) מספר הנתיבים לא משתנה, ורק ה-Active (I/O) עובר ל-LIFs של השותף אחרי ה-cutover.</li>
+<li>שאלה לנחפף: מה היה שונה בייצור, אם היעד ב-HA pair אחר? הסדר הנכון בין pairs: <code>lun mapping add-reporting-nodes</code> ל-nodes של ה-pair היעד, Rescan Storage ובדיקה שנוספו נתיבים, vol move, ואחרי ה-cutover <code>remove-reporting-nodes</code> של ה-pair הישן ו-Rescan. עד ה-cutover ה-Active (I/O) נשאר ב-LIFs של ה-node הישן; אחריו הוא עובר ל-LIFs של ה-node החדש.</li>
 <li>מי ששכח add-reporting-nodes יראה שאחרי ה-cutover הנתיבים הם non-optimized דרך cluster interconnect, או חסרים.</li>
-<li>בתוך pair אחד: מספר הנתיבים לא משתנה, ורק ה-Active (I/O) עובר ל-LIFs של השותף אחרי ה-cutover.</li>
 </ul>
 </details>
 </div>
@@ -8345,7 +8345,7 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <tr><td><strong>System Manager</strong></td><td>ה-GUI של cluster אחד, בכתובת הניהול שלו</td><td>גרפי ביצועים בסיסיים בטווחים שהמסך מציע (שעה עד שנה, לפי הגרסה)</td><td>מבט מהיר על cluster אחד, יצירה וצפייה באובייקטים</td></tr>
 <tr><td><strong>Active IQ Unified Manager</strong> (AIQUM, לשעבר OCUM)</td><td>שרת ניטור של NetApp, on-prem, שאוסף מכל ה-clusters</td><td>ביצועים בערך כל 5 דקות, היסטוריה של חודשים</td><td>events וספים, קיבולת וצפי מילוי, ניתוח workload אחד לאורך זמן</td></tr>
 <tr><td><strong>Harvest + Grafana</strong> (ב-NAbox)</td><td>poller שקורא מ-ONTAP ושומר במסד מדדים, ו-dashboards ב-Grafana</td><td>ממוצע של דקה, היסטוריה לפי ה-retention של המסד</td><td>גרפים חופשיים, השוואות, top-N, שכנים באותו node</td></tr>
-<tr><td><strong>OnCommand Insight</strong> (OCI), אם יש</td><td>כלי חוצה-מערכות ותיק של NetApp, on-prem</td><td>לפי ה-data sources שלו</td><td>הנתיב מה-VM דרך ה-fabric עד ה-volume</td></tr>
+<tr><td><strong>OnCommand Insight</strong> (OCI): קיים אצלנו, פחות בשימוש</td><td>כלי חוצה-מערכות ותיק של NetApp, on-prem</td><td>לפי ה-data sources שלו</td><td>הנתיב מה-VM דרך ה-fabric עד ה-volume</td></tr>
 </tbody></table></div>
 <h2>Active IQ Unified Manager (אצל חלק מהצוות עדיין "OCUM")</h2>
 <p>עד גרסה 9.5 המוצר נקרא <strong>OnCommand Unified Manager</strong> (OCUM). מגרסה 9.6 הוא נקרא <strong>Active IQ Unified Manager</strong> (AIQUM). זה אותו מוצר, ולכן כשמישהו בצוות אומר "תסתכל ב-OCUM", הוא מתכוון ל-AIQUM. למרות המילה Active IQ בשם, הוא רץ אצלנו כ-VM ברשת הסגורה ולא צריך אינטרנט; רק החלקים ששולחים מידע ל-NetApp לא עובדים.</p>
@@ -8368,7 +8368,7 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <ul><li><strong>Dashboard:</strong> בריאות, קיבולת, ואריח <strong>Performance</strong> עם latency, IOPS ו-throughput של ה-cluster, בטווחים של שעה, יום, שבוע, חודש ושנה.</li><li><strong>Storage &gt; Volumes / LUNs:</strong> רשימות, ובעמוד של אובייקט אחד לשונית Overview עם גרפי ביצועים שלו. <strong>Storage &gt; Tiers</strong>: ה-aggregates (local tiers), מילוי ו-data reduction.</li><li><strong>Storage &gt; Storage VMs</strong>, <strong>Network &gt; Overview</strong> (ה-LIFs: home node, פורט, WWPN, מצב) ו-<strong>Network &gt; FC Ports</strong>.</li><li><strong>Hosts &gt; SAN Initiator Groups:</strong> ה-igroups, ה-initiators שבהם, ובגרסאות החדשות גם מצב החיבור של כל initiator.</li><li><strong>Events &amp; Jobs &gt; Events:</strong> ה-EMS, בממשק גרפי.</li></ul>
 <p>System Manager טוב למבט מהיר על cluster אחד ולבנייה ב-lab. הוא לא רואה כמה clusters יחד ולא מתריע לאף אחד. <strong>מה שנוצר בו בודקים אחר כך ב-CLI</strong>: הוא בוחר ברירות מחדל בשבילך (משימה 3).</p>
 <h2>OnCommand Insight ו-Cloud Insights</h2>
-<p><strong>OnCommand Insight</strong> (OCI) הוא כלי on-prem ותיק של NetApp שקורא מכל שכבות ה-SAN (hosts, סוויצ'ים, מערכים) ובונה מהן מלאי, טופולוגיה ונתיב מקצה לקצה, עם ביצועים ו"violations" (חריגות ממדיניות ביצועים שמגדירים בו). NetApp הפסיקו לפתח אותו לטובת <strong>Cloud Insights</strong>, שהוא שירות ענן (היום נקרא Data Infrastructure Insights, DII). Cloud Insights צריך חיבור לענן ולכן לא עובד ברשת שלנו; בשבילו הצוות בנה את <a href="#sanset">SANset</a>, שתלמד בהמשך. אם יש אצלכם OCI, הכלל זהה ל-AIQUM: <strong>קודם בודקים שה-data sources נאספים</strong>, אחר כך מאמינים לנתונים.</p>
+<p><strong>OnCommand Insight</strong> (OCI) הוא כלי on-prem ותיק של NetApp שקורא מכל שכבות ה-SAN (hosts, סוויצ'ים, מערכים) ובונה מהן מלאי, טופולוגיה ונתיב מקצה לקצה, עם ביצועים ו"violations" (חריגות ממדיניות ביצועים שמגדירים בו). NetApp הפסיקו לפתח אותו לטובת <strong>Cloud Insights</strong>, שהוא שירות ענן (היום נקרא Data Infrastructure Insights, DII). Cloud Insights צריך חיבור לענן ולכן לא עובד ברשת שלנו; בשבילו הצוות בנה את <a href="#sanset">SANset</a>, שתלמד בהמשך. אצלנו יש OCI, אבל משתמשים בו פחות. כשכן נכנסים אליו, הכלל זהה ל-AIQUM: <strong>קודם בודקים שה-data sources נאספים</strong>, אחר כך מאמינים לנתונים.</p>
 <h2>אילו מספרים חשובים, ואיך קוראים אותם</h2>
 <div class="scroll"><table>
 <thead><tr><th>מספר</th><th>איפה</th><th>מה בדרך כלל תקין</th><th>מתי לדאוג</th><th>מה בודקים אחר כך</th></tr></thead>
@@ -8387,7 +8387,7 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <h3>מי עונה על מה בחקירה</h3>
 <ol><li><strong>מתי ומי:</strong> AIQUM (events, Workload Analysis) או Harvest. מוצאים את החלון ואת האובייקט.</li><li><strong>מה מסביב:</strong> Harvest: אותו node, אותו aggregate, השותף, ה-volumes הכי עמוסים באותו חלון.</li><li><strong>למה:</strong> פירוק ה-latency. אם הבעיה עדיין קורית, <code>qos statistics</code> חי; אם עברה, Harvest Workload אם נאסף.</li><li><strong>מה השתנה:</strong> EMS, תזמונים, ו-Network גבוה מעביר את החקירה ל-fabric או ל-host.</li></ol>
 <h2>משימות בנייה ב-lab</h2>
-<div class="box warn"><p class="boxh">לפני שמתחילים</p><p>ב-lab: cluster של ONTAP 9.19 עם פורטי FC במצב target, שמחובר ל-<strong>MDS של ה-lab</strong>. זה סוויץ' אחד שמחולק לשני fabrics בעזרת VSAN: <strong>VSAN 10 הוא fabric A, ו-VSAN 20 הוא fabric B</strong>. לכל host ESXi של ה-lab יש 4 vmhbas: שניים מחוברים ל-MDS של ה-lab (ודרכו ל-NetApp), ושניים לזוג MDS אחר (ודרכו ל-PowerMax). בפרק הזה עובדים רק עם שני הראשונים. אם ה-SVM של ה-lab יושב על cluster שמשרת גם דברים אחרים, החופף מחליט מה הנחפף יוצר בעצמו (למשל SVM ו-LIFs דורשים הרשאת cluster admin) ומה מקבל מוכן. כל השינויים רק בתוך ה-SVM, ה-zones וה-host של ה-lab, ובסוף המשימה האחרונה הכל נמחק (כללי ה-<a href="#lab">Lab</a>).</p></div>
+<div class="box warn"><p class="boxh">לפני שמתחילים</p><p>ב-lab: cluster של ONTAP 9.19 עם <strong>HA pair אחד (2 nodes)</strong> ופורטי FC במצב target, שמחובר ל-<strong>MDS של ה-lab</strong>. זה סוויץ' אחד שמחולק לשני fabrics בעזרת VSAN: <strong>VSAN 10 הוא fabric A, ו-VSAN 20 הוא fabric B</strong>. לכל host ESXi של ה-lab יש 4 vmhbas: שניים מחוברים ל-MDS של ה-lab (ודרכו ל-NetApp), ושניים לזוג MDS אחר (ודרכו ל-PowerMax). בפרק הזה עובדים רק עם שני הראשונים. אם ה-SVM של ה-lab יושב על cluster שמשרת גם דברים אחרים, החופף מחליט מה הנחפף יוצר בעצמו (למשל SVM ו-LIFs דורשים הרשאת cluster admin) ומה מקבל מוכן. כל השינויים רק בתוך ה-SVM, ה-zones וה-host של ה-lab, ובסוף המשימה האחרונה הכל נמחק (כללי ה-<a href="#lab">Lab</a>).</p></div>
 <p>שמות קבועים לכל המשימות: SVM בשם <code>svm_lab_fc</code>, LIFs בשם <code>lif_fc_&lt;node&gt;_A</code> ו-<code>lif_fc_&lt;node&gt;_B</code> (לפי ה-fabric), volume בשם <code>vol_lab_ds01</code>, LUN בשם <code>/vol/vol_lab_ds01/lun_ds01</code>, igroup בשם <code>ig_lab_&lt;host&gt;</code> ו-datastore בשם <code>ds_lab_ntap01</code>. את שמות ה-nodes, ה-aggregates והפורטים של ה-lab מקבלים מהחופף.</p>
 <figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>מפת פורטים ו-fabrics</b><span>משימה 1</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>SVM ו-4 FC LIFs</b><span>LIF לכל node בכל fabric (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>volume ו-LUN</b><span>thin, ostype vmware (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>zoning, igroup, map, datastore</b><span>מקצה לקצה (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>הסרה נקייה</b><span>בסדר ההפוך (משימה 5)</span></li></ol></figure>
 <h2>משימות חקירה בכלי הניטור (ייצור, קריאה בלבד)</h2>
@@ -8687,7 +8687,7 @@ lun show -vserver &lt;svm&gt; -fields qos-policy-group
 </ul>
 <div class="box note">
 <p class="boxh">הערה</p>
-<p>החופף משלים: אילו מערכות PowerFlex יש לנו, באיזו צורת פריסה, כמה storage nodes בכל אחת, גרסת core וגרסת Manager, ומי הצרכנים (ESXi, OpenShift, Linux). ב-lab יש 3 שרתי Dell PowerEdge R650 פיזיים.</p>
+<p>החופף משלים: אילו מערכות PowerFlex יש לנו, באיזו צורת פריסה, כמה storage nodes בכל אחת, גרסת core וגרסת Manager, ומי הצרכנים (ESXi, OpenShift, Linux). ב-lab יש 3 שרתי Dell PowerEdge R650 פיזיים, עם 4 רשתות data ב-MTU 9000, ועוד שתי רשתות ניהול: אחת לניהול ואחת ל-iDRAC.</p>
 </div>
 <h2>איך PowerFlex שונה ממערך מרכזי</h2>
 <div class="scroll"><table>
@@ -8822,7 +8822,7 @@ lun show -vserver &lt;svm&gt; -fields qos-policy-group
 <p>אין SAN switch, ולכן הרשת היא הכל:</p>
 <ul>
 <li><strong>Data networks:</strong> אצלנו <strong>4 רשתות דאטה</strong> נפרדות בין SDS ל-SDC, ב-layer 2, כל אחת ב-subnet משלה (class B במערכות החדשות, class C בישנות). ה-SDC מאזן ביניהן (native multipathing: ה-SDC עצמו מפזר את ה-I/O על כל הרשתות).</li>
-<li><strong>MTU:</strong> חייב להיות זהה <strong>בכל</strong> הנתיב, בכל ה-nodes ובסוויץ'. node אחד עם MTU שונה = תקיעות לסירוגין שנראות כמו תקלה בדיסקים.</li>
+<li><strong>MTU:</strong> חייב להיות זהה <strong>בכל</strong> הנתיב, בכל ה-nodes ובסוויץ'. ב-lab כל 4 רשתות ה-data ב-MTU 9000. node אחד עם MTU שונה = תקיעות לסירוגין שנראות כמו תקלה בדיסקים.</li>
 <li><strong>שגיאות NIC, retransmits, pause frames, CRC בסוויץ':</strong> הסיבה הקלאסית ל-"latency בכל ה-SDS אבל לא תמיד אותם".</li>
 <li><strong>שלוש שכבות של latency:</strong> latency של <strong>volume</strong> (מה שה-SDC מרגיש) כולל את הרשת, ובכתיבה גם את ההמתנה לעותק השני. latency של <strong>device</strong> ב-PowerFlex Manager הוא מה שה-SDS מודד מול הדיסק שלו, כולל המתנה בתור בתוך ה-SDS. את זמן הדיסק הפיזי עצמו רואים רק במערכת ההפעלה של ה-SDS: <code>iostat -x</code> או <code>/proc/diskstats</code>. volume איטי עם devices שקטים מצביע על רשת או על עומס ב-SDS, לא על הדיסק.</li>
 </ul>
@@ -9404,6 +9404,7 @@ kubectl get secrets -n powerflex | grep -i cred   # מה כן שמור כ-secret
 <section class="ch" id="c-powerflex-ops" data-id="powerflex-ops" hidden><h1 class="ct">PowerFlex 5: תפעול, scli, SDC ותקלות</h1>
 <h2>scli: ה-CLI של ה-MDM</h2>
 <p>רץ על ה-MDM (או מכל מקום שמותקן בו CLI). ב-4.x ה-login עובר דרך מערכת הניהול, ולכן התחביר שונה מ-3.x. <strong>תמיד <code>scli --help</code> על הגרסה שמולך.</strong></p>
+<p><strong>ההרשאות שלך:</strong> ב-PowerFlex התפעולי (זה שה-CSI של OpenShift מחובר אליו) יש לך קריאה ב-PFMP וגם ב-<code>scli</code>. שם מריצים רק פקודות <code>--query_*</code>, ולא משנים כלום. פקודות כתיבה רק ב-PowerFlex של ה-lab.</p>
 <div class="code"><pre dir="ltr"><code>scli --login --username admin [--management_system_ip &lt;pfmp&gt;]   # 4.x
 scli --query_cluster                 # MDM cluster: primary, secondary, tiebreakers, מצב
 scli --query_all                     # סיכום: PDs, pools, קיבולת, SDS, SDC, volumes
@@ -9585,7 +9586,7 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <h3>הרשתות של PowerFlex</h3>
 <ul>
 <li><strong>Data networks</strong> (SDS↔SDC ו-SDS↔SDS): אצלנו 4 רשתות נפרדות, ב-layer 2, כל אחת ב-subnet משלה (class B במערכות החדשות, class C בישנות).</li>
-<li><strong>Management:</strong> ל-MDM, ל-PFMP, ל-iDRAC.</li>
+<li><strong>Management:</strong> ל-MDM, ל-PFMP, ל-iDRAC. ב-lab אלה שתי רשתות: אחת לניהול ואחת ל-iDRAC.</li>
 <li><strong>בכל חקירת ביצועים:</strong> MTU ושגיאות בכל ה-nodes, בדיוק כמו בפרק <a href="#ip-storage">אחסון על IP</a>. node אחד עם MTU שגוי יוצר latency "אקראי" בכל המערכת.</li>
 </ul>
 <h2>משימות</h2>
@@ -9614,8 +9615,8 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <ul>
 <li><strong>Data networks:</strong> אצלנו <strong>4 רשתות דאטה</strong>, כל אחת ב-<strong>layer 2</strong> וב-subnet משלה: <strong>class B</strong> במערכות החדשות ו-<strong>class C</strong> בישנות. ה-SDC וה-SDS משתמשים בכולן במקביל ומאזנים ביניהן. כשל של רשת אחת = פחות רוחב, לא הפסקה.</li>
 <li><strong>תפקידי IP של SDS:</strong> לכל IP של SDS יש תפקיד: <strong>SDS only</strong> (תעבורה בין SDSים: mirror ו-rebuild), <strong>SDC only</strong> (תעבורה מ-SDCs), או <strong>All</strong>. בעזרת זה מפרידים תעבורת rebuild מתעבורת אפליקציות.</li>
-<li><strong>Management:</strong> רשת נפרדת ל-MDM management, PFMP, iDRAC.</li>
-<li><strong>MTU זהה מקצה לקצה:</strong> בכל NIC ובכל VLAN בסוויץ'. גם ב-vmkernel וב-vSwitch אם ה-SDC ב-ESXi. את הערך שמוגדר אצלנו בודקים ב-PowerFlex Manager ובממשק של ה-node, לא מניחים.</li>
+<li><strong>Management:</strong> נפרד מרשתות ה-data. ב-lab יש שתי רשתות ניהול: אחת לניהול (MDM, PFMP וה-nodes) ואחת ל-iDRAC.</li>
+<li><strong>MTU זהה מקצה לקצה:</strong> בכל NIC ובכל VLAN בסוויץ'. גם ב-vmkernel וב-vSwitch אם ה-SDC ב-ESXi. ב-lab: MTU 9000 בכל 4 רשתות ה-data. מאמתים בכל node (<code>ip link</code>) וב-ping בלי פיצול, כי node אחד עם הגדרה שגויה מספיק כדי ליצור בעיה.</li>
 </ul>
 <h2>בדיקות רשת שכל אחד צריך לדעת</h2>
 <div class="code"><pre dir="ltr"><code>ip -br addr ; ip -s link show ens1f0            # כתובות, ומונים: errors, dropped
@@ -9732,7 +9733,7 @@ netstat -s | grep -i retrans
 <h2>מה תלוי בחומרה של ה-lab</h2>
 <p>ב-lab שלנו יש <strong>3 שרתי Dell PowerEdge R650 פיזיים</strong> שישמשו storage nodes, ו-PFMP רץ על 3 MVMs ב-vCenter. PowerFlex Manager יודע להקים מערכת בכמה דרכים; עם שרתי PowerEdge מתאימות שתי השורות הראשונות בטבלה. החופף מחליט ורושם כאן איזו דרך נבחרה.</p>
 <div class="scroll"><table><thead><tr><th>מה יש ב-lab</th><th>איך פורסים</th><th>מה לא תראו</th></tr></thead><tbody><tr><td>שרתי Dell PowerEdge עם iDRAC שה-Manager מגיע אליו</td><td>גילוי ה-nodes ב-Resources, template, ופריסה של resource group</td><td>כמעט הכל נראה, כולל compliance של firmware</td></tr><tr><td>שרתי Linux (פיזיים או VMs) עם מערכת הפעלה מותקנת</td><td>קובץ התקנה: ב-Getting Started הכפתור <strong>Deploy With Installation File</strong>, עם ה-RPMs של ה-core וקובץ CSV שמתאר את הטופולוגיה</td><td>פריסה מ-template, firmware ו-BIOS ב-compliance</td></tr><tr><td>מערכת PowerFlex שכבר רצה</td><td>Lifecycle → Resource Groups → <strong>Add Existing Resource Group</strong></td><td>את ההתקנה של ה-block עצמה</td></tr></tbody></table></div>
-<p><strong>מה צריך לעבודה בפרק:</strong> שלושת ה-R650 כ-storage nodes (בשביל MDM cluster של שלושה ובשביל pool), לכל אחד לפחות device אחד פנוי לגמרי (דיסק שלם, בלי partition ובלי file system), רשתות ה-data (בייצור יש 4, layer 2, כל אחת ב-subnet משלה) עם אותו MTU בכל הנתיב, ושרת Linux אחד שישמש צרכן (SDC). אם יש ב-lab hosts של ESXi עם SDC מותקן, אפשר לעשות גם את המשימה המשולבת עם vCenter.</p>
+<p><strong>מה צריך לעבודה בפרק:</strong> שלושת ה-R650 כ-storage nodes (בשביל MDM cluster של שלושה ובשביל pool), לכל אחד לפחות device אחד פנוי לגמרי (דיסק שלם, בלי partition ובלי file system), 4 רשתות ה-data של ה-lab (layer 2, כל אחת ב-subnet משלה, MTU 9000 בכל הנתיב), שתי רשתות הניהול (ניהול ו-iDRAC), ושרת Linux אחד שישמש צרכן (SDC). אם יש ב-lab hosts של ESXi עם SDC מותקן, אפשר לעשות גם את המשימה המשולבת עם vCenter.</p>
 <h2>הכנות שמכשילות התקנות</h2>
 <ul><li><strong>DNS:</strong> רשומת A וגם רשומת PTR (הכיוון ההפוך, מכתובת לשם) ל-<code>PFMPHostname</code>, השם שבו נכנסים ל-UI, ולשמות של שלושת ה-MVMs. המדריך דורש את שתיהן לפני ההתקנה.</li><li><strong>NTP:</strong> אותו מקור זמן לכל ה-VMs ולכל ה-nodes. שעון לא מסונכרן שובר את ה-etcd ואת ה-login (ראו <a href="#pfmp">PowerFlex 4</a>).</li><li><strong>כתובות:</strong> לכל MVM כתובת קבועה. טווח של לפחות <strong>5 כתובות פנויות</strong> ברשת הניהול (<code>RoutableIPPoolCIDR</code>), שממנו MetalLB נותן את כתובת ה-UI ושל שירותים פנימיים. ושני טווחים <strong>פרטיים</strong> לרשתות הפנימיות של ה-Kubernetes של PFMP (<code>ClusterReservedIPPoolCIDR</code> ו-<code>ServiceReservedIPPoolCIDR</code>, כל אחד לפחות /23). הם לא יוצאים מה-MVMs, אבל אסור שיתנגשו ברשת אמיתית שה-MVMs צריכים להגיע אליה. ברירת המחדל בקובץ היא 10.42.x.x ו-10.43.x.x, ואם רשתות כאלה קיימות אצלנו משנים.</li><li><strong>משאבים:</strong> לפי מדריך 4.6.x, לכל MVM: 14 vCPU, 32GB RAM (יותר במערכות גדולות) ו-600GB דיסק. ב-lab אפשר לרדת מזה רק באישור החופף, ורושמים שזו חריגה. זכור את באג המשאבים של 4.5–4.6 מ-<a href="#pfmp">PowerFlex 4</a>.</li><li><strong>רשת סגורה:</strong> כל מה שההתקנה צריכה חייב להגיע מראש. בלי אינטרנט אין SupportAssist (שירות החיבור של Dell, שמוריד compliance files), ולכן ה-compliance file נטען מנתיב רשת מקומי. לפי מדריך 4.6.x זה share של <strong>CIFS בלבד</strong>, בפורמט <code>\\host\share\file.zip</code>. צריך share כזה ברשת ה-lab.</li></ul>
 <h2>החבילה offline</h2>
@@ -9789,7 +9790,7 @@ scli --query_all_sdc          # consumers, connected or not
 <div class="ex" data-h="3" data-lv="5" id="ex-pflex-lab-2" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-2" id="cb-pflex-lab-2"> בוצע</label></div>
 <p class="ext">תכנון וחבילה offline</p>
-<p>הכן ובדוק את כל מה שההתקנה צריכה, לפני שנוגעים ב-vCenter. עובדים לפי "מה תלוי בחומרה", "הכנות שמכשילות התקנות" ו"החבילה offline" למעלה.</p><ol><li><strong>מסלול:</strong> קבע עם החופף דרך פריסה שמתאימה לחומרה (template, קובץ CSV או מערכת קיימת), ונמק.</li><li><strong>גיליון תכנון:</strong> שמות וכתובות ל-installer VM ולשלושת ה-MVMs; PFMPHostname ו-PFMPHostIP; RoutableIPPoolCIDR; שני הטווחים הפנימיים; storage nodes (ניהול, כל רשתות ה-data עם subnet לכל אחת, devices פנויים לפי <code>lsblk</code>); שרת Linux ל-SDC; datastore עם מקום לארבעה VMs.</li><li><strong>הוכחות:</strong> הכתובות פנויות (ping ורשימת הכתובות של ה-lab); DNS בשני הכיוונים (<code>dig +short &lt;fqdn&gt;</code>, <code>dig +short -x &lt;ip&gt;</code>); NTP עובד (<code>chronyc sources</code>); הטווחים הפנימיים לא קיימים ברשת שלנו (טבלאות ניתוב ותיעוד הרשת).</li><li><strong>חבילה:</strong> רשימת קבצים עם <code>sha256sum</code> לפני ההעברה לרשת הסגורה ואחריה, לפי נוהל הצוות.</li><li><strong>share מקומי:</strong> share של CIFS ל-compliance file. הוכח קריאה מרשת הניהול: <code>smbclient //&lt;host&gt;/&lt;share&gt; -U &lt;user&gt; -c ls</code>.</li></ol><p><strong>ביקורת:</strong> החופף בודק וחותם (שם ותאריך). בלי חתימה לא ממשיכים למשימה הבאה.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>המסלול מתאים לחומרה: 3 שרתי R650. template רק אם ה-Manager מגיע ל-iDRAC שלהם ומגלה אותם; אחרת קובץ CSV.</li><li>חמש כתובות פנויות לפחות ב-RoutableIPPoolCIDR, ו-PFMPHostIP בתוך הטווח. הוכחה שהן פנויות, לא הנחה.</li><li>A ו-PTR לכל השמות, עם פלט של dig. שמות באותיות קטנות.</li><li>שני הטווחים הפנימיים פרטיים, לפחות /23, ולא חופפים לרשת שה-MVMs צריכים להגיע אליה (DNS, NTP, vCenter, ה-nodes). ברירת המחדל 10.42/10.43 נבדקה ולא סתם הועתקה.</li><li>devices פנויים באמת: בלי partitions ובלי file system ב-<code>lsblk -f</code>.</li><li>sha256 תואם בשני הצדדים לכל קובץ. השמות מהחבילה, לא מהדף.</li><li>ה-share נקרא בפועל, בפורמט \\host\share שהמדריך מצפה לו.</li></ul></details>
+<p>הכן ובדוק את כל מה שההתקנה צריכה, לפני שנוגעים ב-vCenter. עובדים לפי "מה תלוי בחומרה", "הכנות שמכשילות התקנות" ו"החבילה offline" למעלה.</p><ol><li><strong>מסלול:</strong> קבע עם החופף דרך פריסה שמתאימה לחומרה (template, קובץ CSV או מערכת קיימת), ונמק.</li><li><strong>גיליון תכנון:</strong> שמות וכתובות ל-installer VM ולשלושת ה-MVMs; PFMPHostname ו-PFMPHostIP; RoutableIPPoolCIDR; שני הטווחים הפנימיים; storage nodes (כתובת ניהול, כתובת iDRAC, ארבע רשתות ה-data עם subnet לכל אחת ו-MTU 9000, devices פנויים לפי <code>lsblk</code>); שרת Linux ל-SDC; datastore עם מקום לארבעה VMs.</li><li><strong>הוכחות:</strong> הכתובות פנויות (ping ורשימת הכתובות של ה-lab); DNS בשני הכיוונים (<code>dig +short &lt;fqdn&gt;</code>, <code>dig +short -x &lt;ip&gt;</code>); NTP עובד (<code>chronyc sources</code>); הטווחים הפנימיים לא קיימים ברשת שלנו (טבלאות ניתוב ותיעוד הרשת).</li><li><strong>חבילה:</strong> רשימת קבצים עם <code>sha256sum</code> לפני ההעברה לרשת הסגורה ואחריה, לפי נוהל הצוות.</li><li><strong>share מקומי:</strong> share של CIFS ל-compliance file. הוכח קריאה מרשת הניהול: <code>smbclient //&lt;host&gt;/&lt;share&gt; -U &lt;user&gt; -c ls</code>.</li></ol><p><strong>ביקורת:</strong> החופף בודק וחותם (שם ותאריך). בלי חתימה לא ממשיכים למשימה הבאה.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>המסלול מתאים לחומרה: 3 שרתי R650. template רק אם ה-Manager מגיע ל-iDRAC שלהם ומגלה אותם; אחרת קובץ CSV.</li><li>חמש כתובות פנויות לפחות ב-RoutableIPPoolCIDR, ו-PFMPHostIP בתוך הטווח. הוכחה שהן פנויות, לא הנחה.</li><li>A ו-PTR לכל השמות, עם פלט של dig. שמות באותיות קטנות.</li><li>שני הטווחים הפנימיים פרטיים, לפחות /23, ולא חופפים לרשת שה-MVMs צריכים להגיע אליה (DNS, NTP, vCenter, ה-nodes). ברירת המחדל 10.42/10.43 נבדקה ולא סתם הועתקה.</li><li>devices פנויים באמת: בלי partitions ובלי file system ב-<code>lsblk -f</code>.</li><li>sha256 תואם בשני הצדדים לכל קובץ. השמות מהחבילה, לא מהדף.</li><li>ה-share נקרא בפועל, בפורמט \\host\share שהמדריך מצפה לו.</li></ul></details>
 </div>
 <div class="ex" data-h="2.5" data-lv="5" id="ex-pflex-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-3" id="cb-pflex-lab-3"> בוצע</label></div>
@@ -9804,7 +9805,7 @@ scli --query_all_sdc          # consumers, connected or not
 <div class="ex" data-h="2" data-lv="5" id="ex-pflex-lab-5" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-5" id="cb-pflex-lab-5"> בוצע</label></div>
 <p class="ext">הגדרה ראשונית של PowerFlex Manager</p>
-<p>PowerFlex Manager מוכן לפריסה, לפי Configuring PowerFlex Manager במדריך והטבלה "אחרי PFMP" למעלה.</p><ol><li>עבור את ה-Initial Configuration wizard (SupportAssist כבוי) ורשום מה בחרת.</li><li>טען את ה-compatibility matrix ואז את ה-compliance file מה-share. חכה שה-State יראה שהוא זמין, סמן אותו כברירת מחדל, ורשום כמה זמן זה לקח.</li><li>Settings → Networking → Networks: ניהול וכל רשתות ה-data (VLAN, subnet, gateway, טווח כתובות, MTU) לפי הגיליון.</li><li>Settings → License Management: מה המצב? אם אין רישיון, מה המשמעות ומה החופף החליט.</li><li>צור משתמש צפייה בלבד (Settings, אזור המשתמשים) למשימות הניטור.</li><li>ב-Getting Started: אילו פריטים מסומנים כהושלמו?</li></ol><p><strong>ביקורת:</strong> החופף בודק וחותם (שם ותאריך). בלי חתימה לא ממשיכים למשימה הבאה.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>סדר נכון: compatibility matrix לפני ברירת המחדל של compliance.</li><li>compliance file זמין (State מלא) ומסומן כברירת מחדל. אם נכשל: לרוב נתיב ה-share לא בפורמט \\host\share\file, הרשאות, או קובץ חלקי (בודקים sha256).</li><li>רשתות תואמות לגיליון ולמה שמוגדר בפועל בסוויצ'ים של ה-lab, כולל MTU.</li><li>משתמש צפייה קיים והנחפף נכנס איתו. אין שימוש שוטף במשתמש הראשי.</li><li>ב-Getting Started מסומנים לפחות compliance ורשתות.</li></ul></details>
+<p>PowerFlex Manager מוכן לפריסה, לפי Configuring PowerFlex Manager במדריך והטבלה "אחרי PFMP" למעלה.</p><ol><li>עבור את ה-Initial Configuration wizard (SupportAssist כבוי) ורשום מה בחרת.</li><li>טען את ה-compatibility matrix ואז את ה-compliance file מה-share. חכה שה-State יראה שהוא זמין, סמן אותו כברירת מחדל, ורשום כמה זמן זה לקח.</li><li>Settings → Networking → Networks: רשת הניהול וארבע רשתות ה-data (VLAN, subnet, gateway, טווח כתובות, MTU 9000) לפי הגיליון.</li><li>Settings → License Management: מה המצב? אם אין רישיון, מה המשמעות ומה החופף החליט.</li><li>צור משתמש צפייה בלבד (Settings, אזור המשתמשים) למשימות הניטור.</li><li>ב-Getting Started: אילו פריטים מסומנים כהושלמו?</li></ol><p><strong>ביקורת:</strong> החופף בודק וחותם (שם ותאריך). בלי חתימה לא ממשיכים למשימה הבאה.</p><details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>סדר נכון: compatibility matrix לפני ברירת המחדל של compliance.</li><li>compliance file זמין (State מלא) ומסומן כברירת מחדל. אם נכשל: לרוב נתיב ה-share לא בפורמט \\host\share\file, הרשאות, או קובץ חלקי (בודקים sha256).</li><li>רשתות תואמות לגיליון ולמה שמוגדר בפועל בסוויצ'ים של ה-lab, כולל MTU.</li><li>משתמש צפייה קיים והנחפף נכנס איתו. אין שימוש שוטף במשתמש הראשי.</li><li>ב-Getting Started מסומנים לפחות compliance ורשתות.</li></ul></details>
 </div>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-pflex-perf-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-perf-1" id="cb-pflex-perf-1"> בוצע</label></div>
@@ -9812,7 +9813,7 @@ scli --query_all_sdc          # consumers, connected or not
 <p>לפני פריסת ה-block: כתוב סקריפט שמריץ <code>ping -M do -s 8972</code> מכל storage node של ה-lab לכל node אחר, בכל רשתות ה-data (כתובות מגיליון התכנון), ומדפיס רק כישלונות. הרץ ו<strong>רשום</strong> כל כישלון (מקור, יעד, רשת) או שלא היו. שמור את הסקריפט לחקירות ביצועים.</p>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>הסקריפט: לולאה על כל ה-IPs של כל רשת data (מגיליון התכנון), מכל node לכל node אחר, עם <code>ping -M do -s 8972</code>, ומדפיס רק כישלונות עם שלושה פרטים: node מקור, IP יעד ורשת. דוגמה למה שמצופה, על כל node:<div class="code"><pre dir="ltr"><code>for ip in $(cat data1.txt data2.txt data3.txt data4.txt); do
   ping -M do -s 8972 -c 3 -W 1 -q "$ip" &gt;/dev/null 2&gt;&amp;1 || echo "$(hostname) -&gt; $ip FAIL"
-done</code></pre></div></li><li>למה 8972: ב-MTU של 9000, 9000 פחות 20 בתים של IP header ו-8 של ICMP. <code>-M do</code> אוסר פיצול. בלעדיו פקטה גדולה מתפצלת, עוברת, והבעיה מוסתרת.</li><li>כדי לוודא שה-ping יוצא מה-interface של רשת ה-data ולא דרך הניהול, אפשר לציין את כתובת המקור (<code>-I &lt;ip מקומי&gt;</code>). הנחפף צריך לבדוק גם <code>ip link</code>: אותו MTU על ה-interfaces של ה-data בכל node.</li><li>קריאת התוצאה: כל הכישלונות של node אחד, מכל הכיוונים = ה-interface של ה-node הזה או הפורט שלו בסוויץ'. כישלון בין שני nodes בלבד = הנתיב ביניהם. כישלון ברשת אחת בלבד = הגדרה של אותה רשת.</li><li>טעויות נפוצות: <code>-s 9000</code> (תמיד ייכשל, כי ה-headers מוסיפים 28 בתים); לבדוק רק חלק מרשתות ה-data; להריץ רק מ-node אחד; להדפיס את כל התוצאות ולא רק את הכישלונות, כך שכישלון אחד נבלע.</li><li>לפי הסביבה שלכם: הכתובות ומספר רשתות ה-data לפי גיליון התכנון של ה-lab. "אין כישלונות" היא תשובה תקינה, אם הנחפף מראה שהסקריפט רץ על כל ה-nodes ועל כל הרשתות.</li><li>לשאול: למה node אחד עם MTU שגוי יוצר latency "אקראי" בכל המערכת, ולא רק אצלו?</li></ul></details>
+done</code></pre></div></li><li>למה 8972: ב-MTU של 9000, 9000 פחות 20 בתים של IP header ו-8 של ICMP. <code>-M do</code> אוסר פיצול. בלעדיו פקטה גדולה מתפצלת, עוברת, והבעיה מוסתרת.</li><li>כדי לוודא שה-ping יוצא מה-interface של רשת ה-data ולא דרך הניהול, אפשר לציין את כתובת המקור (<code>-I &lt;ip מקומי&gt;</code>). הנחפף צריך לבדוק גם <code>ip link</code>: אותו MTU על ה-interfaces של ה-data בכל node.</li><li>קריאת התוצאה: כל הכישלונות של node אחד, מכל הכיוונים = ה-interface של ה-node הזה או הפורט שלו בסוויץ'. כישלון בין שני nodes בלבד = הנתיב ביניהם. כישלון ברשת אחת בלבד = הגדרה של אותה רשת.</li><li>טעויות נפוצות: <code>-s 9000</code> (תמיד ייכשל, כי ה-headers מוסיפים 28 בתים); לבדוק רק חלק מרשתות ה-data; להריץ רק מ-node אחד; להדפיס את כל התוצאות ולא רק את הכישלונות, כך שכישלון אחד נבלע.</li><li>ב-lab יש 4 רשתות data, כולן ב-MTU 9000. הכתובות לפי גיליון התכנון. "אין כישלונות" היא תשובה תקינה, אם הנחפף מראה שהסקריפט רץ על כל ה-nodes ועל כל הרשתות.</li><li>לשאול: למה node אחד עם MTU שגוי יוצר latency "אקראי" בכל המערכת, ולא רק אצלו?</li></ul></details>
 </div>
 <div class="ex" data-h="5" data-lv="5" id="ex-pflex-lab-6" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-6" id="cb-pflex-lab-6"> בוצע</label></div>
@@ -10199,7 +10200,7 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <li>הפוד החדש מקבל <strong>Multi-Attach error</strong>.</li>
 <li>Kubernetes מחכה (בברירת מחדל כ-6 דקות) לפני force detach, ובחלק מהמקרים לא עושה את זה בכלל כדי לא לסכן דאטה.</li>
 <li><strong>Non-graceful node shutdown:</strong> taint (סימון על נוד שמשנה מה מותר לרוץ עליו) <code>node.kubernetes.io/out-of-service</code> על נוד שבוודאות כבוי מאפשר ל-Kubernetes לנתק את ה-volumes מיד.</li>
-<li>ל-PowerFlex יש מודול של Dell בשם <strong>CSM Resiliency (podmon)</strong> שעושה את זה אוטומטית: מזהה נוד מת ומעביר פודים בצורה בטוחה. אם הוא מותקן אצלנו, רואים אותו כ-container נוסף בפודים של ה-driver.</li>
+<li>ל-PowerFlex יש מודול של Dell בשם <strong>CSM Resiliency (podmon)</strong> שעושה את זה אוטומטית: מזהה נוד מת ומעביר פודים בצורה בטוחה. <strong>אצלנו הוא לא מותקן.</strong> מה הוא עושה ולמה הוא קיים: בפרק <a href="#csi">OpenShift 4</a>.</li>
 </ul>
 <h2>OpenShift: מה שונה</h2>
 <ul>
@@ -10415,7 +10416,7 @@ volumeDevices:
 <p>הבא: <a href="#csi">OpenShift 4</a>: ה-CSI של PowerFlex. אחריו: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
 </div></section>
 <section class="ch" id="c-csi" data-id="csi" hidden><h1 class="ct">OpenShift 4: ה-CSI של PowerFlex</h1>
-<p><strong>CSI</strong> (Container Storage Interface) הוא התקן שדרכו Kubernetes מדבר עם מערכת אחסון: היצרן כותב driver, ו-OpenShift קורא לו כדי ליצור, לחבר ולנתק volumes. ה-CSI שלנו הוא <strong>CSI PowerFlex</strong> (שם ה-driver: <code>csi-vxflexos.dellemc.com</code>), חלק מ-Dell <strong>Container Storage Modules (CSM)</strong>. אצלנו הוא מותקן עם <strong>Helm</strong> (כלי שמתקין אפליקציה ל-Kubernetes מחבילה שנקראת chart, לפי קובץ הגדרות <code>values.yaml</code>), ב-namespace <code>dell-csi-operator</code>. אנחנו מתקינים, משדרגים ומתחזקים אותו, ואנחנו הראשונים שקוראים לנו כשפוד לא מקבל volume.</p>
+<p><strong>CSI</strong> (Container Storage Interface) הוא התקן שדרכו Kubernetes מדבר עם מערכת אחסון: היצרן כותב driver, ו-OpenShift קורא לו כדי ליצור, לחבר ולנתק volumes. ה-CSI שלנו הוא <strong>CSI PowerFlex</strong> (שם ה-driver: <code>csi-vxflexos.dellemc.com</code>), חלק מ-Dell <strong>Container Storage Modules (CSM)</strong>. אצלנו הוא מותקן עם <strong>Helm</strong> (כלי שמתקין אפליקציה ל-Kubernetes מחבילה שנקראת chart, לפי קובץ הגדרות <code>values.yaml</code>), ב-namespace <code>dell-csi-operator</code>. ההתקנה היא <code>helm install</code> רגיל, בלי סקריפט התקנה ובלי שם release קבוע. את השם מוצאים בעמודה NAME של <code>helm list -n dell-csi-operator</code>, ובפקודות בקורס הוא כתוב <code>&lt;release&gt;</code>. אנחנו מתקינים, משדרגים ומתחזקים אותו, ואנחנו הראשונים שקוראים לנו כשפוד לא מקבל volume.</p>
 <h2>מה רץ בקלאסטר</h2>
 <p><strong>Controller</strong> (Deployment, בדרך כלל 2 replicas עם leader election: לכל sidecar יש בכל רגע replica אחת פעילה, והשנייה ממתינה להחליף אותה). בטבלה שם ה-image; ה-container בפוד נקרא בלי הקידומת <code>csi-</code> (למשל <code>attacher</code>), ו-<code>oc get pod &lt;controller-pod&gt; -n dell-csi-operator -o jsonpath='{.spec.containers[*].name}'</code> מראה את השמות:</p>
 <div class="scroll"><table>
@@ -10547,7 +10548,7 @@ volumeDevices:
 <td>התראות על volumes לא תקינים, כ-events</td>
 </tr>
 <tr>
-<td><code>podmon</code> (אם Resiliency מופעל)</td>
+<td><code>podmon</code> (רק כש-Resiliency מותקן. אצלנו לא)</td>
 <td>נודים ופודים</td>
 <td>REST של PowerFlex</td>
 <td>זיהוי נוד/SDC מנותק והעברת פודים</td>
@@ -10595,7 +10596,7 @@ volumeDevices:
 <td></td>
 </tr>
 <tr>
-<td><code>podmon</code> (אם Resiliency)</td>
+<td><code>podmon</code> (רק כש-Resiliency מותקן. אצלנו לא)</td>
 <td>בודק מהנוד אם ה-SDC מחובר ואם יש I/O</td>
 <td>מזין את ההחלטות של podmon ב-controller</td>
 </tr>
@@ -10805,9 +10806,19 @@ allowedTopologies:
 <h2>מודולים נוספים של CSM</h2>
 <ul>
 <li><strong>Observability (אצלנו לא בשימוש):</strong> metrics של PowerFlex (IOPS, latency, bandwidth per volume, SDC) ל-OpenTelemetry Collector (רכיב שאוסף מדדים ומעביר אותם הלאה) → Prometheus → Grafana, כולל topology של PV ↔ volume. <strong>בקלאסטר עמוס:</strong> להגדיר requests/limits לכל רכיב, ולהעדיף את ה-Prometheus של OpenShift (user-workload monitoring) במקום Prometheus נוסף. אצלנו ה-Grafana של PowerFlex מקבל נתונים ישירות מה-API של PowerFlex (ראה <a href="#pflex-lab">PowerFlex: lab</a>).</li>
-<li><strong>Resiliency (podmon):</strong> מזהה נוד/SDC שאיבד קשר ומעביר פודים בצורה בטוחה. פותר את בעיית ה-Multi-Attach אחרי נפילת נוד. מופעל רק אם יש container <code>podmon</code> בפודים של ה-driver.</li>
+<li><strong>Resiliency (podmon):</strong> אצלנו לא מותקן. מזהה נוד או SDC שאיבד קשר ומעביר פודים בצורה בטוחה. פירוט בסעיף הבא.</li>
 <li><strong>Replication:</strong> אצלנו לא בשימוש. <strong>Authorization:</strong> מודול נוסף לפי צורך.</li>
 </ul>
+<h3>CSM Resiliency (podmon): מה הוא פותר</h3>
+<p><strong>אצלנו הוא לא מותקן.</strong> בכל זאת צריך להבין אותו, כי הוא עונה על בעיה שתפגוש: פוד שתקוע אחרי שנוד נפל.</p>
+<p><strong>הבעיה:</strong> נוד נופל בלי להתנתק כמו שצריך (חשמל, קרנל, רשת). על הנוד רץ פוד של StatefulSet עם PVC מסוג RWO. Kubernetes רוצה להריץ את הפוד בנוד אחר, אבל ה-VolumeAttachment עדיין אומר שה-volume מחובר לנוד המת. RWO אומר נוד אחד בלבד, ולכן הפוד החדש נתקע ב-ContainerCreating עם <strong>Multi-Attach error</strong>. Kubernetes לא מנתק בכוח, כי הוא לא יודע אם הנוד באמת מת או רק מנותק מה-API וממשיך לכתוב. שני נודים שכותבים לאותו volume = נתונים הרוסים.</p>
+<p><strong>מה podmon עושה:</strong> הוא container נוסף בפודים של ה-driver, ב-controller ובכל נוד.</p>
+<ul>
+<li><strong>ב-controller:</strong> עוקב אחרי נודים שהפכו ל-NotReady. לפני כל פעולה הוא שואל את PowerFlex אם ה-SDC של הנוד עדיין מחובר, ואם יש I/O על ה-volumes של הפוד. רק אם אין קשר ואין I/O, הוא מוחק בכוח את הפוד ואת ה-VolumeAttachments שלו, ושם taint על הנוד. הפוד עולה בנוד בריא.</li>
+<li><strong>בנוד:</strong> כשהנוד חוזר, הוא מנקה את ה-mounts של הפודים שעברו, ורק אז מסיר את ה-taint. כך הנוד לא מחזיק mount ישן של volume שכבר רץ במקום אחר.</li>
+<li>הוא מגן רק על פודים שסומנו ב-label שלו. פוד בלי ה-label מטופל כמו בלי podmon.</li>
+</ul>
+<p><strong>למה זה חשוב:</strong> הבדיקה במערך היא מה ש-Kubernetes לבד לא יודע לעשות. בלי podmon, אדם צריך לוודא שהנוד באמת כבוי, ורק אז לשים את ה-taint <code>node.kubernetes.io/out-of-service</code> או לנתק ידנית (<a href="#k8s">OpenShift 2</a>). זה מה שעושים אצלנו. עד שמישהו מגיע, האפליקציה למטה.</p>
 <h2>גרסאות אצלנו</h2>
 <div class="scroll"><table>
 <thead>
@@ -11331,9 +11342,16 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <li><code>ProvisioningFailed</code>: login ל-PFMP נכשל (secret, תוקף סיסמה, endpoint של 3.x מול 4.x), pool מלא, storagepool/systemID שגוי ב-SC, אין נוד עם topology label מתאים.</li>
 </ul>
 <h2>תקלה 6: Multi-Attach אחרי נפילת נוד</h2>
-<p>ראו <a href="#k8s">OpenShift 2</a>: VA עדיין על הנוד המת. פתרון: לוודא שהנוד באמת כבוי, taint של out-of-service, או CSM Resiliency.</p>
+<p>ראו <a href="#k8s">OpenShift 2</a>: VA עדיין על הנוד המת. פתרון: לוודא שהנוד באמת כבוי, ואז taint של out-of-service. CSM Resiliency (podmon) עושה את זה אוטומטית, אבל אצלנו הוא לא מותקן (<a href="#csi">OpenShift 4</a>).</p>
 <h2>תקלה 7: mount שלוקח 10 דקות</h2>
 <p>volume עם מיליוני קבצים, וכל הפעלה של הפוד לוקחת דקות. השורש: SELinux relabel או fsGroup chown רקורסיבי. לא בעיית אחסון בכלל.</p>
+<h2>איפה מחפשים את הלוגים: oc logs ו-Elastic</h2>
+<ul>
+<li><strong><code>oc logs</code>:</strong> קלאסטר אחד, ורק מה שעדיין בפוד. אחרי restart של פוד נשאר רק הלוג של הגלגול הקודם (<code>--previous</code>), ופוד שנמחק לוקח את הלוג איתו. טוב לתקלה שקורית עכשיו.</li>
+<li><strong>Elastic</strong> (Elasticsearch, מאגר לוגים מרכזי עם חיפוש): ה-<strong>OpenShift Logging Operator</strong> (רכיב של OpenShift שאוסף את הלוגים של הפודים ושולח אותם החוצה) שולח לשם את הלוגים של כל ה-drivers של ה-CSI, <strong>מכל קלאסטרי OpenShift</strong>. שם מחפשים כשהתקלה הייתה אתמול, כשהפוד כבר הוחלף, או כשרוצים לדעת אם אותה שגיאה מופיעה בכמה קלאסטרים.</li>
+<li><strong>איך מחפשים:</strong> מסננים לפי namespace (<code>dell-csi-operator</code>, או <code>trident</code>), container (driver, attacher, provisioner, sdc), ושם ה-PV או הנוד. איזה שדה מבדיל בין קלאסטרים: בודקים ב-Elastic, לפי מה שהוגדר אצלנו.</li>
+<li>תקלה 3 היא הדוגמה: הלולאה של blkdev נראתה בלוגים של כמה נודים. ב-Elastic רואים בחיפוש אחד באילו נודים ובאילו קלאסטרים היא מופיעה, ומתי התחילה.</li>
+</ul>
 <h2>משימות</h2>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-ocp-trouble-6" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ocp-trouble-6" id="cb-ocp-trouble-6"> בוצע</label></div>
@@ -11343,7 +11361,7 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <li><code>oc get volumeattachment -o custom-columns=NAME:.metadata.name,DRIVER:.spec.attacher,PV:.spec.source.persistentVolumeName,NODE:.spec.nodeName,ATTACHED:.status.attached,DELETING:.metadata.deletionTimestamp</code></li>
 <li>לכל VA: ה-PV והנוד קיימים (Ready)? <code>deletionTimestamp</code> ישן? <code>ATTACHED</code> false? הודעה ב-<code>.status.attachError</code> או <code>.status.detachError</code>?</li>
 <li><code>oc get pv</code>: Released, Failed, או deletionTimestamp.</li>
-<li>לכל חשוד: <code>oc logs &lt;pod שמחזיק את ה-lease&gt; -n dell-csi-operator -c attacher | grep &lt;pv&gt;</code> (ב-Trident: לוג trident-controller), ובמערך: ה-volume קיים וממופה לנוד? (PowerFlex: ל-SDC של הנוד. Trident: <code>vserver nvme subsystem map show</code> ו-<code>vserver nvme subsystem host show</code>.)</li>
+<li>לכל חשוד: <code>oc logs &lt;pod שמחזיק את ה-lease&gt; -n dell-csi-operator -c attacher | grep &lt;pv&gt;</code> (ב-Trident: לוג trident-controller; לוג מלפני כמה ימים: חיפוש של שם ה-PV ב-Elastic), ובמערך: ה-volume קיים וממופה לנוד? (PowerFlex: ל-SDC של הנוד. Trident: <code>vserver nvme subsystem map show</code> ו-<code>vserver nvme subsystem host show</code>.)</li>
 </ol>
 <p>תוצר: החשודים עם ראיה והצעה, בלי לשנות כלום. לא נמצא כלום? כתוב סקריפט קריאה קבוע ומה הוא היה מדפיס בבעיה.</p>
 <details>
@@ -11371,10 +11389,10 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 </div>
 <div class="box warn">
 <p class="boxh">ה-PowerFlex שה-lab מחובר אליו</p>
-<p>ה-CSI בקלאסטר ה-lab מחובר למערכת PowerFlex פעילה. אתה עובד רק בצד של OpenShift: volumes נוצרים ונמחקים רק דרך PVCs. ב-PowerFlex רק מסתכלים (פקודות <code>scli --query_*</code> או המסכים של PFMP), ולא משנים שם כלום. צריך משהו בצד של PowerFlex? פונים לחופף.</p>
+<p>ה-CSI בקלאסטר ה-lab מחובר למערכת PowerFlex פעילה. אתה עובד רק בצד של OpenShift: volumes נוצרים ונמחקים רק דרך PVCs. ב-PowerFlex רק מסתכלים: יש לך הרשאת קריאה גם ב-PFMP וגם ב-<code>scli</code>, ומריצים רק פקודות <code>scli --query_*</code>. לא משנים שם כלום. צריך משהו בצד של PowerFlex? פונים לחופף.</p>
 </div>
 <h2>איך מנטרים CSI אצלנו: מה מסתכלים, איפה, ומה תקין</h2>
-<p>ל-CSI אין "מסך אחד". המצב שלו מפוזר בין Helm, ה-pods של ה-driver, אובייקטים של Kubernetes, ה-Prometheus של OpenShift, וה-Grafana של PowerFlex. הטבלה היא הסדר שבו עוברים עליהם, מהשכבה העליונה למטה:</p>
+<p>ל-CSI אין "מסך אחד". המצב שלו מפוזר בין Helm, ה-pods של ה-driver, אובייקטים של Kubernetes, ה-Prometheus של OpenShift, הלוגים ב-Elastic, וה-Grafana של PowerFlex. הטבלה היא הסדר שבו עוברים עליהם, מהשכבה העליונה למטה:</p>
 <div class="scroll"><table>
 <thead><tr><th>מה</th><th>איך רואים</th><th>מה תקין</th><th>מה חשוד</th></tr></thead>
 <tbody>
@@ -11383,6 +11401,7 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <tr><td>ה-node plugin</td><td><code>oc get ds -n dell-csi-operator</code></td><td>DESIRED = CURRENT = READY = מספר ה-workers שאמורים לקבל אחסון</td><td>READY קטן מ-DESIRED: נוד בלי אחסון PowerFlex. מיד <code>oc get pods -n dell-csi-operator -o wide</code> לאיזה נוד</td></tr>
 <tr><td>רישום בנודים</td><td><code>oc get csinode -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.drivers[*].name}{"\n"}{end}'</code></td><td>כל worker מציג <code>csi-vxflexos.dellemc.com</code> (ואם יש, <code>csi.trident.netapp.io</code>)</td><td>worker בלי ה-driver: ה-registrar לא רשם אותו</td></tr>
 <tr><td>Events</td><td><code>oc get events -A --field-selector type=Warning --sort-by=.lastTimestamp | grep -E "ProvisioningFailed|FailedAttachVolume|FailedMount|VolumeResizeFailed"</code></td><td>אין, או בודדים וחולפים</td><td>אותה שגיאה שחוזרת על אותו PVC או נוד. events נשמרים רק כמה שעות: מה שחשוב, מעתיקים</td></tr>
+<tr><td>לוגים של ה-driver</td><td>קלאסטר אחד, עכשיו: <code>oc logs -n dell-csi-operator &lt;pod&gt; -c &lt;container&gt;</code>. אתמול, או כמה קלאסטרים: Elastic (<a href="#ocp-trouble">OpenShift 6</a>)</td><td>שגיאות בודדות שלא חוזרות</td><td>אותה שגיאה בהרבה נודים או בכמה קלאסטרים באותו חלון זמן: סיבה משותפת</td></tr>
 <tr><td>VolumeAttachments</td><td>הבדיקה מ-<a href="#ocp-trouble">OpenShift 6</a> (בדיקת בריאות ל-VolumeAttachments)</td><td>כולם <code>ATTACHED=true</code>, בלי <code>deletionTimestamp</code> ישן</td><td>attached=false יותר מכמה דקות, attachError/detachError</td></tr>
 <tr><td>Cluster operators</td><td><code>oc get co storage csi-snapshot-controller</code></td><td>Available=True, Degraded=False</td><td>csi-snapshot-controller לא תקין = אף VolumeSnapshot לא יתקדם, לכל ה-drivers</td></tr>
 <tr><td>Trident</td><td><code>oc get tbc -n trident</code>, <code>tridentctl get backend -n trident</code></td><td>TBC: PHASE <code>Bound</code>, STATUS <code>Success</code>; backend: STATE <code>online</code></td><td>backend ב-<code>offline</code> או <code>failed</code>: Trident לא מגיע ל-SVM (סיסמה, LIF ניהול, תעודה)</td></tr>
@@ -11414,7 +11433,7 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 <ol>
 <li><strong>רוחבי או נקודתי?</strong> כמה PVCs, כמה נודים, איזה driver. כמה נודים באותו חלון זמן = מחפשים סיבה משותפת (PowerFlex, PFMP, רשת, שדרוג), לא תקלה בכל נוד.</li>
 <li><strong>מצב האובייקט:</strong> PVC, פוד, VolumeAttachment. ה-event המדויק מכריע באיזה שלב נתקענו (העץ ב-<a href="#ocp-trouble">OpenShift 6</a>).</li>
-<li><strong>הלוג הנכון:</strong> ה-sidecar של השלב, מה-pod שמחזיק את ה-lease שלו, יחד עם container ה-driver באותו pod ובאותו טווח זמן. לשלבים בנוד: ה-node pod של אותו נוד.</li>
+<li><strong>הלוג הנכון:</strong> ה-sidecar של השלב, מה-pod שמחזיק את ה-lease שלו, יחד עם container ה-driver באותו pod ובאותו טווח זמן. לשלבים בנוד: ה-node pod של אותו נוד. התקלה עברה, או שהפוד הוחלף: אותו לוג ב-Elastic.</li>
 <li><strong>המערך (בקריאה בלבד):</strong> ה-volume קיים? ממופה ל-SDC הנכון? ה-SDC מחובר?</li>
 <li>בייצור: רק קריאה. כל שינוי, גם "רק restart ל-pod", עובר תהליך.</li>
 </ol>
@@ -11489,7 +11508,7 @@ mirror:
 <li>צור namespace <code>dell-csi-operator</code>.</li>
 <li><strong>Secret:</strong> <code>config.yaml</code> לפי <a href="#csi">OpenShift 4</a>. systemID, endpoint של PFMP, MDMs ומשתמש CSI ייעודי מקבלים מהחופף: ב-PowerFlex לא יוצרים כלום. ואז <code>oc create secret generic vxflexos-config -n dell-csi-operator --from-file=config=config.yaml</code>. מחק את הקובץ.</li>
 <li><strong>קובץ values:</strong> התחל מ-<code>values.yaml</code> שבא עם ה-chart של אותה גרסה. שנה רק: 2 replicas ל-controller, התקנת SDC מופעלת, שם SDC לפי שם הנוד, ו-images פנימיים אם אין ITMS. השווה ל-values של הייצור.</li>
-<li><strong>התקנה:</strong> <code>helm install &lt;release&gt; &lt;chart-dir&gt; -n dell-csi-operator -f my-values.yaml</code>.</li>
+<li><strong>התקנה:</strong> <code>helm install &lt;release&gt; &lt;chart-dir&gt; -n dell-csi-operator -f my-values.yaml</code>. אין שם release קבוע: בחר שם ורשום אותו בתוצר. בייצור מוצאים את השם ב-<code>helm list -n dell-csi-operator</code>.</li>
 <li><strong>rollout:</strong> <code>oc get pods -n dell-csi-operator -o wide -w</code>. לכל נוד <code>oc logs -n dell-csi-operator &lt;node-pod&gt; -c sdc</code>: מאיפה הגיע scini (cache, הורדה, קומפילציה) ולאילו MDMs התחבר.</li>
 <li><strong>בדיקות:</strong> <code>helm list -n dell-csi-operator</code> ב-<code>deployed</code>; <code>oc get ds -n dell-csi-operator</code> עם READY = מספר ה-workers; nodeID ב-CSINode לכל worker; label ב-<code>oc get nodes -L csi-vxflexos.dellemc.com/&lt;systemID&gt;</code>.</li>
 <li><strong>PowerFlex (בקריאה בלבד):</strong> <code>scli --query_all_sdc</code> או מסך ה-SDCs ב-PFMP: כל worker מחובר, בשם הנוד, וה-GUID = nodeID ב-CSINode.</li>
@@ -11764,10 +11783,11 @@ container שהתאתחל: <code>oc logs --previous</code>. הלוג אבד? בח
 <li>worker חדש לא מקבל volumes של PowerFlex: פודים עם PVC לא משובצים אליו, או נתקעים בו ב-ContainerCreating, ובשאר הנודים הכל תקין. באיזה סדר בודקים, ומה הבדיקה בכל שכבה?</li>
 <li>מה בודקים כל יום כדי לדעת שה-CSI בייצור תקין, ומה הערך התקין בכל בדיקה?</li>
 <li>מתי מותר להסיר finalizer מ-VolumeAttachment, ומה בודקים לפני?</li>
+<li>worker נפל בלי להתנתק. פוד של StatefulSet עם PVC של PowerFlex (RWO) תקוע בנוד אחר עם Multi-Attach error. מה עושים אצלנו? מה CSM Resiliency (podmon) היה עושה במקומנו, ולמה הוא בודק במערך לפני שהוא מעביר את הפוד?</li>
 </ol></details><details>
 <summary>לחופף: תשובות וקריטריון מעבר</summary>
 <ul>
-<li>1: <code>helm list</code> ו-<code>helm history &lt;release&gt; -n dell-csi-operator</code> מראים גרסת chart ו-revisions. חזרה: <code>helm rollback &lt;release&gt; &lt;revision&gt;</code>, בתנאי שה-images של הגרסה הקודמת עדיין ב-registry. volumes שכבר mounted ממשיכים לעבוד (ה-mount שייך לקרנל של הנוד); רק mount חדש בנוד שה-node pod שלו מתאתחל מחכה.</li>
+<li>1: <code>helm list</code> ו-<code>helm history &lt;release&gt; -n dell-csi-operator</code> מראים גרסת chart ו-revisions. חזרה: <code>helm rollback &lt;release&gt; &lt;revision&gt; -n dell-csi-operator</code>, בתנאי שה-images של הגרסה הקודמת עדיין ב-registry. volumes שכבר mounted ממשיכים לעבוד (ה-mount שייך לקרנל של הנוד); רק mount חדש בנוד שה-node pod שלו מתאתחל מחכה.</li>
 <li>2: IDMS חל רק על משיכה לפי digest. ל-tag צריך ITMS (או הפניה ישירה ל-registry הפנימי ב-values). בדיקה: <code>oc debug node</code>, <code>chroot /host</code>, <code>podman pull</code> עם ה-authfile של ה-kubelet לשם ה-image המקורי.</li>
 <li>3: אין עדיין פוד שמשתמש ב-PVC (event WaitForFirstConsumer, תקין), או ProvisioningFailed (שגיאה מה-driver: הרשאות, pool, topology). <code>oc describe pvc</code> מכריע לפי ה-events.</li>
 <li>4: VA = "ה-PV הזה מחובר לנוד הזה". יוצר: ה-attach/detach controller ב-kube-controller-manager כשפוד שובץ לנוד. ה-csi-attacher קורא ל-ControllerPublish (map ל-SDC) ומעדכן attached. נמחק אחרי unmount בנוד ו-ControllerUnpublish, וה-finalizer שומר על הסדר. attached=false לאורך זמן = המיפוי נכשל: attachError, לוג ה-attacher וה-driver מה-pod שמחזיק את ה-lease, ומצב ה-SDC במערך.</li>
@@ -11779,7 +11799,8 @@ container שהתאתחל: <code>oc logs --previous</code>. הלוג אבד? בח
 <li>10: מלמטה למעלה: ה-node pod של ה-CSI בנוד Running ולא תקוע ב-Init (בלוג ה-init <code>sdc</code>: האם scini נטען לקרנל של הנוד, Secure Boot); בנוד <code>lsmod | grep scini</code> ו-<code>drv_cfg --query_mdms</code> (ה-SDC מחובר ל-MDMs); ב-PowerFlex ה-SDC מופיע ב-<code>scli --query_all_sdc</code> כמחובר; ה-GUID מ-<code>drv_cfg --query_guid</code> שווה ל-nodeID ב-CSINode; על הנוד יש label <code>csi-vxflexos.dellemc.com/&lt;systemID&gt;</code> (בלעדיו WaitForFirstConsumer ו-allowedTopologies לא משבצים אליו פודים עם PVC); הנוד מגיע ל-SDSים ברשת הנתונים של PowerFlex; ואז ה-VolumeAttachment ב-attached=true, ה-volume ממופה ל-SDC של הנוד ב-<code>scli --query_volume</code>, וה-device מופיע ב-by-id בנוד.</li>
 <li>11: <code>helm list</code> מראה <code>deployed</code>; controller pods ב-Running עם holder לכל lease; DaemonSet READY = workers; CSINode עם ה-driver בכל worker; אין Warning events שחוזרים; אין VA עם attached=false; ב-Trident backend online ו-TBC Bound; ב-Prometheus אין כשלונות חוזרים ב-storage_operation ואין PVC מעל סף המילוי.</li>
 <li>12: רק כשה-detach לא יכול להצליח בדרך הרגילה (למשל הנוד לא קיים), ורק אחרי שבדקו במערך שה-volume לא ממופה לנוד הזה ובנוד (אם קיים) שאין mount. אחרת ה-volume נשאר ממופה בלי ש-Kubernetes יודע.</li>
-<li><strong>קריטריון מעבר:</strong> לפחות 10 מתוך 12 תשובות נכונות. שאלות 4, 5, 6, 9 ו-12 חייבות להיות נכונות: הן הבסיס לחקירה ולשדרוג בטוח, וטעות בהן בייצור פוגעת בנתונים או בזמינות.</li>
+<li>13: ה-VA עדיין מצביע על הנוד המת, ו-RWO מרשה נוד אחד, לכן Multi-Attach. אצלנו podmon לא מותקן: מוודאים שהנוד באמת כבוי (בקונסולה של השרת או של ה-VM), ורק אז taint <code>node.kubernetes.io/out-of-service</code>, ו-Kubernetes מנתק את ה-volumes. podmon עושה את זה לבד: ה-controller שלו שואל את PowerFlex אם ה-SDC של הנוד מחובר ואם יש I/O על ה-volumes, ורק אם אין, מוחק בכוח את הפוד וה-VA ושם taint. כשהנוד חוזר, ה-podmon בנוד מנקה mounts ישנים. הבדיקה במערך היא כל העניין: נוד שרק מנותק מה-API יכול עדיין לכתוב, ושני כותבים על volume של RWO הורסים את הנתונים.</li>
+<li><strong>קריטריון מעבר:</strong> לפחות 11 מתוך 13 תשובות נכונות. שאלות 4, 5, 6, 9 ו-12 חייבות להיות נכונות: הן הבסיס לחקירה ולשדרוג בטוח, וטעות בהן בייצור פוגעת בנתונים או בזמינות.</li>
 </ul>
 </details>
 </div>
@@ -12492,7 +12513,7 @@ show port-monitor active</code></pre>
 <p><strong>ה-CLI ו-System Manager (ה-UI המובנה של ONTAP):</strong> המצב עכשיו. <code>qos statistics volume latency show</code> מפרק את ה-latency של volume לרכיבים (<a href="#ontap-perf">NetApp 4</a>), ו-<code>event log show</code> מציג את ה-EMS, הלוג של האירועים במערכת. של הצוות שלנו. בלי היסטוריה של ממש: טוב לבדיקה עכשיו, לא לחקירה של אתמול.</p>
 <p><strong>Grafana של NAbox (Harvest):</strong> ההיסטוריה. Harvest קורא counters מ-ONTAP (בברירת מחדל פעם בדקה), ו-NAbox הוא appliance שמגיע עם Harvest, מסד מדדים ו-Grafana מוכנים. אצלנו NAbox מ-2023 עם Harvest 23.08, ולכן חסרים בו חלק מה-counters וה-dashboards של גרסאות חדשות (<a href="#ontap-ops">NetApp 2</a>). של הצוות שלנו, ונפרד מה-Grafana המרכזי. מתחילים ב-dashboards של cluster, node, volume, LUN ו-headroom. מסתכלים על latency של קריאה ושל כתיבה לכל volume, על CPU ו-headroom לכל node, ועל מילוי aggregates.</p>
 <p><strong>Active IQ Unified Manager (AIQUM):</strong> כלי הניטור של NetApp שרץ on-prem, בלי אינטרנט. שמו הקודם OnCommand Unified Manager (OCUM). הוא שומר היסטוריית ביצועים לכל workload (volume או LUN), מתריע לפי ספים (events), מראה performance capacity used ו-headroom של nodes ו-aggregates (<a href="#ontap-data">NetApp 3</a>), וצופה מתי aggregate יתמלא. אם הוא מותקן אצלנו, מתחילים ב-Dashboard, ב-Event Management וב-Workload Analysis.</p>
-<p><strong>OnCommand Insight (OCI):</strong> כלי ישן של NetApp, שאסף inventory, topology וביצועים מכל ה-SAN (מערכים, סוויצ'ים ו-VMware) והראה את הנתיב מ-VM עד LUN. NetApp הפסיקה לפתח אותו. היורש שלו, Cloud Insights, שנקרא היום Data Infrastructure Insights (DII), רץ רק בענן ולכן לא יכול לרוץ אצלנו. SANset (בהמשך) נבנה כתחליף offline ל-DII. אם יש אצלנו מופע OCI, ומה התפקיד שלו לצד SANset: אצל החופף.</p>
+<p><strong>OnCommand Insight (OCI):</strong> כלי ישן של NetApp, שאסף inventory, topology וביצועים מכל ה-SAN (מערכים, סוויצ'ים ו-VMware) והראה את הנתיב מ-VM עד LUN. NetApp הפסיקה לפתח אותו. היורש שלו, Cloud Insights, שנקרא היום Data Infrastructure Insights (DII), רץ רק בענן ולכן לא יכול לרוץ אצלנו. SANset (בהמשך) נבנה כתחליף offline ל-DII. <strong>אצלנו יש OCI, אבל משתמשים בו פחות.</strong> הכלי העיקרי לנתיב מקצה לקצה הוא SANset.</p>
 <h3>vCenter: גרפי ביצועים, Tasks ו-Events</h3>
 <ul>
 <li><strong>על איזו שאלה הוא עונה:</strong> מה ה-host וה-VM רואים, עכשיו ובעבר הקרוב: latency של קריאה ושל כתיבה לכל datastore, לכל device (Physical device command latency, כלומר DAVG, ו-Kernel command latency, כלומר KAVG) ולכל virtual disk של VM. וב-Tasks וב-Events: מה קרה ומי עשה את זה (rescan, Storage vMotion, נתיב שנפל).</li>
@@ -12511,11 +12532,19 @@ show port-monitor active</code></pre>
 <ul>
 <li><strong>על איזו שאלה הוא עונה:</strong> מה המצב של PVCs, PVs ו-VolumeAttachments, מה ה-CSI driver אומר, ומה ה-events מספרים על attach ו-mount שנכשלו.</li>
 <li><strong>של מי:</strong> הפלטפורמה של צוות OpenShift. ה-CSI (Dell CSM ו-Trident) והאחסון שמאחוריו אצלנו.</li>
-<li><strong>מאיפה מתחילים:</strong> <code>oc get pvc,pv,volumeattachment</code>, ו-<code>oc get events -n NAMESPACE --sort-by=.lastTimestamp</code> מהר, כי events נמחקים אחרי זמן קצר. אחר כך הלוגים של ה-CSI ב-controller וב-node pods, וב-console: Observe &gt; Alerting ו-Observe &gt; Metrics (<a href="#ocp-trouble">OpenShift 6</a>).</li>
+<li><strong>מאיפה מתחילים:</strong> <code>oc get pvc,pv,volumeattachment</code>, ו-<code>oc get events -n NAMESPACE --sort-by=.lastTimestamp</code> מהר, כי events נמחקים אחרי זמן קצר. אחר כך הלוגים של ה-CSI ב-controller וב-node pods (<code>oc logs</code>, בקלאסטר אחד), וב-console: Observe &gt; Alerting ו-Observe &gt; Metrics (<a href="#ocp-trouble">OpenShift 6</a>). לוג של אתמול, או אותה שגיאה בכמה קלאסטרים: Elastic.</li>
 <li><strong>איפה מתרגלים:</strong> <a href="#ocp-lab">פרק ה-Lab של OpenShift</a>.</li>
 </ul>
 <h3>Grafana המרכזי</h3>
 <p><strong>Grafana</strong> המרכזי, עם Prometheus ו-Mimir (אחסון ארוך טווח למדדים של Prometheus), מראה מדדים לאורך זמן מכל מה שנאסף אליו. המערכת מרכזית, ואנחנו צרכנים שלה.</p>
+<h3>Elastic: הלוגים של ה-CSI מכל הקלאסטרים</h3>
+<ul>
+<li><strong>על איזו שאלה הוא עונה:</strong> מה ה-CSI כתב בלוג, גם אחרי שהפוד הוחלף, ובכל קלאסטרי OpenShift יחד.</li>
+<li><strong>מה יש בו:</strong> הלוגים של כל ה-drivers של ה-CSI בכל קלאסטרי OpenShift. ה-OpenShift Logging Operator בכל קלאסטר שולח אותם לשם.</li>
+<li><strong>מאיפה מתחילים:</strong> סינון לפי namespace (<code>dell-csi-operator</code> או <code>trident</code>), container ושם ה-PV או הנוד, בחלון הזמן של התקלה. אותה שגיאה בכמה קלאסטרים באותו זמן = סיבה משותפת (PowerFlex, PFMP, רשת), לא תקלה בקלאסטר אחד.</li>
+<li><strong>מול <code>oc logs</code>:</strong> <code>oc logs</code> נשאר הכלי לקלאסטר אחד ולמה שקורה עכשיו. Elastic הוא המקום לעבר ולכמה קלאסטרים.</li>
+<li><strong>Splunk:</strong> מערכת ישנה (legacy) שמוחלפת ב-Elastic. משמשת עוד מעט, לסקריפטים.</li>
+</ul>
 <h3>SANset</h3>
 <ul>
 <li><strong>על איזו שאלה הוא עונה:</strong> הנתיב המלא של VM עד ה-LUN במסך אחד, איפה הזמן הולך בדרך, מה ייפול אם מכבים סוויץ', FI או פורט, האם אפשר למחוק LUN, ומתי pool מתמלא. הוא קורא מכל הכלים שלמעלה בחשבונות קריאה בלבד, ונבנה כתחליף offline ל-DII.</li>
@@ -12552,6 +12581,7 @@ show port-monitor active</code></pre>
 <tr><td>volume או pool ב-PowerFlex איטי, או rebuild רץ?</td><td>PowerFlex Manager, <code>scli</code></td><td>latency של volume מול devices, rebuild/rebalance, SDS או SDC מנותק</td></tr>
 <tr><td>PVC של PowerFlex: איך הוא התנהג בשבוע האחרון?</td><td>Grafana (מה-API של PowerFlex)</td><td>IOPS ו-latency של ה-volume שמאחורי ה-PV</td></tr>
 <tr><td>PVC תקוע ב-Pending או attach נכשל</td><td>OpenShift (<code>oc</code>, console)</td><td>events של ה-PVC וה-pod, VolumeAttachment, לוגים של ה-CSI</td></tr>
+<tr><td>מה ה-CSI כתב אתמול, ובאילו קלאסטרים?</td><td>Elastic</td><td>הלוגים של ה-drivers לפי namespace, container, PV או נוד, בכל קלאסטרי OpenShift</td></tr>
 <tr><td>יש congestion או שגיאות על פורט MDS?</td><td>MDS CLI, NDFC</td><td>TxWait ו-txwait-history, CRC ו-credit loss שעולים, הודעות port-monitor</td></tr>
 <tr><td>מתי פורט ירד, ומי שינה zoning?</td><td>MDS, ו-NDFC לעבר רחוק</td><td><code>show logging logfile</code> (מוגבל בגודל), <code>show accounting log</code></td></tr>
 <tr><td>אפשר למחוק את ה-LUN? מה ייפול אם נכבה סוויץ'?</td><td>SANset</td><td>Remove? בעמוד ה-LUN; Plan a change &gt; Maintenance impact</td></tr>
@@ -12609,13 +12639,13 @@ show port-monitor active</code></pre>
 <tr>
 <td>OpenShift / CSI</td>
 <td>Prometheus של OCP</td>
-<td>events (נשמרים זמן קצר), pod logs</td>
+<td>events (נשמרים זמן קצר), pod logs (<code>oc logs</code>), והלוגים של ה-CSI מכל הקלאסטרים ב-Elastic</td>
 <td>events נמחקים מהר</td>
 </tr>
 <tr>
 <td>הכל</td>
 <td>Prometheus + Mimir (אחסון ארוך טווח למדדים של Prometheus), Grafana</td>
-<td>לוגים מרכזיים: מה נאסף ולאן, אצל החופף</td>
+<td>Elastic: הלוגים של ה-CSI מכל קלאסטרי OpenShift. מה עוד נאסף לשם: אצל החופף</td>
 <td></td>
 </tr>
 </tbody>
@@ -15049,11 +15079,11 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <p><strong>Dell CSM docs (csm-docs)</strong></p>
 <ul>
 <li><strong>Support matrix:</strong> driver ↔ OCP ↔ PowerFlex ↔ SDC. לפני כל שדרוג.</li>
-<li><strong>Installation (Helm):</strong> values, secret, התקנה בלי אינטרנט. אצלנו ה-driver מותקן ב-Helm, ב-namespace <code>dell-csi-operator</code>.</li>
+<li><strong>Installation (Helm):</strong> values, secret, התקנה בלי אינטרנט. אצלנו ה-driver מותקן ב-<code>helm install</code> רגיל (לא בסקריפט ההתקנה של Dell), ב-namespace <code>dell-csi-operator</code>, בלי שם release קבוע.</li>
 <li><strong>PowerFlex driver features:</strong> SDC, topology, block mode, quotas.</li>
 <li><strong>Release notes:</strong> כל גרסה בין הנוכחית ליעד.</li>
 <li><strong>Troubleshooting:</strong> תקלות ידועות ו-workarounds.</li>
-<li><strong>Resiliency:</strong> התקנה, משאבים, מה הוא עושה.</li>
+<li><strong>Resiliency (podmon):</strong> מה הוא עושה, ואיזו בעיה הוא פותר. אצלנו לא מותקן.</li>
 <li>פרקים: <a href="#csi">CSI</a>, <a href="#ocp-trouble">OpenShift 6</a>.</li>
 </ul>
 <h2>איך קוראים מסמך ונדור (שיטה)</h2>
@@ -15273,7 +15303,8 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;
 network interface show -vserver &lt;svm&gt; -data-protocol fc-nvme
 </code></pre></div>
 <h2>PowerFlex</h2>
-<div class="code"><pre dir="ltr"><code>scli --query_cluster ; scli --query_all
+<div class="code"><pre dir="ltr"><code># ב-PowerFlex התפעולי: רק פקודות --query_* (קריאה בלבד)
+scli --query_cluster ; scli --query_all
 scli --query_all_sds ; scli --query_sds --sds_name &lt;n&gt;
 scli --query_storage_pool --protection_domain_name &lt;pd&gt; --storage_pool_name &lt;sp&gt;
 scli --query_all_volumes ; scli --query_volume --volume_id &lt;id&gt;
@@ -15305,12 +15336,13 @@ oc get csinode &lt;node&gt; -o yaml
 oc get pods -n dell-csi-operator -o wide
 oc logs -n dell-csi-operator &lt;controller&gt; -c driver --tail=300
 oc logs -n dell-csi-operator &lt;node-pod&gt; -c driver --tail=300 ; oc logs -n dell-csi-operator &lt;node-pod&gt; -c sdc
+# לוג של אתמול, או מכמה קלאסטרים: ב-Elastic, לפי namespace, container ושם ה-PV או הנוד
 oc get events -n &lt;ns&gt; --sort-by=.lastTimestamp | tail -30
 oc debug node/&lt;node&gt;  →  chroot /host  →  findmnt | grep scini ; drv_cfg --query_guid
 </code></pre></div>
 <h3>OpenShift: פלטפורמה</h3>
 <div class="code"><pre dir="ltr"><code>oc get mcp ; oc get co ; oc get clusterversion
-helm list -n dell-csi-operator              # ה-CSI של PowerFlex מותקן ב-Helm
+helm list -n dell-csi-operator              # ה-CSI של PowerFlex מותקן ב-Helm. NAME = שם ה-release, שאין לו שם קבוע
 oc get sub,csv -A | grep -i trident
 oc get lease -n dell-csi-operator            # מי ה-leader של כל sidecar
 oc get pod &lt;csi-pod&gt; -o jsonpath='{.spec.initContainers[*].name} {.spec.containers[*].name}'
@@ -15531,6 +15563,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td>ECT / SAN Analytics</td>
 <td>SAN Analytics ב-MDS מודד לכל flow (initiator-target-LUN) את ה-ECT: כמה זמן לוקח ל-exchange להסתיים</td>
 <td><a href="#congestion">MDS 4</a></td>
+</tr>
+<tr>
+<td>Elastic (Elasticsearch)</td>
+<td>מאגר לוגים מרכזי עם חיפוש. אצלנו מחזיק את הלוגים של כל ה-drivers של ה-CSI מכל קלאסטרי OpenShift</td>
+<td><a href="#ocp-trouble">OpenShift 6</a></td>
 </tr>
 <tr>
 <td>EM</td>
@@ -15774,8 +15811,13 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 </tr>
 <tr>
 <td>OCI / DII</td>
-<td>OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII</td>
+<td>OnCommand Insight: כלי ישן של NetApp לנתיב ולביצועים בכל ה-SAN. קיים אצלנו, פחות בשימוש. היורש, DII (Data Infrastructure Insights), רץ רק בענן. SANset נבנה כתחליף offline ל-DII</td>
 <td><a href="#monitoring">ניטור ולוגים</a></td>
+</tr>
+<tr>
+<td>OpenShift Logging Operator</td>
+<td>רכיב של OpenShift שאוסף את הלוגים של הפודים בקלאסטר ושולח אותם החוצה. אצלנו שולח את הלוגים של ה-CSI ל-Elastic</td>
+<td><a href="#ocp-trouble">OpenShift 6</a></td>
 </tr>
 <tr>
 <td>Operator / OLM</td>
@@ -15811,6 +15853,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td>PFMP / PFxM</td>
 <td>פלטפורמת הניהול / PowerFlex Manager</td>
 <td><a href="#pfmp">PFMP</a></td>
+</tr>
+<tr>
+<td>podmon (CSM Resiliency)</td>
+<td>מודול של Dell CSM שמעביר בבטחה פוד עם volume של RWO מנוד שנפל, אחרי בדיקה במערך שאין לנוד קשר או I/O. אצלנו לא מותקן</td>
+<td><a href="#csi">CSI</a></td>
 </tr>
 <tr>
 <td>port-monitor</td>
