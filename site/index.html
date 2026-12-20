@@ -17693,6 +17693,21 @@ html:root #q::-webkit-search-cancel-button{filter:invert(1)}
 @media(max-width:400px){.brand{font-size:15px}.brand>span b{font-size:0}}
 /*block-theme-end*/
 
+/*block-calm-start (2026-12-20 15:20, Peleg: «האדום עם הירוק נראה ממש לא קשור»): one Block palette.
+  Black, white, neutral greys; Block red is the only colour (next step, buttons, what waits for you).
+  Done = black/dark grey with a check, no green; no amber; bars dark grey. Diagram layer colours stay. Last layer. */
+:root{--ground:#f5f5f6;--bg:#ffffff;--card:#f7f7f8;--hover:#f0f0f2;--ink:#141416;--soft:#4a4a50;--faint:#6b6b72;--line:#e2e2e5;--line-strong:#a0a0a7;
+ --ok:#141416;--sig:#e8202a;--sigink:#b00e1f;--sigbg:#fdecec;--warnbg:#f0f0f2;--warnline:#cfcfd4;--warnink:#4a4a50;--codebg:#1a1a1d;--codeline:#333338;--barfill:#2b2b30}
+:root[data-theme=dark]{--ground:#121214;--bg:#1b1b1e;--card:#202024;--hover:#26262a;--ink:#ececee;--soft:#b0b0b6;--faint:#8e8e95;--line:#2f2f34;--line-strong:#5a5a61;
+ --ok:#ececee;--sig:#ff4d55;--sigink:#ff7a80;--sigbg:#3a1517;--warnbg:#2a2a2e;--warnline:#4a4a51;--warnink:#c4c4ca;--codebg:#0c0c0e;--codeline:#2f2f34;--barfill:#d4d4d8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ground:#121214;--bg:#1b1b1e;--card:#202024;--hover:#26262a;--ink:#ececee;--soft:#b0b0b6;--faint:#8e8e95;--line:#2f2f34;--line-strong:#5a5a61;
+ --ok:#ececee;--sig:#ff4d55;--sigink:#ff7a80;--sigbg:#3a1517;--warnbg:#2a2a2e;--warnline:#4a4a51;--warnink:#c4c4ca;--codebg:#0c0c0e;--codeline:#2f2f34;--barfill:#d4d4d8}}
+html:root .pg.full,html:root .meta .mp.full{background:var(--card)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+html:root .ex.ok{border-color:var(--line-strong)}
+html:root .ex.ok .exh{background:var(--card);border-bottom-color:var(--line)}
+html:root .ex.ok .done,html:root:root .ex.ok .done{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important}
+.cp.is-ok{color:var(--ink);border-color:var(--ink)}
+/*block-calm-end*/
 </style>
 <script>
 (function(){

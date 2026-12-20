@@ -399,3 +399,13 @@ details.ans:not([open]) .abody{display:none}
 #exd .seg button.fail[aria-pressed=true]{background:var(--badbg);color:var(--bad);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bad) 55%,transparent)}
 #exd .seg button[data-d=passed][aria-pressed=true]{background:var(--okbg);color:var(--ok);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ok) 55%,transparent)}
 #exd [type=submit]{min-height:46px;font-size:16px}
+
+/*block-calm-start: mentor side in the calm Block palette. Numbers and progress in black/grey; red only marks
+  what waits for the mentor (a thin top line and the count tags). "Behind" is said in words, not in red. */
+.readout.duty>.stat .v,.readout.duty>.stat.sig .v,.readout.duty>.stat.alert .v{color:var(--ink)}
+.readout.duty>.stat.alert{box-shadow:inset 0 4px 0 var(--ink)}
+.frun .cab>i,.frun li.done .cab>i{background:var(--barfill)}
+.frun li.cur .cab{box-shadow:inset 0 0 0 1.5px var(--barfill)}
+.frun li.cur .fw{color:var(--ink)}
+.tc-stage .behind{color:var(--ink);text-decoration:underline;text-decoration-color:var(--sig);text-underline-offset:3px}
+/*block-calm-end*/

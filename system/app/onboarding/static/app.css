@@ -870,3 +870,49 @@ label.drop.small{padding:10px 12px;font-size:14px}
 .btn.sm{min-height:36px}
 .btn.pri{box-shadow:0 1px 0 rgb(0 0 0/.08)}
 :root{--r:14px}
+
+/*block-calm-start (2026-12-20 15:20, Peleg: «האדום עם הירוק נראה ממש לא קשור»): one Block palette.
+  Black, white and neutral greys; Block red is the only colour: the next step, buttons and "waiting for you".
+  No green, amber or blue. Done = black/dark grey with a check; waiting on the mentor = grey; error = deep red with "!".
+  Bars are dark grey so red never reads as "behind". Last layer: overrides the tokens above. */
+:root{
+  --bg:#f5f5f6;--bg2:#ececee;--raise:#ffffff;--card:#f7f7f8;--hover:#f0f0f2;
+  --ink:#141416;--soft:#4a4a50;--faint:#6b6b72;
+  --line:#dcdcdf;--line2:#e8e8ea;--line3:#b8b8be;
+  --sig:#e8202a;--sigink:#b00e1f;--sigbg:#fdecec;
+  --ok:#141416;--okbg:#ececee;--okfill:#2b2b30;--onok:#ffffff;
+  --warn:#4a4a50;--warnbg:#f0f0f2;--warnfill:#6b6b72;
+  --bad:#9b1c1c;--badbg:#fbeaea;
+  --info:#3a3a40;--infobg:#efeff1;
+  --barfill:#2b2b30;--bartrack:#e4e4e7;
+  --codebg:#1a1a1d;--codeline:#333338;
+  --scrim:rgb(12 12 14/.55);
+  --pop:0 1px 2px rgb(0 0 0/.07),0 14px 36px rgb(0 0 0/.16);
+}
+:root[data-theme=dark]{
+  --bg:#121214;--bg2:#0c0c0e;--raise:#1b1b1e;--card:#202024;--hover:#26262a;
+  --ink:#ececee;--soft:#b0b0b6;--faint:#8e8e95;
+  --line:#2f2f34;--line2:#27272b;--line3:#4a4a51;
+  --sig:#ff4d55;--sigink:#ff7a80;--sigbg:#3a1517;
+  --ok:#ececee;--okbg:#2a2a2e;--okfill:#d4d4d8;--onok:#111113;
+  --warn:#c4c4ca;--warnbg:#2a2a2e;--warnfill:#9a9aa1;
+  --bad:#ff9f92;--badbg:#3a1c19;
+  --info:#c4c4ca;--infobg:#26262a;
+  --barfill:#d4d4d8;--bartrack:#303035;
+  --codebg:#0c0c0e;--codeline:#2f2f34;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121214;--bg2:#0c0c0e;--raise:#1b1b1e;--card:#202024;--hover:#26262a;
+  --ink:#ececee;--soft:#b0b0b6;--faint:#8e8e95;
+  --line:#2f2f34;--line2:#27272b;--line3:#4a4a51;
+  --sig:#ff4d55;--sigink:#ff7a80;--sigbg:#3a1517;
+  --ok:#ececee;--okbg:#2a2a2e;--okfill:#d4d4d8;--onok:#111113;
+  --warn:#c4c4ca;--warnbg:#2a2a2e;--warnfill:#9a9aa1;
+  --bad:#ff9f92;--badbg:#3a1c19;
+  --info:#c4c4ca;--infobg:#26262a;
+  --barfill:#d4d4d8;--bartrack:#303035;
+  --codebg:#0c0c0e;--codeline:#2f2f34;
+}}
+.bar>i,.bar.mint>i,.trow.done .tbar .bar>i,.progress-top>i{background:var(--barfill)}
+.task.st-approved{--rail:var(--okfill)}
+/*block-calm-end*/

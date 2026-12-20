@@ -72,7 +72,7 @@
 .waiting .hd{margin-bottom:6px}
 .waiting .hd h2{font-size:20px}
 .waiting .hd h2::before{background:var(--sig);width:10px;height:10px;vertical-align:1px}
-.sigcount{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 9px;border-radius:14px;background:var(--sig);color:#1f1400;font:700 15px/1 var(--sans);font-variant-numeric:tabular-nums}
+.sigcount{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 9px;border-radius:14px;background:var(--sig);color:#fff;font:700 15px/1 var(--sans);font-variant-numeric:tabular-nums}
 .waiting .li{padding:14px 8px}
 .waiting .li:last-child{border-bottom:0}
 .waiting .li .t{font-size:17px;font-weight:600}
@@ -371,7 +371,7 @@ a.rtnav{color:var(--ink)}
 /* marked passages: a soft highlight in the signal colour, numbered */
 .tsub mark.nm{background:color-mix(in srgb,var(--sig) 22%,transparent);border-bottom-color:var(--sig)}
 .tsub mark.nm:hover{background:color-mix(in srgb,var(--sig) 34%,transparent)}
-.tsub mark.nm[data-n]::after{background:var(--sig);color:#2a1d00}
+.tsub mark.nm[data-n]::after{background:var(--sig);color:#fff}
 .tsub mark.nm.done{background:color-mix(in srgb,var(--ok) 10%,transparent);border-bottom-color:color-mix(in srgb,var(--ok) 50%,transparent)}
 .tsub mark.nm.done[data-n]::after{background:var(--ok);color:var(--onok)}
 /* the notes: margin cards, numbered like the marks */
@@ -379,7 +379,7 @@ a.rtnav{color:var(--ink)}
 .tsub .note{border:1px solid var(--line2);border-radius:12px;box-shadow:var(--lift)}
 .tsub .note.done{opacity:1}
 .tsub .note .nt{background:none;border-bottom:1px solid var(--line2);padding:12px 16px 10px}
-.tsub .note .num{background:var(--sig);color:#2a1d00;width:24px;height:24px;border-radius:12px}
+.tsub .note .num{background:var(--sig);color:#fff;width:24px;height:24px;border-radius:12px}
 .tsub .note.done .num{background:var(--ok);color:var(--onok)}
 .tsub .note .q{font-size:14px;color:var(--soft)}
 .tsub .note .nb{padding:12px 16px 14px}

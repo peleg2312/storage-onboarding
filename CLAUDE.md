@@ -62,7 +62,7 @@ cd demo && python3 tools/build.py && node tools/test_backend.js   # 542 checks; 
 # demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 88 checks
 ```
 
-Real-browser checks: the scripts above, plus screenshots at 1440 and 390 px, light and dark. Design direction and tokens: `system/DESIGN.md`.
+Real-browser checks: the scripts above, plus screenshots at 1440 and 390 px, light and dark. Design direction and tokens: `system/DESIGN.md`. Palette: black, white, neutral greys and Block red as the only colour; no green, amber or blue (Peleg 12-20 15:20).
 
 The repo is the only source of truth. The project started in a claude.ai channel on another account; nothing there is reachable from here. `docs/HISTORY.md` has the whole story and `archive/` the published pages.
 
