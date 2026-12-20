@@ -1,0 +1,19 @@
+# How to rewrite the tasks (Peleg, 12-20 19:38)
+Peleg's words: «הניסוחים של השאלות מאוד לא ברורות מבלבלות מושגים מוזרים כמו vhbus ומדבר בשמות מפתח וכזה מאוד מאוד מבלבל ... מאוד מאוד מבולגן לא אהבתי את הניסוחים תעשה את זה יותר קולע וברור».
+His notes on the first MDS lab tasks: mds-lab-1 «תרשום ברור יותר, מאוד מבולגן, ולמה רק פורט אחד של טארגט ולא יותר?»; mds-lab-3 «מבולבל לי מאוד ולא מבין איך משתלב עם השאלה הקודמת»; mds-lab-4 «מאוד מבולגן וניסוח לא ברור בכלל, את סעיף 1 בכלל לא הבנתי».
+
+Rewrite EVERY task in your chapters (the trainee-facing body, hints, and the mentor answer so it matches). Rules:
+1. Start with one plain sentence: what you will do and why it matters at work.
+2. Then short numbered steps, one action per step, in the order you really do them. Each step one or two short sentences. No step that packs three commands and two questions.
+3. Questions: at most 2–3 per task, at the end, under "שאלות". Each question one clear sentence about understanding, not trivia.
+4. Plain Hebrew a storage engineer speaks. Use the real product terms the team uses (zone, fcalias, igroup, LUN, datastore, SG, PVC). Explain a term in a few words the first time in the task if it is not basic. No odd or invented terms, no abbreviations the team doesn't say (e.g. "vhbus").
+5. No developer-style names: no `<A>`, `<cluster_igroup>`, `ig_lab_<cluster>` style placeholders, snake_case variable names, JSON-ish keys, or file-path jargon in running text. Say it in words: "ה-VSAN של fabric A (10)", "ה-igroup של קלאסטר הבדיקות". A real command the trainee types may stay in code formatting, with real-looking example values, and only the commands that are needed.
+6. Tasks inside a chapter must read as one story: say how this task continues the previous one ("ממשיכים מהמשימה הקודמת: ..."), and what state you should be in when you start.
+7. Don't lose content that matters: keep every safety/cleanup rule, every fact from CLAUDE.md and docs/questions/decisions-2026-12-20.md (smart zoning = each zone 2 fcaliases, one init one target; WWPN from vCenter UI; lab test cluster "esxcluster test" with 2 ESXi, both exposed; PowerMax is production, only own objects; Unisphere only; etc). Keep task ids, data-* attributes, chapter structure, and the trainee rules (no times/durations, no "שלב").
+8. Shorter is better. Aim for clearly less text than now.
+9. Short plain sentences, no em-dashes.
+Edit only site/index.html inside your chapters (and site/lessons only if a lesson text in your scope is clearly confusing). Don't touch `const CH`, the seed, content/ or system/ unless told.
+Check: cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o /tmp/<branch>.json must pass, and python3 -m unittest discover -s tests -q must be OK. Commit on your branch, message ending with:
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RX5nwYC3zHu2NSUugrLqSH
+Report briefly: commit id, how many tasks rewritten, text size before/after, anything unclear.
