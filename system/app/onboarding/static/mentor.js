@@ -199,30 +199,43 @@
         var t = r[0], q = r[1].items.filter(function (x) { return x.id !== s.id; });
         var exam = (t && t.kind === "exam") || s.task.kind === "exam";
         var latest = !t || !t.submissions || !t.submissions.length || t.submissions[0].id === s.id;
-        var html = '<div class="wrap"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/reviews">לבדיקה</a><span aria-hidden="true">›</span><a href="#/trainee/' + s.trainee.id + '">' + esc(s.trainee.display_name) + '</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + "</span></div>" +
-          '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + H.subPillFor(s.status, exam) + (exam ? examPill() : H.lvl(s.task.level || 1)) + '<span class="small muted">' + esc(s.trainee.display_name) + " · הוגש " + H.fmtDate(s.created_at) + "</span>" +
+        var CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        var RT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (exam ? '<path d="M18 6 6 18M6 6l12 12"/>' : '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>') + "</svg>";
+        var verdict = s.status === "approved" ? ["ok", exam ? "עבר את הבוחן" : "ההגשה אושרה"] : s.status === "needs_work" ? [exam ? "bad" : "warn", exam ? "לא עבר את הבוחן" : "הוחזר לתיקון"] : null;
+        var notesHtml = t && t.mentor_html ? H.mentorNotes(t.mentor_html) : "";
+        var html = '<div class="wrap mreview"><div class="crumbs" role="navigation" aria-label="מיקום"><a href="#/reviews">לבדיקה</a><span aria-hidden="true">›</span><a href="#/trainee/' + s.trainee.id + '">' + esc(s.trainee.display_name) + '</a><span aria-hidden="true">›</span><span>' + esc(s.task.title) + "</span></div>" +
+          '<div class="ph"><div><h1>' + esc(s.task.title) + '</h1><p class="row">' + (exam ? examPill() : H.lvl(s.task.level || 1)) + H.subPillFor(s.status, exam) + '<span class="small muted">' + esc(s.trainee.display_name) + " · הוגש " + H.fmtDate(s.created_at) + "</span>" +
           (s.reviewer ? '<span class="small muted">נבדק על ידי ' + esc(s.reviewer) + "</span>" : "") + "</p></div>" +
           (q.length ? '<a class="btn" href="#/review/' + q[0].id + '">להגשה הבאה (' + (q.length === 1 ? "עוד אחת ממתינה" : "עוד " + q.length + " ממתינות") + ")</a>" : "") + "</div>" +
           (!latest ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow">יש הגשה חדשה יותר של המשימה הזו. ההחלטה כאן לא תשנה את הסטטוס של המשימה.</div><a class="btn sm" href="#/review/' + t.submissions[0].id + '">לגרסה החדשה</a></div>' : "") +
-          '<div class="grid side"><div class="stack">' + App.subThread(s, {annotate: true}) +
-          '<form class="card form cform"><label class="f">הערה כללית לנחפף, בלי החלטה<span class="h">ההגשה נשארת ממתינה לבדיקה. להערה על קטע מסוים מסמנים אותו בתשובה.</span><textarea class="in" rows="3" dir="auto" placeholder="שאלה או הבהרה לנחפף"></textarea></label>' +
-          '<label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ לנחפף (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div><div><button class="btn" type="submit">שליחת הערה</button></div></form>' +
+          '<div class="rvgrid"><div class="stack rvmain">' + App.subThread(s, {annotate: true}) +
+          '<form class="card form cform"><label class="f">הערה כללית לנחפף, בלי החלטה<span class="h">ההגשה נשארת ממתינה לבדיקה. להערה על קטע מסוים מסמנים אותו בתשובה.</span><textarea class="in" rows="2" dir="auto" placeholder="שאלה או הבהרה לנחפף"></textarea></label>' +
+          '<div class="row cfrow"><label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><button class="btn" type="submit">שליחת הערה</button></div><div class="files" data-files></div></form>' +
           (t ? '<details class="card taskview"><summary>המשימה כפי שהנחפף ראה אותה</summary><div class="prose">' + t.body_html + "</div></details>" : "") +
-          "</div><aside class=\"stack\">" + (t && t.mentor_html ? '<div class="mentorbox prose" style="padding-top:2px"><h3>נקודות לחופף</h3>' + H.mentorNotes(t.mentor_html) + "</div>" : "") +
-          (t && t.hints_opened && t.hints_opened.length ? '<div class="alert warn"><div class="grow">הנחפף פתח ' + t.hints_opened.length + " מתוך " + t.hints.length + " רמזים במשימה הזו.</div></div>" : "") +
-          '<form class="card form sticky" id="rv"><h2 style="margin:0" id="rvt">ההחלטה</h2>' +
-          (exam ? '<p class="small muted" style="margin:0">זה בוחן. "עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
-          (s.open_notes ? '<p class="small" style="margin:0">' + H.plural(s.open_notes, "הערה אחת על התשובה עדיין פתוחה", "הערות על התשובה עדיין פתוחות") + ". הן נשלחות לנחפף עם ההחלטה.</p>" : "") +
-          (s.status !== "pending" ? '<p class="small muted" style="margin:0">ההגשה כבר נבדקה. החלטה חדשה תחליף את הקודמת ותישלח לנחפף.</p>' : "") +
-          '<div class="seg full" role="group" aria-labelledby="rvt"><button type="button" data-d="approved" aria-pressed="false">' + (exam ? "עבר" : "לאשר") + '</button><button type="button" data-d="needs_work" aria-pressed="false">' + (exam ? "לא עבר" : "להחזיר לתיקון") + '</button></div>' +
-          '<label class="f">משוב לנחפף<span class="h" id="rvh">' + (exam ? "מה היה טוב ומה חסר. חובה כשהבוחן לא עבר." : "מה היה טוב ומה לשפר. חובה כשמחזירים לתיקון.") + '</span><textarea class="in" name="comment" rows="6" dir="auto"></textarea></label>' +
+          '</div><aside class="rvside">' +
+          '<form class="card form" id="rv"><h2 id="rvt">ההחלטה' + (exam ? ' <span class="muted rvk">בוחן</span>' : "") + "</h2>" +
+          (verdict ? '<div class="verdict ' + verdict[0] + '">' + (verdict[0] === "ok" ? CK : RT) + "<span><b>" + verdict[1] + '</b><span class="small">ההחלטה האחרונה. החלטה חדשה תחליף אותה ותישלח לנחפף.</span></span></div>' : "") +
+          (exam ? '<p class="small muted rvp">"עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
+          (s.open_notes ? '<p class="small rvp rvopen">' + H.plural(s.open_notes, "הערה אחת על התשובה עדיין פתוחה", "הערות על התשובה עדיין פתוחות") + ". הן נשלחות לנחפף עם ההחלטה.</p>" : "") +
+          '<div class="seg full dec" role="group" aria-labelledby="rvt"><button type="button" data-d="approved" aria-pressed="false">' + CK + (exam ? "עבר" : "לאשר") + '</button><button type="button" data-d="needs_work" aria-pressed="false"' + (exam ? ' class="fail"' : "") + ">" + RT + (exam ? "לא עבר" : "להחזיר לתיקון") + "</button></div>" +
+          '<label class="f">משוב לנחפף<span class="h" id="rvh">' + (exam ? "מה היה טוב ומה חסר. חובה כשהבוחן לא עבר." : "מה היה טוב ומה לשפר. חובה כשמחזירים לתיקון.") + '</span><textarea class="in" name="comment" rows="5" dir="auto"></textarea></label>' +
           '<label class="drop small">' + H.icon("clip") + '<span>קובץ מתוקן או דוגמה (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div>' +
           '<div class="f"><span id="rvs">ציון (לא חובה)</span><div class="stars" role="group" aria-labelledby="rvs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-s="' + n + '" aria-label="ציון ' + n + ' מתוך 5" aria-pressed="' + (s.score === n) + '">' + n + "</button>"; }).join("") + "</div></div>" +
-          '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form></aside></div></div>';
+          '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form>' +
+          (t && t.hints_opened && t.hints_opened.length ? '<div class="alert warn"><div class="grow">הנחפף פתח ' + t.hints_opened.length + " מתוך " + t.hints.length + " רמזים במשימה הזו.</div></div>" : "") +
+          (notesHtml ? '<details class="card mnotes" open><summary>נקודות לחופף</summary><div class="mentorbox prose">' + notesHtml + "</div></details>" : "") +
+          "</aside></div></div>";
         v.innerHTML = html;
         H.enhanceContent(v);
-        App.commentForm(v, s.id, App.render);
-        App.bindThread(v, s, {annotate: true});
+        /* after a note, a reply or "handled", draw the page again in place and keep focus on the control that was used */
+        var lastSel = null;
+        v.querySelector(".rvmain").addEventListener("click", function (e) {
+          var b = e.target.closest("[data-resolve],[data-reply]");
+          lastSel = b ? (b.dataset.resolve ? '[data-resolve="' + b.dataset.resolve + '"]' : '[data-reply="' + b.dataset.reply + '"]') : null;
+        }, true);
+        var again = function () { App.refresh(lastSel); };
+        App.commentForm(v, s.id, function () { lastSel = ".cform textarea"; again(); });
+        App.bindThread(v, s, {annotate: true}, again);
         App.readNotes("#/review/" + s.id);
         var form = $("#rv"), decision = null, score = s.score || null, sb = form.querySelector("[type=submit]"), rvFiles = App.attachFiles(form);
         $$("[data-d]", form).forEach(function (b) {
