@@ -1,0 +1,722 @@
+[
+ {
+  "id": "a1",
+  "topic": "כללי",
+  "q": "בסביבת ה-lab לנחפף יש הרשאת כתיבה במערכים עצמם (ליצור SVM ו-LIFs ב-NetApp, SG ו-masking ב-PowerMax, volumes ב-PowerFlex)?",
+  "assumed": "כן. הנחפף יוצר בעצמו את כל האובייקטים במערכים של ה-lab",
+  "where": "ontap-lab-2, ontap-lab-3, pmax-lab-1, pmax-lab-2, pflex-lab-6",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a2",
+  "topic": "כללי",
+  "q": "ה-MDS, ה-FI וה-vCenter של ה-lab הם ציוד נפרד מהייצור, או VSAN וקלאסטר נפרדים על אותו ציוד?",
+  "assumed": "ציוד lab נפרד (lab-mds-b, lab-vc, lab-ontap, lab-pmax)",
+  "where": "mds-lab-1, mds-lab-2, gameday-1, gameday-2, gameday-15",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a3",
+  "topic": "כללי",
+  "q": "לנחפף יש גישת קריאה ב-CLI לייצור (ssh ל-MDS ול-ONTAP, symcli, scli, oc)?",
+  "assumed": "כן. הרבה משימות קריאה בלבד רצות ישר על הייצור",
+  "where": "congestion-4, powermax-8, ontap-lab-1, powerflex-ops-1, csi-1, ocp-platform-1",
+  "answer": "נכון",
+  "text": "אבל אנחנו לא באמת משתמשים בsyncli משתמשים בui של unishphere"
+ },
+ {
+  "id": "a4",
+  "topic": "כללי",
+  "q": "VMware, מחשוב (UCS) ו-OpenShift הם צוותים נפרדים, ואנחנו לא משנים אצלם כלום?",
+  "assumed": "כן. אנחנו מביאים ראיות ומבקשים מהם פעולה",
+  "where": "ucs, vmware-lab-4, processes-1",
+  "answer": "נכון",
+  "text": "vmware אנחנו יוצרים datastores ועושים rescan moaunt detach וכאלה"
+ },
+ {
+  "id": "a5",
+  "topic": "כללי",
+  "q": "תיקי החקירה שמסומנים (אמיתי) באמת קרו אצלכם (למשל WP של PowerMax אחרי Storage vMotion, snapshots ו-SnapMirror ב-02:00)?",
+  "assumed": "כן, הם מקרים אמיתיים מהצוות",
+  "where": "cases-1, cases-4, powermax, pmax-perf",
+  "answer": "לא בטוח",
+  "text": ""
+ },
+ {
+  "id": "a6",
+  "topic": "כללי",
+  "q": "אצלכם כמעט הכל flash, ו-HDD רק במערכות ישנות, בגיבוי ובארכיון?",
+  "assumed": "כן",
+  "where": "disks, vmware-lab-9",
+  "answer": "נכון",
+  "text": "אנחנו san שהכל ssd"
+ },
+ {
+  "id": "a7",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "בכל fabric יש core אחד (director) שמחזיק את כל ה-zoning, המערכים מחוברים אליו, וה-FI וה-MDS הקטנים מחוברים ב-NPV?",
+  "assumed": "כן. core יחיד לכל fabric, הכל אחר ב-NPV",
+  "where": "mds-intro-4, mds-4, mds-lab-11, congestion-4",
+  "answer": "נכון",
+  "text": "באחת מהמעבדות שלנו יש mds אחד שמשמש כמו 2 fabrics vsan שונה לכל אחד 10 ו20 על אותו mds"
+ },
+ {
+  "id": "a8",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "אילו דגמי MDS יש בכל fabric?",
+  "assumed": "directors מסדרת 9700 ב-core, וסוויצ'ים 9100/9300 ב-edge",
+  "where": "mds-intro, mds-intro-4",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a9",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "גרסאות NX-OS אצלכם הן 8.2 (ישנים) ו-9.4 (חדשים)?",
+  "assumed": "כן. DIRL, FPIN ו-analytics רק בסוויצ'ים על 9.4",
+  "where": "mds-intro, mds-1, congestion-4, docs",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a10",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "מה מספרי ה-VSAN? VSAN אחד לכל fabric (10 ב-A, 20 ב-B)? ומה ב-lab?",
+  "assumed": "VSAN 10 ב-fabric A ו-VSAN 20 ב-fabric B, גם ב-lab",
+  "where": "mds-1, mds-lab-2, mds-lab-3, gameday-1",
+  "answer": "לא בטוח",
+  "text": "משתנה לא קבוע במעבדה זה כזה"
+ },
+ {
+  "id": "a11",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "יוצרים גם device-alias ל-host חדש (ביקשת את זה פעם), או ש-zones בנויים רק מ-fcalias ו-device-alias לא בשימוש בכלל?",
+  "assumed": "device-alias לא בשימוש. רק fcalias",
+  "where": "mds-concepts, mds-lab-2, mds-exam-1",
+  "answer": "לא בטוח",
+  "text": "יוצרים device alias אבל שמכניסים host לfcalias מכניסים pwwn שלו device alias זה נטו לנראות ולברירות"
+ },
+ {
+  "id": "a12",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "מה מוסכמת השמות ל-fcalias, zone ו-zoneset?",
+  "assumed": "fcalias כמו esx-r07-15_vmhba2 ו-pmax0786_fa1d4, zone כמו z_<host>__<port>, zoneset בשם ZS_FAB_A / ZS_FAB_B",
+  "where": "mds, mds-lab-2, mds-lab-3, processes-1",
+  "answer": "לא בטוח",
+  "text": ""
+ },
+ {
+  "id": "a13",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "בכל ה-VSANs יש enhanced zoning ו-default zone deny?",
+  "assumed": "כן, בכל VSAN",
+  "where": "mds-concepts, mds-exam-1, processes-1",
+  "answer": "לא בטוח",
+  "text": "אני חושב שרק בחדשים"
+ },
+ {
+  "id": "a14",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "יש port-monitor policies פעילות בסוויצ'ים? DIRL ו-FPIN מופעלים בסוויצ'ים של 9.4?",
+  "assumed": "port-monitor פעיל ושולח PMON ללוג; DIRL ו-FPIN אפשריים בחדשים",
+  "where": "congestion-4, mds-lab-6, mds-lab-7",
+  "answer": "לא בטוח",
+  "text": ""
+ },
+ {
+  "id": "a15",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "SAN Analytics (SAN Insights) מופעל אצלכם?",
+  "assumed": "אולי. מוצג כאפשרות דרך NDFC",
+  "where": "congestion, mds-lab-7",
+  "answer": "נכון",
+  "text": "בחדשים"
+ },
+ {
+  "id": "a16",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "מהירויות ה-FC אצלכם 16G ו-32G, או שיש גם 64G?",
+  "assumed": "שילוב של 16G/32G, ו-64G בחדשים",
+  "where": "fc-phys-2, congestion-4",
+  "answer": "לא בטוח",
+  "text": "16/32"
+ },
+ {
+  "id": "a17",
+  "topic": "UCS",
+  "q": "איזה דור FI יש אצלכם (6300, 6400, 6500), ואילו שרתים (B-Series, X-Series)?",
+  "assumed": "לא נקבע. מניחים blades של UCS מאחורי FI-A ו-FI-B",
+  "where": "ucs, mds-lab-11",
+  "answer": "לא בטוח",
+  "text": ""
+ },
+ {
+  "id": "a18",
+  "topic": "UCS",
+  "q": "ה-FI מחוברים ל-MDS ב-SAN port-channel (F-port-channel) במצב NPV?",
+  "assumed": "כן. port-channel כמו 101 בכל FI",
+  "where": "ucs, mds-4, mds-lab-11, congestion-4",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a19",
+  "topic": "UCS",
+  "q": "מותר לנו להריץ פקודות קריאה על ה-FI (connect nxos), בתיאום עם צוות המחשוב?",
+  "assumed": "כן, בתיאום",
+  "where": "mds-lab-11, ucs",
+  "answer": "לא בטוח",
+  "text": "אי אפשר להתחבר לfi רק ui דרך ucsc ורק read"
+ },
+ {
+  "id": "a20",
+  "topic": "UCS",
+  "q": "UCS מנוהל דרך UCS Central (ו-SANset קורא ממנו), או UCS Manager / Intersight?",
+  "assumed": "UCS Central, וגם MCP שלו",
+  "where": "ucs, mds-lab, sanset, cheats",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a21",
+  "topic": "UCS",
+  "q": "יש אצלכם boot from SAN בשרתי UCS?",
+  "assumed": "חלק מהשרתים עולים מ-LUN ב-SAN",
+  "where": "ucs",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a22",
+  "topic": "UCS",
+  "q": "WWPN של vHBA ב-UCS אצלכם מתחיל ב-20:00:00:25:b5?",
+  "assumed": "כן, מ-pool של UCS",
+  "where": "journey-1, mds, processes-1",
+  "answer": "לא נכון",
+  "text": "לא מסתכלים על דברים כאלה בucs"
+ },
+ {
+  "id": "a23",
+  "topic": "VMware",
+  "q": "מותר להשתמש ב-PowerCLI מול vCenter (קריאה בלבד), או רק ב-vSphere Client?",
+  "assumed": "מותר PowerCLI מול vCenter, אף פעם לא מול host",
+  "where": "vmware-4, vmware-lab-5, gameday-8, gameday-9, gameday-10",
+  "answer": "לא בטוח",
+  "text": "רק vsphere בui"
+ },
+ {
+  "id": "a24",
+  "topic": "VMware",
+  "q": "ב-lab יש קלאסטר עם esx01 ו-esx02 שכבר zoned ל-4 פורטים של ה-PowerMax, ו-esx03 עם vmhba אחד בכל fabric?",
+  "assumed": "כן. esx01/esx02 בקלאסטר lab, esx03 מחוץ לו עם 2 vmhba",
+  "where": "pmax-data-2, pmax-lab-1, pmax-lab-5, mds-lab-1, vmware-lab-4",
+  "answer": "לא נכון",
+  "text": "יש לנו 2 esxים עם 4 vhba כל זוג הולך לזוג mdsים אחרים, שאחד הוא מעבדה שמשתמש כמו 2 fabricsים ומפוצל ל2 בעזרת vsan, וזוג אחר של vhba מחובר לזוג mdsים סוג של פרודקשיין עם פאבריק a וb אמיתיים, למעבדה שמפוצל ל2 עם ויסאן מחובר netapp לאמיתי מחובר powermax"
+ },
+ {
+  "id": "a25",
+  "topic": "VMware",
+  "q": "איזו גרסת vCenter ו-ESXi יש (7, 8, VCF 9)?",
+  "assumed": "לא נקבע. מסכי vSphere Client של 8 ושמות של VCF 9",
+  "where": "vmware, vmware-ops, vmware-lab-1, vmware-lab-9",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a26",
+  "topic": "VMware",
+  "q": "ב-lab יש template של Linux VM שהנחפף יכול לפרוס?",
+  "assumed": "כן",
+  "where": "pmax-data-2, ontap-data-7, vmware-lab-3",
+  "answer": "לא נכון",
+  "text": "יהיה לו vm קיים"
+ },
+ {
+  "id": "a27",
+  "topic": "VMware",
+  "q": "RDMs אצלכם הם בעיקר Oracle RAC ו-WSFC/SQL Server?",
+  "assumed": "כן",
+  "where": "virt-1, vmware-ops, vmware-lab-3",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a28",
+  "topic": "VMware",
+  "q": "יש מוסכמת שמות ל-datastores, ומתייגים אותם (tag) עם המערך וה-NAA?",
+  "assumed": "כן",
+  "where": "vmware-ops, processes-1",
+  "answer": "לא בטוח",
+  "text": "יש מוסכמת שמות שלנו שבדרך כלל הוא esxcluster_number_storagetype אבל משתנה כזה אל תבנה על זה"
+ },
+ {
+  "id": "a29",
+  "topic": "VMware",
+  "q": "SIOC, Storage DRS או datastore clusters בשימוש אצלכם?",
+  "assumed": "אולי. מוסבר כמשהו לבדוק לפני הסרה",
+  "where": "vmware, vmware-ops, vmware-lab-6",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a30",
+  "topic": "PowerMax",
+  "q": "אילו דורות PowerMax יש: 2000/8000 (5978) וגם 2500/8500 (10.x)?",
+  "assumed": "שני הדורות קיימים",
+  "where": "pmax-family, powermax-8, pmax-lab-2",
+  "answer": "לא נכון",
+  "text": "יש 8000 ו8500 ויש vmax "
+ },
+ {
+  "id": "a31",
+  "topic": "PowerMax",
+  "q": "לנחפף יש Solutions Enabler (symcli) מול ה-lab והייצור, או רק Unisphere?",
+  "assumed": "יש symcli. הרבה משימות כתובות בו",
+  "where": "powermax-8, powermax-ops-1, pmax-data-2, pmax-lab-2, pmax-exam-1, gameday-15",
+  "answer": "לא נכון",
+  "text": "רק דרך unishphere"
+ },
+ {
+  "id": "a32",
+  "topic": "PowerMax",
+  "q": "ב-lab יש PowerMax אחד עם SRP ו-Service Level Diamond, שהנחפף יוצר בו devices?",
+  "assumed": "כן. SG עם Diamond ו-TDEVs של 20GB-60GB",
+  "where": "pmax-lab-1, pmax-lab-4, pmax-data-2, pmax-lab-9",
+  "answer": "לא בטוח",
+  "text": "שהוא יצור את הsg והכל גם mapping host group והכל הכל"
+ },
+ {
+  "id": "a33",
+  "topic": "PowerMax",
+  "q": "המבנה בייצור: IG לכל host בתוך cascaded IG של הקלאסטר, ו-PG, SG ו-MV אחד לכל קלאסטר?",
+  "assumed": "כן",
+  "where": "powermax-ops-1, pmax-lab-1, processes-1, kupa-2",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a34",
+  "topic": "PowerMax",
+  "q": "יש כ-10 מופעי Unisphere בגרסאות 10.x שונות, וכל אחד מנהל כמה מערכים?",
+  "assumed": "כן",
+  "where": "pmax-family, powermax-2, monitoring",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a35",
+  "topic": "PowerMax",
+  "q": "SRDF בשימוש אצלכם? באיזה מצב (S, A, Metro)?",
+  "assumed": "מוצג כקיים, והנחפף בודק אם יש RF/RE",
+  "where": "powermax-8, powermax-ops-3, pmax-lab-2, pmax-exam-2, cases-4",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a36",
+  "topic": "PowerMax",
+  "q": "Host I/O Limits על SGs בשימוש בייצור?",
+  "assumed": "כן. נלמד ומתורגל ב-GameDay",
+  "where": "pmax-lab-4, pmax-perf-5, gameday-15",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a37",
+  "topic": "PowerMax",
+  "q": "מה מוסכמת השמות ל-SG, IG, PG ו-MV?",
+  "assumed": "SG_/IG_/PG_/MV_ (למשל SG_ESX_PROD01, IG_CL01)",
+  "where": "powermax-ops, pmax-lab-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a38",
+  "topic": "PowerMax",
+  "q": "SnapVX ו-data reduction בשימוש ברוב ה-SGs?",
+  "assumed": "כן",
+  "where": "powermax-7, pmax-data-2",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a39",
+  "topic": "PowerMax",
+  "q": "יוצרים TDEVs בגדלים קבועים לפי סטנדרט צוות?",
+  "assumed": "כן",
+  "where": "powermax-ops-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a40",
+  "topic": "NetApp ONTAP",
+  "q": "גרסאות ONTAP אצלכם הן 9.16 ו-9.19?",
+  "assumed": "כן, שתיהן",
+  "where": "ontap-family-1, ontap-1, ontap-6",
+  "answer": "לא בטוח",
+  "text": "9.16 בprodaction ו9.19 in lab"
+ },
+ {
+  "id": "a41",
+  "topic": "NetApp ONTAP",
+  "q": "אילו דגמים יש: AFF, ASA, ASA r2? יש ONTAP Select?",
+  "assumed": "בעיקר AFF; החופף משלים",
+  "where": "ontap-family-1, ontap",
+  "answer": "לא בטוח",
+  "text": "רק aff"
+ },
+ {
+  "id": "a42",
+  "topic": "NetApp ONTAP",
+  "q": "ה-cluster של ה-lab הוא HA pair אחד (2 nodes) או 4 nodes?",
+  "assumed": "HA pair אחד, 4 FC LIFs (אחד לכל node בכל fabric)",
+  "where": "ontap-lab-1, ontap-lab-2, ontap-lab-3, ontap-lab-5",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a43",
+  "topic": "NetApp ONTAP",
+  "q": "יש NVMe/FC מול ESXi בייצור, וה-hosts של ה-lab תומכים בו?",
+  "assumed": "כן. יש host ב-lab עם adapter של NVMe over FC",
+  "where": "ontap-nvme-2, gameday-5",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a44",
+  "topic": "NetApp ONTAP",
+  "q": "SVMs על 9.19 מוגדרים symmetric active-active, ועל 9.16 ALUA?",
+  "assumed": "כן, וזה הדבר הראשון לבדוק בחקירה",
+  "where": "ontap-1, ontap-6, ontap-lab-4, ontap-exam-1",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a45",
+  "topic": "NetApp ONTAP",
+  "q": "igroup אחד לכל קלאסטר ESXi, עם ה-WWPNs של כל ה-hosts?",
+  "assumed": "כן. host חדש נכנס ל-igroup של הקלאסטר",
+  "where": "ontap-1, processes-1, kupa-2",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a46",
+  "topic": "NetApp ONTAP",
+  "q": "מבנה ה-datastores: SVM עם 4 volumes ו-2 LUNs בכל volume?",
+  "assumed": "כן, החלטה מודעת מול vVols",
+  "where": "ontap-ops-2, ontap-vmware-5",
+  "answer": "לא נכון",
+  "text": "svm אחד לכל הקלאסטרים והכל ובתוכו הרבה volumes שdatastreos עם 4 lun וrdm זה volume לכל סוג שהם data rec artch ובתוכם הרבה luns"
+ },
+ {
+  "id": "a47",
+  "topic": "NetApp ONTAP",
+  "q": "SnapMirror בשימוש ל-volumes של SAN? ו-SnapMirror active sync?",
+  "assumed": "SnapMirror כן (גם בקופה ראשית); active sync מוצג כאפשרות",
+  "where": "ontap-data-7, cases-1, ontap-nvme",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a48",
+  "topic": "NetApp ONTAP",
+  "q": "מה מוסכמת השמות ל-SVM, igroup ו-volume?",
+  "assumed": "svm_san01, ig_esx_cl01, vol_ds01",
+  "where": "ontap-1, ontap-lab-2",
+  "answer": "לא נכון",
+  "text": "igroup זה לפי קלאסטר"
+ },
+ {
+  "id": "a49",
+  "topic": "PowerFlex",
+  "q": "אילו גרסאות PowerFlex בייצור: 3.6, 4.x (Manager 4.6/4.8 עם core 4.5) ו-5.x?",
+  "assumed": "שלושתן. רוב הייצור על 4.x",
+  "where": "pflex-family, powerflex-1, powerflex",
+  "answer": "נכון",
+  "text": "חשוב לדעת הבדלים בין gen1 gen2 הבדל ביצועים והכל הבדלי נפח והכל "
+ },
+ {
+  "id": "a50",
+  "topic": "PowerFlex",
+  "q": "ב-lab של PowerFlex: כמה storage nodes (3 או 6), והם שרתי PowerEdge עם iDRAC או VMs?",
+  "assumed": "לפחות 3 nodes; השיעור מראה 6 SDS ב-3 fault sets; סוג החומרה לא נקבע",
+  "where": "pflex-lab-1, pflex-lab-5, pflex-lab-6, powerflex",
+  "answer": "לא נכון",
+  "text": "יש 3 שרתי powerflex r650 למעבדה"
+ },
+ {
+  "id": "a51",
+  "topic": "PowerFlex",
+  "q": "PFMP ב-lab נפרס על 3 MVMs ב-vCenter מ-OVA, ולא co-resident?",
+  "assumed": "כן",
+  "where": "pflex-lab-2, pflex-lab-3, pflex-lab-4, pfmp-4",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a52",
+  "topic": "PowerFlex",
+  "q": "בייצור יש ESXi שצורכים PowerFlex (SDC כ-VIB)?",
+  "assumed": "כן",
+  "where": "powerflex-ops-5, pflex-family, pflex-exam-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a53",
+  "topic": "PowerFlex",
+  "q": "בייצור משתמשים ב-fault sets?",
+  "assumed": "כן",
+  "where": "powerflex-1, pflex-internals-6, powerflex-ops-2",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a54",
+  "topic": "PowerFlex",
+  "q": "כמה רשתות data יש, LACP או subnets נפרדים, ו-MTU 9000?",
+  "assumed": "2 עד 4 רשתות, jumbo frames; LACP או subnets לא נקבע",
+  "where": "pflex-perf-1, powerflex-1, powerflex-ops",
+  "answer": "לא נכון",
+  "text": "4 רשתות data הם על layer 2 בclass b  בחדשות ובישנות על class c"
+ },
+ {
+  "id": "a55",
+  "topic": "PowerFlex",
+  "q": "ה-Grafana של PowerFlex מוזן מ-CSM Observability או מ-exporter אחר?",
+  "assumed": "CSM Observability",
+  "where": "pflex-lab-9, pflex-lab-14, pflex-exam-1",
+  "answer": "לא נכון",
+  "text": "מapi"
+ },
+ {
+  "id": "a56",
+  "topic": "PowerFlex",
+  "q": "NVMe/TCP (SDT) ב-PowerFlex בשימוש אצלכם?",
+  "assumed": "לא בשימוש, פחות ניסיון",
+  "where": "pflex-services-1, powerflex-ops",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a57",
+  "topic": "PowerFlex",
+  "q": "restricted SDC mode, snapshot policies או רפליקציה ב-PowerFlex בשימוש?",
+  "assumed": "לא ידוע. החופף משלים",
+  "where": "pflex-services-1, pflex-lab-12, csi",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a58",
+  "topic": "OpenShift ו-CSI",
+  "q": "גרסאות ה-CSI PowerFlex בייצור הן 2.12 ו-2.18?",
+  "assumed": "כן",
+  "where": "csi, csi-1, csi-9, ocp-lab-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a59",
+  "topic": "OpenShift ו-CSI",
+  "q": "ה-CSI מותקן דרך Dell CSM operator מקטלוג ממורר (OLM), עם installPlanApproval: Manual?",
+  "assumed": "כן, גם בייצור",
+  "where": "ocp-platform-1, ocp-lab-1, ocp-exam-1, csi-9",
+  "answer": "לא נכון",
+  "text": "פשוט helm עם כל הדברים שצריך "
+ },
+ {
+  "id": "a60",
+  "topic": "OpenShift ו-CSI",
+  "q": "בקלאסטר ה-lab לנחפף יש cluster-admin (להתקין operator, ליצור StorageClass ו-namespaces)?",
+  "assumed": "כן",
+  "where": "ocp-lab-1, ocp-lab-2, ocp-lab-3, k8s-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a61",
+  "topic": "OpenShift ו-CSI",
+  "q": "ה-CSI של קלאסטר ה-lab מחובר ל-PowerFlex של ה-lab שהנחפף מתקין?",
+  "assumed": "כן",
+  "where": "ocp-lab-1, ocp-lab-2, pflex-lab",
+  "answer": "לא נכון",
+  "text": "הcsi מותקן על סביבת powerflex מבצעית אבל זה בסדר כי נוגעים רק בopenshfit"
+ },
+ {
+  "id": "a62",
+  "topic": "OpenShift ו-CSI",
+  "q": "ה-namespace של ה-driver הוא vxflexos?",
+  "assumed": "כן (כתוב 'לאמת')",
+  "where": "csi-1, csi-2, ocp-lab-2, ocp-trouble-6, gameday-8",
+  "answer": "לא נכון",
+  "text": "לא הוא dell-csi-operator"
+ },
+ {
+  "id": "a63",
+  "topic": "OpenShift ו-CSI",
+  "q": "OpenShift Virtualization בשימוש אצלכם?",
+  "assumed": "מוזכר כשימוש ל-raw block",
+  "where": "ocp-storage-4, csi",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a64",
+  "topic": "ניטור וכלים",
+  "q": "יש אצלכם NDFC (Nexus Dashboard) ל-MDS?",
+  "assumed": "אולי ('אם יש אצלכם'); משימה שלמה בנויה עליו",
+  "where": "mds-lab-7, monitoring",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a65",
+  "topic": "ניטור וכלים",
+  "q": "ה-MDS שולחים syslog ל-Splunk, ולנחפף יש גישה ל-Splunk?",
+  "assumed": "כן",
+  "where": "congestion-4, mds-lab-6, mds-lab-7, mds-lab-11, vmware-lab-9, monitoring-2",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a66",
+  "topic": "ניטור וכלים",
+  "q": "יש OCI (OnCommand Insight) בכלל, או ש-SANset מחליף אותו?",
+  "assumed": "סותר: הפרק מתאר OCI, המילון אומר ש-SANset ממלא את מקומו",
+  "where": "monitoring, ontap-lab",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a67",
+  "topic": "ניטור וכלים",
+  "q": "אילו MCP servers מחוברים ב-PaaS?",
+  "assumed": "MDS (NX-API), PowerMax (REST, משתמש Monitor), ONTAP, Harvest, Aria, kuparashit, UCS Central ו-docs-search",
+  "where": "paas-1, connect-2, powermax-2, kupa-3, monitoring-8",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a68",
+  "topic": "ניטור וכלים",
+  "q": "יש Grafana משותף לצוות עם dashboards ל-MDS, ל-PowerMax ול-PowerFlex? מה מזין אותו?",
+  "assumed": "כן. גם SANset שולח לשם התראות",
+  "where": "congestion-4, powermax-ops-1, monitoring-7, pflex-lab-9",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a69",
+  "topic": "ניטור וכלים",
+  "q": "מה נחשב latency תקין אצלכם במערכי flash?",
+  "assumed": "מתחת ל-1–2ms ב-device; SANset מסמן איטי מעל 5ms",
+  "where": "vmware-lab-9, monitoring-8, sanset",
+  "answer": "לא בטוח",
+  "text": "מתחת ל8ms אבל תלוי לקוח ואיפה"
+ },
+ {
+  "id": "a70",
+  "topic": "ניטור וכלים",
+  "q": "ה-alarm של Datastore usage ב-vCenter נשאר בברירת מחדל (75%/85%)?",
+  "assumed": "ייתכן שהשתנה; בודקים",
+  "where": "vmware-lab-9, vmware-lab-10",
+  "answer": "לא נכון",
+  "text": "90"
+ },
+ {
+  "id": "a71",
+  "topic": "תהליכים",
+  "q": "יש תבנית MOP וועדת שינויים לכל שינוי, גם לחשיפת host?",
+  "assumed": "כן, MOP לכל שינוי; הנוהל הרשמי גובר",
+  "where": "processes-1, mds-5, powermax-ops-1, ontap-ops-2",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a72",
+  "topic": "תהליכים",
+  "q": "חשיפת host חדש נעשית בפועל דרך קופה ראשית (MDS Builder) או ידנית ב-CLI?",
+  "assumed": "ידנית ב-CLI (ה-lab), וקופה ראשית כאופציה",
+  "where": "mds-lab-2, mds-lab-3, kupa-2, processes-1",
+  "answer": "לא נכון",
+  "text": "קופה ראשית אבל נחפפים עושים דרך cli"
+ },
+ {
+  "id": "a73",
+  "topic": "תהליכים",
+  "q": "איפה פותחים בקשות ומי מאשר שינוי?",
+  "assumed": "יש תור בקשות וועדת שינויים; לא נקבע איזה כלי",
+  "where": "processes-1, capstone",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a74",
+  "topic": "תהליכים",
+  "q": "fabric A ואז B באותו חלון? ובשדרוג MDS ממתינים 24 שעות בין fabrics?",
+  "assumed": "A, בדיקה, ואז B; בשדרוג 24 שעות",
+  "where": "processes-1, mds-5",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a75",
+  "topic": "תהליכים",
+  "q": "הסרת LUN: 30 יום בלי I/O, אישור בעלים ותקופת המתנה לפני מחיקה?",
+  "assumed": "כן",
+  "where": "processes-1, vmware-lab-6, pmax-exam-2",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a76",
+  "topic": "תהליכים",
+  "q": "מי מורשה לשים QoS או Host I/O Limit, ואיפה מתעדים?",
+  "assumed": "לא נקבע; נשאל בתרחיש",
+  "where": "gameday, vmware-ops, pmax-perf-5",
+  "answer": "לא נכון",
+  "text": ""
+ },
+ {
+  "id": "a77",
+  "topic": "תהליכים",
+  "q": "בשינוי מבני (VSAN, port-channel, שדרוג) כן עושים checkpoint ו-copy run start?",
+  "assumed": "כן, הצוות מחליט בכל שינוי",
+  "where": "processes-1, mds",
+  "answer": "לא נכון",
+  "text": "רק בדברים ממש גדולים שומרים בצד "
+ },
+ {
+  "id": "a78",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "איך `show zone name` מציג member של smart zoning: `fcalias name X vsan N init` או עם סוגריים `[init]`? ומופיעים מתחתיו ה-pwwns?",
+  "assumed": "`fcalias name X vsan N init`, עם ה-pwwns מוזחים מתחת",
+  "where": "mds, mds-lab-1, gameday-1",
+  "answer": "לא בטוח",
+  "text": "עם סוגריים"
+ },
+ {
+  "id": "a79",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "`no member fcalias X` מוציא member מ-smart zone גם בלי לציין את ה-role (init/target)?",
+  "assumed": "כן, בלי role",
+  "where": "mds-lab-5, gameday-1",
+  "answer": "נכון",
+  "text": ""
+ },
+ {
+  "id": "a80",
+  "topic": "Fibre Channel ו-MDS",
+  "q": "ב-`show zoneset active` ה-fcalias מופיע בשם שלו, או נפתח ל-`* fcid … [pwwn …]`?",
+  "assumed": "יכול להיות כל אחד מהשניים",
+  "where": "mds-lab-1, gameday-1",
+  "answer": "נכון",
+  "text": "נפתח"
+ }
+]
