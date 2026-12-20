@@ -1,4 +1,5 @@
 """Content import (preview, apply, progress survives) and the HTML sanitiser."""
+import os
 import unittest
 
 import helpers
@@ -124,6 +125,9 @@ class SanitizerTest(unittest.TestCase):
 class ImportApiTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not os.path.exists(helpers.SRC_HTML):
+            # the install package carries the system only; the course site lives next to it in the repo
+            raise unittest.SkipTest("site/index.html is not here (set ONB_SRC_HTML to run this test)")
         cls.admin = helpers.admin_client(S.base)
         tid, pw = helpers.create_user(cls.admin, "learner")
         cls.trainee = helpers.activate(S.base, "learner", pw)
