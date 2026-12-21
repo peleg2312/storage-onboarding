@@ -720,3 +720,34 @@ details.sc .scmark .scn{font-size:13px;color:var(--soft)}
 .mentorbox .li .act{flex:none;font:600 15px/1 var(--sans);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 16px;background:var(--raise)}
 .mentorbox .li:hover .act{background:var(--hover)}
 .mentorbox .mbnote{margin:8px 0 0}
+
+/* "חזרה": one question at a time on a quiet card. White and grey; red only on the one main button. */
+.trv .ph{align-items:flex-end}
+.trv .rvpick{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soft)}
+.trv .rvpick select{min-width:200px}
+.rvone,.rvend{padding:26px 28px;border-radius:14px}
+.rvone .rvtop{display:flex;justify-content:space-between;gap:16px;font-size:15px;color:var(--soft)}
+.rvone .rvtop .muted{flex:none}
+.rvone h2,.rvend h2{margin:16px 0 8px;font-size:clamp(20px,1.6vw,25px);line-height:1.5;font-weight:600}
+.rvone h2:focus,.rvend h2:focus,.rvone .rva:focus{outline:none}
+.rvone .rvn{margin:0;font-size:15px;color:var(--soft)}
+.rvone .rva{margin-top:16px;padding-inline-start:16px;border-inline-start:3px solid var(--line3);font-size:17px}
+.rvact{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px}
+.rvact .btn{min-height:46px;padding:0 24px;font-weight:600}
+.rvact .sck{color:var(--soft);font-size:16px}
+.rvact .rvch{margin-inline-start:auto;font-size:15.5px}
+.rvend .rvback{list-style:none;margin:12px 0 0;padding:0}
+.rvend .rvback li{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.rvend .rvback a{font-weight:600}
+.rvend .rvback span{color:var(--soft);font-size:15.5px}
+.trv .rvc{text-align:center}
+.tday .rvhome{margin-bottom:16px;background:var(--raise)}
+.excard .exprac{margin:14px 0 0}
+@media(max-width:760px){.rvone,.rvend{padding:18px 16px}.rvact .btn{flex:1 1 auto}.rvact .sck,.rvact .rvch{flex:1 0 100%;margin:0}.trv .rvpick,.trv .rvpick select{width:100%}}
+/* on the home the review is an offer, not the next step: grey, so the red stays on the one next step */
+.tday .rvhome{border-color:var(--line);border-inline-start-color:var(--line3)}
+.rvhome .grow{flex:1 1 auto}
+.rvhome .k{color:var(--soft)}
+.rvhome .rsic{background:var(--bg);color:var(--ink)}
+.rvhome b{font-size:18px}
+.rvhome:hover{background:var(--hover)}

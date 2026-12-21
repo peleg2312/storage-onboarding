@@ -218,7 +218,7 @@
         bindExam($("#exam"), exam);
       }
       chapterSide(body, c, staff, user);
-      if (!staff && App.me.user.role === "trainee") selfCheck(body, ch.id);
+      if (!staff && App.me.user.role === "trainee") selfCheck(body, ch.id, c.self_marks);
       bindToc(v);
       var tb = $("#tocbtn"), toc = $("#toc");
       tb.addEventListener("click", function () {
@@ -431,41 +431,106 @@
   });
 
   /* ---------- "בדוק את עצמך": the answers open freely and nothing is graded. Under each open answer a small
-     "ידעתי / לא ידעתי" that only the trainee sees (kept in this browser); a question marked "לא ידעתי" shows
-     "חזור לזה" on its line next time. ---------- */
-  function scStore() { return "onb-sc-" + App.me.user.id; }
-  function scLoad() { try { return JSON.parse(localStorage.getItem(scStore()) || "{}") || {}; } catch (e) { return {}; } }
-  function scSave(m) { try { localStorage.setItem(scStore(), JSON.stringify(m)); } catch (e) {} }
-  function selfCheck(body, cid) {
-    var marks = scLoad();
+     "ידעתי / לא ידעתי" that only the trainee sees (saved on the server, so it follows them to any PC). A question
+     marked "לא ידעתי" shows "חזור לזה" on its line and comes back on the review page ("חזרה"). ---------- */
+  function scSave(marks) { return App.post("/api/my/selfcheck", {marks: marks}); }
+  /* marks an older version kept in this browser: sent once to the server, then removed from here */
+  function scMigrate() {
+    var key = "onb-sc-" + App.me.user.id, old = null;
+    try { old = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+    var list = Object.keys(old || {}).map(function (k) { var p = k.lastIndexOf(":"); return {chapter: k.slice(0, p), i: +k.slice(p + 1), v: old[k]}; })
+      .filter(function (m) { return m.chapter && m.i >= 0 && (m.v === "k" || m.v === "n"); }).slice(0, 500);
+    if (!list.length) return Promise.resolve();
+    return scSave(list).then(function () { try { localStorage.removeItem(key); } catch (e) {} }).catch(function () {});
+  }
+  function selfCheck(body, cid, marks) {
+    marks = marks || {};
     $$("details.sc", body).forEach(function (d, i) {
-      var key = cid + ":" + i, sm = d.querySelector("summary"); if (!sm) return;
+      var sm = d.querySelector("summary"); if (!sm) return;
       /* the question's text in one box, so the "חזור לזה" mark sits beside it and never over it */
       var tx = document.createElement("span"); tx.className = "sct";
       while (sm.firstChild) tx.appendChild(sm.firstChild);
       sm.appendChild(tx);
       var back = document.createElement("span"); back.className = "scback"; back.textContent = "חזור לזה";
       sm.appendChild(back);
-      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "ידעת את התשובה? נשמר רק אצלך");
+      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "ידעת את התשובה? רק אתה רואה את זה");
       row.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">ידעתי</button>' +
-        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">נשמר רק אצלך</span>';
+        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">רק אתה רואה את זה. מה שלא ידעת יחזור אליך ב<a href="#/practice">חזרה</a>.</span>';
       /* the row is added when the answer is first opened (a closed answer keeps nothing clickable inside) */
       function place() { if (d.open && !row.parentNode) d.appendChild(row); }
       d.addEventListener("toggle", place); place();
       function paint() {
-        var v = marks[key] || "";
+        var v = marks[i] || "";
         back.hidden = v !== "n"; d.classList.toggle("scn-y", v === "n"); d.classList.toggle("scn-k", v === "k");
         $$("button", row).forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.sc === v ? "true" : "false"); });
       }
       $$("button", row).forEach(function (b) {
         b.addEventListener("click", function () {
-          marks = scLoad();
-          if (marks[key] === b.dataset.sc) delete marks[key]; else marks[key] = b.dataset.sc;
-          scSave(marks); paint();
+          var was = marks[i] || "", v = was === b.dataset.sc ? "" : b.dataset.sc;
+          marks[i] = v; paint();
+          scSave([{chapter: cid, i: i, v: v}]).catch(function (x) { marks[i] = was; paint(); H.fail(x); });
         });
       });
       paint();
     });
+  }
+
+  /* ---------- "חזרה": questions from chapters already read, one at a time. First what was marked "לא ידעתי", then
+     questions from all the topics mixed. No score, no count of right answers, no times: a short round and out. ---------- */
+  App.route("/practice", function (v, p, q) {
+    var part = q.part || "";
+    return scMigrate().then(function () { return App.get("/api/my/review" + (part ? "?part=" + encodeURIComponent(part) : "")); }).then(function (d) {
+      var items = d.items, at = 0, back = [];
+      var pick = d.parts.length > 1 || part ? '<label class="rvpick"><span>נושא</span><select class="in" id="rvpart"><option value="">כל הנושאים</option>' +
+        (part && d.parts.indexOf(part) < 0 ? [part] : []).concat(d.parts).map(function (x) { return '<option' + (x === part ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></label>" : "";
+      v.innerHTML = '<div class="wrap narrow trv"><div class="ph"><div><h1>חזרה</h1><p>שאלות מפרקים שכבר קראת. עונים בראש או בקול, ורק אז פותחים את התשובה. רק אתה רואה את זה.</p></div>' + pick + '</div><div id="prac"></div></div>';
+      var box = $("#prac"), sel = $("#rvpart");
+      if (sel) sel.addEventListener("change", function () { location.hash = "#/practice" + (sel.value ? "?part=" + encodeURIComponent(sel.value) : ""); });
+      function focus(s) { var e = box.querySelector(s); if (e) { if (!/^(A|BUTTON)$/.test(e.tagName)) e.setAttribute("tabindex", "-1"); e.focus({preventScroll: true}); e.scrollIntoView({block: "nearest"}); } }
+      function empty() {
+        box.innerHTML = '<div class="card">' + (d.total ? H.emptyState("אין כרגע על מה לחזור", "עברת על כל השאלות של הפרקים שקראת. הן יחזרו בהמשך, ושאלות חדשות נכנסות עם כל פרק שמסמנים כנקרא.") :
+          H.emptyState(part ? "עוד אין שאלות בנושא הזה" : "עוד אין שאלות לחזרה", "אחרי שמסמנים פרק כנקרא, השאלות של \"בדוק את עצמך\" שלו נכנסות לכאן.")) + '<p class="rvc"><a class="btn pri" href="#/">להמשיך בחפיפה</a></p></div>';
+      }
+      function ask(move) {
+        var x = items[at];
+        box.innerHTML = '<section class="card rvone" aria-labelledby="rvh"><div class="rvtop"><span>' + esc(x.part) + " · " + esc(x.title) + '</span><span class="muted">שאלה ' + (at + 1) + " מתוך " + items.length + "</span></div>" +
+          '<h2 id="rvh" dir="auto">' + x.q + "</h2>" + (x.v === "n" ? '<p class="rvn">בפעם הקודמת סימנת "לא ידעתי".</p>' : "") +
+          '<div class="rva prose" id="rva" hidden>' + x.a + '</div><div class="rvact"><button type="button" class="btn pri" id="rvshow">הצגת התשובה</button></div></section>';
+        H.enhanceContent(box);
+        $("#rvshow").addEventListener("click", function () {
+          $("#rva").hidden = false;
+          var act = box.querySelector(".rvact");
+          act.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn" data-v="k">ידעתי</button><button type="button" class="btn" data-v="n">לא ידעתי</button>' +
+            '<a class="rvch" href="#/ch/' + esc(x.chapter) + '">לפרק</a>';
+          $$("[data-v]", act).forEach(function (b) {
+            b.addEventListener("click", function () {
+              H.busy(b, true);
+              scSave([{chapter: x.chapter, i: x.i, v: b.dataset.v}]).then(function () {
+                if (b.dataset.v === "n" && !back.some(function (c) { return c.chapter === x.chapter; })) back.push(x);
+                at++; if (at < items.length) ask(true); else end();
+              }, function (e) { H.busy(b, false); H.fail(e); });
+            });
+          });
+          focus("#rva");
+        });
+        if (move) focus("#rvh");
+      }
+      function end() {
+        box.innerHTML = '<section class="card rvend"><h2 id="rvend">סוף הסבב</h2>' + (back.length ?
+          '<p>השאלות שסימנת "לא ידעתי" יחזרו אליך כאן. כדאי לקרוא שוב את החלק שלהן בפרק:</p><ul class="rvback">' + back.map(function (x) { return '<li><a href="#/ch/' + esc(x.chapter) + '">' + esc(x.title) + "</a><span dir=\"auto\">" + x.q + "</span></li>"; }).join("") + "</ul>" :
+          "<p>ידעת את כל השאלות בסבב הזה. הן יחזרו בהמשך, כדי שהחומר יישאר.</p>") +
+          '<div class="rvact"><a class="btn pri" href="#/">להמשיך בחפיפה</a>' + (d.more ? '<button type="button" class="btn" id="rvmore">עוד סבב</button>' : "") + "</div></section>";
+        var m = $("#rvmore"); if (m) m.addEventListener("click", function () { App.render(); });
+        focus("#rvend");
+      }
+      if (items.length) ask(); else empty();
+    });
+  }, {nav: "review", roles: ["trainee"]});
+  /* the home's way in: only when something is waiting to be reviewed */
+  function reviewCard(rv) {
+    if (!rv || !rv.due) return "";
+    return '<a class="resume rvhome" id="rvhome" href="#/practice"><span class="rsic" aria-hidden="true">' + H.icon("book") + '</span><span class="grow"><span class="k">חזרה קצרה</span><b>' +
+      (rv.again ? H.plural(rv.again, "שאלה אחת שסימנת \"לא ידעתי\"", "שאלות שסימנת \"לא ידעתי\"") : "שאלות מפרקים שכבר קראת") + '</b><span class="s">כמה שאלות מנושאים שונים, אחת אחרי השנייה.</span></span><span class="btn" aria-hidden="true">לחזרה</span></a>';
   }
 
   /* ---------- where the trainee stopped: the chapter and the section at the top of the screen, saved on the
@@ -537,7 +602,8 @@
         '<div class="exback"><h3>לחזור על</h3>' + examItems(ex.items) + (last && last.comment ? '<p class="excomment" dir="auto">' + esc(last.comment) + "</p>" : "") + "</div>";
     }
     if (ex.review.length) html += '<div class="exrev"><h3>החומר של הנושא</h3><ol class="exch">' + ex.review.map(function (x) {
-      return '<li><a href="#/ch/' + esc(x.id) + '">' + esc(x.title) + "</a>" + (x.read ? H.pill("ok", "נקרא") : "") + "</li>"; }).join("") + "</ol></div>";
+      return '<li><a href="#/ch/' + esc(x.id) + '">' + esc(x.title) + "</a>" + (x.read ? H.pill("ok", "נקרא") : "") + "</li>"; }).join("") + "</ol>" +
+      (ex.status !== "passed" ? '<p class="exprac"><a class="btn" href="#/practice?part=' + encodeURIComponent(c.chapter.part || "") + '">לתרגל את שאלות הנושא</a></p>' : "") + "</div>";
     if (ex.status === "ready" || ex.status === "again") {
       html += '<form class="form exask"><label class="f">הודעה לחופף (לא חובה)<span class="h">למשל מתי נוח לך, או על מה חזרת</span><textarea class="in" name="note" rows="2" dir="auto"></textarea></label>' +
         '<div><button class="btn pri" type="submit">' + (ex.status === "again" ? "לבקש מבחן שוב" : "אני מוכן, לבקש מבחן") + "</button></div></form>";
@@ -740,6 +806,7 @@
       /* what waits, without the answer already shown as the next step */
       var exw = (box.exams || []).filter(function (e) { return "#/ch/" + esc(e.chapter_id) !== now.href; });
       html += mentorCard(d.with_mentor || [], d.praise || []);
+      html += reviewCard(d.review);
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; }), exams: exw} : {fixes: box.fixes, replies: box.replies, exams: exw});
       /* the topics as cards, like the course site: number, name, how much is done, one status word */
       html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages tcards">' +

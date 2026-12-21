@@ -256,6 +256,18 @@ EXAM_TABLE = """CREATE TABLE IF NOT EXISTS exam_requests (
 );
 CREATE INDEX IF NOT EXISTS ix_exam_req ON exam_requests(user_id, chapter_id);"""
 
+# The trainee's own "ידעתי / לא ידעתי" on a self-check question (k / n). qkey is a hash of the question's text, so a mark
+# follows its question when the chapter's questions move, and is dropped when the question itself is rewritten.
+# Private: no manager route reads this table.
+SELF_TABLE = """CREATE TABLE IF NOT EXISTS self_marks (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  chapter_id TEXT NOT NULL,
+  qkey TEXT NOT NULL,
+  v TEXT NOT NULL CHECK (v IN ('k','n')),
+  at REAL NOT NULL,
+  PRIMARY KEY (user_id, chapter_id, qkey)
+);"""
+
 
 def _migrate(con):
     for table, col, decl in ADDED_COLUMNS:
@@ -264,6 +276,7 @@ def _migrate(con):
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
     con.executescript(SEEN_TABLE)
     con.executescript(EXAM_TABLE)
+    con.executescript(SELF_TABLE)
 
 
 def _connect():

@@ -554,6 +554,8 @@ def chapter(req, cid):
             x["locked"] = x["id"] in locks
     read = bool(uid and db.q1("SELECT 1 FROM chapter_reads WHERE user_id=? AND chapter_id=?", (uid, cid)))
     out = {"chapter": c, "tasks": tasks, "prev": prev, "next": nxt, "read": read}
+    if req.user["role"] == "trainee":
+        out["self_marks"] = chapter_marks(uid, c)
     ex = exam_chapter(cid)
     if ex and uid:
         out["exam"] = exam_state(uid, ex)
@@ -659,6 +661,127 @@ def topic_done_card(uid, parts, i):
                "locked": first["id"] in chapter_locks(uid)}
     return {"part": p["part"], "chapters": p["chapters"], "tasks": p["tasks"],
             "can": [c for c in can if c["lines"]], "next": nxt}
+
+
+# ---------- self-check marks and the review page ("חזרה") ----------
+# The "בדוק את עצמך" questions of the chapters. The trainee marks each one "ידעתי" or "לא ידעתי"; the review page brings
+# back what was not known, mixed with questions from every chapter already read. Only the trainee sees any of it.
+
+SELF_RX = re.compile(r'<details class="sc"[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>', re.S)
+SELF_NO_RX = re.compile(r"^\s*\d+\.\s*")
+REVIEW_ROUND = 8
+REVIEW_REST = 600         # a question just marked "לא ידעתי" waits a little before it comes back
+REVIEW_KNOWN = 2 * 86400  # one marked "ידעתי" comes back on another day
+
+
+def self_questions(html):
+    """The chapter's self-check questions, in page order: the question and the answer (HTML) and the question's key."""
+    from .sanitize import text as html_text
+    out = []
+    for q, a in SELF_RX.findall(html or ""):
+        q = SELF_NO_RX.sub("", q)
+        out.append({"q": q.strip(), "a": a.strip(), "key": hashlib.sha256(html_text(q).encode("utf-8")).hexdigest()[:16]})
+    return out
+
+
+def chapter_marks(uid, ch):
+    """{question number (0, 1, ...): "k" or "n"} for one chapter."""
+    have = {r["qkey"]: r["v"] for r in db.q("SELECT qkey,v FROM self_marks WHERE user_id=? AND chapter_id=?", (uid, ch["id"]))}
+    return {str(i): have[x["key"]] for i, x in enumerate(self_questions(ch["html"])) if x["key"] in have} if have else {}
+
+
+@route("POST", "/api/my/selfcheck", roles=("trainee",))
+def save_self_marks(req):
+    """{marks: [{chapter, i, v}]}: v is "k" (knew), "n" (did not) or "" (no mark). A question that is gone, or in a chapter
+    the trainee can't open, is skipped: the list may come from marks an older version kept in the browser."""
+    marks = req.json().get("marks")
+    need(isinstance(marks, list) and 0 < len(marks) <= 500 and all(isinstance(m, dict) for m in marks), "סימון לא תקין")
+    for m in marks:
+        need(isinstance(m.get("chapter"), str) and _is_int(m.get("i")) and m.get("v") in ("k", "n", ""), "סימון לא תקין")
+    uid = req.user["id"]
+    locks, qs, saved = chapter_locks(uid), {}, 0
+    for cid in {m["chapter"] for m in marks}:
+        c = db.q1("SELECT html FROM chapters WHERE id=?", (cid,)) if cid not in locks else None
+        qs[cid] = self_questions(c["html"]) if c else []
+    with db.tx() as c:
+        for m in marks:
+            cid, i = m["chapter"], m["i"]
+            if not 0 <= i < len(qs[cid]):
+                continue
+            key = qs[cid][i]["key"]
+            if m["v"]:
+                c.execute("""INSERT INTO self_marks(user_id,chapter_id,qkey,v,at) VALUES(?,?,?,?,?)
+                             ON CONFLICT(user_id,chapter_id,qkey) DO UPDATE SET v=excluded.v, at=excluded.at""",
+                          (uid, cid, key, m["v"], time.time()))
+            else:
+                c.execute("DELETE FROM self_marks WHERE user_id=? AND chapter_id=? AND qkey=?", (uid, cid, key))
+            saved += 1
+    return {"ok": True, "saved": saved}
+
+
+def review_pool(uid):
+    """Every question the trainee can review: of an open chapter that was read, or that already has a mark."""
+    locks = chapter_locks(uid)
+    reads = {r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))}
+    marks = {(r["chapter_id"], r["qkey"]): r for r in db.q("SELECT * FROM self_marks WHERE user_id=?", (uid,))}
+    ids = sorted((reads | {k[0] for k in marks}) - set(locks))
+    out = []
+    if not ids:
+        return out
+    for c in db.q("SELECT id,title,part,html FROM chapters WHERE id IN (%s) ORDER BY ord" % ",".join("?" * len(ids)), ids):
+        for i, x in enumerate(self_questions(c["html"])):
+            m = marks.get((c["id"], x["key"]))
+            if m or c["id"] in reads:
+                out.append({"chapter": c["id"], "title": c["title"], "part": c["part"] or "", "i": i, "q": x["q"], "a": x["a"],
+                            "v": m["v"] if m else "", "at": m["at"] if m else 0})
+    return out
+
+
+def review_round(pool, now, whole_topic=False):
+    """The next questions to ask: first what was marked "לא ידעתי" (oldest first), then questions not asked yet, then ones
+    known a while ago. The topics alternate inside each group, so one round never sits on one topic. For one topic (before
+    its exam) what was marked just now is allowed too, at the end."""
+    groups = [[], [], [], []]
+    for x in pool:
+        age = now - x["at"]
+        g = 1 if not x["v"] else (0 if age >= REVIEW_REST else 3) if x["v"] == "n" else (2 if age >= REVIEW_KNOWN else 3)
+        groups[g].append(x)
+    out = []
+    for n, g in enumerate(groups):
+        if n == 3 and not whole_topic:
+            break
+        by = {}
+        for x in sorted(g, key=lambda x: x["at"]):  # stable: course order where the time is the same
+            by.setdefault(x["part"], []).append(x)
+        rows = list(by.values())
+        k = 0
+        while any(k < len(r) for r in rows):
+            out += [r[k] for r in rows if k < len(r)]
+            k += 1
+    return out
+
+
+def review_due(uid):
+    """For the home: how many questions can be reviewed now, and how many of them are marked "לא ידעתי"."""
+    due = review_round(review_pool(uid), time.time())
+    return {"due": len(due), "again": sum(1 for x in due if x["v"] == "n")}
+
+
+@route("GET", "/api/my/review", roles=("trainee",))
+def my_review(req):
+    """One round of the review page. ?part=<topic> keeps to one topic (the exam card links to it)."""
+    part = s(req.query.get("part"), 120)
+    pool = review_pool(req.user["id"])
+    parts = []
+    for x in pool:
+        if x["part"] not in parts:
+            parts.append(x["part"])
+    if part:
+        pool = [x for x in pool if x["part"] == part]
+    due = review_round(pool, time.time(), bool(part))
+    keep = ("chapter", "title", "part", "i", "q", "a", "v")
+    return {"items": [{k: x[k] for k in keep} for x in due[:REVIEW_ROUND]], "more": max(0, len(due) - REVIEW_ROUND),
+            "again": sum(1 for x in pool if x["v"] == "n"), "total": len(pool), "part": part, "parts": parts}
 
 
 @route("POST", "/api/my/task/:tid/start", roles=("trainee",))
@@ -1210,7 +1333,7 @@ def my_dashboard(req):
                      ORDER BY s.reviewed_at DESC LIMIT 3""", (u["id"],))
     return {"progress": p, "next": nxt, "fixes": fixes, "feedback": feedback, "drills": drills,
             "exams": exam_summary(exams), "gate": gate, "topic_done": topic_done,
-            "with_mentor": with_mentor, "praise": praise}
+            "with_mentor": with_mentor, "praise": praise, "review": review_due(u["id"])}
 
 
 # ---------- the manager (the one חופף) ----------

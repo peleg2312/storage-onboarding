@@ -764,6 +764,20 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await pp.reload(); await pp.waitForSelector("#chbody"); await pp.waitForTimeout(300);
     check("self-check: 'חזור לזה' shows on the question next time", await pp.locator("#chbody details.sc").first().locator(".scback").isVisible());
     check("self-check: other questions stay plain", !(await pp.locator("#chbody details.sc").nth(1).locator(".scback").isVisible()));
+    /* the review page: one question at a time, the answer behind a button, the mark saved, a calm end */
+    await go(pp, "#/practice");
+    check("review: a question, its answer hidden", await pp.locator("#rvh").isVisible() && !(await pp.locator("#rva").isVisible()));
+    await pageOk(pp, pw2, "review question");
+    const rvN = +(await pp.locator(".rvtop .muted").textContent()).match(/(\d+)\s*$/)[1];
+    for (let k = 0; k < rvN; k++) {
+      await pp.locator("#rvshow").click();
+      if (!k) { check("review: the answer opens", await pp.locator("#rva").isVisible()); await pageOk(pp, pw2, "review answer"); }
+      await pp.locator('[data-v="' + (k ? "k" : "n") + '"]').click();
+      await pp.waitForFunction((n) => document.querySelector("#rvend") || new RegExp("שאלה " + n + " ").test(document.querySelector(".rvtop").textContent), k + 2);
+    }
+    check("review: the end names the chapter to go back to", await pp.locator(".rvback li").count() === 1 && await pp.locator("#rvend").isVisible());
+    check("review: no score on the page", !/\d+\s*(%|נקודות)/.test(await pp.locator("#prac").textContent()));
+    await pageOk(pp, pw2, "review end");
     /* the exact place: a paragraph in the middle of a section comes back at the same height */
     await go(pp, "#/ch/array");
     const mark = await pp.evaluate(() => { const ps = [...document.querySelectorAll("#chbody > p, #chbody > section > p")]; const p = ps[Math.floor(ps.length / 2)];

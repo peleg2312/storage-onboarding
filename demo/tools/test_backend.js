@@ -924,6 +924,22 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await call("GET", "/api/search?q=zone")).status, 200, "search");
   });
 
+  await section("self-check marks and the review page", async function () {
+    B.loginAs("noam");
+    var r = await call("GET", "/api/my/review");
+    eq(r.status, 200, "review");
+    ok(r.json.items.length > 0 && r.json.items.length <= 8, "a round of up to 8");
+    var x = r.json.items[0];
+    ok(x.q && x.a && !/^\d/.test(x.q), "question without its number, and the answer");
+    eq((await call("POST", "/api/my/selfcheck", {marks: [{chapter: x.chapter, i: x.i, v: "n"}]})).json.saved, 1, "saved");
+    eq((await call("GET", "/api/chapter/" + x.chapter)).json.self_marks[x.i], "n", "shown in the chapter");
+    var again = (await call("GET", "/api/my/review")).json;
+    eq(again.again, 1, "counted");
+    ok(!again.items.some(function (y) { return y.chapter === x.chapter && y.i === x.i; }), "not again right away");
+    eq((await call("POST", "/api/my/selfcheck", {marks: []})).status, 400, "empty list refused");
+    eq((await as("admin", "GET", "/api/my/review")).status, 403, "not for the mentor");
+  });
+
   await section("persistence across reload", async function () {
     B.loginAs("noam");
     var before = (await call("GET", "/api/my")).json.progress.counts;

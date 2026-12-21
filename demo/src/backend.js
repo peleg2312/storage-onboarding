@@ -645,6 +645,7 @@
     var read = !!(uid && S.reads.some(function (r) { return r.user_id === uid && r.chapter_id === c.id; }));
     var out = {chapter: chapterRow(c), tasks: tasks, prev: nb(prev), next: nb(nxt), read: read};
     if (forUid && has(locks, c.id)) out.locked_for_trainee = locks[c.id];   // the manager sees the chapter, and that the trainee can't yet
+    if (req.user.role === "trainee") out.self_marks = chapterMarks(uid, c);
     var ex = examChapter(c.id);
     if (ex && uid) out.exam = examState(uid, ex);
     return out;
@@ -733,6 +734,70 @@
     }
     return {part: p.part, chapters: p.chapters, tasks: p.tasks, can: can, next: nxt};
   }
+
+  /* self-check marks and the review page, as in api.py; here a question's key is its own text */
+  function selfMarks() { return S.selfmarks || (S.selfmarks = []); }
+  function selfQuestions(html) {
+    var out = [], rx = /<details class="sc"[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g, m;
+    while ((m = rx.exec(html || ""))) { var q = m[1].replace(/^\s*\d+\.\s*/, ""); out.push({q: q.trim(), a: m[2].trim(), key: htmlText(q)}); }
+    return out;
+  }
+  function markOf(uid, cid, key) { return selfMarks().filter(function (m) { return m.user_id === uid && m.chapter_id === cid && m.qkey === key; })[0]; }
+  function chapterMarks(uid, c) {
+    var out = {};
+    selfQuestions(c.html).forEach(function (x, i) { var m = markOf(uid, c.id, x.key); if (m) out[i] = m.v; });
+    return out;
+  }
+  route("POST", "/api/my/selfcheck", function (req) {
+    var marks = get(req.json(), "marks"), uid = req.user.id, locks = chapterLocks(uid), saved = 0;
+    need(Array.isArray(marks) && marks.length > 0 && marks.length <= 500 && marks.every(function (m) {
+      return m && typeof m === "object" && isStr(m.chapter) && isInt(m.i) && ["k", "n", ""].indexOf(m.v) >= 0; }), "סימון לא תקין");
+    marks.forEach(function (m) {
+      var c = has(locks, m.chapter) || !has(content().ch, m.chapter) ? null : content().ch[m.chapter], x = c && selfQuestions(c.html)[m.i];
+      if (!x) return;
+      S.selfmarks = selfMarks().filter(function (y) { return !(y.user_id === uid && y.chapter_id === c.id && y.qkey === x.key); });
+      if (m.v) S.selfmarks.push({user_id: uid, chapter_id: c.id, qkey: x.key, v: m.v, at: now()});
+      saved += 1;
+    });
+    return {ok: true, saved: saved};
+  }, {roles: ["trainee"]});
+  function reviewPool(uid) {
+    var locks = chapterLocks(uid), reads = {}, out = [];
+    readsOf(uid).forEach(function (r) { reads[r.chapter_id] = 1; });
+    content().chapters.slice().sort(function (a, b) { return a.ord - b.ord; }).forEach(function (c) {
+      if (has(locks, c.id)) return;
+      if (!has(reads, c.id) && !selfMarks().some(function (m) { return m.user_id === uid && m.chapter_id === c.id; })) return;
+      selfQuestions(c.html).forEach(function (x, i) {
+        var m = markOf(uid, c.id, x.key);
+        if (m || has(reads, c.id)) out.push({chapter: c.id, title: c.title, part: c.part || "", i: i, q: x.q, a: x.a, v: m ? m.v : "", at: m ? m.at : 0});
+      });
+    });
+    return out;
+  }
+  function reviewRound(pool, t, whole) {
+    var groups = [[], [], [], []], out = [];
+    pool.forEach(function (x) {
+      var age = t - x.at;
+      groups[!x.v ? 1 : x.v === "n" ? (age >= 600 ? 0 : 3) : (age >= 2 * 86400 ? 2 : 3)].push(x);
+    });
+    groups.forEach(function (g, n) {
+      if (n === 3 && !whole) return;
+      var rows = [], by = {};
+      g.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (x) { if (!has(by, x.part)) { by[x.part] = []; rows.push(by[x.part]); } by[x.part].push(x); });
+      for (var k = 0; rows.some(function (r) { return k < r.length; }); k++) rows.forEach(function (r) { if (k < r.length) out.push(r[k]); });
+    });
+    return out;
+  }
+  function reviewAgain(pool) { return pool.filter(function (x) { return x.v === "n"; }).length; }
+  function reviewDue(uid) { var due = reviewRound(reviewPool(uid), now()); return {due: due.length, again: reviewAgain(due)}; }
+  route("GET", "/api/my/review", function (req) {
+    var part = s(req.query.part, 120), pool = reviewPool(req.user.id), parts = [];
+    pool.forEach(function (x) { if (parts.indexOf(x.part) < 0) parts.push(x.part); });
+    if (part) pool = pool.filter(function (x) { return x.part === part; });
+    var due = reviewRound(pool, now(), !!part);
+    return {items: due.slice(0, 8).map(function (x) { return pick(x, ["chapter", "title", "part", "i", "q", "a", "v"]); }), more: Math.max(0, due.length - 8),
+            again: reviewAgain(pool), total: pool.length, part: part, parts: parts};
+  }, {roles: ["trainee"]});
 
   route("POST", "/api/my/task/:tid/start", function (req, p) {
     var t = content().task[p.tid];
@@ -1169,7 +1234,7 @@
         return {id: x.id, task_id: x.task_id, title: cc.task[x.task_id].title, note: cs.length ? cs[cs.length - 1].body : null};
       });
     return {progress: p, next: nxt, fixes: fixes, feedback: feedback, drills: drills, exams: examSummary(exams), gate: gate,
-            topic_done: doneI !== null ? topicDoneCard(u.id, p.parts, doneI) : null, with_mentor: withMentor, praise: praise};
+            topic_done: doneI !== null ? topicDoneCard(u.id, p.parts, doneI) : null, with_mentor: withMentor, praise: praise, review: reviewDue(u.id)};
   }, {roles: ["trainee"]});
 
   /* ---------- the manager (the one חופף) ---------- */

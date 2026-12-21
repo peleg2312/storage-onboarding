@@ -207,6 +207,16 @@ async function desktopSuite(browser, sandbox) {
       return (!b.hidden && d.querySelector('[data-sc="n"]').getAttribute('aria-pressed') === 'true') || 'not kept'; });
   });
   await check(`${tag} self-check: its controls are on top`, () => hitTest(f, '#c-disks details.sc[open]'));
+  await check(`${tag} review: questions of a read chapter, one at a time, to the end`, async () => {
+    await f.locator('#markread').click(T);
+    await f.evaluate(() => { location.hash = 'review'; });
+    await f.locator('#rvshow').waitFor(T);
+    let n = 0;
+    while (await f.locator('#rvshow').count() && n < 9) { await f.locator('#rvshow').click(T); await f.locator('#rv [data-v="n"]').click(T); n++; }
+    const back = await f.locator('#rv .rvback li').count();
+    await go(f, 'disks'); await f.locator('#markread').click(T);
+    return (n > 0 && back === 1) || 'asked ' + n + ', back ' + back;
+  });
   await go(f, 'mds');
   await check(`${tag} resume: home goes back to the same place in the chapter`, async () => {
     const want = await f.evaluate(() => { const els = [...document.querySelectorAll('#c-mds > p')]; const e = els[Math.floor(els.length / 2)]; e.scrollIntoView({ block: 'start' }); scrollBy(0, -150); return e.textContent.slice(0, 40); });
