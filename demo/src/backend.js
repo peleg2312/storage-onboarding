@@ -2373,8 +2373,8 @@
       ["start", "disks", "storage-types", "array", "scsi", "performance"].forEach(function (cid, k) {
         ev(at(4 - Math.floor(k / 2), 9 + 2 * (k % 2), 40), function () { as("omer", "POST", "/api/my/read/" + cid, {read: true}); });
       });
-      ev(at(1, 10, 5), function () { as("omer", "POST", "/api/my/task/performance-1/start"); });
-      ev(at(1, 10, 25), function () {
+      ev(at(wd(1), 15, 45), function () { as("omer", "POST", "/api/my/task/performance-1/start"); });
+      ev(at(wd(1), 16, 5), function () {
         as("omer", "POST", "/api/submissions", {task_id: "performance-1", body: "1. 25,000 × 16KB = 400MB/s.\n2. 1.2GB/s חלקי 512KB = כ-2,400 IOPS.\nלא הייתי בטוח אם 1.2GB/s זה 1,200 או 1,229 MB, אז חישבתי לפי 1,200."});
       });
 
