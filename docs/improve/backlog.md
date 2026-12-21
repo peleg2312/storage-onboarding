@@ -64,6 +64,12 @@ Streaks, daily goals, timers, countdowns, leaderboards, points or badges for rea
 
 - Items 1 and 2 for the first three content chapters (disks, storage-types, array): a "למה זה חשוב לך בעבודה" box (`box note why`, existing style) and "בדוק את עצמך" with 3 folded questions (`details.sc`). No task touched; 149 tasks, seed and `content/` regenerated.
 
+## Done in loop 2 (part A)
+
+- Item 10: start is lighter. It leads with the team and a path diagram (array, MDS, UCS, ESXi, VM, plus one line on OpenShift and PowerFlex) and a short "איך מתקדמים". The parts table, chapter and task structure (levels, tag legend), exam flow and topic order are folded in `details.more`. Nothing removed.
+- Items 1, 2 and 5 for scsi through vmware-lab (24 chapters, all of Foundations, FC, Linux/virt/k8s, MDS and VMware): "למה זה חשוב לך בעבודה" (`box note why`), "מה תדע לעשות אחרי הפרק" (`box link can`, 3 lines) right after it, and "בדוק את עצמך" (3 folded why/what-happens questions). The self-check sits before the chapter's tasks (before "משימות", "איך עובדים במשימות ה-lab" or "לפני המשימות"), or before "חיבורים" when there are no tasks. mds-exam has why and can-do only. Can-do lines also added to disks, storage-types and array.
+- No task element touched (149 tasks identical). Seed and `content/` not regenerated in this part.
+
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.
