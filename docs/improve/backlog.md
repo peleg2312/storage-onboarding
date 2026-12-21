@@ -129,6 +129,36 @@ Smaller: why boxes that repeat the can-do line or the intro paragraph (disks 3, 
 - Recap and self-check still overlap in many chapters (the recap states the answer of a self-check). Rule for new boxes: recap = the 3–4 ideas; self-check = applying them to a new case, never the chapter's own example.
 - Seed and `content/` not regenerated in this loop (chapter text changed, tasks identical).
 
+## Loop 7: newcomer walk of the other 53 content chapters
+
+storage-types through lab (everything not walked in loop 6). Task elements not touched (149 tasks byte-identical to the seed in the converted JSON).
+
+### Findings
+
+1. **Self-checks reused the chapter's own example almost everywhere.** In most chapters 2–3 of the 3 questions were the worked example of the text with the same numbers (performance 1ms/1,000 IOPS and the 5-minute graph, protection 10,000 IOPS 70/30 and 50 km, capacity the 120TB pool, fc-flow Host1/Host2 and 20 km, ip-storage ping 8972 and bonding, vmware-ops the two LUNs of the same size and 3×1000 IOPS, vmware-lab the 40-second spike), or the why box read back as a question (pmax-family, pmax-vmware, ontap-lab, ontap-nvme, trident, kafka, journey: all three questions were the why bullets). Answering them tests reading, not understanding.
+2. **Same question in several chapters.** "ping -M do -s 8972" (ip-storage, pflex-perf), "writes slow, reads fine = the path between SDS" (pflex-internals, pflex-perf), "PFMP down, what still works" (pfmp, connect), "host zoned to one ONTAP node" (processes, connect), "5-minute average hides a spike" (performance, vmware-lab, pmax-perf, journey).
+3. **Predict answers gave the full mechanism, then the next paragraph gave it again** (13 chapters, ending "ההסבר המלא ממש כאן למטה").
+4. **vmware-lab had the worked example after the recap and self-check** (same issue as mds-lab in loop 6). pmax-family had no recap.
+5. Loop 6 open items still open: mds and csi reference parts not folded, start glosses, vmware opening paragraph.
+
+No new contradictions with the decisions found in the boxes or text (symcli, SRDF, ASA, SnapMirror, fault sets, SDT, Splunk, PowerCLI all appear only as "exists, not used here" or in mentor/GameDay text).
+
+### Fixed in this loop
+
+- 144 self-check questions rewritten (52 chapters) to apply the idea to a new case: new numbers (RAID 6 50/50, a 100 km sync DB, a 200TB pool with 45-day procurement, a 16G 10 km link with 40 credits, MTU 1500 → 1472, 5 SDS × 40TB spare, PVC of 20Gi → 24GB, Mongo 3×2TB on Gen1 = 12TB raw), a new symptom (one host of four with latency in Cluster, `B` in CP type during backup, KAVG 20ms of a 25ms GAVG, 200 VolumeAttachments for 150 pods, "Required key not available" on two nodes) or a new request (read-only LUN for a backup server, one 40TB datastore instead of ten, overwrite while mounted). Duplicates across chapters replaced. Kept the ~14 that already were new cases.
+- All 15 remaining predict answers cut to the short answer plus "ההסבר כאן למטה." (array, scsi, protection, capacity, fc-names, fc-flow, ip-storage, mds-concepts, vmware, powermax, ontap, ontap-perf, powerflex, k8s, csi).
+- vmware-lab: worked example moved before the recap. pmax-family: recap added, so every content chapter ends recap, self-check, tasks.
+- mds: "משתמשים, שירותים והקמה" and "port-channels, NPV ושדרוגים" folded into `details.more` ("לעיון, לא צריך עכשיו"), logs stay open; the "איך לקרוא את הפרק" line updated. csi: the container deep-dive and sidecar tuning folded; "what happens when the node pod restarts" stays in the main text. csi self-checks 1 and 3 now test the main text (node pod rollout, Secure Boot on two nodes).
+- start: one-line glosses at first use for קופה ראשית, SANset, PaaS, Boss fight, ועדה and כוננות צל.
+- vmware: the long opening paragraph split into "מה אנחנו עושים" / "מה של צוות VMware" plus one line of links; the "every slow VM starts here" sentence (also in the why box) dropped.
+- `docs/questions/task-style-2026-12-20.md`: rules 10–12 (self-check = new case; short predict answer; end order and "לעיון" folds).
+
+### Still open
+
+- Recaps still restate the why box in some chapters (e.g. sanset, kupa). Low cost to the reader; leave unless Peleg reads them as repeats.
+- Exam, cases, gameday, capstone, docs, cheats and glossary were not walked (no new boxes there).
+- Seed and `content/` not regenerated (chapter text changed, tasks identical).
+
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.

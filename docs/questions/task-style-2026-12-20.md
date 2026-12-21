@@ -17,3 +17,8 @@ Check: cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.h
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01RX5nwYC3zHu2NSUugrLqSH
 Report briefly: commit id, how many tasks rewritten, text size before/after, anything unclear.
+
+## Chapter boxes (added in improvement loop 7, 2026-12-21)
+10. A self-check ("בדוק את עצמך") applies the idea to a new case: new numbers, a new symptom or a new request. Never the chapter's own example, and never a repeat of the predict box, the recap or the why box. Good form: "this happened, what is going on / what do you do?"
+11. A predict box answers in one or two sentences and ends with "ההסבר כאן למטה." The mechanism is explained once, in the text that follows.
+12. End of chapter order: recap ("בקצרה"), then the self-check, then the tasks. Reference material a newcomer doesn't need yet goes in `details.more` with a summary that starts "לעיון, לא צריך עכשיו".
