@@ -2027,7 +2027,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
   function keepLocal(){try{LS&&LS.setItem(KEY,JSON.stringify(rec));}catch(e){}}
   var db=null,inflight={},want={};
   function push(id){if(!db)return;if(inflight[id]){want[id]=true;return;}inflight[id]=true;
-    var r=clean(rec[id]),ref=db.doc("marks/"+id),sec=boxes[id].parentNode;
+    var r=clean(rec[id]),ref=db.doc("marks2/"+id),sec=boxes[id].parentNode;
     var o={n:+sec.getAttribute("data-n"),title:sec.querySelector("h4").childNodes[1].textContent.trim(),at:new Date().toISOString()};
     if(r.mark){o.mark=r.mark;o.label=LABEL[r.mark];}if(r.note)o.note=r.note;
     Promise.resolve(empty(r)?ref.delete():ref.set(o)).then(function(){st.textContent="נשמר";})
