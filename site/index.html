@@ -617,7 +617,7 @@ svg[role=img] text{font-family:var(--bd)}
 <td>עובר את מבחן OpenShift, ופותר תיק חקירה מהסימפטום ועד הסיבה, עם ראיות מכל שכבה</td>
 </tr>
 <tr>
-<td>GameDay מעשי (11 תרחישים) ו-Boss fight (כמה תקלות בבת אחת, בשכבות שונות), פרויקט סיום, כוננות צל</td>
+<td>GameDay מעשי (11 תרחישים) ותרגיל משולב (כמה תקלות בבת אחת, בשכבות שונות), פרויקט סיום, כוננות צל</td>
 <td>מתקן לבד תקלה אמיתית ב-lab, מציג את פרויקט הסיום לוועדה (שני ותיקים ששואלים שאלות קשות), ומשתתף בכוננות צל (מקבל כל קריאה של הצוות ומנתח אותה לבד, לצד הכונן)</td>
 </tr>
 </tbody>
@@ -625,8 +625,8 @@ svg[role=img] text{font-family:var(--bd)}
 <p>התוכנית לא הולכת בדיוק לפי הסדר שבתפריט:</p>
 <ul>
 <li><strong>קופה ראשית, SANset ו-PaaS</strong> מגיעים יחד עם Cisco MDS, ו<strong>ניטור ותהליכים</strong> יחד עם PowerMax, כי עובדים איתם כל יום. כשפרק כזה מפנה לפרק שעוד לא קראת (למשל PowerFlex או OpenShift), מדלגים על החלק הזה וחוזרים אליו כשמגיעים לנושא של אותו פרק.</li>
-<li><strong>SANset GameDay סט 1–4</strong> הם ארבעת הסטים של התרגול התיאורטי בפרק GameDay. משחקים סט אחד בכל פעם: סט 1 עם PowerMax, סט 2 עם NetApp ONTAP, סט 3 עם PowerFlex, וסט 4 עם תיקי החקירה.</li>
-<li><strong>GameDay מעשי:</strong> חלק מהמשימות בפרקים משתמשות בתרחיש מעשי כדי להכין תקלה, וזה קורה כשלומדים את אותו פרק. הסשן המלא, עם 11 התרחישים וה-Boss fight, הוא בסוף החפיפה, יחד עם פרויקט הסיום.</li>
+<li><strong>SANset GameDay סט 1–4</strong> הם ארבעת הסטים של התרגול התיאורטי בפרק GameDay. עושים סט אחד בכל פעם: סט 1 עם PowerMax, סט 2 עם NetApp ONTAP, סט 3 עם PowerFlex, וסט 4 עם תיקי החקירה.</li>
+<li><strong>GameDay מעשי:</strong> חלק מהמשימות בפרקים משתמשות בתרחיש מעשי כדי להכין תקלה, וזה קורה כשלומדים את אותו פרק. הסשן המלא, עם 11 התרחישים והתרגיל המשולב, הוא בסוף החפיפה, יחד עם פרויקט הסיום.</li>
 <li>את פרקי הספרייה (מסמכי ונדור, דפי שליפה ומילון) ואת פרק Lab לא קוראים ברצף. פותחים אותם כשפרק או משימה מפנים אליהם.</li>
 </ul>
 </details>
@@ -635,11 +635,11 @@ svg[role=img] text{font-family:var(--bd)}
 <ol>
 <li><strong>קריאה לפני כתיבה.</strong> כל עבודה מתחילה בפקודות שמציגות מצב. אין שינוי בלי צילום מצב לפני.</li>
 <li><strong>שני fabrics, תמיד.</strong> יש שתי רשתות אחסון נפרדות, וכל אחת מהן נקראת fabric. כל בדיקה נעשית בשתיהן. כל שינוי נעשה באחת, נבדק, ורק אז בשנייה.</li>
-<li><strong>מזהים, לא שמות.</strong> שמות משקרים, מזהים חומרתיים לא. כל טענה מגובה במזהה.</li>
+<li><strong>מזהים, לא שמות.</strong> שם יכול להטעות, מזהה חומרתי לא. כל טענה מגובה במזהה.</li>
 <li><strong>"הגדרתי" זה לא "הפעלתי".</strong> הרבה הגדרות נכנסות לתוקף רק אחרי פעולה נוספת. בודקים מה פעיל.</li>
 <li><strong>השינוי הכי מסוכן הוא מחיקה.</strong> לפני שמוחקים משהו: מי משתמש בו, מתי היה בשימוש לאחרונה, ומה עוד תלוי בו.</li>
 <li><strong>"מה השתנה?"</strong> לפני כל השערה. רוב התקלות הן תוצאה של שינוי.</li>
-<li><strong>כמו מדען:</strong> השערה, ניבוי, מדידה. לא "נראה לי".</li>
+<li><strong>ראיות, לא תחושה.</strong> השערה, ניבוי, מדידה. לא "נראה לי".</li>
 </ol>
 <h2>איך החופף מנהל את זה</h2>
 <ul>
@@ -1192,7 +1192,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>השרתים כותבים למערך מהר יותר ממה שהוא מספיק להוריד לדיסקים, הרבה זמן ברצף. מה ירגישו השרתים?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>בהתחלה כלום, כי ה-cache סופג. כשהוא מתמלא, ה-latency של הכתיבות קופץ פתאום. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -1309,7 +1309,7 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>Target:</strong> מקבל פקודות (פורט במערך).</li>
 <li><strong>LUN:</strong> היחידה הלוגית מאחורי ה-target שאליה הפקודה מופנית.</li>
 </ul>
-<p>כמו מכתב: השולח (initiator), הבניין (target) והדירה בתוכו (LUN). כל פקודה מופנית לשלישייה <strong>I_T_L</strong> (Initiator, Target, LUN), שנקראת <strong>nexus</strong>. אותו LUN שנראה דרך 4 targets שונים = 4 nexuses שונים = 4 <strong>נתיבים</strong>. זה הבסיס ל-multipathing: שימוש בכמה נתיבים לאותו LUN, לשרידות ולביצועים (יש לו פרק משלו).</p>
+<p>כל פקודה יוצאת מ-initiator, עוברת דרך target מסוים, ומופנית ל-LUN מסוים מאחוריו. השלישייה <strong>I_T_L</strong> (Initiator, Target, LUN) נקראת <strong>nexus</strong>. אותו LUN שנראה דרך 4 targets שונים = 4 nexuses שונים = 4 <strong>נתיבים</strong>. זה הבסיס ל-multipathing: שימוש בכמה נתיבים לאותו LUN, לשרידות ולביצועים (יש לו פרק משלו).</p>
 <p><strong>LUN 0:</strong> לכל target יש LUN 0, גם אם לא הוקצה כלום. השרת פונה אליו כדי לשאול "אילו LUNs יש פה?" (REPORT LUNS).</p>
 <h2>הפקודה: CDB</h2>
 <p>פקודת SCSI נשלחת כ-<strong>CDB</strong> (Command Descriptor Block): כמה בתים שבהם הבית הראשון הוא <strong>opcode</strong> (מה לעשות), ואחריו פרמטרים.</p>
@@ -1536,7 +1536,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>השרת שלח פקודה בנתיב חצי-מת, ותשובה לא מגיעה. מה הוא יעשה?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>יחכה עד ה-timeout, ינסה לבטל את הפקודה, ובסוף יסמן את הנתיב כמת. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -2075,7 +2075,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>דיסק נשבר בקבוצת RAID 5, והמערך עדיין עובד. למה השעות הבאות מסוכנות?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>עד שה-rebuild נגמר, עוד דיסק שנשבר = אובדן דאטה. וגם הביצועים יורדים. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -2275,14 +2275,14 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>pool של thin הבטיח ללקוחות יותר מקום ממה שיש לו, ועכשיו הוא באמת מלא. מה יקרה לכתיבה הבאה, ולמי?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>הכתיבות נכשלות, וכל השרתים על ה-pool נפגעים, לא רק מי שכתב אחרון. ההסבר כאן למטה.</p>
 </details>
 </div>
 <h3>Subscription (overcommit)</h3>
 <div class="code"><pre dir="ltr"><code>Subscription = הוקצה ÷ קיבולת
 </code></pre></div>
-<p>500TB הוקצו על pool של 120TB = <strong>417%</strong>. זה לגיטימי כל עוד לא כולם ימלאו את ה-LUNs שלהם. זה בדיוק כמו בנק: מבטיחים לכולם, כי לא כולם ימשכו בבת אחת.</p>
+<p>500TB הוקצו על pool של 120TB = <strong>417%</strong>. זה לגיטימי כל עוד לא כולם ימלאו את ה-LUNs שלהם. ההנחה היא שלא כל השרתים יכתבו עד הסוף באותו זמן. כשההנחה נשברת, ה-pool מתמלא.</p>
 <p><strong>מה קורה כשה-pool מתמלא באמת:</strong> אין מקום לבלוק החדש. המערך מחזיר שגיאת כתיבה, או מוריד LUNs למצב offline כדי לא להשחית דאטה. <strong>כל השרתים על ה-pool נפגעים בבת אחת</strong>, לא רק מי שכתב אחרון. זה האירוע שכל ניטור הקיבולת קיים כדי למנוע.</p>
 <h3>Thin on thin</h3>
 <p>אפשר שתהיה הבטחה בכמה שכבות: דיסק וירטואלי thin, על LUN thin, על pool. כל שכבה "רואה" מקום פנוי שהשכבה מתחתיה לא בהכרח יכולה לתת. ה-VM יכול להראות 40% פנוי בזמן שה-pool ב-100%. <strong>מנטרים את השכבה התחתונה.</strong></p>
@@ -2462,7 +2462,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>ל-LUN ארבעה נתיבים: שניים לבקר הבעלים ושניים לבקר השני. כדאי לפזר את ה-I/O על כל הארבעה?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>לא. שולחים רק בנתיבים לבקר הבעלים, ואת השאר שומרים לכשל. למה? בפסקה הבאה.</p>
 </details>
 </div>
@@ -3043,7 +3043,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>בשרת פיזי החליפו כרטיס HBA תקול בכרטיס חדש מאותו דגם. השרת יראה את ה-LUNs שלו?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>לא. לכרטיס החדש יש WWPN אחר, וההרשאות בנויות על הישן. בשרתי blade זה שונה. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -3215,7 +3215,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </div>
 <h2>הרצף המלא</h2>
 <figure class="dg"><figcaption>מהרגע שמחברים כבל עד שהשרת רואה דיסקים</figcaption><ol class="fl v"><li class="nd"><b>אתחול לינק</b><span>האור עולה, מסכמים מהירות, הקו מסונכרן</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>FLOGI</b><span>&quot;אני מצטרף ל-fabric&quot;, ומקבלים FCID</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>רישום ב-name server</b><span>&quot;אני initiator של SCSI&quot; או &quot;אני target&quot;</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>SCR</b><span>&quot;תודיעו לי כשמשהו משתנה&quot;</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>שאילתה ל-name server</b><span>&quot;אילו targets אני יכול לראות?&quot;</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PLOGI</b><span>התחברות ישירה לכל target</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PRLI</b><span>הסכמה על פרוטוקול (SCSI)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>גילוי SCSI</b><span>REPORT LUNS, INQUIRY: דיסקים חדשים במערכת ההפעלה</span></li></ol></figure>
-<p><strong>בתמונה אחת:</strong> כמו להגיע לבניין משרדים. FLOGI הוא הקבלה, שם מקבלים תג (FCID). ה-name server הוא לוח הדיירים, ו-zoning קובע אילו שמות מופיעים לך בו. PLOGI הוא לדפוק בדלת של משרד מסוים, PRLI הוא לסכם באיזו שפה מדברים, ו-REPORT LUNS הוא לשאול מה יש בפנים.</p>
+<p><strong>בשורה אחת לכל צעד:</strong> FLOGI נותן לפורט כתובת (FCID). ה-name server מחזיר רשימת devices, ו-zoning קובע מי מופיע בה. PLOGI פותח קשר עם target מסוים, PRLI מסכם שמדברים SCSI (FCP), ו-REPORT LUNS מחזיר את רשימת ה-LUNs מאחורי ה-target.</p>
 
 <h2>1. אתחול לינק</h2>
 <p>ה-SFPs משדרים, שני הצדדים מסנכרנים ומסכמים מהירות. אם זה לא קורה: כבל, SFP, polarity, מהירות לא נתמכת, או פורט מושבת בסוויץ'. (כל מה שלמדנו ב-<a href="#fc-phys">FC 1</a>.)</p>
@@ -3305,7 +3305,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>פורט של מערך ירד. איך השרתים שעובדים מולו יודעים על זה, עוד לפני שהפקודות שלהם נגמרות ב-timeout?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>הסוויץ' שולח הודעה (RSCN) לכל מי שנרשם ונמצא איתו באותו zone, והשרת שואל שוב את ה-name server. ההסבר בפסקה הבאה.</p>
 </details>
 </div>
@@ -3407,7 +3407,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>הצד השני של הלינק מטפל ב-frames לאט, וה-buffers שלו מלאים. FC לא זורק frames. אז מה קורה לשולח?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>הוא עוצר ומחכה. שום דבר לא אובד, אבל הכל מאט. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -3962,7 +3962,7 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>בשרת ובמערך MTU 9000, ובסוויץ' אחד באמצע נשאר 1500. ping רגיל עובר. מה יקרה לאחסון?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>חבילות קטנות עוברות, וגדולות לא. רואים תקיעות לסירוגין שנראות כמו בעיה במערך. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -4963,7 +4963,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>מחברים כבל בין שני סוויצ'ים, ובשניהם יש zone באותו שם עם members שונים. מה יקרה?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>ה-merge של ה-zoning נכשל, וה-VSAN על הכבל הזה מבודד. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -6484,7 +6484,7 @@ port-monitor activate lab-pm-test
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>LUN נעלם ל-host. פעם אחת כי ה-fabric נפל, ופעם אחת כי המערך ענה שה-device לא קיים. ה-host יתנהג אותו דבר?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>לא. כשהנתיבים רק שותקים, ה-host לא יודע אם ה-LUN יחזור וממשיך לנסות (APD). כשהמערך עונה במפורש, ה-host מוותר מיד (PDL). ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -7488,7 +7488,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>ה-cache של המערך כולו רגוע, 30% בשימוש. יכול להיות ש-volume אחד מקבל latency כתיבה גבוה בגלל ה-cache?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>כן. לכל device יש תקרת write pending משלו. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -9115,7 +9115,7 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>עשית zone בין ה-vmhba לבין ה-WWPN של הפורט הפיזי ב-NetApp. ה-host יראה את ה-LUNs?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>לא. ב-ONTAP ה-target הוא FC LIF עם WWPN משלו, וה-zone צריך אותו. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -9285,7 +9285,7 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <ul>
 <li>datastore חדש לקלאסטר הוא בקשה שחוזרת כל הזמן. תדע את סדר הפקודות ואיך מאמתים כל צעד.</li>
 <li>לפני שדרוג ONTAP, host שרואה רק node אחד ייפול. תדע לבדוק את זה מראש.</li>
-<li>אירוע wafl.rebalance ב-EMS נראה מפחיד. תדע מתי הוא רק מידע.</li>
+<li>אירוע wafl.rebalance ב-EMS נראה מדאיג. תדע מתי הוא רק מידע.</li>
 </ul>
 </div>
 <h2>פקודות קריאה בסיסיות</h2>
@@ -9710,7 +9710,7 @@ qos statistics workload performance show
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>פרץ כתיבות גדול מגיע ל-NetApp, מהר יותר ממה שהוא מספיק לכתוב לדיסקים. איפה ה-host ירגיש את זה?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>בקפיצה של latency כתיבה. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -10792,7 +10792,7 @@ lun show -fields qos-policy-group
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>SDS אחד נופל. האפליקציות על ה-volumes שלו יפסיקו לעבוד? ומי ירגיש את זה?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>הן ממשיכות לעבוד, אבל כל ה-pool מרגיש עומס עד שה-rebuild נגמר. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -12533,7 +12533,7 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>נוד כבה פתאום, והפוד שלו, עם PVC מסוג RWO, מתוזמן לנוד אחר. הוא יעלה מיד?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>בדרך כלל לא. הפוד החדש מקבל Multi-Attach error. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -12849,7 +12849,7 @@ oc get deploy -n dell-csi-operator -o yaml | grep -i -E "volume-name-prefix|VOL_
 <div class="box note predict">
 <p class="boxh">מה אתה חושב שיקרה?</p>
 <p>שדרגו את OpenShift, ועם השדרוג הגיע לנודים קרנל חדש. מה יקרה ל-SDC של PowerFlex בנוד?</p>
-<details><summary>לפתוח אחרי שניחשת</summary>
+<details><summary>לפתוח אחרי שענית</summary>
 <p>אם למודול של ה-SDC אין גרסה שמתאימה לקרנל החדש, שום volume לא יעלה בנוד. ההסבר כאן למטה.</p>
 </details>
 </div>
@@ -16598,7 +16598,7 @@ show port-monitor active</code></pre>
 <li>לכתוב תיק חקירה חדש למאגר.</li>
 </ul>
 </div>
-<p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה "הפלט תקין". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז שנפתח נספר. המטרה: שורש עם ראיות, בכמה שפחות רמזים. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>
+<p><strong>איך עובדים:</strong> התיקים הם תרגיל שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה "הפלט תקין". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז שנפתח נספר. המטרה: שורש עם ראיות, בכמה שפחות רמזים. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -16921,7 +16921,7 @@ rm /mnt/gdtest/fio.dat
 <li>המקרים: <code>midnight-copy</code> (The midnight copy) ו-<code>speed-limit</code> (Speed limit). כרגע הם Case 45 ו-Case 53. המספרים משתנים כש-SANset מוסיף מקרים, לכן בודקים לפי השם ב-Game master. לא מגלים לנחפף מראש מה הסיבה בכל אחד.</li>
 </ul>
 </details>
-<p>תרחישי השבירה עברו לפרק <a href="#gameday">GameDay</a>. התקלות המעשיות מוזרקות שם ב-lab על ידי סקריפטים (dry run כברירת מחדל, ושחזור לכל תרחיש), והחלק התיאורטי רץ ב-SANset, בדף Game days. שם יש גם כרטיס סימפטום, רמזים ותחקיר לכל תרחיש, ו-Boss fight שמשלב כמה תקלות.</p>
+<p>תרחישי השבירה עברו לפרק <a href="#gameday">GameDay</a>. התקלות המעשיות מוזרקות שם ב-lab על ידי סקריפטים (dry run כברירת מחדל, ושחזור לכל תרחיש), והחלק התיאורטי רץ ב-SANset, בדף Game days. שם יש גם כרטיס סימפטום, רמזים ותחקיר לכל תרחיש, ותרגיל משולב של כמה תקלות.</p>
 <div class="box note recap">
 <p class="boxh">בקצרה</p>
 <ul>
@@ -16959,14 +16959,14 @@ rm /mnt/gdtest/fio.dat
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>למצוא תקלה אמיתית ב-lab מתוך מה שהמשתמש רואה, ולתקן אותה ביד.</li>
-<li>לשחק מקרים של SANset לבד, בלי לשנות שום מערכת.</li>
+<li>לפתור מקרים של SANset לבד, בלי לשנות שום מערכת.</li>
 <li>להסביר למה הסקריפטים בטוחים: רשימת lab, dry run, אובייקט אחד, שחזור.</li>
 </ul>
 </div>
 <p>GameDay הוא תרגול על תקלות. בפרק יש שני סוגים, וכל תרחיש מסומן בתג:</p>
 <ul>
 <li><span class="gdk hands">מעשי · סקריפט</span> תקלה אמיתית ב-lab. החופף מריץ סקריפט ששובר אובייקט אחד מוגדר, למשל פורט אחד או דיסק אחד של VM. הנחפף מוצא את הסיבה ומתקן ביד, בכלים שאנחנו עובדים איתם כל יום.</li>
-<li><span class="gdk theory">תיאורטי</span> מקרים ב-SANset, בדף Game days, במצב Simulated. SANset מציג תקלה מדומה על הנתונים שלו, רק בדפדפן של מי שמשחק. שום מערכת לא משתנה.</li>
+<li><span class="gdk theory">תיאורטי</span> מקרים ב-SANset, בדף Game days, במצב Simulated. SANset מציג תקלה מדומה על הנתונים שלו, רק בדפדפן של מי שמתרגל. שום מערכת לא משתנה.</li>
 </ul>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -16976,9 +16976,9 @@ rm /mnt/gdtest/fio.dat
 <li>בסוף כל סשן יש תחקיר קצר. שם לומדים הכי הרבה.</li>
 </ul>
 </div>
-<p>איך מבדילים: לתג המלא יש סקריפט, והוא דורש lab וחופף. התג המקווקו הוא רק SANset, ואפשר לשחק בו לבד.</p>
+<p>איך מבדילים: לתג המלא יש סקריפט, והוא דורש lab וחופף. התג המקווקו הוא רק SANset, ואפשר לעבוד עליו לבד.</p>
 <p>סשן מעשי נראה כך: החופף מריץ <code>break.sh</code>. הנחפף מקבל רק את "מה הנחפף רואה", כמו פנייה של משתמש. הוא עובד לבד ופותח רמזים לפי הצורך. בסוף יש תחקיר קצר, והחופף מריץ <code>restore.sh</code>.</p>
-<p><strong>ניקוד (לא חובה):</strong> נקודה על השכבה הנכונה, נקודה על תיקון עם ראיות (מסך או פלט לפני ואחרי), ונקודה פחות על כל רמז שנפתח. ראיות טובות שוות יותר ממהירות.</p>
+<p><strong>מה נבדק בתחקיר:</strong> האם נמצאה השכבה הנכונה, האם התיקון מגובה בראיות (מסך או פלט לפני ואחרי), וכמה רמזים נפתחו. ראיות טובות חשובות יותר ממהירות.</p>
 <h2>למה הסקריפטים בטוחים</h2>
 <p>כל סקריפט עובר את אותן שכבות הגנה, לפני שהוא משנה משהו:</p>
 <ol>
@@ -17505,7 +17505,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </details>
 </div>
 
-<h2>Boss fight</h2>
+<h2>תרגיל משולב</h2>
 <p>החופף מריץ שניים או שלושה תרחישים מעשיים בבת אחת, בשכבות שונות. הנחפף צריך למצוא ולתקן את כולם. חלק מהסימפטומים מסתירים זה את זה.</p>
 <details>
 <summary>לחופף: שילובים מומלצים</summary>
@@ -17524,23 +17524,23 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </ol>
 <h2>תרגול תיאורטי ב-SANset</h2>
 <p>SANset מריץ מקרים מוכנים של תקלות, על VM אמיתי ועל הנתונים האמיתיים שלו. במצב Simulated הוא שם בעיה מדומה מעל המספרים, ורק הדפדפן שלך רואה אותה. שום מערכת לא משתנה, ולכן אין צורך ב-lab או בחופף. רקע על SANset בפרק <a href="#sanset">SANset</a>.</p>
-<h3>איך משחקים</h3>
+<h3>איך עובדים</h3>
 <ol>
 <li>נכנסים ל-SANset (את הכתובת מקבלים מהחופף) ופותחים בתפריט את <strong>Game days</strong>, בלשונית <strong>New game</strong>.</li>
 <li>ב-"How do you want to play?" בוחרים <strong>Simulated</strong>. לא בוחרים Real lab: שם שוברים ציוד אמיתי בפקודות, ואת זה אנחנו עושים בסקריפטים שלמעלה.</li>
 <li>ב-"Pick a case" בוחרים את המקרה לפי המספר שבטבלאות למטה. אפשר לסנן לפי רמה (Easy, Medium, Hard) ולפי טכנולוגיה. לא משתמשים ב-Surprise me, כדי לשמור על הסדר.</li>
 <li>משאירים את <strong>Detective</strong> דלוק (ברירת המחדל). הוא מסתיר את המסקנה של SANset, ומוסיף 20 נקודות.</li>
 <li>לוחצים <strong>Start the game</strong>, קוראים את הכרטיס, חוקרים, ועונים ב-"Your answer". הרמזים ב-Hints עולים בנקודות.</li>
-<li>בסוף רושמים את המספר, את הסיבה במשפט אחד ואת הציון. המשחקים שלך נשמרים בלשונית <strong>My games</strong>.</li>
+<li>בסוף רושמים את המספר, את הסיבה במשפט אחד ואת הציון. המקרים שפתרת נשמרים בלשונית <strong>My games</strong>.</li>
 </ol>
-<p>חופף שרוצה לבחור מקרה בשביל הנחפף מדליק <strong>Game master</strong> ורושם את שם המשתמש של הנחפף. הנחפף מוצא את המשחק ב-My games, והחופף רואה את התשובה.</p>
+<p>חופף שרוצה לבחור מקרה בשביל הנחפף מדליק <strong>Game master</strong> ורושם את שם המשתמש של הנחפף. הנחפף מוצא את המקרה ב-My games, והחופף רואה את התשובה.</p>
 <div class="box warn">
 <p class="boxh">שימו לב</p>
-<p>בזמן המשחק SANset מראה כל מקרה רק כמספר (Case 01, Case 02...), כדי לא לגלות את התשובה. המספרים נקבעים לפי הסדר של הקטלוג, והם עלולים לזוז כש-SANset מתעדכן. לפני שמתחילים, בודקים שהרמה והטכנולוגיות בכרטיס מתאימות לטבלה. אם לא, החופף מוצא את המקרה לפי השם המלא שבחלק "לחופף".</p>
+<p>בזמן התרגול SANset מראה כל מקרה רק כמספר (Case 01, Case 02...), כדי לא לגלות את התשובה. המספרים נקבעים לפי הסדר של הקטלוג, והם עלולים לזוז כש-SANset מתעדכן. לפני שמתחילים, בודקים שהרמה והטכנולוגיות בכרטיס מתאימות לטבלה. אם לא, החופף מוצא את המקרה לפי השם המלא שבחלק "לחופף".</p>
 </div>
-<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. משחקים סט אחד בכל פעם, לפי סדר הנושאים (<a href="#start">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לנושא שבו לומדים אותה. בעמודה "מה לומדים" כתוב מה המקרה מלמד, כמו ב-"What it teaches" ב-SANset. זה רמז לכיוון, לא התשובה.</p>
+<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. עושים סט אחד בכל פעם, לפי סדר הנושאים (<a href="#start">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לנושא שבו לומדים אותה. בעמודה "מה לומדים" כתוב מה המקרה מלמד, כמו ב-"What it teaches" ב-SANset. זה רמז לכיוון, לא התשובה.</p>
 <h3>סט 1: מקרים קלים, מערכת אחת</h3>
-<p>מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה המשחק.</p>
+<p>מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה התרגול.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>מקרה</th><th>פלטפורמה</th><th>רמה</th><th>טכנולוגיות בכרטיס</th><th>מה לומדים</th></tr>
@@ -17558,7 +17558,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </table></div>
 <details>
 <summary>לחופף: השם המלא של כל מקרה</summary>
-<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמשחק נגמר, ולחופף ב-Game master כבר מההתחלה.</p>
+<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמקרה נסגר, ולחופף ב-Game master כבר מההתחלה.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>מקרה</th><th>id</th><th>שם</th></tr>
@@ -17596,7 +17596,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </table></div>
 <details>
 <summary>לחופף: השם המלא של כל מקרה</summary>
-<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמשחק נגמר, ולחופף ב-Game master כבר מההתחלה.</p>
+<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמקרה נסגר, ולחופף ב-Game master כבר מההתחלה.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>מקרה</th><th>id</th><th>שם</th></tr>
@@ -17635,7 +17635,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </table></div>
 <details>
 <summary>לחופף: השם המלא של כל מקרה</summary>
-<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמשחק נגמר, ולחופף ב-Game master כבר מההתחלה.</p>
+<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמקרה נסגר, ולחופף ב-Game master כבר מההתחלה.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>מקרה</th><th>id</th><th>שם</th></tr>
@@ -17671,7 +17671,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </table></div>
 <details>
 <summary>לחופף: השם המלא של כל מקרה</summary>
-<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמשחק נגמר, ולחופף ב-Game master כבר מההתחלה.</p>
+<p>אלה המזהים הקבועים מהקטלוג של SANset. השם באנגלית מופיע ב-My games אחרי שהמקרה נסגר, ולחופף ב-Game master כבר מההתחלה.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>מקרה</th><th>id</th><th>שם</th></tr>
@@ -17688,7 +17688,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </table></div>
 </details>
 <h3>מקרים שמתאימים לתרחישים המעשיים</h3>
-<p>אחרי תרחיש מעשי כדאי לשחק ב-SANset מקרה על אותו נושא, ולהשוות מה רואים בכלים לעומת SANset.</p>
+<p>אחרי תרחיש מעשי כדאי לפתור ב-SANset מקרה על אותו נושא, ולהשוות מה רואים בכלים לעומת SANset.</p>
 <div class="scroll"><table>
 <thead>
 <tr><th>תרחיש מעשי</th><th>מקרה ב-SANset</th></tr>
@@ -17761,7 +17761,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
-<p><a href="#lab">Lab</a> הוא המקום לניסויי חיזוי. <a href="#cases">תיקי חקירה</a> הם אותו רעיון כמשחק שולחני. <a href="#sanset">SANset</a> מסביר את הכלי שבו משחקים את החלק התיאורטי.</p>
+<p><a href="#lab">Lab</a> הוא המקום לניסויי חיזוי. <a href="#cases">תיקי חקירה</a> הם אותו רעיון כתרגיל שולחני. <a href="#sanset">SANset</a> מסביר את הכלי שבו עושים את החלק התיאורטי.</p>
 </div></section>
 
 <section class="ch" id="c-capstone" data-id="capstone" hidden><h1 class="ct">פרויקט סיום ומבחן מוכנות</h1>
@@ -19167,7 +19167,7 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <script>
 {
 const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 2, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 7}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 8}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 0, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 3, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 1, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 2, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, clones, efficiency ו-QoS", "p": "NetApp ONTAP", "n": 1, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 12}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 17}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 2, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 1, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 13}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים: הקצאה, הסרה, שינויים ותקלות", "p": "תפעול", "n": 0, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 0, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
-const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל"]];
+const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ותרגיל משולב, פרויקט סיום, כוננות צל"]];
 const KEY="san-handover-v1";
 let done={};
 /* Storage: localStorage when the page may use it. In a sandboxed frame without allow-same-origin (claude.ai) it throws,
@@ -19269,15 +19269,15 @@ document.querySelectorAll(".done input").forEach(cb=>{
   cb.addEventListener("change",()=>{const cc=CH.find(x=>x.id===cur),was=cc?full(cc.p):null;done[id]=cb.checked;if(!cb.checked)delete done[id];save();cb.closest(".ex").classList.toggle("ok",cb.checked);drawNav(cur);drawHome();const m=cur&&document.getElementById("meta-"+cur);if(m)m.innerHTML=metaH(cc);if(cc)drawRead(cc,was)});
 });
 
-/* "בדוק את עצמך": answers open freely, nothing is graded. Under an open answer a small "ידעתי / לא ידעתי" kept in
-   this browser only; a question marked "לא ידעתי" shows "חזור לזה" on its line. */
+/* "בדוק את עצמך": answers open freely, nothing is graded. Under an open answer a small "עניתי נכון? כן / לא" kept in
+   this browser only; a question marked "לא" shows "לחזור לזה" on its line. */
 document.querySelectorAll("section.ch").forEach(sec=>{
   sec.querySelectorAll("details.sc").forEach((d,i)=>{
     const key="sc:"+sec.dataset.id+":"+i,sm=d.querySelector("summary");if(!sm)return;
     const tx=document.createElement("span");tx.className="sct";while(sm.firstChild)tx.appendChild(sm.firstChild);sm.appendChild(tx);
-    const back=document.createElement("span");back.className="scback";back.textContent="חזור לזה";sm.appendChild(back);
-    const row=document.createElement("div");row.className="scmark";row.setAttribute("role","group");row.setAttribute("aria-label","ידעת את התשובה? נשמר רק אצלך");
-    row.innerHTML='<span class="sck">ידעת את התשובה?</span><button type="button" data-sc="k" aria-pressed="false">ידעתי</button><button type="button" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">נשמר רק אצלך</span>';
+    const back=document.createElement("span");back.className="scback";back.textContent="לחזור לזה";sm.appendChild(back);
+    const row=document.createElement("div");row.className="scmark";row.setAttribute("role","group");row.setAttribute("aria-label","עניתי נכון? נשמר רק אצלך");
+    row.innerHTML='<span class="sck">עניתי נכון?</span><button type="button" data-sc="k" aria-pressed="false">כן</button><button type="button" data-sc="n" aria-pressed="false">לא</button><span class="scn">נשמר רק אצלך</span>';
     d.appendChild(row);
     const paint=()=>{const v=done[key]||"";back.hidden=v!=="n";row.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sc===v?"true":"false"))};
     d._scPaint=paint;

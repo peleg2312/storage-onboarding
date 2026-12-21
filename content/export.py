@@ -300,7 +300,7 @@ RE_SCEN_PREP = re.compile(r"מריץ|break\.sh|מכין את התקלה")
 RE_ACT = re.compile(r"בחר|הרץ|מצא|(?:^|\s)קח\s|אמת |בצע|ב-Unisphere|ב-vCenter|ב-ONTAP|ב-PowerFlex Manager|UCS Manager|"
                     r"(?<![A-Za-z])scli(?![A-Za-z])|CLI|בקלאסטר|החונך נותן|עם החונך|החופף נותן|עם החופף|שאל את Claude|קופה ראשית|Herzi Tools|"
                     r"symcli|(?<![A-Za-z])oc (?:get|describe)|show (?:flogi|zone|interface)")
-RE_TABLETOP = re.compile(r"משחק שולחני")
+RE_TABLETOP = re.compile(r"(?:משחק|תרגיל) שולחני")
 RE_REAL_OBJECT = re.compile(r"(?:מערכת|מערך|cluster|קלאסטר|datastore|VM|SG|volume|host)\s+(?:[A-Za-z0-9-]+\s+)?"
                             r"(?:אחת|אחד)(?![\u0590-\u05FF])")
 
@@ -335,7 +335,7 @@ def infer_kind(task, scenario_ids, chapter_intro_text=""):
     if prep:
         return "hands_on_gameday", "setup is GameDay scenario %s run by the mentor" % ", ".join(prep), signals
     if tabletop and not (lab or ro or prep):
-        return "paper", "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken", signals
+        return "paper", "chapter intro says its tasks are a tabletop exercise ('תרגיל שולחני'); nothing is really broken", signals
     if paper and (lab or ro):
         return "unspecified", "mixes a paper part ('על הנייר'/'על דף') with work on a system (lab or read-only)", signals
     if paper:
@@ -553,8 +553,8 @@ def parse_gameday(sec_inner, gd_tasks, copied_scripts, scripts_dir):
         if n not in found:
             warn("gameday: overview row %s has no hands-on task" % n)
 
-    # Boss fight
-    bf = slice_after_heading(sec_inner, r"^Boss fight$", "h2", ("h2",))
+    # combined drill ("תרגיל משולב", earlier "Boss fight")
+    bf = slice_after_heading(sec_inner, r"^(תרגיל משולב|Boss fight)$", "h2", ("h2",))
     if bf is not None:
         intro = re.search(r"<p>(.*?)</p>", bf, re.S)
         combos = []
@@ -573,14 +573,14 @@ def parse_gameday(sec_inner, gd_tasks, copied_scripts, scripts_dir):
         res["boss_fight"] = {"intro": text_of(intro.group(1)) if intro else None,
                              "combinations": combos, "rules": rules}
     else:
-        warn("gameday: 'Boss fight' section not found")
+        warn("gameday: 'תרגיל משולב' section not found")
 
     # SANset theoretical part
     th = slice_after_heading(sec_inner, r"SANset", "h2", ("h2",))
     if th is None:
         warn("gameday: SANset theoretical section not found")
         return res
-    how = slice_after_heading(th, r"^איך משחקים$", "h3", ("h3", "h2"))
+    how = slice_after_heading(th, r"^איך (?:עובדים|משחקים)$", "h3", ("h3", "h2"))
     weeks = []
     for pos, lv, txt in headings(th, ("h3",)):
         m = re.match(r"(?:שבוע|סט) (\d+):\s*(.*)", txt)

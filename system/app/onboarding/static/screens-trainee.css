@@ -670,7 +670,7 @@ a.tcard.trow:hover{background:var(--raise);border-color:var(--line3);box-shadow:
 /* ======================================================================
    Loop 5: progress made visible, calmly. A finished topic (home and the reader): a white card with a dark check,
    the can-do lines of the topic, the way to the next topic. No confetti, no score, no times. Red only on the button.
-   "בדוק את עצמך": a small "ידעתי / לא ידעתי" under an open answer (only the trainee sees it), "חזור לזה" on the line.
+   "בדוק את עצמך": a small "עניתי נכון? כן / לא" under an open answer (only the trainee sees it), "לחזור לזה" on the line.
    ====================================================================== */
 .tdone{background:var(--raise);border:1px solid var(--line);border-inline-start:4px solid var(--ink);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
 .reader .tdone{margin-top:56px}

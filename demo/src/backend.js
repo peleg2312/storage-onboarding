@@ -2138,8 +2138,8 @@
     "mds-5": "ב-VSAN 10: 6 zones עם member בלי *, 2 zones עם שני initiators, 4 zones עם pwwn ישיר, 11 fcaliases לא בשימוש, 3 hosts רק ב-A. לפני הסרה בודקים מול הבעלים: member בלי * יכול להיות שרת כבוי."
   };
 
-  var REVIEW_OK = ["מצוין, מדויק.", "יפה. נכון וקצר.", "טוב מאוד.", "נכון. בפעם הבאה תוסיף גם איך היית מאמת את זה במערכת.", "עבודה מסודרת.",
-                   "בדיוק. זה גם מה שרואים אצלנו בפועל.", "נכון, ונימוק טוב.", "", "", "מעולה. שווה לשמור את זה בצד לתחקירים."];
+  var REVIEW_OK = ["נכון ומדויק.", "נכון וקצר.", "נכון. המספרים והנימוק מתאימים.", "נכון. בפעם הבאה תוסיף גם איך היית מאמת את זה במערכת.", "עבודה מסודרת.",
+                   "נכון. זה גם מה שרואים אצלנו בפועל.", "נכון, והנימוק מחזיק.", "", "", "נכון. כדאי לשמור את זה בצד לתחקירים."];
 
   /* uri's first answer to the MDS lab's PowerMax-side zoning task: brief, with the parts the manager marks */
   var URI_LAB5 = "fabric A: יצרתי fcalias esx-test-01_vmhba3 עם member pwwn, ואז zone מול pmax_1d4 והוספתי ל-ZS_PMAX_A, ואז zone commit.\nב-B עשיתי אותו דבר.\nה-fcalias נוצר ראשון כי ככה כתוב במשימה.";
@@ -2389,7 +2389,7 @@
       var ANS_Y = {};
       [ANS_A, ANS_B, ANS_C].forEach(function (o) { Object.keys(o).forEach(function (k) { ANS_Y[k] = o[k]; }); });
       plan("yael", weeks([1]), 19, 14, ANS_Y, {files: {"multipath-2": [{name: "multipath-ll.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_LL)}]},
-        backFiles: {"multipath-2": {comment: "מצוין, והפלט מה-lab עוזר. מצרפת דוגמה מהייצור עם 8 נתיבים להשוואה: שימי לב ל-prio של ה-ANO.",
+        backFiles: {"multipath-2": {comment: "נכון, והפלט מה-lab עוזר. מצרפת דוגמה מהייצור עם 8 נתיבים להשוואה: שימי לב ל-prio של ה-ANO.",
                                     files: [{name: "multipath-prod-example.txt", mime: "text/plain", data: b64FromUtf8(MULTIPATH_PROD)}]}}, redo: {
         "performance-1": {first: "400MB/s. 2,400 IOPS.",
                           back: "המספרים בסדר, אבל חסר באיזו יחידה חישבת בשאלה 2: לפי 1,000 או לפי 1,024? כל אחת נותנת תוצאה אחרת.",
@@ -2454,7 +2454,7 @@
       });
       ev(at(wd(6), 12, 12), function () {
         as("admin", "POST", "/api/submissions/" + subIds["noam:gameday-2"] + "/review", {decision: "approved", score: 5,
-           comment: "מצוין. הסדר נכון: קודם מה ה-host רואה, ואז ה-fabric. בפעם הבאה תבדוק גם show logging logfile כדי לראות מי סגר ומתי."});
+           comment: "הסדר נכון: קודם מה ה-host רואה, ואז ה-fabric. בפעם הבאה תבדוק גם show logging logfile כדי לראות מי סגר ומתי."});
       });
       ev(at(wd(6), 12, 20), function () { as("admin", "POST", "/api/drills/" + drill.a + "/state", {state: "closed", outcome: ""}); });
       ev(at(wd(1), 12, 30), function () { as("admin", "POST", "/api/drills", {trainee_id: userByName("noam").id, task_id: "gameday-1", target_id: mds().id}); });

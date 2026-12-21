@@ -431,8 +431,8 @@
   });
 
   /* ---------- "בדוק את עצמך": the answers open freely and nothing is graded. Under each open answer a small
-     "ידעתי / לא ידעתי" that only the trainee sees (kept in this browser); a question marked "לא ידעתי" shows
-     "חזור לזה" on its line next time. ---------- */
+     "עניתי נכון? כן / לא" that only the trainee sees (kept in this browser); a question marked "לא" shows
+     "לחזור לזה" on its line next time. ---------- */
   function scStore() { return "onb-sc-" + App.me.user.id; }
   function scLoad() { try { return JSON.parse(localStorage.getItem(scStore()) || "{}") || {}; } catch (e) { return {}; } }
   function scSave(m) { try { localStorage.setItem(scStore(), JSON.stringify(m)); } catch (e) {} }
@@ -440,15 +440,15 @@
     var marks = scLoad();
     $$("details.sc", body).forEach(function (d, i) {
       var key = cid + ":" + i, sm = d.querySelector("summary"); if (!sm) return;
-      /* the question's text in one box, so the "חזור לזה" mark sits beside it and never over it */
+      /* the question's text in one box, so the "לחזור לזה" mark sits beside it and never over it */
       var tx = document.createElement("span"); tx.className = "sct";
       while (sm.firstChild) tx.appendChild(sm.firstChild);
       sm.appendChild(tx);
-      var back = document.createElement("span"); back.className = "scback"; back.textContent = "חזור לזה";
+      var back = document.createElement("span"); back.className = "scback"; back.textContent = "לחזור לזה";
       sm.appendChild(back);
-      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "ידעת את התשובה? נשמר רק אצלך");
-      row.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">ידעתי</button>' +
-        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">נשמר רק אצלך</span>';
+      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "עניתי נכון? נשמר רק אצלך");
+      row.innerHTML = '<span class="sck">עניתי נכון?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">כן</button>' +
+        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא</button><span class="scn">נשמר רק אצלך</span>';
       /* the row is added when the answer is first opened (a closed answer keeps nothing clickable inside) */
       function place() { if (d.open && !row.parentNode) d.appendChild(row); }
       d.addEventListener("toggle", place); place();
@@ -695,7 +695,7 @@
       var now;
       var g = d.gate;
       if (!next && g && g.status !== "approved") now = {k: "מחכים לחופף", t: g.chapter_title || g.title, s: "ביקשת מבחן. החופף יקבע איתך מועד ויבחן אותך, ואחרי שעוברים נפתח הנושא הבא.", href: "#/ch/" + esc(g.chapter_id), b: "למבחן"};
-      else if (!next) now = {k: "סיימת את כל התוכנית", t: "כל הכבוד", s: "כל הפרקים פתוחים לקריאה חוזרת.", href: "#/course", b: "לתוכנית החפיפה"};
+      else if (!next) now = {k: "סיימת את כל התוכנית", t: "כל הנושאים הושלמו", s: "כל הפרקים נשארים פתוחים לעיון.", href: "#/course", b: "לתוכנית החפיפה"};
       else if (next.task && next.task.kind === "exam") now = g && g.status === "needs_work" ?
         {k: "הצעד הבא: לחזור על החומר", t: g.chapter_title || next.task.title, s: "החופף כתב מה לחזור עליו. עוברים על הרשימה, ואז מבקשים מבחן שוב.", href: "#/ch/" + esc(next.task.chapter_id), b: "לרשימה"} :
         {k: "הצעד הבא: מבחן", t: (g && g.chapter_title) || next.task.title, s: "חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.", href: "#/ch/" + esc(next.task.chapter_id), b: "למבחן"};
