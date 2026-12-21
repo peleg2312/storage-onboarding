@@ -87,6 +87,48 @@ Streaks, daily goals, timers, countdowns, leaderboards, points or badges for rea
 - Item 16 and the exact place: the system saves the block of the chapter at the reading line and the offset inside it (`/api/me/last` `block`, `off`), and "להמשיך מאיפה שעצרת" opens there (`?b=&o=`), not only at the section. The site keeps the same place per browser and its home shows "להמשיך מאיפה שעצרת" plus the first chapter not read.
 - Not done: streaks, points, timers, leaderboards (on purpose). Pre-existing: demo `test_backend.js` has 2 date-dependent failures in the seeded queue order (on Mondays `wd(1)` is yesterday, so omer's seeded answer lands before yael's exam request); they fail the same without these changes.
 
+## Loop 6: fresh newcomer walk (start, disks, scsi, multipath, fc-login, fc-design, mds, mds-lab, vmware, powermax, pmax-lab, ontap, powerflex, csi, ocp-lab)
+
+Read in order as a day 1–10 storage engineer. Task elements not touched (149 tasks identical in the converted JSON).
+
+### Findings
+
+1. **The new boxes say the same thing 3–4 times.** Prediction answer, the paragraph after it, the recap and a self-check often carry one fact (ALUA non-optimized in multipath; WP per device in powermax; FC LIF in takeover in ontap; Bronze 6ms in pmax-lab). In powermax all 3 self-checks were copies of examples already worked in the chapter (same NAA, the WP story, the EM note). Retrieval on the identical example teaches little.
+2. **Lab chapters repeat the rolling-lab facts.** mds-lab said "the zoning stays until the end of NetApp 7" six times (why box, built box, warn box, flow figure, work rules, connections) and described the lab topology three times. pmax-lab and ocp-lab had the same pattern (zoning stays; "the PowerFlex is operational, only PVCs" three times).
+3. **Order of the end blocks was inconsistent.** From PowerMax onward (29 chapters) the recap and self-check sat after the tasks; in the first part they sit before. The reader got the summary after doing the work in half the course.
+4. **mds-lab: the worked example came after the recap and self-check,** so the "end of chapter" blocks were followed by new material.
+5. **The self-check intro line was the same 4-sentence paragraph in 66 chapters.** Generic, skipped after the second time.
+6. **Contradictions with the course facts:** multipath said "we have all the array models" (we have PowerMax symmetric active/active and NetApp ALUA, no active/passive); vmware said NetApp is ALUA "in most versions" (ours is ALUA everywhere, a44); start said write access to production opens after the MDS lab (a3: production is read only); powerflex wrote "PFMP on Kubernetes (PFMP)" and gave the lab version 4.6.2 without saying it is the Manager version (core 4.5.x), next to a paragraph that warns about exactly this confusion.
+7. **Terms before explanation:** ALUA in the scsi tables (explained two chapters later), masking in fc-login (only a word in brackets), RHCOS in csi, "תיק חקירה" in start.
+8. **Missing picture for the login sequence.** fc-login is 8 abstract steps with addresses (FFFFFE, FFFFFC); a newcomer needs one everyday image to hang them on. Same for I_T_L in scsi.
+9. **mds (MDS 3) is long and mixes daily work with reference** (setup/POAP, NPV conversion, upgrades, EPLD). A newcomer can't tell what to learn now and what to skim.
+10. **csi listed the containers twice** (a short table, then the deep table a page later) and explained leader election three times. The recap of powerflex skipped Gen1 vs Gen2, the subject of the chapter title, while repeating the spare rule from the self-check.
+
+Smaller: why boxes that repeat the can-do line or the intro paragraph (disks 3, fc-login 1, mds 3, ocp-lab 2–3); "ב<a>SCSI" without the hyphen before Latin link text (4 places).
+
+### Fixed in this loop
+
+- Self-checks rewritten where they copied the chapter: multipath q2 (queue_if_no_path), vmware q3 (rescan on one host, partial presentation; the ALUA one was the review box again), powermax q1–q3 (a new NAA to decode, adding a host to a cascaded IG, paths from PG × HBAs with zoning), pmax-lab q3 (Maximum without Real Time), ontap q2 (SLM and reporting nodes), csi q2 (Multi-Attach after a node failure, why Kubernetes won't detach, what we do without podmon).
+- Prediction answers in multipath and fc-login shortened to the answer plus "in the next paragraph", so the explanation isn't given twice in a row.
+- Duplicated lines cut: why bullets in disks, fc-login, mds, mds-lab, ocp-lab; the topology and "zoning stays" sentences in the mds-lab warn box and work rules; the zoning line in pmax-lab's cleanup rule; the "only PVCs" sentence in the ocp-lab built box; the first container tables in csi (replaced by a 3-sentence overview: controller, node, driver vs sidecars) and the third leader-election bullet.
+- Recap and self-check moved before the tasks in 29 chapters (powermax through connect), as in the first part. mds-lab: worked example moved before the build-order figure, ahead of the recap.
+- Self-check intro: the full instruction stays in disks; the other 65 chapters say "ענה בראש, ורק אז פתח את התשובה."
+- Contradictions fixed: multipath (our models), vmware (NetApp ALUA), start (production read only, changes only in lab), powerflex (PFMP wording, 4.6.2 is the Manager with core 4.5.x).
+- Terms defined at first use: ALUA in the scsi NVMe table, masking in fc-login, RHCOS in csi, תיק חקירה in start.
+- Analogies (one line each): I_T_L as a letter (sender, building, apartment) in scsi; the FC login sequence as entering an office building (reception badge = FCID, tenant board = name server filtered by zoning, knocking on a door = PLOGI, agreeing on a language = PRLI) in fc-login.
+- mds: an "איך לקרוא את הפרק" line saying what is needed now (NX-OS, ports, FLOGI, fcalias, zoning, host exposure) and what is reference (port-channels, NPV, logs, upgrades).
+- powerflex recap: the spare line (already a self-check) replaced by the Gen1 vs Gen2 summary.
+- Hyphen before Latin link text in 4 places.
+
+### Still open
+
+- mds (MDS 3) and csi are still very long. Fold the reference sections (setup, NPV conversion, upgrades in mds; "what sits on the node" and sidecar tuning in csi) into `details.more` "לעיון" blocks, as start does.
+- start: the parts table still names chapters and tools a newcomer can't place yet (קופה ראשית, PaaS, Boss fight, כוננות צל, ועדה). A one-line gloss per row, or a link to each chapter, would help.
+- vmware's opening paragraph is one long block (access limits, who does what, what comes next). Split into "what we can do in vCenter" and "what the VMware team owns".
+- The other chapters not in this walk (performance, protection, capacity, fc-phys, fc-names, fc-flow, mds-intro, mds-concepts, congestion, ucs, the PowerMax/NetApp/PowerFlex middle chapters, trident, ocp-trouble) likely have the same repetition between predict, recap and self-check. Same check next loop.
+- Recap and self-check still overlap in many chapters (the recap states the answer of a self-check). Rule for new boxes: recap = the 3–4 ideas; self-check = applying them to a new case, never the chapter's own example.
+- Seed and `content/` not regenerated in this loop (chapter text changed, tasks identical).
+
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.
