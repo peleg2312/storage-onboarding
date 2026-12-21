@@ -1114,8 +1114,20 @@
       if (x.complete) doneI = j;
       return false;
     });
+    /* what is with the mentor now (answers sent, an exam asked for), and answers approved since last opened */
+    var latest = latestIds();
+    var withMentor = S.subs.filter(function (x) { var t = cc.task[x.task_id]; return x.user_id === u.id && x.status === "pending" && t && t.kind !== "exam" && latest[x.user_id + "|" + x.task_id] === x.id; })
+      .sort(function (a, b) { return a.id - b.id; })
+      .map(function (x) { var t = cc.task[x.task_id]; return {id: x.id, task_id: x.task_id, title: t.title, chapter_id: t.chapter_id, exam: false}; })
+      .concat(examTopics(u.id).filter(function (e) { return e.status === "waiting"; }).map(function (e) { return {exam: true, chapter_id: e.chapter_id, title: e.title}; }));
+    var praise = S.subs.filter(function (x) { return x.user_id === u.id && x.status === "approved" && cc.task[x.task_id] && x.reviewed_at > (seenAt(u.id, x.id) || 0); })
+      .sort(function (a, b) { return b.reviewed_at - a.reviewed_at; }).slice(0, 3)
+      .map(function (x) {
+        var cs = S.comments.filter(function (c) { return c.submission_id === x.id && c.kind === "review_approved"; });
+        return {id: x.id, task_id: x.task_id, title: cc.task[x.task_id].title, note: cs.length ? cs[cs.length - 1].body : null};
+      });
     return {progress: p, next: nxt, fixes: fixes, feedback: feedback, drills: drills, exams: examSummary(exams), gate: gate,
-            topic_done: doneI !== null ? topicDoneCard(u.id, p.parts, doneI) : null};
+            topic_done: doneI !== null ? topicDoneCard(u.id, p.parts, doneI) : null, with_mentor: withMentor, praise: praise};
   }, {roles: ["trainee"]});
 
   /* ---------- the manager (the one חופף) ---------- */

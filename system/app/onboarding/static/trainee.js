@@ -296,7 +296,7 @@
           w.innerHTML = topicDoneCard(r.topic_done, false);
           rb.replaceWith(w.firstChild);
           var td = $("#tdone"); td.setAttribute("tabindex", "-1"); td.scrollIntoView({block: "center"}); td.focus({preventScroll: true});
-          c.read = true;
+          c.read = true; markReadInPlace(c.chapter.id);
           return;
         }
         if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שעוברים את המבחן עם החופף."); App.refresh("#markread"); }
@@ -304,6 +304,18 @@
         else App.refresh("#markread");
       }, function (e) { H.busy(b, false); H.fail(e); });
     });
+  }
+  /* the chapter was marked read and the page stays: its check in the list, the topic's count and the position line */
+  function markReadInPlace(cid) {
+    var a = document.querySelector('#toc a[href="#/ch/' + cssEsc(cid) + '"]');
+    var ck = a && a.querySelector(".ck");
+    if (ck && !ck.classList.contains("y")) {
+      ck.classList.add("y");
+      var pp = a.closest(".grp") && a.closest(".grp").querySelector(".pp");
+      if (pp) pp.innerHTML = pp.innerHTML.replace(/(\d+)\/(\d+)/, function (m, x, n) { return Math.min(+x + 1, +n) + "/" + n; });
+    }
+    var cp = document.querySelector(".chpos");
+    if (cp && !cp.querySelector(".pill")) cp.insertAdjacentHTML("beforeend", H.pill("ok", "נקרא"));
   }
   /* a finished topic: what the trainee can do now (the can-do lines of its chapters, one from each chapter first),
      and the way to the next topic. Calm, no score, no times. `home`: it can be closed (kept in this browser). */
@@ -324,7 +336,7 @@
       (lines.length ? '<b class="tdl">מה אתה יודע לעשות עכשיו</b><ul class="tdcan">' + lines.map(li).join("") + "</ul>" +
         (rest.length ? '<details class="tdmore"><summary>' + H.plural(rest.length, "עוד דבר אחד שלמדת בנושא", "דברים נוספים שלמדת בנושא") + "</summary><ul class=\"tdcan\">" + rest.map(li).join("") + "</ul></details>" : "") : "") +
       '<div class="tdact">' + (nx ? (nx.locked ? '<p class="s">' + lockIcon() + " הנושא הבא, " + esc(nx.part) + ", נפתח אחרי שעוברים את המבחן עם החופף.</p>" :
-        '<a class="btn pri" href="#/ch/' + esc(nx.chapter_id) + '">לנושא הבא: ' + esc(nx.part) + "</a>") : '<p class="s">זה היה הנושא האחרון בתוכנית.</p>') +
+        '<a class="btn' + (home ? "" : " pri") + '" href="#/ch/' + esc(nx.chapter_id) + '">לנושא הבא: ' + esc(nx.part) + "</a>") : '<p class="s">זה היה הנושא האחרון בתוכנית.</p>') +
       (home ? '<button type="button" class="btn ghost" id="tdclose">סגירה</button>' : "") + "</div></section>";
   }
   App.topicDoneCard = topicDoneCard;
@@ -584,7 +596,7 @@
         (subs.length ? '<div class="small muted">רוצים להוסיף משהו? <a href="#/sub/' + subs[0].id + '">כותבים הערה בהגשה</a>.</div>' : "");
     } else {
       var open = st !== "submitted";
-      html += (st === "submitted" ? '<div class="row between"><span class="small muted">ההגשה אצל החופף. אפשר לשלוח גרסה מעודכנת אם צריך.</span><button type="button" class="btn sm" data-reopen>הגשת גרסה מעודכנת</button></div>' : "") +
+      html += (st === "submitted" ? '<div class="row between"><span class="small muted">ההגשה אצל החופף. בינתיים ממשיכים לקרוא. כשהוא יענה, זה יופיע בבית.</span><button type="button" class="btn sm" data-reopen>הגשת גרסה מעודכנת</button></div>' : "") +
         (st === "needs_work" ? '<div class="alert warn fixbox" data-fixof="' + subs[0].id + '"><div class="grow"><b>' + (t.kind === "exam" ? "הבוחן לא עבר הפעם." : "החופף ביקש תיקון.") + '</b> <a href="#/sub/' + subs[0].id + '">לכל ההערות והמשוב</a>. אחרי התיקון מגישים כאן גרסה חדשה.<div data-fixnotes></div></div></div>' : "") +
         '<form class="form sub"' + (open ? "" : " hidden") + '><label class="f">התשובה שלך<span class="h">פקודות, פלטים והסבר במילים שלך. הטיוטה נשמרת אוטומטית בדפדפן הזה.</span>' +
         '<textarea class="in" name="body" rows="5" dir="auto" placeholder="מה בדקת, מה מצאת ולמה"></textarea></label>' +
@@ -663,7 +675,7 @@
       var b = f.querySelector("[type=submit]"); H.busy(b, true);
       App.post("/api/submissions", {task_id: t.id, body: ta.value, files: files.map(function (x) { return {name: x.name, mime: x.mime, data: x.data}; })}).then(function () {
         try { localStorage.removeItem(key); } catch (e2) {}
-        H.toast("ההגשה נשלחה לחופף"); App.dropOutline();
+        H.toast("ההגשה נשלחה לחופף. בינתיים אפשר להמשיך לקרוא."); App.dropOutline(); App.refreshMe && App.refreshMe().catch(function () {});
         var back = "#/ch/" + t.chapter_id + "?task=" + encodeURIComponent(t.id);
         if (location.hash === back) App.render(); else location.replace(back);
       }, function (x) { H.busy(b, false); H.fail(x); });
@@ -722,9 +734,12 @@
       /* the last topic finished: a calm card until the trainee closes it (kept in this browser) */
       var td = d.topic_done, tdKey = "onb-tdone-" + u.id, tdShut = "";
       try { tdShut = localStorage.getItem(tdKey) || ""; } catch (e) {}
-      if (td && tdShut !== td.part) html += topicDoneCard(td, true);
+      /* once the trainee has moved on into the next topic, the card has done its job */
+      var tdNext = td && td.next && ts.filter(function (x) { return x.label === td.next.part; })[0];
+      if (td && tdShut !== td.part && !(tdNext && tdNext.pct > 0)) html += topicDoneCard(td, true);
       /* what waits, without the answer already shown as the next step */
       var exw = (box.exams || []).filter(function (e) { return "#/ch/" + esc(e.chapter_id) !== now.href; });
+      html += mentorCard(d.with_mentor || [], d.praise || []);
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; }), exams: exw} : {fixes: box.fixes, replies: box.replies, exams: exw});
       /* the topics as cards, like the course site: number, name, how much is done, one status word */
       html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages tcards">' +
@@ -764,6 +779,22 @@
       n("powerflex", 10, 236, 182, 92, 10, "PowerFlex", "SDS / PDS על כל nodes", "MDM מחוץ לנתיב") +
       n("pfmp", 10, 338, 182, 34, 8, "", "PFMP: ניהול על Kubernetes") + "</svg>" +
       '<figcaption class="mleg"><span class="k done">הושלם</span><span class="k cur">' + (cur ? "עכשיו: " + esc(cur.label) : "הנושא שלך עכשיו") + '</span><span class="k next">הבא בתור</span><span class="k lock">נעול</span></figcaption></figure>';
+  }
+  /* the other side of "מחכה לך": what the mentor approved since the trainee last looked (with his words), and what is
+     with him now. Calm, grey; red stays for the next step. */
+  function mentorCard(wm, praise) {
+    if (!wm.length && !praise.length) return "";
+    var html = '<section class="card mentorbox" aria-labelledby="mb-h"><div class="hd"><h2 id="mb-h">' + (praise.length ? "מהחופף" : "אצל החופף") + "</h2></div>";
+    if (praise.length) html += '<div class="list">' + praise.map(function (x) {
+      var note = x.note && x.note !== "אושר" ? x.note : "";
+      return '<a class="li ok" href="#/sub/' + x.id + '"><span class="mbic" aria-hidden="true">' + H.icon("check") + '</span><span class="grow"><span class="t">אושר: ' + esc(x.title || x.task_id) + "</span>" +
+        (note ? '<q class="s" dir="auto">' + esc(note.length > 160 ? note.slice(0, 160) + "…" : note) + "</q>" : '<span class="s">החופף אישר את התשובה.</span>') + '</span><span class="act">לקריאה</span></a>';
+    }).join("") + "</div>";
+    if (wm.length) html += (praise.length ? '<h3 class="mbsub">אצל החופף</h3>' : "") + '<div class="list">' + wm.map(function (x) {
+      return x.exam ? '<a class="li" href="#/ch/' + esc(x.chapter_id) + '"><span class="grow"><span class="t">' + esc(x.title) + '</span><span class="s">ביקשת מבחן. החופף יקבע איתך מועד.</span></span>' + H.pill("warn", "מחכה לחופף") + "</a>" :
+        '<a class="li" href="#/sub/' + x.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">התשובה נשלחה. כשהחופף יענה, זה יופיע כאן.</span></span>' + H.pill("warn", "מחכה לבדיקה") + "</a>";
+    }).join("") + '</div><p class="small muted mbnote">לא צריך לחכות: ממשיכים לקרוא בינתיים.</p>';
+    return html + "</section>";
   }
   /* what waits for the trainee: answers to fix and new replies from the mentor, each with what to do */
   function waitingCard(box) {

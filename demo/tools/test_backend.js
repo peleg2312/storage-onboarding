@@ -343,6 +343,22 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     ok(!/minutes|week/.test(JSON.stringify(td)), "no times in the card");
   });
 
+  await section("the home: what is with the mentor, and what he approved (loop 8)", async function () {
+    var r = await as("admin", "POST", "/api/users", {username: "wm.home", display_name: "רון לב", start_date: "2026-12-01", password: "wm-home"});
+    eq(r.status, 200, "a trainee for this section");
+    var my = (await as("wm.home", "GET", "/api/my")).json;
+    eq([my.with_mentor, my.praise], [[], []], "nothing yet");
+    await call("POST", "/api/submissions", {task_id: "performance-1", body: "ראשונה"});
+    var s2 = (await call("POST", "/api/submissions", {task_id: "performance-1", body: "מתוקנת"})).json;
+    my = (await call("GET", "/api/my")).json;
+    eq(my.with_mentor.map(function (x) { return [x.id, x.exam]; }), [[s2.id, false]], "one row per task, the latest version");
+    eq((await as("admin", "POST", "/api/submissions/" + s2.id + "/review", {decision: "approved", comment: "יפה מאוד"})).status, 200, "approved");
+    my = (await as("wm.home", "GET", "/api/my")).json;
+    eq([my.with_mentor.length, my.praise.map(function (x) { return [x.id, x.note]; })], [0, [[s2.id, "יפה מאוד"]]], "the approval with the mentor's words");
+    await call("GET", "/api/submissions/" + s2.id);
+    eq((await call("GET", "/api/my")).json.praise, [], "once opened it leaves the home");
+  });
+
   await section("plan order: week first, then the place on the page", async function () {
     var r = await as("admin", "POST", "/api/users", {username: "dor", display_name: "דור נחום", start_date: "2026-10-01", password: "dor"});
     eq(r.status, 200, "a trainee for this section");

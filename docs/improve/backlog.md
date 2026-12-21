@@ -132,3 +132,28 @@ Smaller: why boxes that repeat the can-do line or the intro paragraph (disks 3, 
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.
+
+## Loop 8: a brand-new trainee in the offline system (first two weeks)
+
+Walked with Playwright as a fresh account (desktop 1440 and phone 390, light and dark): first login, home, the first chapter, three more chapters with the read mark, a self-check with "לא ידעתי", a task sent, the home while it waits, the mentor (admin) marking a part of the answer and sending it back, the fix from the returned answer and the resend, the approval, a topic finished, the MDS exam asked for.
+
+### Findings
+
+1. **After sending, the home said nothing.** A sent answer, or an exam asked for, vanished from the home: no "it arrived", no "what now". A newcomer would open "ההגשות שלי" to check, or wait instead of reading on.
+2. **The mentor's approval never reached the home.** Approval and his words ("מצוין. החשבון נכון") showed only in the bell. Feedback is the strongest motivator in the course (backlog #19) and it was hidden.
+3. **Two red steps to the same place.** Finishing a topic in the reader showed the card's "לנושא הבא" and the pager's red "הפרק הבא" (same chapter). On the home the finished-topic card's red button sat under the hero's red "next step", and stayed even after the trainee was 4 chapters into the next topic.
+4. **The reader didn't show the read mark it had just taken.** When the last read finished a topic, the page stays (the card replaces the bar), but the chapter list kept the empty circle and the old count (0/1, 7/8), and the position line had no "נקרא".
+5. **A thin rule above the card's title** (the prose `h2` border) made the finished-topic card look broken.
+6. **Toasts piled up.** Reading three chapters in a row stacked three "הפרק סומן כנקרא" toasts over the text.
+7. **The nav count stayed stale after a resend** ("ההגשות שלי 1" after the fix was sent).
+8. **After sending, the task said only "ההגשה אצל החופף".** No hint that reading goes on meanwhile and where the answer will come back.
+
+Smaller, not changed: the home's next step can jump from topic 5 to topic 12 ("הכלים של הצוות") because "next" follows the plan weeks, not the topic order; a "להמשיך מאיפה שעצרת" card can point to a chapter already read and finished (kept: re-reading a read chapter is a real case, the browser suite checks it); the mentor's review page has two textareas ("הערה כללית" and "משוב לנחפף") that are easy to mix up; the path map's "הבא בתור" is often a topic not on the map.
+
+### Fixed
+
+- **Home "מהחופף / אצל החופף"** (calm grey card under the hero, above "מחכה לך"): answers approved since the trainee last opened them, each with a dark check, "אושר: <task>" and the mentor's words, linking to the answer (opening it takes it off the home); then what is with the mentor now: each answer sent (latest version, "מחכה לבדיקה") and an exam asked for ("ביקשת מבחן. החופף יקבע איתך מועד"), and "לא צריך לחכות: ממשיכים לקרוא בינתיים." No dates, no scores. API: `GET /api/my` returns `with_mentor` and `praise`; mirrored in `demo/src/backend.js`.
+- **One red step:** on the home the finished-topic card's button is an outline button, and the card hides once the next topic has progress; in the reader the next-chapter link beside the card is quiet (like before the read mark).
+- **Read mark in place:** when the card replaces the bar, the chapter list gets its check and count, and the position line "נקרא".
+- Card title without the prose rule; one plain toast at a time (errors stay); the nav counts refresh after a send; the sent-task line and toast say reading goes on and the answer comes back on the home.
+- Tests: `system/tests/test_with_mentor.py` (2), `tests/browser/trainee_flows.js` (+12 checks: home after a send, approval on the home on a phone and gone once read, read mark in place, one red step), demo `test_backend.js` (+5).
