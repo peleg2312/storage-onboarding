@@ -653,6 +653,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הגרסאות בחפיפה הן תמונת מצב. המנגנונים לא משתנים מהר, הפקודות כן. כשמשהו לא עובד כמו שכתוב פה, זה רגע טוב לפתוח את ה-release notes ולעדכן את הדף.</p>
 </div></section>
 <section class="ch" id="c-disks" data-id="disks" hidden><h1 class="ct">מה זה אחסון: ביטים, בלוקים ודיסקים</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר את ההבדל בין TB ל-TiB ובין b ל-B, ולחשב אותו.</li>
+<li>להסביר מה זה בלוק ו-LBA, ולמה כל דיסק הוא רשימת בלוקים ממוספרים.</li>
+<li>להסביר למה SSD כמעט מלא נהיה איטי בכתיבה, ומה TRIM עושה.</li>
+</ul>
+</div>
 <p>הפרק הזה מתחיל מאפס. אין פה שום מוצר ושום ונדור. אם אתה כבר יודע חלק מהדברים, תעבור עליו בכל זאת: הרבה טעויות בעבודה מתחילות ביחידות מידה שהתבלבלו או בהנחה לא נכונה על מה דיסק עושה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -660,14 +668,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>לקוח כותב: "ביקשתי 10TB וקיבלתי רק 9.1". אחרי הפרק הזה תסביר לו בשורה אחת למה, ולמה שום מקום לא הלך לאיבוד.</li>
 <li>כשמישהו אומר "הדיסק איטי, 20 מילי-שניות", תדע אם זה הרבה או מעט, ופי כמה זה איטי מ-SSD.</li>
 <li>כל "דיסק" שתיתן לשרת בעבודה, בכל מערכת, הוא בסוף רשימה של בלוקים ממוספרים. מפה מתחילים.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר את ההבדל בין TB ל-TiB ובין b ל-B, ולחשב אותו.</li>
-<li>להסביר מה זה בלוק ו-LBA, ולמה כל דיסק הוא רשימת בלוקים ממוספרים.</li>
-<li>להסביר למה SSD כמעט מלא נהיה איטי בכתיבה, ומה TRIM עושה.</li>
 </ul>
 </div>
 <h2>למה צריך "אחסון" בכלל</h2>
@@ -895,6 +895,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#storage-types">בלוק, קובץ ואובייקט</a>: איך מערכת ההפעלה הופכת בלוקים לקבצים, ואיך מחברים אחסון לשרתים.</p>
 </div></section>
 <section class="ch" id="c-storage-types" data-id="storage-types" hidden><h1 class="ct">בלוק, קובץ ואובייקט: איך אחסון מגיע לשרת</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר איך מערכת קבצים הופכת בלוקים לקבצים.</li>
+<li>להבדיל בין DAS, NAS ו-SAN, ולדעת מה הצוות שלנו נותן.</li>
+<li>להסביר למה שני שרתים על אותו LUN עלולים להשחית דאטה.</li>
+</ul>
+</div>
 <p>בפרק הקודם ראינו שדיסק הוא רשימת בלוקים ממוספרים. אבל אפליקציות לא עובדות עם "בלוק 2048", הן עובדות עם קבצים, טבלאות וקבצי לוג. הפרק הזה מסביר מי מתרגם בין השניים, ואת שלוש הדרכים העיקריות לתת לשרת אחסון: <strong>DAS</strong>, <strong>NAS</strong> ו-<strong>SAN</strong>. אנחנו צוות SAN, אבל צריך להבין את כולן כדי להבין למה SAN בנוי כמו שהוא בנוי.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -902,14 +910,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>רוב הבקשות שיגיעו אליך מתחילות ב"צריך דיסק" או ב"צריך תיקייה משותפת". הפרק הזה מלמד להבין מה באמת ביקשו, ומה הצוות שלנו נותן.</li>
 <li>הוא מסביר את הטעות הכי מסוכנת בעולם הבלוק: שני שרתים שכותבים לאותו דיסק בלי לדעת זה על זה. בגללה אנחנו בודקים הרשאות כל כך בקפידה.</li>
 <li>וכשמסד נתונים יתלונן על כתיבות איטיות, תבין למה הוא רגיש יותר מכל אפליקציה אחרת.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר איך מערכת קבצים הופכת בלוקים לקבצים.</li>
-<li>להבדיל בין DAS, NAS ו-SAN, ולדעת מה הצוות שלנו נותן.</li>
-<li>להסביר למה שני שרתים על אותו LUN עלולים להשחית דאטה.</li>
 </ul>
 </div>
 <h2>מערכת קבצים: מבלוקים לקבצים</h2>
@@ -1094,6 +1094,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#array">מה זה מערך אחסון</a>: מה יש בתוך הקופסה שמגישה LUNs, ולמה היא מהירה יותר מהדיסקים שבתוכה.</p>
 </div></section>
 <section class="ch" id="c-array" data-id="array" hidden><h1 class="ct">מה זה מערך אחסון</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר ממה בנוי מערך: פורטים, בקרים, cache ודיסקים.</li>
+<li>להסביר למה כתיבה ל-cache מהירה ובטוחה, ומה קורה כשהוא מתמלא.</li>
+<li>להבדיל בין LUN ID ל-NAA, ולדעת על איזה מהם סומכים.</li>
+</ul>
+</div>
 <p>מערך אחסון (storage array) הוא מחשב שכל תפקידו לקבל פקודות קריאה וכתיבה של בלוקים מהרבה שרתים, ולהחזיר תשובה מהר ובלי לאבד כלום. בפנים יש בקרים, זיכרון ודיסקים. הפרק הזה מתאר מערך <strong>גנרי</strong>, בלי שום מוצר. בהמשך החפיפה תפגוש מערכים אמיתיים, ותראה שכל אחד מהם בנוי אחרת, לפעמים אחרת לגמרי. מה שכאן הוא רק השפה המשותפת.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -1101,14 +1109,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>כשמישהו אומר "המערך איטי", הוא כמעט אף פעם לא מתכוון לדיסקים. בדרך כלל זה cache שהתמלא, פורט עמוס או בקר שנפל. הפרק נותן לך את המפה של הקופסה, כדי לדעת לאן להסתכל קודם.</li>
 <li>הוא מסביר למה שרת שמחובר רק לבקר אחד ייפול בשדרוג הבא של המערך.</li>
 <li>והוא מראה איזה מזהה של LUN אפשר לסמוך עליו לפני מחיקה, ואיזה לא.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר ממה בנוי מערך: פורטים, בקרים, cache ודיסקים.</li>
-<li>להסביר למה כתיבה ל-cache מהירה ובטוחה, ומה קורה כשהוא מתמלא.</li>
-<li>להבדיל בין LUN ID ל-NAA, ולדעת על איזה מהם סומכים.</li>
 </ul>
 </div>
 <h2>הרכיבים</h2>
@@ -1260,6 +1260,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#scsi">SCSI ו-NVMe</a>: השפה שבה השרת והמערך מדברים.</p>
 </div></section>
 <section class="ch" id="c-scsi" data-id="scsi" hidden><h1 class="ct">SCSI ו-NVMe: השפה בין השרת לאחסון</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לזהות LUN לפי ה-NAA, ולומר מה הספרה הראשונה שלו אומרת.</li>
+<li>לקרוא sense key ו-ASC/ASCQ בלוג, ולהבין מה המערך ענה.</li>
+<li>להסביר מה NVMe משנה לעומת SCSI, ולזהות device של NVMe לפי השם.</li>
+</ul>
+</div>
 <p>כל מה שעובר ב-SAN הוא בסוף <strong>פקודות</strong>. השרת אומר "תקרא", "תכתוב", "מי אתה?", "כמה LUNs יש לך?", והמערך עונה. השפה הוותיקה היא <strong>SCSI</strong>, והחדשה היא <strong>NVMe</strong>. מי שמבין את השפה הזו יודע לקרוא לוגים של שרתים ולהבין מה בדיוק השתבש.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -1267,14 +1275,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>שרת "לא רואה את הדיסק" אחרי הקצאה: תדע שהשרת שואל את המערך אילו LUNs יש לו, ושאם הרשימה ריקה הבעיה בהרשאה ולא בדיסק.</li>
 <li>בלוג של שרת יש aborts או קוד כמו 0x5/0x25: תדע לקרוא אם המערך אמר "ה-LUN לא קיים" או שפשוט לא ענה בזמן, ולמה זה משנה.</li>
 <li>לפני שמוחקים LUN, תדע לזהות אותו לפי ה-NAA, ולא לפי שם או גודל.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לזהות LUN לפי ה-NAA, ולומר מה הספרה הראשונה שלו אומרת.</li>
-<li>לקרוא sense key ו-ASC/ASCQ בלוג, ולהבין מה המערך ענה.</li>
-<li>להסביר מה NVMe משנה לעומת SCSI, ולזהות device של NVMe לפי השם.</li>
 </ul>
 </div>
 <h2>המודל: initiator, target, LUN</h2>
@@ -1586,6 +1586,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#performance">ביצועים</a>: IOPS, throughput, latency ותורים, עם חשבון.</p>
 </div></section>
 <section class="ch" id="c-performance" data-id="performance" hidden><h1 class="ct">ביצועים: IOPS, throughput, latency ותורים</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחשב throughput מ-IOPS ומגודל בלוק, ולהפך.</li>
+<li>להסביר עם Little's Law למה latency גבוה מוריד גם את ה-IOPS.</li>
+<li>לקרוא שורת iostat, ולדעת למה %util של 100 לא אומר שהדיסק בקצה.</li>
+</ul>
+</div>
 <p>רוב הקריאות שיגיעו אליך יהיו "משהו איטי". כדי לענות צריך לדעת לקרוא מספרים, להבין מה הקשר ביניהם, ולדעת איפה הזמן הולך. הפרק הזה הוא חשבון, ושווה לעשות את כל התרגילים בעיפרון.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -1593,14 +1601,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>"האפליקציה איטית" היא הקריאה הנפוצה ביותר שתקבל. הפרק נותן את המספרים והחשבון כדי לדעת אם יש בעיה, ואיפה.</li>
 <li>כשהשרת מודד 20ms והמערך מודד 2ms, תדע לחפש את הזמן החסר בדרך ביניהם, ולא להאשים את המערך.</li>
 <li>כשמישהו מציע "להגדיל queue depth", תדע מתי זה עוזר, ומתי זה מעמיס על פורט שכל השרתים חולקים.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לחשב throughput מ-IOPS ומגודל בלוק, ולהפך.</li>
-<li>להסביר עם Little's Law למה latency גבוה מוריד גם את ה-IOPS.</li>
-<li>לקרוא שורת iostat, ולדעת למה %util של 100 לא אומר שהדיסק בקצה.</li>
 </ul>
 </div>
 <h2>ארבעת המדדים</h2>
@@ -1880,6 +1880,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#protection">הגנה</a>: RAID, מירור, erasure coding, snapshots ורפליקציה, וגם ה"מחיר" של כל אחד בביצועים.</p>
 </div></section>
 <section class="ch" id="c-protection" data-id="protection" hidden><h1 class="ct">הגנה על מידע: RAID, מירור, erasure coding, snapshots ורפליקציה</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחשב קיבולת שמישה ו-write penalty לרמות RAID נפוצות.</li>
+<li>להסביר רפליקציה סינכרונית מול אסינכרונית, ומה זה RPO ו-RTO.</li>
+<li>להסביר מה זה failure domain, ולמה שני עותקים באותו ארון הם לא הגנה.</li>
+</ul>
+</div>
 <p>דיסקים נשברים. בקרים נשברים. אתרים שלמים נופלים. ואנשים מוחקים דברים בטעות. לכל אחד מהאיומים האלה יש מנגנון הגנה אחר, ולכל מנגנון יש מחיר: קיבולת, ביצועים, או שניהם. הפרק הזה מסביר אותם מהיסוד.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -1887,14 +1895,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>כשדיסק נשבר במערך, תדע מה עוד מגן על הדאטה בזמן ה-rebuild, ולמה זה הזמן הכי רגיש.</li>
 <li>כשיבקשו "לגבות עם snapshot", תדע להסביר למה snapshot שיושב על אותו מערך הוא לא גיבוי.</li>
 <li>תבין למה כתיבות קטנות יקרות יותר כשההגנה היא parity, ומה זה עושה לביצועים.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לחשב קיבולת שמישה ו-write penalty לרמות RAID נפוצות.</li>
-<li>להסביר רפליקציה סינכרונית מול אסינכרונית, ומה זה RPO ו-RTO.</li>
-<li>להסביר מה זה failure domain, ולמה שני עותקים באותו ארון הם לא הגנה.</li>
 </ul>
 </div>
 <div class="scroll"><table>
@@ -2149,6 +2149,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#capacity">קיבולת</a>: thin provisioning, דחיסה, dedup ו-UNMAP, ואיך סופרים מקום נכון.</p>
 </div></section>
 <section class="ch" id="c-capacity" data-id="capacity" hidden><h1 class="ct">קיבולת: thin, דחיסה, dedup ו-UNMAP</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להבדיל בין ארבעת המספרים: הוקצה, נכתב, נצרך וקיבולת.</li>
+<li>לחשב subscription, יחס צמצום (DRR) וימים עד שה-pool מתמלא.</li>
+<li>להסביר מה UNMAP עושה, ולמה הוא צריך לעבור בכל שכבה.</li>
+</ul>
+</div>
 <p>השאלה "כמה מקום יש?" נשמעת פשוטה. בפועל יש לפחות ארבע תשובות שונות לאותה שאלה, וכל מערך מציג אותן קצת אחרת. מי שמתבלבל ביניהן מגלה שה-pool מלא בלילה שבין חמישי לשבת.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -2156,14 +2164,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>כשה-pool מתמלא, כל השרתים עליו נפגעים בבת אחת, לא רק מי שכתב אחרון. הפרק מלמד לראות את זה מגיע מראש.</li>
 <li>לקוח מחק 100GB ושואל למה המקום לא חזר במערך. תדע איפה בדרך ההודעה נתקעה.</li>
 <li>כשמישהו אומר "יש לנו efficiency של 6:1", תדע לשאול מה בדיוק נספר.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להבדיל בין ארבעת המספרים: הוקצה, נכתב, נצרך וקיבולת.</li>
-<li>לחשב subscription, יחס צמצום (DRR) וימים עד שה-pool מתמלא.</li>
-<li>להסביר מה UNMAP עושה, ולמה הוא צריך לעבור בכל שכבה.</li>
 </ul>
 </div>
 <h2>ארבעת המספרים</h2>
@@ -2320,6 +2320,14 @@ svg[role=img] text{font-family:var(--bd)}
 <p>הבא: <a href="#multipath">Multipathing</a>: למה לכל LUN יש כמה נתיבים, ומה קורה כשאחד מהם נופל.</p>
 </div></section>
 <section class="ch" id="c-multipath" data-id="multipath" hidden><h1 class="ct">Multipathing: כמה נתיבים, דיסק אחד</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחשב כמה נתיבים צריכים להיות ל-LUN, ולהשוות למה שרואים בפועל.</li>
+<li>לקרוא מצבי ALUA, ולומר לאיזה נתיב צריך ללכת ה-I/O.</li>
+<li>לקרוא פלט של multipath -ll.</li>
+</ul>
+</div>
 <p>ב-SAN כל LUN מגיע לשרת <strong>בכמה דרכים</strong> במקביל: דרך שני כרטיסים, שתי רשתות, ופורטים בשני בקרים. בלי תוכנה מתאימה, השרת היה רואה כל נתיב כדיסק נפרד, ושני "דיסקים" שהם בעצם אותו LUN זה מתכון להשחתה. <strong>Multipathing</strong> היא התוכנה שמאחדת אותם לדיסק אחד, ובוחרת דרך איזה נתיב לשלוח כל פקודה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -2327,14 +2335,6 @@ svg[role=img] text{font-family:var(--bd)}
 <li>כשכבל, פורט או בקר נופלים, multipathing הוא מה שמשאיר את השרת באוויר. תדע לבדוק שיש באמת כמה נתיבים לפני עבודה.</li>
 <li>"רק איטי, בלי שגיאות" הוא לפעמים I/O שהולך בנתיב הלא נכון. הפרק מסביר איך זה קורה.</li>
 <li>נתיב חצי-חי מסוכן יותר מנתיב מת. תבין למה, ומה לחפש.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לחשב כמה נתיבים צריכים להיות ל-LUN, ולהשוות למה שרואים בפועל.</li>
-<li>לקרוא מצבי ALUA, ולומר לאיזה נתיב צריך ללכת ה-I/O.</li>
-<li>לקרוא פלט של multipath -ll.</li>
 </ul>
 </div>
 <h2>מה זה נתיב</h2>
@@ -2538,6 +2538,14 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p>סיימת את יסודות האחסון. הבא: <a href="#fc-phys">Fibre Channel</a>: הרשת שעליה כל זה עובר, מהשכבה הפיזית.</p>
 </div></section>
 <section class="ch" id="c-fc-phys" data-id="fc-phys" hidden><h1 class="ct">Fibre Channel 1: מה זה, ואיך זה עובר בכבל</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לקרוא ערכי Tx ו-Rx ב-dBm, ולומר אם האור תקין.</li>
+<li>להסביר למה פורט 32G נותן בערך 3,200MB/s ולא 4,000.</li>
+<li>לבחור איזה צד של לינק לבדוק, לפי המקום שבו השגיאות נספרות.</li>
+</ul>
+</div>
 <p><strong>Fibre Channel (FC)</strong> היא רשת שנבנתה לדבר אחד: להעביר פקודות SCSI (ובשנים האחרונות גם NVMe) בין שרתים לאחסון, מהר, ובלי לאבד אף פיסת מידע. זו הרשת שרוב ה-SAN שלנו עובד עליה. ששת פרקי ה-FC, מהפרק הזה והלאה, בונים אותה מלמטה: כבל, שמות וכתובות, התחברות, בקרת זרימה, עיצוב והרשאות, ולבסוף אחסון על IP.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -2545,14 +2553,6 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>שגיאות CRC שעולות לאט על פורט אחד הן סימן מוקדם לתקלה. הפרק מלמד לזהות אותן, ולדעת איזה צד של הכבל לבדוק.</li>
 <li>כבל שעבד טוב ב-8G יכול לתת שגיאות ב-32G. תבין למה, לפני שמחליפים כרטיסים.</li>
 <li>תבין למה FC לא מאבד מידע ברשת, ולמה התכונה הזו היא גם מקור לבעיות שנלמד בהמשך.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לקרוא ערכי Tx ו-Rx ב-dBm, ולומר אם האור תקין.</li>
-<li>להסביר למה פורט 32G נותן בערך 3,200MB/s ולא 4,000.</li>
-<li>לבחור איזה צד של לינק לבדוק, לפי המקום שבו השגיאות נספרות.</li>
 </ul>
 </div>
 <h2>למה רשת נפרדת, ולמה לא Ethernet</h2>
@@ -2865,6 +2865,14 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p>הבא: <a href="#fc-names">שמות, כתובות ו-frames</a>: איך כל רכיב ב-fabric מזוהה, ומה בדיוק עובר בכבל.</p>
 </div></section>
 <section class="ch" id="c-fc-names" data-id="fc-names" hidden><h1 class="ct">Fibre Channel 2: שמות, כתובות ו-frames</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להבדיל בין WWNN, WWPN ו-FCID, ולדעת במה משתמשים לכל דבר.</li>
+<li>לפרק FCID ל-domain, area ו-port.</li>
+<li>להסביר מה זה exchange, ולמה כל פקודת SCSI היא exchange אחד.</li>
+</ul>
+</div>
 <p>ב-FC יש לכל רכיב <strong>שם</strong> קבוע (WWN) ו<strong>כתובת</strong> ניתוב (FCID), בדיוק כמו שלמחשב ברשת רגילה יש MAC קבוע ו-IP שמוקצה לו. מי שמבלבל בין השניים יתבלבל בכל חקירה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -2872,14 +2880,6 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>כל חיפוש של שרת ב-SAN מתחיל ב-WWPN: ב-zoning, בהרשאות במערך וב-vCenter. מי שמבלבל בין WWPN ל-FCID יתבלבל בכל חקירה.</li>
 <li>אותו WWPN נכתב אחרת בכל מערכת. תדע לנרמל אותו ולהשוות בלי לפספס.</li>
 <li>תבין למה החלפת כרטיס בשרת רגיל מחייבת לעדכן הרשאות, ובשרתי blade לא.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להבדיל בין WWNN, WWPN ו-FCID, ולדעת במה משתמשים לכל דבר.</li>
-<li>לפרק FCID ל-domain, area ו-port.</li>
-<li>להסביר מה זה exchange, ולמה כל פקודת SCSI היא exchange אחד.</li>
 </ul>
 </div>
 <h2>WWN: השם</h2>
@@ -3063,6 +3063,14 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p>הבא: <a href="#fc-login">FC 3</a>: מה קורה מהרגע שמחברים כבל ועד שה-SCSI הראשון עובר, ואיך פקודת קריאה נראית בתוך ה-frames.</p>
 </div></section>
 <section class="ch" id="c-fc-login" data-id="fc-login" hidden><h1 class="ct">Fibre Channel 3: התחברות, name server ואיך I/O עובר</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לצייר מהזיכרון את רצף ההתחברות: FLOGI, name server, PLOGI, PRLI וגילוי LUNs.</li>
+<li>לשייך סימפטום לשלב ברצף, ולדעת מה לבדוק בו.</li>
+<li>להסביר מה RSCN עושה, ולמה RSCN storm פוגע בהרבה שרתים.</li>
+</ul>
+</div>
 <p>מהרגע שמחברים כבל ועד שהשרת יכול לקרוא בלוק ראשון, עוברים כמה שלבים מסודרים. <strong>כל תקלה של "השרת לא רואה את הדיסק" נעצרת באחד מהם.</strong> מי שמכיר את הרצף יודע איפה לחפש.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3070,14 +3078,6 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>"השרת לא רואה את הדיסק" היא תקלה של כל יום. הפרק נותן את הרצף מהכבל ועד ה-LUN, כדי לדעת באיזה שלב לחפש.</li>
 <li>כשהשרת רואה את המערך אבל לא LUNs, תדע שהבעיה בהרשאה במערך ולא ברשת.</li>
 <li>תבין למה zone גדול מדי גורם לשרתים שלא נגעת בהם לעבוד קשה.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לצייר מהזיכרון את רצף ההתחברות: FLOGI, name server, PLOGI, PRLI וגילוי LUNs.</li>
-<li>לשייך סימפטום לשלב ברצף, ולדעת מה לבדוק בו.</li>
-<li>להסביר מה RSCN עושה, ולמה RSCN storm פוגע בהרבה שרתים.</li>
 </ul>
 </div>
 <h2>הרצף המלא</h2>
@@ -3237,6 +3237,14 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p>הבא: <a href="#fc-flow">FC 4</a>: ה-credits, למה device איטי אחד יכול לתקוע הרבה אחרים, ואיך מחברים סוויצ'ים.</p>
 </div></section>
 <section class="ch" id="c-fc-flow" data-id="fc-flow" hidden><h1 class="ct">Fibre Channel 4: credits, סוגי פורטים, סוויצ'ים ו-NPIV</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לעקוב אחרי מונה ה-credits צעד אחר צעד.</li>
+<li>להבדיל בין slow drain ל-over-utilization לפי ניצולת ו-TxWait.</li>
+<li>להסביר מה NPV ו-NPIV עושים, ולמה משתמשים בהם.</li>
+</ul>
+</div>
 <p>הפרק הכי חשוב בסדרת FC. כאן מבינים למה FC לא מאבד frames, למה ה"תכונה" הזאת יכולה להפוך לבעיה גדולה, ואיך מחברים הרבה סוויצ'ים והרבה שרתים לרשת אחת.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3244,14 +3252,6 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>"האפליקציה שלי איטית" נפתרת לפעמים בפורט של שרת אחר לגמרי. הפרק מסביר איך שרת אחד שעובד לאט מאט את השכנים שלו.</li>
 <li>TxWait הוא המדד שכמעט כל חקירת ביצועים ב-fabric עוברת דרכו. כאן מבינים מה הוא מודד.</li>
 <li>תבין למה כל השרתים שמאחורי UCS נראים ב-MDS על פורט אחד, ואיך מפרקים אותם.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לעקוב אחרי מונה ה-credits צעד אחר צעד.</li>
-<li>להבדיל בין slow drain ל-over-utilization לפי ניצולת ו-TxWait.</li>
-<li>להסביר מה NPV ו-NPIV עושים, ולמה משתמשים בהם.</li>
 </ul>
 </div>
 <h2>Buffer-to-buffer credits: איך FC לא מאבד frames</h2>
@@ -3482,6 +3482,14 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p>הבא: <a href="#fc-design">FC 5</a>: איך מחליטים מי רואה את מי, ואיך בונים SAN שלא נופל.</p>
 </div></section>
 <section class="ch" id="c-fc-design" data-id="fc-design" hidden><h1 class="ct">Fibre Channel 5: zoning, VSAN, dual fabric ועיצוב SAN</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר zone, zoneset ו-active zoneset, ומה ההבדל ביניהם.</li>
+<li>להסביר למה יש שני fabrics נפרדים בלי שום כבל ביניהם.</li>
+<li>לחשב oversubscription בין שרתים לבין ISL או פורט מערך.</li>
+</ul>
+</div>
 <p>יש לנו עכשיו רשת שבה כל אחד יכול להתחבר. בפרק הזה מחליטים <strong>מי רואה את מי</strong>, איך מחלקים רשת פיזית אחת לכמה רשתות לוגיות, ואיך בונים SAN ששום תקלה בודדת לא מפילה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3489,14 +3497,6 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>כל חשיפה של שרת לאחסון מתחילה ב-zoning. כאן מבינים מה zone עושה, ולמה אצלנו כל zone הוא זוג אחד.</li>
 <li>"הגדרתי ולא הפעלתי", או "הפעלתי גם שינויים של מישהו אחר", הן טעויות zoning נפוצות. הפרק מסביר את ההבדל בין מה שהוגדר למה שפעיל.</li>
 <li>לפני עבודה על fabric אחד, צריך לדעת שכל שרת מחובר גם לשני. כאן מבינים למה.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר zone, zoneset ו-active zoneset, ומה ההבדל ביניהם.</li>
-<li>להסביר למה יש שני fabrics נפרדים בלי שום כבל ביניהם.</li>
-<li>לחשב oversubscription בין שרתים לבין ISL או פורט מערך.</li>
 </ul>
 </div>
 <h2>Zoning: מי יכול לדבר עם מי</h2>
@@ -3704,6 +3704,14 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <p>הבא: <a href="#ip-storage">אחסון על IP</a>: iSCSI, NVMe/TCP ו-NFS, ומה שונה כשהרשת היא Ethernet. בסיס חשוב לאחסון בתוכנה שנלמד בהמשך.</p>
 </div></section>
 <section class="ch" id="c-ip-storage" data-id="ip-storage" hidden><h1 class="ct">אחסון על IP: iSCSI, NVMe/TCP ו-NFS</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר מה שונה בין FC לבין אחסון על Ethernet ו-TCP.</li>
+<li>לבדוק MTU מקצה לקצה עם ping.</li>
+<li>לדעת אילו מונים לבדוק בכרטיס ובסוויץ' כשיש חשד לאובדן חבילות.</li>
+</ul>
+</div>
 <p>לא כל אחסון עובר ב-Fibre Channel. אחסון בתוכנה (שנפגוש בהמשך) עובר על <strong>Ethernet ו-TCP</strong>, וכך גם iSCSI, NVMe/TCP ו-NFS. אחרי שהבנו FC, הפרק הזה מסביר מה שונה כשהרשת לא נבנתה לאחסון, ומה צריך לעשות כדי שהיא תתנהג טוב.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3711,14 +3719,6 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <li>PowerFlex, שתלמד בהמשך, עובר על Ethernet. כשהוא איטי, אחת השאלות הראשונות היא אם הרשת מאבדת חבילות.</li>
 <li>MTU שלא תואם ברכיב אחד בדרך נראה בדיוק כמו בעיית ביצועים באחסון. תדע לבדוק את זה בפקודה אחת.</li>
 <li>תבין למה אחוז קטן של אובדן חבילות הורס latency של אחסון, ולמה ב-FC זה לא קורה.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר מה שונה בין FC לבין אחסון על Ethernet ו-TCP.</li>
-<li>לבדוק MTU מקצה לקצה עם ping.</li>
-<li>לדעת אילו מונים לבדוק בכרטיס ובסוויץ' כשיש חשד לאובדן חבילות.</li>
 </ul>
 </div>
 <h2>ההבדל העקרוני</h2>
@@ -3831,6 +3831,14 @@ ping -M do -s 8972 &lt;ip&gt;                        # MTU מקצה לקצה
 <p>סיימת את חלק הרשתות. הבא: <a href="#linux">Linux לאנשי אחסון</a>: איך שרת Linux רואה, מנהל ומאבחן דיסקים. הבסיס לכל השרתים, לנודים של OpenShift ולשרתי PowerFlex.</p>
 </div></section>
 <section class="ch" id="c-linux" data-id="linux" hidden><h1 class="ct">Linux לאנשי אחסון</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>למצוא LUN בשרת לפי ה-WWN שלו, ובשרת פיזי גם את ה-WWPN של הכרטיס.</li>
+<li>לסרוק LUNs חדשים, ולהגדיל מערכת קבצים אחרי הגדלת LUN.</li>
+<li>לחפש בלוגים של הקרנל sense, aborts ו-resets.</li>
+</ul>
+</div>
 <p>הרבה ממה שנעבוד עליו רץ על Linux: הנודים של OpenShift, השרתים של PowerFlex, מכונות הניהול, ושרתים פיזיים. אנחנו לא מנהלי Linux, אבל חייבים לדעת לראות דיסקים, נתיבים וכרטיסים, לסרוק, ולקרוא לוגים. הפרק הזה הוא ארגז הכלים.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3838,14 +3846,6 @@ ping -M do -s 8972 &lt;ip&gt;                        # MTU מקצה לקצה
 <li>הנודים של OpenShift והשרתים של PowerFlex רצים על Linux. כשמשהו באחסון שלהם לא עובד, צריך לדעת לראות בעצמך דיסקים, נתיבים ולוגים.</li>
 <li>אחרי הקצאה תדע לסרוק ולמצוא את ה-LUN החדש לפי המזהה שלו, ולא לפי שם כמו sdb שיכול להשתנות.</li>
 <li>תדע את הסדר הנכון להסרת LUN, כדי לא להשאיר לשרת devices מתים שתוקעים אותו.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>למצוא LUN בשרת לפי ה-WWN שלו, ובשרת פיזי גם את ה-WWPN של הכרטיס.</li>
-<li>לסרוק LUNs חדשים, ולהגדיל מערכת קבצים אחרי הגדלת LUN.</li>
-<li>לחפש בלוגים של הקרנל sense, aborts ו-resets.</li>
 </ul>
 </div>
 <p><strong>שרת ה-Linux של ה-lab הוא VM.</strong> הוא רץ על שרת ESXi של VMware, וה-ESXi מחובר ל-NetApp של ה-lab דרך ה-MDS. כרטיסי ה-FC וה-multipath נמצאים ב-ESXi: הוא רואה את כל הנתיבים ל-LUN, מאחד אותם, ומגיש ל-VM דיסק אחד. לכן ב-VM של ה-lab אין <code>/sys/class/fc_host</code>, <code>multipath -ll</code> לא מראה כלום, וכל דיסק מופיע פעם אחת כ-<code>sd</code>. במשימות, החופף עושה את הצד של NetApp ושל vCenter (יוצר LUN ומחבר אותו ל-VM), ואתה עובד בתוך ה-VM. הפקודות של FC ו-multipath בפרק הזה הן לשרת פיזי עם כרטיסי FC. מה זה VM ואיך דיסק מגיע אליה, תלמד בפרק הבא (<a href="#virt">וירטואליזציה מאפס</a>).</p>
@@ -3992,6 +3992,14 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <p>הבא: <a href="#virt">וירטואליזציה מאפס</a>: מה זה hypervisor, VM ו-vCenter, לפני שנכנסים לאחסון של VMware.</p>
 </div></section>
 <section class="ch" id="c-virt" data-id="virt" hidden><h1 class="ct">וירטואליזציה מאפס: hypervisor, VM ו-vCenter</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר hypervisor, host, VM ו-vCenter, ואיך הם מסודרים.</li>
+<li>להסביר מה זה datastore, VMDK ו-RDM.</li>
+<li>להסביר למה vMotion ו-HA צריכים שכל ה-hosts יראו את אותו datastore.</li>
+</ul>
+</div>
 <p>רוב ה-LUNs שלנו לא מגיעים ל"שרת" במובן הישן, אלא לשרתים שמריצים <strong>עשרות מכונות וירטואליות</strong> כל אחד. כדי להבין את האחסון של VMware (בפרקים הבאים), צריך קודם להבין מה VMware עושה ומה הוא צריך מהאחסון. את ה-ESXi וה-vCenter לא אנחנו מנהלים, אבל אנחנו עובדים ב-UI שלהם כל יום.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -3999,14 +4007,6 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <li>רוב ה-LUNs שלנו נגמרים כ-datastore ב-VMware. כאן מבינים מה VMware צריך מהאחסון, ולמה.</li>
 <li>LUN שמוצג רק לחלק מה-hosts בקלאסטר לא נותן שום שגיאה, עד שצריך להזיז VM. כאן מבינים למה כל LUN של datastore הולך לכל ה-hosts.</li>
 <li>snapshot של VM שנשכח מאט את ה-VM וממלא את ה-datastore. תדע להבדיל בינו לבין snapshot של מערך.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר hypervisor, host, VM ו-vCenter, ואיך הם מסודרים.</li>
-<li>להסביר מה זה datastore, VMDK ו-RDM.</li>
-<li>להסביר למה vMotion ו-HA צריכים שכל ה-hosts יראו את אותו datastore.</li>
 </ul>
 </div>
 <h2>מה זה hypervisor</h2>
@@ -4132,6 +4132,14 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <p>הבא: <a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a>: containers, pods ו-nodes, לפני שנגיע לאחסון של OpenShift.</p>
 </div></section>
 <section class="ch" id="c-k8s-basics" data-id="k8s-basics" hidden><h1 class="ct">Kubernetes ו-OpenShift מאפס</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר container, pod, node ו-namespace.</li>
+<li>להסביר desired state ו-reconcile, ומה finalizer עושה.</li>
+<li>להריץ oc describe ו-oc get events, ולמצוא למה פוד תקוע.</li>
+</ul>
+</div>
 <p>OpenShift הוא הצד השני של העולם שלנו: אפליקציות שרצות ב-<strong>containers</strong>, על <strong>nodes</strong>, עם אחסון שמוקצה אוטומטית. בפרקים מאוחרים יותר נלמד לעומק את האחסון שלו. קודם צריך את השפה: מה זה container, pod, node, ואיך Kubernetes "חושב". את הקלאסטר עצמו מנהל צוות אחר. <strong>אנחנו</strong> אחראים על ה-driver שמחבר אותו לאחסון ועל כל מה שקורה מתחתיו.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -4139,14 +4147,6 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <li>ב-OpenShift אף אחד לא "מקצה LUN" לפוד: driver עושה את זה לבד. כשהוא נתקע, צריך להבין איך Kubernetes חושב כדי לשחרר אותו.</li>
 <li>פוד תקוע ב-ContainerCreating, או אובייקט תקוע ב-Terminating, הם הרבה פעמים עניין של אחסון. הפרק מלמד מאיפה מתחילים לבדוק.</li>
 <li>תבין איך לולאה שמנסה שוב ושוב יכולה להעמיס על מערכת אחסון שלמה.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר container, pod, node ו-namespace.</li>
-<li>להסביר desired state ו-reconcile, ומה finalizer עושה.</li>
-<li>להריץ oc describe ו-oc get events, ולמצוא למה פוד תקוע.</li>
 </ul>
 </div>
 <h2>Container מול VM</h2>
@@ -4321,6 +4321,14 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <p>סיימת את חלק היסודות. הבא: <a href="#mds-intro">Cisco MDS</a>: ה-Fibre Channel שלמדת, בסוויצ'ים שלנו.</p>
 </div></section>
 <section class="ch" id="c-mds-intro" data-id="mds-intro" hidden><h1 class="ct">MDS 1: מה זה סוויץ' SAN, ומה יש בתוך MDS</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר מה ה-ASIC עושה ומה ה-supervisor עושה, ולמה התעבורה ממשיכה כשהמעבד עסוק.</li>
+<li>לתאר את המבנה של ה-fabrics שלנו: core, סוויצ'ים במצב NPV, וה-lab.</li>
+<li>לדעת איפה הסוויץ' שומר "מה השתנה" ומה קרה לפני אתחול.</li>
+</ul>
+</div>
 <p>בפרקי Fibre Channel למדת איך הרשת עובדת. עכשיו נכיר את הקופסה שעושה את זה אצלנו: <strong>Cisco MDS</strong>. הפרק הזה כמעט בלי פקודות. המטרה היא שתבין <strong>מה</strong> יש בתוך הסוויץ', <strong>מי</strong> עושה מה, ו<strong>למה</strong> הדברים בנויים כך. כשתגיע לפקודות (בפרק 3), כל פקודה תהיה שאלה על משהו שאתה כבר מבין.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -4328,14 +4336,6 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li>כשמשהו לא עובד בין שרת למערך, הסוויץ' הוא גם החשוד וגם העד: הוא יודע מי התחבר, מתי, ועם כמה שגיאות. הפרק מראה מה הוא זוכר.</li>
 <li>הסוויצ'ים שלנו על 8.2 ועל 9.4. תבין למה צריך לדעת על איזה סוויץ' אתה לפני שמנסים פקודה.</li>
 <li>תבין איך ה-fabrics שלנו בנויים, כדי לדעת איפה לחפש host שמחובר דרך UCS או דרך MDS קטן.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להסביר מה ה-ASIC עושה ומה ה-supervisor עושה, ולמה התעבורה ממשיכה כשהמעבד עסוק.</li>
-<li>לתאר את המבנה של ה-fabrics שלנו: core, סוויצ'ים במצב NPV, וה-lab.</li>
-<li>לדעת איפה הסוויץ' שומר "מה השתנה" ומה קרה לפני אתחול.</li>
 </ul>
 </div>
 <h2>מה סוויץ' SAN עושה בכלל</h2>
@@ -4594,6 +4594,14 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <p>הבא: <a href="#mds-concepts">MDS 2</a>: VSANs, zoning, aliases ו-port-channels בתוך ה-MDS, רעיונית, לפני הפקודות.</p>
 </div></section>
 <section class="ch" id="c-mds-concepts" data-id="mds-concepts" hidden><h1 class="ct">MDS 2: VSAN, zoning, aliases ו-port-channels, איך זה עובד בפנים</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להבדיל בין FLOGI database ל-name server, ולדעת על איזו שאלה כל אחד עונה.</li>
+<li>להסביר full zoning database מול active zoneset, ומה activate ו-commit עושים.</li>
+<li>לתאר, בלי פקודות, את הצעדים של חשיפת host חדש.</li>
+</ul>
+</div>
 <p>הפרק הזה עדיין כמעט בלי פקודות. הוא לוקח את המושגים מ-<a href="#fc-design">FC 5</a> ומסביר איך MDS מממש אותם: מה נשמר איפה, מה קורה כשמשנים, ולמה יש "מנעולים", "commit" ו"הפעלה". מי שמבין את זה, עושה zoning בלי לפחד ובלי להפתיע אף אחד.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -4601,14 +4609,6 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li>zoning הוא השינוי שתעשה הכי הרבה ב-MDS. אחרי הפרק תבין מה קורה בסוויצ'ים כשמפעילים zoneset, ולמה טעות אחת יכולה להפיל נתיבים.</li>
 <li>session של zoning שנשכח פתוח חוסם את כל הצוות. תבין מה זו הנעילה, ואיך משחררים אותה נכון.</li>
 <li>תבין למה אצלנו כל zone הוא שני fcaliases, ומה ההבדל בין fcalias ל-device-alias.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>להבדיל בין FLOGI database ל-name server, ולדעת על איזו שאלה כל אחד עונה.</li>
-<li>להסביר full zoning database מול active zoneset, ומה activate ו-commit עושים.</li>
-<li>לתאר, בלי פקודות, את הצעדים של חשיפת host חדש.</li>
 </ul>
 </div>
 <h2>FLOGI database מול name server</h2>
@@ -4791,6 +4791,14 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <p>הבא: <a href="#mds">MDS 3</a>: העבודה בפועל ב-CLI, כשכל פקודה היא שאלה על משהו שכבר הבנת.</p>
 </div></section>
 <section class="ch" id="c-mds" data-id="mds" hidden><h1 class="ct">MDS 3: העבודה בפועל</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחשוף host חדש ב-fabric אחד: device-alias, fcalias, zone של שני fcaliases, zoneset, activate ו-commit.</li>
+<li>לקרוא show interface, show flogi database ו-show zone status, ולהבין את השדות החשובים.</li>
+<li>לבדוק ב-show zoneset active שה-zone פעיל ושני הצדדים מחוברים.</li>
+</ul>
+</div>
 <p>בשני הפרקים הקודמים הבנת מה יש בתוך ה-MDS ואיך VSANs, zoning, aliases ו-port-channels עובדים. הפרק הזה הוא הצד המעשי: איך מתחברים, איך קוראים מה קורה, ואיך עושים את השינויים שאנחנו עושים כל יום. <strong>כל פקודה פה היא שאלה על משהו שכבר הבנת.</strong> אם פקודה לא ברורה, חזור ל-<a href="#mds-intro">MDS 1</a> או ל-<a href="#mds-concepts">MDS 2</a>.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -4798,14 +4806,6 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li>חשיפת host חדש היא העבודה הכי נפוצה שלנו ב-MDS. הפרק נותן את התהליך המלא, צעד אחרי צעד, ואת הנקודות שאסור לפספס.</li>
 <li>zone commit שנשכח משאיר נעילה שחוסמת את כל הצוות. תדע לבדוק שלא השארת אחת כזו.</li>
 <li>תדע לקרוא show interface ו-show zoneset active, ולענות מהם: מחובר? באיזו מהירות? עם שגיאות? ב-zone?</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לחשוף host חדש ב-fabric אחד: device-alias, fcalias, zone של שני fcaliases, zoneset, activate ו-commit.</li>
-<li>לקרוא show interface, show flogi database ו-show zone status, ולהבין את השדות החשובים.</li>
-<li>לבדוק ב-show zoneset active שה-zone פעיל ושני הצדדים מחוברים.</li>
 </ul>
 </div>
 <p><strong>לפני כל פקודה מכל מדריך: <code>show version</code>.</strong> הסוויצ'ים שלנו על 8.2 ועל 9.4, וחלק מהפקודות קיימות רק בגרסאות החדשות.</p>
@@ -5222,6 +5222,14 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <p><a href="#congestion">MDS 4</a> ממשיך מכאן: congestion ו-slow drain. <a href="#ucs">UCS ו-FI</a> מראה את הצד השני של ה-port-channels. <a href="#processes">תהליכים</a> מחבר את ה-zoning להקצאה ולהסרה מקצה לקצה.</p>
 </div></section>
 <section class="ch" id="c-congestion" data-id="congestion" hidden><h1 class="ct">MDS 4: congestion, slow drain והיכולות החדשות</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>למצוא פורט עם TxWait, ולזהות את ה-host שמחובר אליו.</li>
+<li>להבדיל בין slow drain ל-over-utilization לפי המונים של הסוויץ'.</li>
+<li>להסביר מה port-monitor, DIRL ו-SAN Analytics עושים, ובאילו גרסאות הם קיימים.</li>
+</ul>
+</div>
 <p>הפרק מניח שקראת את <a href="#fc-flow">FC 4</a>: credits, TxWait, slow drain ו-over-utilization. כאן רואים את זה בסוויצ'ים שלנו, ואת הכלים למדוד ולהגביל. רוב תקלות הביצועים הקשות ב-SAN הן <strong>congestion</strong> (עומס שבו frames מחכים בתור): שום דבר לא נופל ואין התראות, אבל הכל איטי. ועם הסוויצ'ים החדשים יש לנו כלים שלא היו קודם.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -5229,14 +5237,6 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <li>רוב תקלות הביצועים הקשות ב-SAN הן congestion: שום דבר לא נופל, אין התראות, והכל איטי. הפרק מלמד למצוא את הפורט שגורם לזה.</li>
 <li>דאשבורד יכול להציג מספר בלתי אפשרי. תדע לחזור ל-CLI של הסוויץ' לפני שמחליטים.</li>
 <li>תדע אילו כלים יש בסוויץ' ישן ואילו בחדש, כדי לדעת מה אפשר לעשות כש-host אחד מאט אחרים.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>למצוא פורט עם TxWait, ולזהות את ה-host שמחובר אליו.</li>
-<li>להבדיל בין slow drain ל-over-utilization לפי המונים של הסוויץ'.</li>
-<li>להסביר מה port-monitor, DIRL ו-SAN Analytics עושים, ובאילו גרסאות הם קיימים.</li>
 </ul>
 </div>
 <h2>שני סוגי congestion</h2>
@@ -5416,6 +5416,14 @@ show port-monitor status
 <p><a href="#fc-flow">FC 4</a> מסביר את ה-credits מהיסוד. <a href="#ucs">UCS ו-FI</a>: ה-port-channels של ה-FI הם המקום שבו רואים את ה-congestion של עשרות hosts. <a href="#monitoring">ניטור</a>: איך זה נכנס ל-Grafana. <a href="#cases">תיקי חקירה</a> מכיל תיק של congestion: "תיק 5: TxWait של 150%".</p>
 </div></section>
 <section class="ch" id="c-ucs" data-id="ucs" hidden><h1 class="ct">UCS ו-Fabric Interconnect: מה שבין ה-ESX ל-MDS</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לתאר את הדרך מה-vmhba דרך ה-FI ועד ה-MDS, בשני מסלולים נפרדים.</li>
+<li>למצוא ב-vCenter את ה-WWPN של vmhba.</li>
+<li>להסביר מה קורה לשרתים כש-uplink או member ב-port-channel של FI נופל.</li>
+</ul>
+</div>
 <p>ה-FIs וה-ESXi לא שלנו. אבל כשה-host לא רואה LUN או ש-latency קופץ, <strong>אנחנו</strong> צריכים להוכיח איפה הבעיה. לכן צריך להבין את השכבה הזו מספיק כדי לשאול את השאלות הנכונות ולקרוא את התשובות.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -5423,14 +5431,6 @@ show port-monitor status
 <li>כשה-host לא רואה LUN, צריך להוכיח אם הבעיה אצלנו או בשכבה של UCS. הפרק מלמד מה לבדוק ואיפה, בלי גישה ל-FI.</li>
 <li>את ה-WWPN של ESXi לוקחים מ-vCenter. כאן מבינים למה, ולמה הוא לא משתנה כשמחליפים blade.</li>
 <li>תדע להעביר לצוות המחשוב ממצא עם ראיות, ולא "נראה לי שיש בעיה אצלכם".</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לתאר את הדרך מה-vmhba דרך ה-FI ועד ה-MDS, בשני מסלולים נפרדים.</li>
-<li>למצוא ב-vCenter את ה-WWPN של vmhba.</li>
-<li>להסביר מה קורה לשרתים כש-uplink או member ב-port-channel של FI נופל.</li>
 </ul>
 </div>
 <h2>המבנה</h2>
@@ -5530,6 +5530,14 @@ show port-monitor status
 <p><a href="#fc-flow">FC 4</a> מסביר NPV ו-NPIV. <a href="#mds">MDS</a> מראה את הצד של ה-core. <a href="#congestion">Congestion</a>: ה-port-channel של ה-FI הוא המקום שבו רואים congestion מצטבר. <a href="#vmware">VMware</a> ממשיך מה-vmhba (השם ש-ESXi נותן ל-HBA) פנימה. הבא: <a href="#mds-lab">MDS 5</a>, עבודה מעשית וניטור, ואחריו <a href="#mds-exam">מבחן MDS</a>.</p>
 </div></section>
 <section class="ch" id="c-mds-lab" data-id="mds-lab" hidden><h1 class="ct">MDS 5: עבודה מעשית וניטור</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לבנות zones לשני ה-hosts של קלאסטר הבדיקות, בשני ה-fabrics, מול ה-NetApp ומול ה-PowerMax.</li>
+<li>לקרוא txwait-history ולזהות דפוס לפי שעה.</li>
+<li>לאמת ב-CLI של הסוויץ' ממצא שראית ב-SANset או ב-NDFC.</li>
+</ul>
+</div>
 <p>בארבעת פרקי ה-MDS למדת איך הסוויץ' בנוי, איך zoning עובד ומה זה congestion. הפרק הזה הוא הידיים: קודם קריאה קצרה על איך מנטרים וחוקרים MDS אצלנו, אחר כך משימות בנייה ב-lab (fcaliases, zones, הפעלה ואימות), ובסוף משימות חקירה בייצור, בקריאה בלבד. אחרי הפרק מגיע <a href="#mds-exam">מבחן MDS</a> מול החופף.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -5539,12 +5547,12 @@ show port-monitor status
 <li>תלמד איזה כלי עונה על איזו שאלה: CLI, port-monitor, SANset ו-NDFC. כך תדע לאן לפנות כשמשהו איטי.</li>
 </ul>
 </div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
 <ul>
-<li>לבנות zones לשני ה-hosts של קלאסטר הבדיקות, בשני ה-fabrics, מול ה-NetApp ומול ה-PowerMax.</li>
-<li>לקרוא txwait-history ולזהות דפוס לפי שעה.</li>
-<li>לאמת ב-CLI של הסוויץ' ממצא שראית ב-SANset או ב-NDFC.</li>
+<li><strong>כבר קיים:</strong> קלאסטר הבדיקות (esxcluster test): שני ESXi, ולכל אחד 4 vmhbas. זוג אחד מחובר ל-MDS של ה-lab (VSAN 10 ו-VSAN 20, מול ה-NetApp), והזוג השני לזוג ה-MDS מול ה-PowerMax. ל-hosts עוד אין zones.</li>
+<li><strong>הפרק מוסיף:</strong> device-alias, fcalias ו-zones לשני ה-hosts, מול ה-NetApp ומול ה-PowerMax. בדרך מתרגלים כרטיס שהתחלף ו-port-channel מול ה-FI.</li>
+<li><strong>בסוף הפרק:</strong> כל ה-zones נשארים פעילים. <a href="#vmware-lab">VMware 3</a>, <a href="#pmax-lab">PowerMax 6</a> ו-<a href="#ontap-lab">NetApp 7</a> עובדים עליהם, ומסירים אותם פעם אחת, בסוף NetApp 7.</li>
 </ul>
 </div>
 <div class="box warn">
@@ -5698,6 +5706,33 @@ show accounting log | last 50               ! אילו פקודות הגדרה �
 <details class="sc"><summary>3. בלוג יש RISING_THRESHOLD_REACHED על פורט, ואין FALLING אחריו. מה זה אומר, ואיך מוצאים את ה-device?</summary>
 <p><b>תשובה:</b> התופעה עדיין נמשכת. את ה-device מוצאים עם show flogi database interface על אותו פורט.</p>
 </details>
+<h2>דוגמה מפוענחת: zone אחד כמו שהוא נראה בסוויץ'</h2>
+<p>כך ייראה zone שתבנה במשימה הראשונה, ב-VSAN 10, בשתי פקודות. השמות וה-WWPNs לדוגמה. הפורמט לפי התיעוד: בדוק על הסוויץ' איך הוא נראה אצלנו.</p>
+<div class="code"><pre dir="ltr"><code>mds-lab# show zone name esx-test-01_vmhba2__ntap-n1 vsan 10
+zone name esx-test-01_vmhba2__ntap-n1 vsan 10
+  fcalias name esx-test-01_vmhba2 vsan 10 [init]
+    pwwn 20:00:00:25:b5:0a:00:01 [esx-test-01_vmhba2]
+  fcalias name ntap-n1_fc1 vsan 10 [target]
+    pwwn 20:01:00:a0:98:5c:3e:11
+
+mds-lab# show zoneset active vsan 10
+zoneset name ZS_LAB_A vsan 10
+  zone name esx-test-01_vmhba2__ntap-n1 vsan 10
+  * fcid 0x0a0041 [pwwn 20:00:00:25:b5:0a:00:01] [esx-test-01_vmhba2]
+  * fcid 0x0a0000 [pwwn 20:01:00:a0:98:5c:3e:11]
+
+  zone name esx-test-01_vmhba2__ntap-n2 vsan 10
+  * fcid 0x0a0041 [pwwn 20:00:00:25:b5:0a:00:01] [esx-test-01_vmhba2]
+    pwwn 20:03:00:a0:98:5c:3e:11
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li><code>show zone name</code> מראה את ההגדרה: שני fcaliases בלבד, <code>[init]</code> ליד ה-vmhba ו-<code>[target]</code> ליד פורט ה-NetApp. זה smart zoning: רק הזוג הזה מדבר.</li>
+<li>השם בסוגריים ליד ה-pwwn של ה-vmhba הוא ה-device-alias. הוא שם לקריאה בלבד, ולא member ב-zone.</li>
+<li><code>show zoneset active</code> מראה מה ה-fabric אוכף בפועל. במקום שם ה-fcalias מופיעים ה-FCID וה-WWPN.</li>
+<li><code>*</code> בתחילת שורה = המכשיר מחובר עכשיו (עשה login). ה-FCID זהה בשני ה-zones, כי זה אותו vmhba.</li>
+<li>ב-zone השני, לפורט של node 2 אין <code>*</code>: הוא מוגדר אבל לא מחובר. ה-host יראה כאן נתיב אחד במקום שניים. עוצרים ובודקים לפני שעוברים ל-VSAN 20.</li>
+</ul>
 <h2>איך עובדים במשימות ה-lab</h2>
 <ul>
 <li><strong>שני מקומות ב-lab:</strong> (1) ה-MDS של ה-lab, מול ה-NetApp: סוויץ' אחד, VSAN 10 הוא fabric A ו-VSAN 20 הוא fabric B. (2) זוג ה-MDS, סוויץ' ל-fabric A וסוויץ' ל-fabric B, מול ה-PowerMax.</li>
@@ -5885,20 +5920,20 @@ port-monitor activate lab-pm-test
 <p>הפקודות עצמן ב-<a href="#mds">MDS 3</a>, ה-congestion ב-<a href="#congestion">MDS 4</a>, ה-FI ב-<a href="#ucs">UCS ו-FI</a>. הכלים: <a href="#sanset">SANset</a> ו-<a href="#monitoring">ניטור</a>. תרחישי ה-MDS לשבירה ותיקון ב-<a href="#gameday">GameDay</a>. ה-zoning שבנית כאן נשאר: ב-<a href="#vmware-lab">VMware 3</a> יוצרים עליו datastores, ב-<a href="#pmax-lab">PowerMax 6</a> וב-<a href="#ontap-lab">NetApp 7</a> בונים עליו את צד המערך, ובסוף NetApp 7 מסירים אותו. הבא: <a href="#mds-exam">מבחן MDS</a>.</p>
 </div></section>
 <section class="ch" id="c-mds-exam" data-id="mds-exam" hidden><h1 class="ct">מבחן MDS</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחשוף host לבד בשני ה-fabrics, ולאמת שהחשיפה עובדת.</li>
+<li>להסביר בעל פה את המושגים של MDS: zoning, NPV ו-congestion.</li>
+<li>לדעת איפה לחפש כשמשהו ב-fabric לא עובד.</li>
+</ul>
+</div>
 <p>אין כאן חומר חדש ואין רשימת שאלות לקרוא. זה הזמן לוודא שהנושא יושב אצלך, והחופף בודק את זה איתך.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
 <li>בעבודה תחשוף hosts ותחקור תקלות ב-fabric לבד. המבחן בודק שאתה מוכן לזה.</li>
 <li>הוא מראה לך ולחופף מה יושב טוב ומה כדאי לחזק, לפני שבונים על זה את VMware ואת המערכים.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>לחשוף host לבד בשני ה-fabrics, ולאמת שהחשיפה עובדת.</li>
-<li>להסביר בעל פה את המושגים של MDS: zoning, NPV ו-congestion.</li>
-<li>לדעת איפה לחפש כשמשהו ב-fabric לא עובד.</li>
 </ul>
 </div>
 <h2>מה עושים</h2>
@@ -5974,6 +6009,14 @@ port-monitor activate lab-pm-test
 <p>המשימות שמכינות למבחן ב-<a href="#mds-lab">MDS 5</a>. אחרי שעוברים: <a href="#vmware">VMware 1</a>.</p>
 </div></section>
 <section class="ch" id="c-vmware" data-id="vmware" hidden><h1 class="ct">VMware 1: איך ESXi רואה אחסון</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>למצוא ב-vCenter את ה-WWPN של vmhba, את ה-devices לפי NAA, ואת הנתיבים של כל device.</li>
+<li>לקרוא את גרפי ה-latency של host, ולהבדיל בין DAVG ל-KAVG.</li>
+<li>להסביר את ההבדל בין APD ל-PDL, ומה גורם לכל אחד.</li>
+</ul>
+</div>
 <p>את ה-hosts של ESXi מנהל צוות VMware, אבל כל LUN שלנו מגיע ל-VMs דרכם, וכל תלונה של "ה-VM איטי" מתחילה פה. <strong>אין לנו גישה ל-ESXi עצמו:</strong> לא SSH, לא shell, לא פקודות על ה-host ולא הלוגים שלו. כל מה שבפרק הזה רואים ועושים ב-vCenter (ה-UI שנקרא vSphere Client) וב-vROps. את צד האחסון ב-vCenter עושים אנחנו: rescan, יצירת datastore, mount ו-unmount, detach של device. את ההגדרות של ה-host עצמו (drivers, בחירת נתיבים, queue depth) מנהל צוות VMware. המושגים הבסיסיים (host, datastore, VMDK, RDM) הוסברו ב<a href="#virt">וירטואליזציה מאפס</a>. <a href="#vmware-ops">הפרק הבא</a> עוסק במה שאנחנו עושים בפועל: datastores, RDMs ו-vROps, ו-<a href="#vmware-lab">VMware 3</a> מתרגל את הכל ב-lab ובכלי הניטור.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -5981,14 +6024,6 @@ port-monitor activate lab-pm-test
 <li>כל תלונה של "ה-VM איטית" מתחילה פה. אחרי הפרק תדע לפרק את ה-latency, ולומר אם הזמן הולך בתוך ה-host או ב-fabric ובמערך.</li>
 <li>אחרי הקצאה תדע לבדוק ב-vCenter שכל host רואה את ה-LUN, בכמה נתיבים ובאיזה מצב.</li>
 <li>הסרת LUN בלי unmount ו-detach מפילה devices על hosts. הפרק מסביר מה קורה אז (APD ו-PDL).</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>למצוא ב-vCenter את ה-WWPN של vmhba, את ה-devices לפי NAA, ואת הנתיבים של כל device.</li>
-<li>לקרוא את גרפי ה-latency של host, ולהבדיל בין DAVG ל-KAVG.</li>
-<li>להסביר את ההבדל בין APD ל-PDL, ומה גורם לכל אחד.</li>
 </ul>
 </div>
 <h2>השכבות בדרך מה-VM ל-LUN</h2>
@@ -6300,6 +6335,14 @@ port-monitor activate lab-pm-test
 <p><a href="#vmware-ops">VMware 2</a>: datastores, RDMs ו-vROps. <a href="#performance">ביצועים</a> ו-<a href="#multipath">multipath</a>: תורים ו-ALUA. לכל מערך יש פרק נפרד מול VMware: <a href="#pmax-vmware">PowerMax 5</a> ו-<a href="#ontap-vmware">NetApp 5</a>.</p>
 </div></section>
 <section class="ch" id="c-vmware-ops" data-id="vmware-ops" hidden><h1 class="ct">VMware 2: datastores, RDMs, vCenter ו-vROps</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>ליצור datastore לפי NAA, ולהגדיל אותו על אותו device.</li>
+<li>להוציא datastore משירות בסדר הנכון: unmount, detach, ורק אז ההרשאה במערך.</li>
+<li>להסביר RDM, pRDM מול vRDM, ומתי צריך perennially reserved.</li>
+</ul>
+</div>
 <p>ב-<a href="#vmware">VMware 1</a> ראינו איך ESXi רואה device, ואיפה רואים את זה ב-vCenter. כאן מה שאנחנו עושים איתו בפועל: יוצרים datastores ו-RDMs, מבינים איך VM שומרת את הקבצים שלה, ומשתמשים ב-vCenter וב-vROps כדי לראות מה קורה. הכל דרך ה-UI, בלי גישה ל-host עצמו.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -6307,14 +6350,6 @@ port-monitor activate lab-pm-test
 <li>יצירה, הגדלה והסרה של datastores הן חלק קבוע מהעבודה שלנו ב-vCenter. הפרק נותן את הסדר הנכון לכל אחת.</li>
 <li>רוב הטעויות קורות בהסרה. אחרי הפרק תדע מה לבדוק לפני שמורידים הרשאה במערך.</li>
 <li>RDM משותף של קלאסטר Windows בלי perennially reserved יכול לגרום ל-host לעלות לאט מאוד. תבין למה, ומה התפקיד שלנו.</li>
-</ul>
-</div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
-<ul>
-<li>ליצור datastore לפי NAA, ולהגדיל אותו על אותו device.</li>
-<li>להוציא datastore משירות בסדר הנכון: unmount, detach, ורק אז ההרשאה במערך.</li>
-<li>להסביר RDM, pRDM מול vRDM, ומתי צריך perennially reserved.</li>
 </ul>
 </div>
 <h2>איך VM שומרת את הקבצים שלה</h2>
@@ -6477,6 +6512,14 @@ port-monitor activate lab-pm-test
 <p><a href="#vmware">VMware 1</a> הוא הבסיס. פרקי PowerMax ו-NetApp מסבירים, כל אחד בנפרד, את צד המערך. <a href="#processes">תהליכים</a> מכיל את ההליכים להקצאה ולהסרה. <a href="#monitoring">ניטור</a>: vROps לצד הכלים של המערכים. <a href="#gameday">GameDay</a>: תרחישים 09 ו-10 לתרגול ב-vCenter. <a href="#vmware-lab">VMware 3</a>: כל ההליכים של הפרק בידיים ב-lab, וחקירה ב-vCenter וב-vROps.</p>
 </div></section>
 <section class="ch" id="c-vmware-lab" data-id="vmware-lab" hidden><h1 class="ct">VMware 3: עבודה מעשית וניטור</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>ליצור, להגדיל ולהסיר datastore ב-lab, ולתעד כל צעד ב-Tasks.</li>
+<li>למצוא ב-Events מי עשה פעולה ומתי.</li>
+<li>לבחור בין גרף של vCenter לבין vROps, לפי חלון הזמן של השאלה.</li>
+</ul>
+</div>
 <p>ב-<a href="#vmware">VMware 1</a> ראית איך ESXi רואה LUN, וב-<a href="#vmware-ops">VMware 2</a> מה עושים איתו: datastore, RDM, והליך ההסרה. בפרק הזה עושים את כל זה בידיים ב-lab, ולומדים לחקור עם הכלים שיש לנו: החיפוש של vCenter, Tasks ו-Events, Alarms, גרפי הביצועים, ו-vROps. גם כאן הכל דרך ה-UI של vCenter (vSphere Client) ו-vROps. לא נכנסים ל-host עצמו.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
@@ -6486,12 +6529,12 @@ port-monitor activate lab-pm-test
 <li>תבין למה ספייק שרואים ב-Real-time נעלם בגרף של שבוע, ואיזה כלי לבחור לכל שאלה.</li>
 </ul>
 </div>
-<div class="box link can">
-<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
 <ul>
-<li>ליצור, להגדיל ולהסיר datastore ב-lab, ולתעד כל צעד ב-Tasks.</li>
-<li>למצוא ב-Events מי עשה פעולה ומתי.</li>
-<li>לבחור בין גרף של vCenter לבין vROps, לפי חלון הזמן של השאלה.</li>
+<li><strong>כבר קיים:</strong> ה-zones של שני ה-hosts מול ה-NetApp ומול ה-PowerMax, מ-<a href="#mds-lab">MDS 5</a>. פרקי המערכים עוד לפניך, ולכן החופף נותן שני LUNs של 50GB מה-NetApp של ה-lab.</li>
+<li><strong>הפרק מוסיף:</strong> datastore על LUN אחד והגדלה שלו, RDM על ה-LUN השני ל-VM של Linux שכבר קיימת ב-lab, עומס ו-alarm, והוצאה משירות.</li>
+<li><strong>בסוף הפרק:</strong> נשארים רק ה-zones. ה-datastore יוצא משירות, והחופף מסיר את ההרשאה לשני ה-LUNs. <a href="#pmax-lab">PowerMax 6</a> ממשיך מכאן.</li>
 </ul>
 </div>
 <p><strong>חלוקת העבודה במשימות:</strong> את צד המערך (יצירת LUN והרשאה ל-hosts) עוד לא למדת, ולכן במשימות כאן החופף עושה אותו ונותן לך את ה-NAA. ה-zoning כבר קיים: בנית אותו ב-<a href="#mds-lab">MDS 5</a> לשני ה-hosts מול שני המערכים, והוא נשאר. בפרק הזה לא בונים ולא מוחקים zones. את צד המערך תעשה בעצמך בפרקי המערכים: ב-<a href="#pmax-lab">PowerMax 6</a> וב-<a href="#ontap-lab">NetApp 7</a>, כל אחד בנפרד.</p>
@@ -6529,6 +6572,33 @@ port-monitor activate lab-pm-test
 <details class="sc"><summary>3. רוצים latency של NAA מסוים מהשבוע שעבר, ובגרף של vCenter אין נתונים. למה, ולאן הולכים?</summary>
 <p><b>תשובה:</b> מדדים של device בודד נשמרים בהיסטוריה של vCenter רק מ-Statistics level 3, וברירת המחדל היא 1. לכן הם קיימים רק ב-Real-time. לעבר הולכים ל-vROps.</p>
 </details>
+<h2>דוגמה מפוענחת: LUN של NetApp ב-vCenter</h2>
+<p>כך נראה ב-vCenter LUN של NetApp שמוצג לשני ה-hosts דרך ה-zones מ-MDS 5: Host &gt; Configure &gt; Storage Devices, בוחרים את ה-device, ואז הלשונית Paths. הערכים לדוגמה, ושמות השדות יכולים להשתנות מעט בין גרסאות.</p>
+<div class="code"><pre dir="ltr"><code>Storage Devices
+  Name: NETAPP Fibre Channel Disk (naa.600a09803830416b642b563066376d4b)
+  LUN: 3    Type: disk    Capacity: 50.00 GB
+  Operational State: Attached    Drive Type: Flash    Transport: Fibre Channel
+
+  Multipathing Policies
+    Path Selection Policy:      Round Robin (VMware)
+    Storage Array Type Policy:  VMW_SATP_ALUA
+
+Paths
+  Runtime Name       Target                                           Status
+  vmhba2:C0:T0:L3    20:00:00:a0:98:5c:3e:10 20:01:00:a0:98:5c:3e:11  Active (I/O)
+  vmhba2:C0:T1:L3    20:00:00:a0:98:5c:3e:10 20:03:00:a0:98:5c:3e:11  Active
+  vmhba3:C0:T0:L3    20:00:00:a0:98:5c:3e:10 20:02:00:a0:98:5c:3e:11  Active (I/O)
+  vmhba3:C0:T1:L3    20:00:00:a0:98:5c:3e:10 20:04:00:a0:98:5c:3e:11  Active
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li>השם נגמר ב-NAA, ו-<code>naa.600a0980</code> בהתחלה = LUN של NetApp. לפי ה-NAA בוחרים device ליצירת datastore, לא לפי הגודל.</li>
+<li>LUN 3 הוא ה-LUN ID (HLU) שהמערך נתן בהרשאה. זה מספר מקומי: בקלאסטר אחר אותו LUN יכול לקבל מספר אחר.</li>
+<li><code>VMW_SATP_ALUA</code> עם Round Robin: ה-host שואל את המערך אילו נתיבים מועדפים, ומחלק את ה-I/O רק ביניהם.</li>
+<li>4 נתיבים: 2 vmhbas כפול 2 nodes. Active (I/O) = דרך ה-node שמחזיק את ה-LUN. Active = דרך ה-node השני, מוכן אם הראשון נופל.</li>
+<li>ב-Runtime Name, <code>vmhba2:C0:T1:L3</code> = כרטיס, ערוץ, target ו-LUN. מספר ה-target נקבע לפי סדר הגילוי, ולכן הוא לא מזהה קבוע.</li>
+<li>פחות מ-4 נתיבים? חוזרים ל-zones מ-MDS 5 לפני שיוצרים datastore.</li>
+</ul>
 <h2>לפני המשימות</h2>
 <p><strong>ה-lab:</strong> קלאסטר הבדיקות (esxcluster test): שני hosts של ESXi, blades של UCS מאחורי זוג FI, ולכל אחד 4 vmhbas. זוג vmhbas אחד מחובר ל-MDS של ה-lab: סוויץ' אחד שמחולק לשני fabrics בעזרת VSAN 10 ("fabric A") ו-VSAN 20 ("fabric B"), ודרכו ל-NetApp של ה-lab. הזוג השני מחובר לזוג MDS שבנוי כמו production, עם fabric A ו-fabric B אמיתיים, ודרכם ל-PowerMax. לכן לכל מערך יש לכל host vmhba אחד בכל fabric. כל חשיפה היא לשני ה-hosts: zoning לשניהם, הרשאה במערך לשניהם, ו-rescan על הקלאסטר.</p>
 <ul><li>משימות 1 עד 5 הן רצף על אותם LUNs ב-NetApp של ה-lab: יוצרים datastore, מגדילים, מוסיפים RDM, מעמיסים, ומסירים. עושים אותן לפי הסדר.</li><li>ה-zones של שני ה-hosts מול ה-NetApp ומול ה-PowerMax קיימים מ-<a href="#mds-lab">MDS 5</a>. בסוף הפרק הם נשארים, ו-PowerMax 6 ממשיך מהם.</li><li>בכל משימת lab: לפני כל פעולה כותבים מה צפוי לקרות. אחריה רושמים את השורה ב-Tasks ואת מה שרואים. הפער בין התחזית לתוצאה הוא מה שלומדים (<a href="#lab">Lab</a>).</li><li>vCenter של ה-lab בלבד. אם יש ספק אם host, datastore או LUN שייכים ל-production, עוצרים ושואלים את החופף.</li><li>שלוש המשימות האחרונות (ה-datastore עם ה-latency הגרוע, פירוק ה-latency, ומחקר המונחים) הן על production, בקריאה בלבד.</li></ul>
@@ -6685,7 +6755,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p><a href="#vmware">VMware 1</a> ו-<a href="#vmware-ops">VMware 2</a> הם הבסיס לכל משימה כאן. <a href="#mds-lab">MDS 5</a>: ה-zoning שכל המשימות כאן עובדות עליו. <a href="#monitoring">ניטור</a>: vROps לצד הכלים של שאר המערכות. <a href="#gameday">GameDay</a>: תרחישים 09 ו-10 לתרגול תקלות ב-vCenter. את צד המערך של אותן משימות תעשה בפרקי המערכים.</p>
 </div></section>
 <section class="ch" id="c-pmax-family" data-id="pmax-family" hidden><h1 class="ct">PowerMax 0: המשפחה, הדגמים והחומרה</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לזהות אם מערך הוא PowerMax 8000 או 8500, ולהסביר מה ההבדל המהותי ביניהם.</li>
@@ -6923,7 +6993,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p>הבא: <a href="#powermax">PowerMax 1</a>: ארכיטקטורה לוגית: cache, SRP, devices, storage groups ו-masking views.</p>
 </div></section>
 <section class="ch" id="c-powermax" data-id="powermax" hidden><h1 class="ct">PowerMax 1: הארכיטקטורה הלוגית</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להסביר מה זה SRP, TDEV, storage group ו-masking view, ואיך הם מתחברים.</li>
@@ -7147,7 +7217,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p><a href="#powermax-ops">PowerMax 2</a>: הקצאה, ביצועים ותקלות בפועל. <a href="#array">מערך</a> ו-<a href="#capacity">קיבולת</a>: cache ו-thin. <a href="#vmware">VMware 1</a>: XCOPY. <a href="#cases">תיקי חקירה</a>: "תיק 2: 24GB", תיק ה-WP המלא.</p>
 </div></section>
 <section class="ch" id="c-powermax-ops" data-id="powermax-ops" hidden><h1 class="ct">PowerMax 2: עבודה יומיומית, הקצאה ותקלות</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>למצוא ב-Unisphere כל דבר על device: גודל, SG, masking view, ומי מחובר.</li>
@@ -7359,7 +7429,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p><a href="#powermax">PowerMax 1</a> הוא המנגנון. <a href="#mds">MDS</a> וה-<a href="#vmware-ops">VMware</a> הם שני הצדדים של כל הקצאה. <a href="#monitoring">ניטור</a>: Unisphere לצד Grafana. <a href="#processes">תהליכים</a>: ההליכים להקצאה ולהסרה.</p>
 </div></section>
 <section class="ch" id="c-pmax-data" data-id="pmax-data" hidden><h1 class="ct">PowerMax 3: שירותי דאטה: SnapVX, הגירה והצפנה</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להסביר מה SnapVX עושה, ולמה snapshot לבד לא נגיש לשום שרת.</li>
@@ -7427,7 +7497,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p>הבא: <a href="#pmax-perf">PowerMax 4</a>: ביצועים לעומק. אחריו: <a href="#pmax-vmware">PowerMax 5</a>: PowerMax מול VMware.</p>
 </div></section>
 <section class="ch" id="c-pmax-perf" data-id="pmax-perf" hidden><h1 class="ct">PowerMax 4: ביצועים לעומק</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לתאר את מסלול הכתיבה והקריאה בתוך PowerMax, ואיפה נגמר ה-latency שה-host מרגיש.</li>
@@ -7656,7 +7726,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p>הבא: <a href="#pmax-vmware">PowerMax 5</a>: PowerMax מול VMware.</p>
 </div></section>
 <section class="ch" id="c-pmax-vmware" data-id="pmax-vmware" hidden><h1 class="ct">PowerMax 5: PowerMax מול VMware</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לזהות device של PowerMax ב-vCenter, ולחשב כמה נתיבים צריכים להיות לו.</li>
@@ -7774,7 +7844,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p>הבא: <a href="#pmax-lab">PowerMax 6</a>: עבודה מעשית וניטור, ואחריו <a href="#pmax-exam">מבחן PowerMax</a>. לפני המבחן עבור עם החופף על תיקי PowerMax ב-<a href="#cases">תיקי חקירה</a> (תיק ה-24GB).</p>
 </div></section>
 <section class="ch" id="c-pmax-lab" data-id="pmax-lab" hidden><h1 class="ct">PowerMax 6: עבודה מעשית וניטור</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לבנות ב-Unisphere הקצאה שלמה לקלאסטר הבדיקות, ולפרק אותה בסדר ההפוך בלי לגעת באובייקט של מישהו אחר.</li>
@@ -7789,6 +7859,14 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>ה-PowerMax משרת ייצור. הפרק מלמד לעבוד עליו בלי לגעת בשום דבר שלא שלך.</li>
 <li>הגרף "נראה בסדר", אבל המשתמש התלונן. תדע מתי לעבור ל-Maximum, ומה הוא דורש.</li>
 <li>SG ב-Bronze עם 6ms. תדע לומר אם זו תקלה או בדיוק מה שהוגדר לו.</li>
+</ul>
+</div>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
+<ul>
+<li><strong>כבר קיים:</strong> ה-zones מול ה-PowerMax מ-<a href="#mds-lab">MDS 5</a>: לכל host vmhba אחד בכל fabric, מול שני פורטי PowerMax בכל fabric. ב-PowerMax עוד אין שום אובייקט של הקלאסטר.</li>
+<li><strong>הפרק מוסיף:</strong> Host לכל ESXi, Host Group, Port Group, SG ו-masking view, ועליהם datastore. אחר כך device נוסף והגדלה, Host I/O limit, ו-SG שני עם מעקב נתיב עד הפורט במערך.</li>
+<li><strong>בסוף הפרק:</strong> נשארים רק ה-zones. כל אובייקט שיצרת ב-PowerMax נמחק במשימת הפירוק, כי המערך משרת ייצור.</li>
 </ul>
 </div>
 <h2>כללי עבודה ב-PowerMax</h2>
@@ -8061,6 +8139,29 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p class="boxh">הערה</p>
 <p><strong>שלושה מספרים, שלוש שאלות.</strong> Response time אומר מה ה-hosts מקבלים. % Busy אומר כמה עמוס ה-CPU של רכיב. Compliance אומר אם ה-SG עומד ביעד שהגדרנו לו. כל אחד עונה על שאלה אחרת, וחקירה מתחילה תמיד מהראשון.</p>
 </div>
+<h2>דוגמה מפוענחת: masking view ב-Unisphere</h2>
+<p>כך ייראה ה-masking view שתבנה במשימה הראשונה: Hosts &gt; Masking Views, בוחרים את ה-MV ופותחים את הפרטים ואת החיבורים. זה תיאור של המסך בטקסט. הפריסה ושמות העמודות משתנים מעט בין גרסאות של Unisphere, והשמות לפי הדוגמאות בטבלה למעלה.</p>
+<div class="code"><pre dir="ltr"><code>Masking View: MV_LAB_DK_CL
+  Host Group:     IG_LAB_DK_CL   (Hosts: IG_LAB_DK_ESX01, IG_LAB_DK_ESX02)
+  Port Group:     PG_LAB_DK      (Ports: FA-1D:4, FA-2D:4, FA-1D:5, FA-2D:5)
+  Storage Group:  SG_LAB_DK_CL   (Service Level: Diamond, Volumes: 2, 40.00 GB)
+
+Connections, host IG_LAB_DK_ESX01
+  Initiator          Dir:Port   Volume   Capacity   Host LUN Address
+  20000025b50a0003   FA-1D:4    00A1B    20.00 GB   0001
+  20000025b50a0003   FA-2D:4    00A1B    20.00 GB   0001
+  20000025b50b0003   FA-1D:5    00A1B    20.00 GB   0001
+  20000025b50b0003   FA-2D:5    00A1B    20.00 GB   0001
+  ... same 4 rows for volume 00A1C, and 8 more for the second host
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li>masking view מחבר שלושה דברים: מי (ה-Host Group, כלומר ה-IGs של שני ה-hosts), דרך אילו פורטים (ה-Port Group: שני directors, שני fabrics), ומה (ה-SG).</li>
+<li>כל initiator מופיע רק מול הפורטים של ה-fabric שלו: ה-vmhba של fabric A מול <code>:4</code>, וה-vmhba של fabric B מול <code>:5</code>. זה מה שה-zones מ-MDS 5 מאפשרים.</li>
+<li>Host LUN Address הוא ה-HLU, ה-LUN ID שה-host רואה. הוא זהה בכל השורות ובשני ה-hosts, וזה המספר שתראה ב-vCenter.</li>
+<li>ה-NAA שתראה ב-vCenter ל-volume 00A1B: <code>naa.60000970000197600786533030413142</code>. מתוכו קוראים את ה-SID (000197600786) ואת ה-device (00A1B), כמו ב-<a href="#powermax">PowerMax 1</a>.</li>
+<li>כל השמות כוללים <code>LAB_DK</code>: מהשם רואים שהאובייקט שלך, ושמותר לך למחוק אותו בפירוק.</li>
+</ul>
 <h2>משימות</h2>
 <div class="ex" data-h="2.25" data-lv="2" id="ex-pmax-lab-1" data-mode="lab">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-1" id="cb-pmax-lab-1"> בוצע</label></div>
@@ -8315,7 +8416,7 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <p>ההכנה למבחן: <a href="#pmax-lab">PowerMax 6</a>, ו-<a href="#cases">תיקי חקירה</a> של PowerMax. אחרי שעברת, ממשיכים לנושא הבא לפי התוכנית בפרק <a href="#start">איך עובדים עם החפיפה</a>.</p>
 </div></section>
 <section class="ch" id="c-ontap-family" data-id="ontap-family" hidden><h1 class="ct">NetApp 0: המשפחה, הדגמים והחומרה</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להסביר מה זה HA pair, ומה קורה ב-takeover.</li>
@@ -8536,7 +8637,7 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <p>הבא: <a href="#ontap">NetApp 1</a>: הארכיטקטורה הלוגית: SVM, LIFs, igroups, ALUA ו-WAFL.</p>
 </div></section>
 <section class="ch" id="c-ontap" data-id="ontap" hidden><h1 class="ct">NetApp 1: הארכיטקטורה הלוגית ו-SAN</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לתאר את המבנה אצלנו: SVM אחד, volumes עם LUNs, igroup לכל קלאסטר ו-FC LIFs.</li>
@@ -8715,7 +8816,7 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <p><a href="#ontap-ops">NetApp 2</a>: פקודות, הקצאה, ניטור עם Harvest ותקלות. <a href="#multipath">multipath</a> ו-<a href="#capacity">קיבולת</a>: ALUA ו-thin. <a href="#vmware">VMware 1</a>: איך vCenter מציג את מצב הנתיבים.</p>
 </div></section>
 <section class="ch" id="c-ontap-ops" data-id="ontap-ops" hidden><h1 class="ct">NetApp 2: עבודה יומיומית, הקצאה ותקלות</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להריץ את פקודות הקריאה הבסיסיות ולדעת מה כל אחת מראה.</li>
@@ -8917,7 +9018,7 @@ volume show -vserver &lt;svm&gt; -fields dedupe-space-saved,compression-space-sa
 <p><a href="#ontap">NetApp 1</a> הוא המנגנון. <a href="#mds">MDS</a>: zoning עם WWPN של LIFs. <a href="#monitoring">ניטור</a>: Harvest ב-Grafana לצד הכלים האחרים. <a href="#processes">תהליכים</a>: הקצאה והסרה.</p>
 </div></section>
 <section class="ch" id="c-ontap-data" data-id="ontap-data" hidden><h1 class="ct">NetApp 3: snapshots, clones, efficiency ו-QoS</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להסביר למה snapshot ב-ONTAP כמעט חינם, ומה בכל זאת עולה מקום.</li>
@@ -9112,7 +9213,7 @@ qos statistics workload performance show
 <p>הבא: <a href="#ontap-perf">NetApp 4</a>: ביצועים לעומק.</p>
 </div></section>
 <section class="ch" id="c-ontap-perf" data-id="ontap-perf" hidden><h1 class="ct">NetApp 4: ביצועים לעומק</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>להסביר מה זה back-to-back CP, ולמה הוא מקפיץ latency כתיבה.</li>
@@ -9287,7 +9388,7 @@ qos statistics workload performance show
 <p>הבא: <a href="#ontap-vmware">NetApp 5</a>: NetApp מול VMware.</p>
 </div></section>
 <section class="ch" id="c-ontap-vmware" data-id="ontap-vmware" hidden><h1 class="ct">NetApp 5: NetApp מול VMware</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לזהות LUN של NetApp ב-vCenter, ולחבר בין ה-NAA לבין ה-serial ב-ONTAP.</li>
@@ -9407,7 +9508,7 @@ lun modify -vserver &lt;svm&gt; -path /vol/vol_ds09/lun1 -space-allocation enabl
 <p>הבא: <a href="#ontap-nvme">NetApp 6</a>: NVMe ב-ONTAP.</p>
 </div></section>
 <section class="ch" id="c-ontap-nvme" data-id="ontap-nvme" hidden><h1 class="ct">NetApp 6: NVMe ב-ONTAP</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לתרגם בין SCSI ל-NVMe ב-ONTAP: LUN ו-namespace, igroup ו-subsystem, ALUA ו-ANA.</li>
@@ -9569,7 +9670,7 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <p>הבא: <a href="#ontap-lab">NetApp 7</a>: עבודה מעשית ב-lab וחקירה בכלי הניטור, ואחריו <a href="#ontap-exam">מבחן NetApp</a>. את <strong>Trident</strong>, ה-CSI של NetApp ל-OpenShift, תלמד בחלק OpenShift, אחרי שתכיר שם את המושגים (PVC, CSI).</p>
 </div></section>
 <section class="ch" id="c-ontap-lab" data-id="ontap-lab" hidden><h1 class="ct">NetApp 7: עבודה מעשית וניטור</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לבנות ב-lab SVM, FC LIFs, volume, LUN ו-igroup, להביא datastore לקלאסטר הבדיקות, ולפרק הכל בסוף.</li>
@@ -9578,7 +9679,6 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 </ul>
 </div>
 <p>בפרקים הקודמים למדת איך ONTAP בנוי ואיך הוא מתנהג. בפרק הזה עושים: קודם קריאה קצרה על <strong>איך מנטרים וחוקרים NetApp אצלנו</strong> (אילו כלים, מה כל אחד מראה, אילו מספרים חשובים ואיך קוראים גרף), ואחר כך שני סוגי משימות: <strong>בנייה ב-lab</strong> מאפס, מ-SVM ריק ועד datastore ב-vCenter ובחזרה, ו<strong>חקירה בכלי הניטור על הייצור</strong>, בקריאה בלבד. בסוף הפרק מחכה <a href="#ontap-exam">מבחן NetApp</a> מול החופף.</p>
-<p>לפני הפרק כדאי שיהיו טריים: <a href="#ontap">NetApp 1</a> (LIFs, igroups, Selective LUN Map), <a href="#ontap-ops">NetApp 2</a> (הקצאה ו-Harvest), <a href="#ontap-perf">NetApp 4</a> (פירוק latency ו-headroom), <a href="#mds">MDS 3</a> (zoning) ו-<a href="#vmware-ops">VMware 2</a> (datastores).</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -9587,6 +9687,15 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <li>cluster שקט לגמרי ב-AIQUM יכול להיות cluster שהאיסוף שלו נכשל. תדע לבדוק.</li>
 </ul>
 </div>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
+<ul>
+<li><strong>כבר קיים:</strong> ה-zones מ-<a href="#mds-lab">MDS 5</a> מול ה-SVM הקיים של ה-lab (ה-MDS של ה-lab, VSAN 10 ו-VSAN 20). ה-PowerMax כבר נקי מ-<a href="#pmax-lab">PowerMax 6</a>.</li>
+<li><strong>הפרק מוסיף:</strong> SVM משלך עם 4 FC LIFs, volume ו-LUN, igroup לקלאסטר, מיפוי ו-datastore. ל-LIFs החדשים בונים zones חדשים.</li>
+<li><strong>בסוף הפרק:</strong> לא נשאר כלום. מוחקים את אובייקטי ה-NetApp, ובמשימה האחרונה של ה-lab מסירים את כל ה-zoning של קלאסטר הבדיקות. ה-lab חוזר למצב שבו התחלת ב-MDS 5.</li>
+</ul>
+</div>
+<p>לפני הפרק כדאי שיהיו טריים: <a href="#ontap">NetApp 1</a> (LIFs, igroups, Selective LUN Map), <a href="#ontap-ops">NetApp 2</a> (הקצאה ו-Harvest), <a href="#ontap-perf">NetApp 4</a> (פירוק latency ו-headroom), <a href="#mds">MDS 3</a> (zoning) ו-<a href="#vmware-ops">VMware 2</a> (datastores).</p>
 <h2>חמישה כלים, וכל אחד עונה על שאלה אחרת</h2>
 <p>אין כלי אחד שרואה הכל. ההבדל העיקרי ביניהם: <strong>כמה זמן אחורה</strong> הם זוכרים, <strong>כמה גס</strong> כל נקודה בגרף (ממוצע של דקה? של 5 דקות?), ו<strong>כמה clusters</strong> הם רואים בבת אחת.</p>
 <div class="scroll"><table>
@@ -9637,6 +9746,32 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <ul><li><strong>IOPS נעצרים בקו ישר ו-latency עולה:</strong> תקרה. כמעט תמיד QoS max. מאמתים בעמודת QoS Max.</li><li><strong>IOPS ו-latency עולים יחד, ופתאום ה-latency מזנק:</strong> רוויה. ה-node או ה-aggregate הגיעו לקצה העקומה. מסתכלים ב-headroom.</li><li><strong>latency גבוה כשה-IOPS כמעט אפס:</strong> בדרך כלל רעש. ב-volume שקט, כמה פעולות גדולות או איטיות קובעות את הממוצע. latency חשוב רק כשיש מאחוריו עומס.</li><li><strong>קפיצה באותה שעה כל לילה:</strong> משימה מתוזמנת: snapshots, efficiency או גיבוי (תיק 1 ב-<a href="#cases">תיקי חקירה</a>).</li><li><strong>ממוצע מסתיר:</strong> read ו-write יחד, או טווח של שבוע, מוחקים בעיות קצרות. מקטינים טווח ומפרידים read מ-write.</li><li><strong>תמיד משווים:</strong> לאותה שעה אתמול, ל-volume שכן על אותו aggregate, ול-node השותף.</li></ul>
 <h3>מי עונה על מה בחקירה</h3>
 <ol><li><strong>מתי ומי:</strong> AIQUM (events, Workload Analysis) או Harvest. מוצאים את החלון ואת האובייקט.</li><li><strong>מה מסביב:</strong> Harvest: אותו node, אותו aggregate, השותף, ה-volumes הכי עמוסים באותו חלון.</li><li><strong>למה:</strong> פירוק ה-latency. אם הבעיה עדיין קורית, <code>qos statistics</code> חי; אם עברה, Harvest Workload אם נאסף.</li><li><strong>מה השתנה:</strong> EMS, תזמונים, ו-Network גבוה מעביר את החקירה ל-fabric או ל-host.</li></ol>
+<h2>דוגמה מפוענחת: igroup ומיפוי ב-ONTAP</h2>
+<p>כך ייראו ה-igroup והמיפוי בסוף משימת המקצה לקצה, כשה-LUN שלך מוצג לשני ה-hosts. השמות וה-WWPNs לפי הדוגמאות במשימות. הפלט מקוצר.</p>
+<div class="code"><pre dir="ltr"><code>cluster-lab::&gt; igroup show -vserver svm_lab_fc -igroup ig_esx_test -instance
+          Vserver Name: svm_lab_fc
+           Igroup Name: ig_esx_test
+              Protocol: fcp
+               OS Type: vmware
+                  ALUA: true
+            Initiators: 21:00:00:24:ff:4a:10:01 (logged in)
+                        21:00:00:24:ff:4a:10:02 (logged in)
+                        21:00:00:24:ff:4a:20:01 (logged in)
+                        21:00:00:24:ff:4a:20:02 (not logged in)
+
+cluster-lab::&gt; lun mapping show -vserver svm_lab_fc -path /vol/vol_lab_ds01/lun_ds01 -fields lun-id,reporting-nodes
+vserver    path                       igroup      lun-id reporting-nodes
+---------- -------------------------- ----------- ------ -----------------------
+svm_lab_fc /vol/vol_lab_ds01/lun_ds01 ig_esx_test 10     ntap-lab-01,ntap-lab-02
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li>igroup אחד לכל הקלאסטר, עם 4 WWPNs: שני ה-vmhbas של ה-NetApp בכל host. OS Type vmware ו-ALUA true הם מה שה-ESXi צריך.</li>
+<li><code>(logged in)</code> = ה-WWPN מחובר עכשיו ל-SVM. <code>(not logged in)</code> בשורה האחרונה = לאותו vmhba אין עדיין zone פעיל ל-LIFs שלך. מתקנים ב-MDS, לא ב-igroup.</li>
+<li>lun-id 10 הוא ה-LUN ID שה-hosts יראו. ב-vCenter הוא יופיע כ-LUN 10, ו-<code>L10</code> בסוף ה-Runtime Name של כל נתיב.</li>
+<li>reporting-nodes: דרך אילו nodes ה-LUN מוצג (Selective LUN Map). ה-node שמחזיק את ה-LUN והשותף שלו ב-HA pair, וב-lab אלה שני ה-nodes. דרך הראשון הנתיבים optimized, ודרך השני non-optimized.</li>
+<li>ה-WWPNs ב-igroup הם של ה-hosts. ב-zones, ה-target הוא ה-WWPN של ה-LIF, לא של הפורט הפיזי.</li>
+</ul>
 <h2>משימות בנייה ב-lab</h2>
 <div class="box warn"><p class="boxh">לפני שמתחילים</p><p>ב-lab: cluster של ONTAP 9.19 עם HA pair אחד (2 nodes) ופורטי FC במצב target, שמחובר ל-<strong>MDS של ה-lab</strong>. זה סוויץ' אחד שמחולק לשני fabrics בעזרת VSAN: <strong>VSAN 10 הוא fabric A, ו-VSAN 20 הוא fabric B</strong>. לכל host ESXi של ה-lab יש 4 vmhbas: שניים מחוברים ל-MDS של ה-lab (ודרכו ל-NetApp), ושניים לזוג MDS אחר (ודרכו ל-PowerMax). בפרק הזה עובדים רק עם שני הראשונים, חוץ מהמשימה האחרונה של ה-lab. ה-zones שלהם מול ה-SVM הקיים של ה-lab נבנו ב-<a href="#mds-lab">MDS 5</a> ונשארו. כאן מוסיפים zones רק ל-LIFs החדשים שלך. אם ה-SVM של ה-lab יושב על cluster שמשרת גם דברים אחרים, החופף מחליט מה הנחפף יוצר בעצמו (למשל SVM ו-LIFs דורשים הרשאת cluster admin) ומה מקבל מוכן. כל השינויים רק בתוך ה-SVM, ה-zones וקלאסטר הבדיקות של ה-lab. בסוף משימות הבנייה מוחקים את מה שבנית ב-NetApp, ואחר כך, במשימה האחרונה של ה-lab, את כל ה-zoning של קלאסטר הבדיקות (כללי ה-<a href="#lab">Lab</a>).</p></div>
 <p>בכל משימות הבנייה משתמשים באותם שמות. השמות כאן הם דוגמה: לפני שיוצרים, בדוק את המוסכמה הקיימת ב-cluster ועבוד לפיה. את שמות ה-nodes, ה-aggregates והפורטים מקבלים מהחופף (בדוגמאות: nodes בשם <code>ntap-lab-01</code> ו-<code>ntap-lab-02</code>, aggregates <code>aggr1_lab_01</code> ו-<code>aggr1_lab_02</code>, פורט <code>1a</code> ב-fabric A ו-<code>1b</code> ב-fabric B).</p>
@@ -11196,10 +11331,18 @@ netstat -s | grep -i retrans
 <li>"Grafana מראה spike ו-PowerFlex Manager לא": תדע לבדוק טווח, רזולוציה ואזור זמן לפני שמסיקים.</li>
 </ul>
 </div>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
+<ul>
+<li><strong>כבר קיים:</strong> PowerFlex הוא סיפור נפרד מה-FC. יש 3 שרתי R650 פיזיים, 4 רשתות דאטה ושתי רשתות ניהול, ה-vCenter של ה-lab (שם ירוצו ה-VMs של PFMP), ושרת ה-Linux של ה-lab. מערכת PowerFlex עוד אין.</li>
+<li><strong>הפרק מוסיף:</strong> את כל המערכת, צעד אחרי צעד: PFMP על 3 MVMs, PowerFlex Manager, מערכת ה-block (MDM cluster, SDSים, PD ו-pool), SDC בשרת ה-Linux, volume ראשון, snapshots ותחזוקה. בסוף volume הופך ל-datastore בקלאסטר הבדיקות.</li>
+<li><strong>בסוף הפרק:</strong> ה-datastore מ-PowerFlex מוסר בסדר הנכון בסוף המשימה המשולבת. מה נשאר מהמערכת עצמה, החופף מחליט. ה-OpenShift של ה-lab לא משתמש בה: הוא מחובר ל-PowerFlex אחר (<a href="#ocp-lab">OpenShift 7</a>).</li>
+</ul>
+</div>
 <div class="box warn"><p class="boxh">שימו לב</p><p><strong>4.6.2 היא גרסת ה-Manager (PFxM).</strong> ה-core שהיא מתקינה ומנהלת הוא מקו 4.5.x (ראו <a href="#powerflex">PowerFlex 1</a>). המסמך הקובע הוא ה-<strong>Install and Upgrade Guide</strong> של PowerFlex 4.6.x מספריית המסמכים (<a href="#docs">מסמכי ונדור</a>). נתיבי התפריט, שמות הקבצים והסקריפטים כאן נבדקו מול המדריך של 4.6.x. איפה שלא היה אפשר לוודא מסך מדויק כתוב "בגרסה שלכם השם יכול להיות שונה". כשהמדריך של ה-build שמולכם אומר משהו אחר, המדריך גובר, ומתקנים את הדף.</p></div>
 <h2>מה בונים, ובאיזה סדר</h2>
-<div class="scroll"><table><thead><tr><th>שלב</th><th>מה עושים</th><th>התוצר שהחופף חותם עליו</th></tr></thead><tbody><tr><td>0. תכנון</td><td>בוחרים מסלול לפי החומרה, מקצים כתובות, DNS, NTP ורשתות</td><td>גיליון תכנון מלא ובדוק</td></tr><tr><td>1. חבילה offline</td><td>אוספים את כל הקבצים, בודקים hash, מעבירים לרשת הסגורה, מכינים share מקומי</td><td>רשימת קבצים עם sha256 משני הצדדים</td></tr><tr><td>2. VMs לניהול</td><td>installer VM ושלושה MVMs (ה-VMs שעליהם ירוץ PFMP)</td><td>4 VMs דולקים, עם רשת, DNS ו-NTP תקינים</td></tr><tr><td>3. התקנת PFMP</td><td>PFMP_Config.json, setup_installer.sh, install_PFMP.sh</td><td>שלושה nodes ב-Ready, כניסה ל-UI, סיסמה הוחלפה</td></tr><tr><td>4. הגדרה ראשונית</td><td>wizard, compatibility matrix, compliance file, רשתות, רישוי</td><td>compliance file במצב זמין ומסומן כברירת מחדל</td></tr><tr><td>5. פריסת ה-block</td><td>resource group מ-template, או קובץ התקנה CSV, או הוספת מערכת קיימת</td><td>MDM cluster, SDSים, PD ו-pool עובדים</td></tr><tr><td>6. אימות ומסירה</td><td>בדיקות בריאות ב-UI וב-scli, התראות מוסברות</td><td>דף מסירה של ה-lab</td></tr></tbody></table></div>
-<p>כל שלב נגמר ב<strong>נקודת ביקורת</strong>: החופף בודק את התוצר וחותם. ההתקנה ארוכה: לפי המדריך, <code>install_PFMP.sh</code> לבד יכול לרוץ יותר משעתיים, והפריסה של ה-block עוד יותר. לא מתחילים שלב ארוך בלי שהחופף זמין לנקודת הביקורת שבסופו.</p>
+<div class="scroll"><table><thead><tr><th>צעד</th><th>מה עושים</th><th>התוצר שהחופף חותם עליו</th></tr></thead><tbody><tr><td>1. תכנון</td><td>בוחרים מסלול לפי החומרה, מקצים כתובות, DNS, NTP ורשתות</td><td>גיליון תכנון מלא ובדוק</td></tr><tr><td>2. חבילה offline</td><td>אוספים את כל הקבצים, בודקים hash, מעבירים לרשת הסגורה, מכינים share מקומי</td><td>רשימת קבצים עם sha256 משני הצדדים</td></tr><tr><td>3. VMs לניהול</td><td>installer VM ושלושה MVMs (ה-VMs שעליהם ירוץ PFMP)</td><td>4 VMs דולקים, עם רשת, DNS ו-NTP תקינים</td></tr><tr><td>4. התקנת PFMP</td><td>PFMP_Config.json, setup_installer.sh, install_PFMP.sh</td><td>שלושה nodes ב-Ready, כניסה ל-UI, סיסמה הוחלפה</td></tr><tr><td>5. הגדרה ראשונית</td><td>wizard, compatibility matrix, compliance file, רשתות, רישוי</td><td>compliance file במצב זמין ומסומן כברירת מחדל</td></tr><tr><td>6. פריסת ה-block</td><td>resource group מ-template, או קובץ התקנה CSV, או הוספת מערכת קיימת</td><td>MDM cluster, SDSים, PD ו-pool עובדים</td></tr><tr><td>7. אימות ומסירה</td><td>בדיקות בריאות ב-UI וב-scli, התראות מוסברות</td><td>דף מסירה של ה-lab</td></tr></tbody></table></div>
+<p>כל צעד נגמר ב<strong>נקודת ביקורת</strong>: החופף בודק את התוצר וחותם. ההתקנה ארוכה: <code>install_PFMP.sh</code> לבד רץ זמן רב, והפריסה של ה-block עוד יותר. לא מתחילים צעד ארוך בלי שהחופף זמין לנקודת הביקורת שבסופו.</p>
 <h2>מה תלוי בחומרה של ה-lab</h2>
 <p>ב-lab שלנו יש <strong>3 שרתי Dell PowerEdge R650 פיזיים</strong> שישמשו storage nodes, ו-PFMP רץ על 3 MVMs ב-vCenter. PowerFlex Manager יודע להקים מערכת בכמה דרכים; עם שרתי PowerEdge מתאימות שתי השורות הראשונות בטבלה. החופף מחליט ורושם כאן איזו דרך נבחרה.</p>
 <div class="scroll"><table><thead><tr><th>מה יש ב-lab</th><th>איך פורסים</th><th>מה לא תראו</th></tr></thead><tbody><tr><td>שרתי Dell PowerEdge עם iDRAC שה-Manager מגיע אליו</td><td>גילוי ה-nodes ב-Resources, template, ופריסה של resource group</td><td>כמעט הכל נראה, כולל compliance של firmware</td></tr><tr><td>שרתי Linux (פיזיים או VMs) עם מערכת הפעלה מותקנת</td><td>קובץ התקנה: ב-Getting Started הכפתור <strong>Deploy With Installation File</strong>, עם ה-RPMs של ה-core וקובץ CSV שמתאר את הטופולוגיה</td><td>פריסה מ-template, firmware ו-BIOS ב-compliance</td></tr><tr><td>מערכת PowerFlex שכבר רצה</td><td>Lifecycle → Resource Groups → <strong>Add Existing Resource Group</strong></td><td>את ההתקנה של ה-block עצמה</td></tr></tbody></table></div>
@@ -11223,8 +11366,8 @@ ls -lt /opt/dell/pfmp/PFMP_Installer/logs/ /opt/dell/pfmp/atlantic/logs/
 <div class="scroll"><table><thead><tr><th>מפתח ב-PFMP_Config.json</th><th>מה זה</th><th>מה חייב להתקיים</th></tr></thead><tbody><tr><td><code>Nodes</code></td><td>שם ו-IP של כל MVM</td><td>לפחות 3. שמות באותיות קטנות</td></tr><tr><td><code>ClusterReservedIPPoolCIDR</code></td><td>רשת פנימית לפודים של RKE2</td><td>פרטית, לפחות /23, לא מתנגשת ברשת קיימת</td></tr><tr><td><code>ServiceReservedIPPoolCIDR</code></td><td>רשת פנימית ל-services של RKE2</td><td>כמו הקודמת</td></tr><tr><td><code>RoutableIPPoolCIDR</code></td><td>כתובות אמיתיות ש-MetalLB מחלק</td><td>לפחות 5 פנויות. הראשונה היא כתובת ה-UI כברירת מחדל</td></tr><tr><td><code>PFMPHostname</code></td><td>ה-FQDN של ה-UI</td><td>רשום ב-DNS (A ו-PTR), באותיות קטנות</td></tr><tr><td><code>PFMPHostIP</code></td><td>כתובת ה-ingress</td><td>בתוך הטווח של RoutableIPPoolCIDR</td></tr></tbody></table></div>
 <p><strong>מסלול חלופי:</strong> אם ה-lab משתמש ב-VMs של Linux שלנו (SLES או RHEL) במקום ב-OVA, זה המסלול Deploying into a Linux management environment במדריך: החבילה נפתחת ב-<code>/opt/dell/pfmp</code>, וצריך docker או podman וחבילות כמו haproxy, keepalived, skopeo, jq ו-sshpass. ברשת סגורה הן מגיעות מ-repository מקומי של zypper או yum.</p>
 <h2>אחרי PFMP: PowerFlex Manager מקים את המערכת</h2>
-<p>ה-<strong>Initial Configuration wizard</strong>: Welcome, אחר כך SupportAssist (ברשת סגורה משאירים כבוי), אחר כך מה רוצים לעשות (למשל I want to deploy a new instance of PowerFlex; בגרסה שלכם השם יכול להיות שונה), ו-Summary. משם עובדים לפי דף <strong>Getting Started</strong> (בתפריט העזרה), שמסמן בירוק כל שלב שהושלם:</p>
-<div class="scroll"><table><thead><tr><th>שלב</th><th>איפה (לפי מדריך 4.6.x)</th><th>הערות</th></tr></thead><tbody><tr><td>compatibility matrix</td><td>Settings → Repositories → Compatibility Management</td><td>לפני שקובעים compliance ברירת מחדל</td></tr><tr><td>compliance file</td><td>Settings → Repositories → Compliance Versions → Add, עם Download from local network path</td><td>מ-share של CIFS. ההתקדמות באחוזים בעמודת State</td></tr><tr><td>רשתות</td><td>Settings → Networking → Networks</td><td>ניהול ו-data, עם VLAN, subnet, gateway וטווח כתובות. ה-templates משתמשים בהן</td></tr><tr><td>גילוי resources</td><td>Resources → Discover Resources</td><td>כתובת ניהול ופרטי גישה לכל node</td></tr><tr><td>פריסה מ-template</td><td>Lifecycle → Templates</td><td>משכפלים sample template שמתאים (storage-only, hyperconverged), עורכים, מפרסמים ופורסים. נוצר resource group</td></tr><tr><td>מערכת קיימת</td><td>Lifecycle → Resource Groups → Add Existing Resource Group</td><td>אחרי שהוגדרו רשתות</td></tr><tr><td>קובץ התקנה CSV</td><td>Getting Started → Deploy With Installation File</td><td>RPMs, קובץ CSV, EULA, Advanced Settings, Summary. מעקב בדף ה-Events</td></tr><tr><td>רישוי</td><td>Settings → License Management</td><td>בודקים עם החופף מה מצב הרישוי של ה-lab</td></tr></tbody></table></div>
+<p>ה-<strong>Initial Configuration wizard</strong>: Welcome, אחר כך SupportAssist (ברשת סגורה משאירים כבוי), אחר כך מה רוצים לעשות (למשל I want to deploy a new instance of PowerFlex; בגרסה שלכם השם יכול להיות שונה), ו-Summary. משם עובדים לפי דף <strong>Getting Started</strong> (בתפריט העזרה), שמסמן כל צעד שהושלם:</p>
+<div class="scroll"><table><thead><tr><th>מה מגדירים</th><th>איפה (לפי מדריך 4.6.x)</th><th>הערות</th></tr></thead><tbody><tr><td>compatibility matrix</td><td>Settings → Repositories → Compatibility Management</td><td>לפני שקובעים compliance ברירת מחדל</td></tr><tr><td>compliance file</td><td>Settings → Repositories → Compliance Versions → Add, עם Download from local network path</td><td>מ-share של CIFS. ההתקדמות באחוזים בעמודת State</td></tr><tr><td>רשתות</td><td>Settings → Networking → Networks</td><td>ניהול ו-data, עם VLAN, subnet, gateway וטווח כתובות. ה-templates משתמשים בהן</td></tr><tr><td>גילוי resources</td><td>Resources → Discover Resources</td><td>כתובת ניהול ופרטי גישה לכל node</td></tr><tr><td>פריסה מ-template</td><td>Lifecycle → Templates</td><td>משכפלים sample template שמתאים (storage-only, hyperconverged), עורכים, מפרסמים ופורסים. נוצר resource group</td></tr><tr><td>מערכת קיימת</td><td>Lifecycle → Resource Groups → Add Existing Resource Group</td><td>אחרי שהוגדרו רשתות</td></tr><tr><td>קובץ התקנה CSV</td><td>Getting Started → Deploy With Installation File</td><td>RPMs, קובץ CSV, EULA, Advanced Settings, Summary. מעקב בדף ה-Events</td></tr><tr><td>רישוי</td><td>Settings → License Management</td><td>בודקים עם החופף מה מצב הרישוי של ה-lab</td></tr></tbody></table></div>
 <div class="box warn"><p class="boxh">זהירות</p><p>ב-Advanced Settings של קובץ ההתקנה יש אפשרות <strong>Force overwrite of existing data on devices</strong>. היא מוחקת כל מה שיש על ה-devices. מסמנים אותה רק כשבטוחים שה-devices שייכים ל-lab ושאין עליהם כלום שצריך. אותו דבר על כל node שהוא חלק מפריסה: מוודאים פעמיים שזה ה-lab.</p></div>
 <h2>אימות: איך יודעים שהמערכת בריאה</h2>
 <div class="code"><pre dir="ltr"><code># on one MVM, as root (read only)
@@ -11249,6 +11392,25 @@ scli --query_all_sdc          # consumers, connected or not
 <h2>הפאנלים שחשובים, ואיך קוראים אותם</h2>
 <div class="scroll"><table><thead><tr><th>פאנל</th><th>יחידה</th><th>איך קוראים</th><th>מה בדרך כלל תקין (SSD/NVMe, MG, רשת תקינה)</th></tr></thead><tbody><tr><td>latency לכל volume, קריאה וכתיבה בנפרד</td><td>ms</td><td>מסתכלים על ה-volumes העליונים, לא על ממוצע של כולם. קריאה וכתיבה בנפרד, כי לכתיבה יש עוד קפיצה (המירור, <a href="#pflex-internals">PowerFlex 2</a>)</td><td>אצלנו נחשב תקין מתחת ל-8ms בערך, תלוי בלקוח ובמיקום. כתיבה מעט מעל קריאה. הבסיס הנכון הוא השבוע הרגיל של אותו volume</td></tr><tr><td>latency לכל SDC או export node</td><td>ms</td><td>נוד אחד גבוה והשאר לא: הבעיה בצד ה-host (רשת שלו, CPU, הגבלה על ה-volume אליו)</td><td>דומה בין nodes עם עומס דומה</td></tr><tr><td>latency לכל SDS או device (אם יש)</td><td>ms</td><td>device גבוה: דיסקים. device שקט ו-volume איטי: רשת או SDS (<a href="#pflex-perf">PowerFlex 6</a>)</td><td>עשיריות מילישנייה ב-device</td></tr><tr><td>IOPS ו-MB/s לכל volume ו-SDC</td><td>IOPS, MB/s</td><td>מי מייצר עומס ומתי. גודל בלוק ממוצע = MB/s חלקי IOPS: הרבה IOPS ובלוק קטן זה DB, מעט IOPS ובלוק גדול זה גיבוי</td><td>מגמה יומית קבועה</td></tr><tr><td>rebuild ו-rebalance (אם יש)</td><td>MB/s, מצב</td><td>כל ערך שאינו אפס הוא אירוע. מצליבים עם latency באותו זמן. אם אין פאנל כזה, ה-Events של PowerFlex Manager הם המקור</td><td>אפס</td></tr><tr><td>קיבולת לכל pool</td><td>GB</td><td>in use מול total, והמגמה. משווים ל-PowerFlex Manager באותה שעה</td><td>מתחת לסף ה-high (בדרך כלל 80%)</td></tr></tbody></table></div>
 <ul><li><strong>טווח ורזולוציה:</strong> כל נקודה בגרף היא ממוצע על חלון. בטווח של שבוע, ספייק של חצי דקה יכול להיעלם. לחקירה מצמצמים את הטווח לשעה סביב האירוע.</li><li><strong>latency בלי IOPS לא אומר כלום:</strong> volume עם 3 IOPS ו-20ms הוא בדרך כלל לא בעיה. volume עם 20,000 IOPS ו-5ms הוא כן.</li><li><strong>השוואה לבסיס:</strong> אותה שעה בשבוע שעבר. "גבוה" זה ביחס לנורמלי של אותו volume.</li><li><strong>אזור זמן:</strong> Grafana מציג בדרך כלל לפי הדפדפן, ו-PowerFlex Manager לפי ההגדרה שלו. לפני שמצליבים אירוע עם גרף, מוודאים ששניהם באותו אזור זמן.</li></ul>
+<h2>דוגמה מפוענחת: volume אחד ב-scli</h2>
+<p>לאן הפרק מוביל: במשימת ה-volume תריץ את הפקודה הזו על ה-volume שלך. כאן היא על volume לדוגמה במערכת שעובדת. הפלט מקוצר, והפורמט המדויק משתנה בין גרסאות.</p>
+<div class="code"><pre dir="ltr"><code># scli --query_volume --volume_name vol_app01
+&gt;&gt; Volume ID: 5d8b3b2f00000007 Name: vol_app01
+   Provisioning: Thin
+   Size: 64.0 GB (65536 MB)
+   Storage Pool 8c1a7e5d00000000 Name: sp_prod_mg
+   Protection Domain 3f2b6a1c00000000 Name: pd_prod01
+   Mapped SDC:
+      SDC ID: 7b4f1e2a00000003 IP: 10.10.2.31 Name: lnx-app01
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li>Volume ID הוא המזהה הקבוע. אותו ID מופיע בשרת בשם ה-device תחת <code>/dev/disk/by-id/emc-vol-…</code>, וב-OpenShift בסוף ה-volumeHandle.</li>
+<li>Thin: מקום ב-pool נתפס רק כשכותבים. הגודל, 64GB, הוא כפולה של 8GB.</li>
+<li>Storage Pool ו-Protection Domain אומרים איפה הדאטה יושב: ה-pool הוא קבוצת דיסקים מכמה SDSים, בתוך ה-PD.</li>
+<li>Mapped SDC: לאיזה שרת ה-volume ממופה. לפי ה-IP או ה-SDC ID מוצאים את השרת (<code>scli --query_sdc</code>).</li>
+<li>אין שורת Mapped SDC? ה-volume קיים, אבל אף שרת לא רואה אותו.</li>
+</ul>
 <h2>משימות</h2>
 <div class="ex" data-h="1" data-lv="2" id="ex-pflex-lab-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="pflex-lab-1" id="cb-pflex-lab-1"> בוצע</label></div>
@@ -11439,7 +11601,6 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 </ul>
 </div>
 <p>ב-<a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a> למדת pods, deployments ו-reconcile. לפני שנכנסים לאחסון, צריך להכיר את <strong>OpenShift כמערכת</strong>: מה רץ על הנודים, איך הם מתעדכנים, איך מתקינים בו דברים (operators), ואיך זה עובד בלי אינטרנט. כמעט כל תקלת אחסון קשה שלנו התחילה באחד הדברים האלה: שדרוג OCP, MachineConfig שהפעיל reboot, או image שלא נמצא ב-registry.</p>
-<p><strong>החלוקה:</strong> את הקלאסטר עצמו מנהל צוות OpenShift. אנחנו אחראים על האחסון: ה-CSI drivers, ה-StorageClasses, והקשר למערכים. אבל כדי לחקור, צריך לדבר את השפה שלהם.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -11448,6 +11609,7 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <li>פוד של CSI ב-ImagePullBackOff אחרי שדרוג: בסביבה בלי אינטרנט זה כמעט תמיד image שלא הגיע ל-mirror.</li>
 </ul>
 </div>
+<p><strong>החלוקה:</strong> את הקלאסטר עצמו מנהל צוות OpenShift. אנחנו אחראים על האחסון: ה-CSI drivers, ה-StorageClasses, והקשר למערכים. אבל כדי לחקור, צריך לדבר את השפה שלהם.</p>
 <h2>מבנה הקלאסטר</h2>
 <div class="scroll"><table>
 <thead>
@@ -11652,7 +11814,6 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 </ul>
 </div>
 <p>ב-OpenShift אף אחד לא מבקש "LUN". מבקשים <strong>PVC</strong>, ומכונה שלמה של controllers הופכת את הבקשה ל-volume אמיתי, ממפה אותו לנוד, מפרמטת ועושה mount. כשמשהו נתקע, צריך לדעת <strong>באיזה שלב</strong> של המכונה הזאת.</p>
-<p>ה-driver של האחסון בנוי לפי תקן בשם <strong>CSI</strong> (Container Storage Interface). יש לו controller שמדבר עם המערך, node plugin שרץ על כל נוד ועושה את ה-mount, וכמה containers עזר סטנדרטיים (sidecars): ה-provisioner יוצר volumes, וה-attacher מחבר אותם לנודים. הפירוט ב-<a href="#csi">OpenShift 4</a>.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -11661,6 +11822,7 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <li>נוד נפל, והפוד לא עולה בנוד אחר בגלל Multi-Attach error. תבין למה, ומה בודקים לפני שמשחררים.</li>
 </ul>
 </div>
+<p>ה-driver של האחסון בנוי לפי תקן בשם <strong>CSI</strong> (Container Storage Interface). יש לו controller שמדבר עם המערך, node plugin שרץ על כל נוד ועושה את ה-mount, וכמה containers עזר סטנדרטיים (sidecars): ה-provisioner יוצר volumes, וה-attacher מחבר אותם לנודים. הפירוט ב-<a href="#csi">OpenShift 4</a>.</p>
 <h2>האובייקטים</h2>
 <div class="scroll"><table>
 <thead>
@@ -12538,8 +12700,6 @@ oc get nodes --show-labels | grep vxflexos
 </ul>
 </div>
 <p><strong>Trident</strong> הוא ה-CSI driver של NetApp: הוא נותן ל-OpenShift volumes מתוך ONTAP, בדיוק כמו ש-CSI PowerFlex נותן volumes מ-PowerFlex. המבנה (controller, node plugin, sidecars, מחזור חיים) זהה למה שלמדת ב-<a href="#k8s">OpenShift 2</a> וב-<a href="#csi">OpenShift 4</a>. מה ששונה: איך הוא מדבר עם המערך, ומה צריך להיות מוכן בנודים. לפני הפרק: <a href="#ontap">NetApp 1–3</a>, <a href="#ontap-nvme">NetApp 6</a> (NVMe ב-ONTAP) ו-<a href="#ip-storage">אחסון על IP</a>.</p>
-<p><strong>אצלנו:</strong> בקלאסטרי הייצור Trident עובד מול ONTAP ב-<strong>NVMe/TCP</strong>: driver <code>ontap-san</code> עם <code>sanType: nvme</code>. לא FC ולא iSCSI. בנתיב הזה אין HBA, אין WWPN, אין MDS ואין zoning: הכל עובר ברשת IP. ל-Trident <strong>אין lab</strong> (בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex), ולכן את Trident פוגשים רק בקלאסטרי הייצור, וכל המשימות בפרק הזה הן בקריאה בלבד.</p>
-<p><strong>שם ה-driver:</strong> <code>csi.trident.netapp.io</code>. <strong>namespace:</strong> בדרך כלל <code>trident</code>.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -12548,6 +12708,8 @@ oc get nodes --show-labels | grep vxflexos
 <li>latency לסירוגין בלי עומס במערך: ב-NVMe/TCP זו לרוב הרשת (MTU, אובדן חבילות).</li>
 </ul>
 </div>
+<p><strong>אצלנו:</strong> בקלאסטרי הייצור Trident עובד מול ONTAP ב-<strong>NVMe/TCP</strong>: driver <code>ontap-san</code> עם <code>sanType: nvme</code>. לא FC ולא iSCSI. בנתיב הזה אין HBA, אין WWPN, אין MDS ואין zoning: הכל עובר ברשת IP. ל-Trident <strong>אין lab</strong> (בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex), ולכן את Trident פוגשים רק בקלאסטרי הייצור, וכל המשימות בפרק הזה הן בקריאה בלבד.</p>
+<p><strong>שם ה-driver:</strong> <code>csi.trident.netapp.io</code>. <strong>namespace:</strong> בדרך כלל <code>trident</code>.</p>
 <h2>NVMe/TCP: מה שצריך לפרק הזה</h2>
 <p>את המושגים של NVMe ב-ONTAP כבר פגשת ב-<a href="#ontap-nvme">NetApp 6</a> על NVMe/FC, ואת NVMe/TCP כרעיון ב-<a href="#ip-storage">אחסון על IP</a>. אותם מושגים בדיוק משמשים כאן:</p>
 <ul>
@@ -13064,7 +13226,6 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 </ul>
 </div>
 <p>זה הפרק המעשי של חלק OpenShift. ב-<a href="#csi">OpenShift 4</a> וב-<a href="#trident">OpenShift 5</a> למדת איך ה-CSI בנוי, וב-<a href="#ocp-trouble">OpenShift 6</a> איך הוא נשבר. כאן אתה בונה אותו בעצמך מאפס בקלאסטר ה-lab, עוקב אחרי כל אובייקט עד המערך, ולומד לקרוא את מצב ה-CSI בייצור בלי לשנות כלום. בסוף הפרק יש <a href="#ocp-exam">מבחן</a> מול החופף.</p>
-<p>לפני שמתחילים: <a href="#k8s">OpenShift 2</a> (PVC, PV, VolumeAttachment, CSINode), <a href="#ocp-platform">OpenShift 1</a> (mirror registry, IDMS/ITMS, OLM), <a href="#powerflex-ops">PowerFlex 5</a> (scli וה-SDC), ולמשימה האחרונה (Block ו-RWX) גם <a href="#ocp-storage">OpenShift 3</a>.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -13073,6 +13234,15 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <li>ל-CSI אין "מסך אחד". תדע איפה בודקים את המצב שלו, ומה נחשב תקין בכל מקום.</li>
 </ul>
 </div>
+<div class="box link built">
+<p class="boxh">מה כבר בנוי אצלך</p>
+<ul>
+<li><strong>כבר קיים:</strong> קלאסטר OpenShift של ה-lab, עם cluster-admin ובלי driver אחסון. ה-CSI יתחבר ל-PowerFlex תפעולי, לא למערכת שבנית ב-<a href="#pflex-lab">PowerFlex 7</a>. בו לא משנים כלום: volumes נוצרים רק דרך PVC.</li>
+<li><strong>הפרק מוסיף:</strong> ה-CSI של PowerFlex ב-Helm, StorageClass, PVC אחד עם Deployment שכותב אליו, ועליהם שדרוג, snapshot, הגדלה ותקלות.</li>
+<li><strong>בסוף הפרק:</strong> ה-driver שהתקנת נשאר. כל PVC שלך יוצר volume ב-PowerFlex התפעולי, ולכן בסוף בודקים עם החופף מה מוחקים. מוחקים דרך ה-PVC, אף פעם לא ב-PowerFlex.</li>
+</ul>
+</div>
+<p>לפני שמתחילים: <a href="#k8s">OpenShift 2</a> (PVC, PV, VolumeAttachment, CSINode), <a href="#ocp-platform">OpenShift 1</a> (mirror registry, IDMS/ITMS, OLM), <a href="#powerflex-ops">PowerFlex 5</a> (scli וה-SDC), ולמשימה האחרונה (Block ו-RWX) גם <a href="#ocp-storage">OpenShift 3</a>.</p>
 <div class="box warn">
 <p class="boxh">גרסאות: OpenShift 4.22</p>
 <p>היעד אצלנו הוא OpenShift 4.22. הפרק לא קובע איזו גרסת CSI להתקין. לפני כל התקנה בודקים ב-<strong>support matrix</strong> של Dell CSM וב-release notes של ה-driver שגרסת ה-CSI PowerFlex שבחרת נתמכת ב-OpenShift 4.22 ובגרסת ה-PowerFlex שלנו, ושה-SDC שבגרסה הזו תומך בקרנל של RHCOS ב-4.22. אם 4.22 לא מופיע במטריצה, לא מתקינים: זו לא "כנראה עובד". בקלאסטר ה-lab אין Trident; את אותה בדיקה ל-Trident (מטריצת התמיכה של NetApp מול OpenShift 4.22 ומול גרסת ה-ONTAP, ושה-NVMe/TCP ב-ontap-san נתמך בצירוף הזה) עושים לפני שדרוג של קלאסטרי הייצור שבהם הוא מותקן. את מספרי הגרסאות שבדקת רושמים בתוצר של המשימה הראשונה.</p>
@@ -13127,6 +13297,28 @@ histogram_quantile(0.95, sum by (le, operation_name) (rate(storage_operation_dur
 <li><strong>המערך (בקריאה בלבד):</strong> ה-volume קיים? ממופה ל-SDC הנכון? ה-SDC מחובר?</li>
 <li>בייצור: רק קריאה. כל שינוי, גם "רק restart ל-pod", עובר תהליך.</li>
 </ol>
+<h2>דוגמה מפוענחת: PVC, PV ו-VolumeAttachment</h2>
+<p>שלוש פקודות קריאה שתריץ שוב ושוב בפרק, כאן על PVC לדוגמה שכבר רץ. השמות וה-IDs לדוגמה, והעמודות יכולות להשתנות מעט בין גרסאות.</p>
+<div class="code"><pre dir="ltr"><code>$ oc get pvc data-orders-0 -n orders
+NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS    AGE
+data-orders-0   Bound    pvc-0c7e5b9a-3f1d-4a8e-9b62-71d4c2e8a913   16Gi       RWO            powerflex-xfs   41d
+
+$ oc get pv pvc-0c7e5b9a-3f1d-4a8e-9b62-71d4c2e8a913 -o jsonpath='{.spec.csi.volumeHandle}{"\n"}'
+4d2a9c8e1f3b5a60-5d8b3b2f0000002a
+
+$ oc get volumeattachment
+NAME              ATTACHER                   PV                                         NODE       ATTACHED   AGE
+csi-9f2c41e07a…   csi-vxflexos.dellemc.com   pvc-0c7e5b9a-3f1d-4a8e-9b62-71d4c2e8a913   worker-3   true       41d
+…
+</code></pre></div>
+<p><strong>מה רואים כאן</strong></p>
+<ul>
+<li>PVC במצב Bound = יש לו PV. שם ה-PV הוא <code>pvc-</code> ו-UUID, ו-STORAGECLASS אומר איזה driver ואיזה pool יצרו אותו.</li>
+<li>ה-volumeHandle בנוי משני חלקים: מזהה מערכת ה-PowerFlex, ואחרי המקף ה-Volume ID. עם ה-ID הזה מריצים <code>scli --query_volume --volume_id</code> ומגיעים ל-volume במערך.</li>
+<li>ל-PV הזה יש VolumeAttachment אחד. ATTACHER הוא ה-driver של PowerFlex, ו-NODE הוא הנוד שהפוד רץ עליו.</li>
+<li>ATTACHED true = ה-volume ממופה ל-SDC של הנוד. פוד תקוע ב-ContainerCreating, וכאן false או שאין שורה? התקלה במיפוי, לא ב-mount.</li>
+<li>כל הפקודות כאן הן get, ולכן מותר להריץ אותן גם בייצור.</li>
+</ul>
 <h2>מה בונים בפרק</h2>
 <p>המשימות בפרק הן סיפור אחד. פותחים בקריאה בייצור: איך ה-CSI שלנו משתדרג. אחר כך בונים את ה-CSI של PowerFlex בקלאסטר ה-lab פעם אחת, וכל משימה ממשיכה מהמצב שהשאירה הקודמת: מתקינים גרסה אחת לפני היעד, יוצרים PVC אחד עם Deployment שכותב אליו, ועליו עושים את כל השאר: בדיקה בנוד, שדרוג, restart ל-node pod, snapshot, הגדלה ותקלות. השמות הקבועים, כדי שהחופף יוכל לבדוק: namespace <code>csi-lab</code>, StorageClass <code>pflex-lab-xfs</code>, PVC <code>lab-pvc-1</code>, Deployment <code>lab-writer</code>, VolumeSnapshotClass <code>pflex-lab-snapclass</code>. אחרי התקלות עוברים לשתי משימות קריאה בייצור (לוגים וניטור), והמשימה האחרונה חוזרת ל-lab: volume אחד בשני נודים, מהפוד ועד ה-SDS. בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex. Trident עובד בייצור ב-NVMe/TCP ואין לו lab, ולכן פוגשים אותו כאן רק בקריאה בייצור.</p>
 <figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>chart ו-images</b><span>בלי אינטרנט</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Secret ו-helm install</b><span>ה-driver עולה</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>StorageClass, PVC ופוד</b><span>מה ה-CSI עושה בכל שלב</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>בתוך הנוד, שדרוג ו-restart</b><span>בזמן ש-lab-writer כותב</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>snapshot, שחזור והגדלה</b><span>על אותו PVC</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>שלוש תקלות</b><span>בהתקנה שבנית</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>לוגים וניטור</b><span>בייצור, בקריאה בלבד</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>volume אחד בשני נודים</b><span>Block ו-RWX, עד ה-SDS</span></li></ol></figure>
@@ -13964,7 +14156,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p><a href="#databases">מסדי נתונים</a> הוא הפרק הקודם. <a href="#vmware-ops">VMware 2</a> מסביר datastores ו-snapshots. <a href="#pmax-perf">PowerMax 4</a> מסביר למה כתיבה ל-PowerMax מהירה. <a href="#processes">תהליכים</a> כולל את בקשת ההקצאה.</p>
 </div></section>
 <section class="ch" id="c-kupa" data-id="kupa" hidden><h1 class="ct">קופה ראשית: הפורטל של הצוות</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>למצוא בקופה ראשית איזה host רואה NAA, ואיזו VM משתמשת ב-RDM או ב-datastore.</li>
@@ -14162,7 +14354,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p><a href="#sanset">SANset</a> קורא את ה-exports של קופה ראשית. <a href="#paas">PaaS</a> נותן ל-Claude גישה לאותו מלאי דרך ה-MCP. <a href="#processes">תהליכים</a> מסביר את הצעדים שכל פעולה כאן עושה.</p>
 </div></section>
 <section class="ch" id="c-sanset" data-id="sanset" hidden><h1 class="ct">SANset: כל הנתיב של כל VM, במסך אחד</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לחפש VM, host או LUN, ולקרוא את פסק הדין ואת הנתיב.</li>
@@ -14171,7 +14363,6 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </ul>
 </div>
 <p><strong>SANset</strong> הוא כלי שהצוות בנה כתחליף offline ל-NetApp DII (Data Infrastructure Insights), שלא יכול לרוץ ברשת סגורה. הוא קורא, עם חשבונות קריאה בלבד, את vCenter, Aria, Unisphere, NetApp, PowerFlex, ה-MDS, UCS Central ו-OpenShift, ומחבר את כולם לתמונה אחת: לכל VM, הנתיב המלא שלו עד ה-LUN, איפה הזמן הולך, ומה יקרה אם משהו בדרך ייפול.</p>
-<p>כל מה שלמדת עד עכשיו מופיע בו: ה-WWPNs מ-<a href="#fc-names">FC 2</a>, ה-zoning מ-<a href="#mds-concepts">MDS 2</a>, ה-DAVG מ-<a href="#vmware">VMware 1</a>, ה-WP מ-<a href="#pmax-perf">PowerMax 4</a>, ה-qos latency מ-<a href="#ontap-perf">NetApp 4</a>. SANset אוסף את הנתונים מכל המערכות; ההחלטה מה לעשות איתם נשארת שלך, ולכן צריך להבין כל שכבה בעצמך.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -14180,6 +14371,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>תדע מתי לא לסמוך עליו: מקור מיושן, או מגבלה ידועה ב-exports.</li>
 </ul>
 </div>
+<p>כל מה שלמדת עד עכשיו מופיע בו: ה-WWPNs מ-<a href="#fc-names">FC 2</a>, ה-zoning מ-<a href="#mds-concepts">MDS 2</a>, ה-DAVG מ-<a href="#vmware">VMware 1</a>, ה-WP מ-<a href="#pmax-perf">PowerMax 4</a>, ה-qos latency מ-<a href="#ontap-perf">NetApp 4</a>. SANset אוסף את הנתונים מכל המערכות; ההחלטה מה לעשות איתם נשארת שלך, ולכן צריך להבין כל שכבה בעצמך.</p>
 <figure class="dg"><figcaption>הנתיב ש-SANset בונה לכל VM</figcaption><ol class="fl"><li class="nd"><b>VM</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>ESXi host</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>HBA</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Fabric interconnect</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>MDS switch</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Array port</b></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>Storage group</b></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>LUN</b></li></ol></figure>
 
 <h2>ארבע שאלות, עמוד לכל אחת</h2>
@@ -14340,7 +14532,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p><a href="#kupa">קופה ראשית</a> הוא מקור המלאי של vCenter. <a href="#paas">PaaS</a> מחבר את Claude ל-SANset ולשאר המערכות. <a href="#journey">מסע הבלוק</a> הוא ההיגיון שעליו פסק הדין של SANset בנוי.</p>
 </div></section>
 <section class="ch" id="c-paas" data-id="paas" hidden><h1 class="ct">PaaS: Claude לכל הצוות, ברשת הסגורה</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לשאול את Claude ב-PaaS שאלה על הסביבה, ולקבל תשובה עם מקור.</li>
@@ -14349,7 +14541,6 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </ul>
 </div>
 <p><strong>PaaS</strong> (Peleg As A Service) הוא Claude Code (סוכן AI שקורא קבצים, מריץ פקודות וכותב קוד) בדפדפן, לכל הצוות, על VM אחת ברשת הסגורה. כל אחד נכנס עם משתמש ה-AD שלו ומקבל סביבה משלו: צ'אטים, פרויקטים, קבצים, טרמינל, ו-Claude משלו. מה ש-Claude יודע ומה שהוא יכול לבדוק מגיע משני דברים: ה-<strong>brain</strong> של הצוות (כללים, ידע ונהלים) וה-<strong>MCP servers</strong> (חיבורי קריאה בלבד ל-PowerMax, PowerFlex, MDS, UCS Central, NetApp, Aria וקופה ראשית).</p>
-<p>בחפיפה הוא שימושי בשתי דרכים: לשאול שאלות על מה שלמדת, ולאסוף נתונים מכמה מערכות בבת אחת. בשתיהן אותו כלל: <strong>Claude נותן לך מקורות, ואתה בודק.</strong> תשובה בלי מקור (פלט של כלי או מסמך) היא השערה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -14358,6 +14549,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>כש-Claude טועה, תדע איך התיקון נשמר לכל הצוות.</li>
 </ul>
 </div>
+<p>בחפיפה הוא שימושי בשתי דרכים: לשאול שאלות על מה שלמדת, ולאסוף נתונים מכמה מערכות בבת אחת. בשתיהן אותו כלל: <strong>Claude נותן לך מקורות, ואתה בודק.</strong> תשובה בלי מקור (פלט של כלי או מסמך) היא השערה.</p>
 <h2>איך זה בנוי</h2>
 <figure class="dg"><figcaption>PaaS: מהדפדפן עד המערכות</figcaption><div class="ly"><div class="dband" data-layer="app"><p class="bh">אתה</p><div class="bn"><div class="nd"><b>דפדפן</b><span><code>https://&lt;vm&gt;:3001</code>, משתמש AD</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="mgmt"><p class="bh">ה-VM של PaaS</p><div class="bn"><div class="nd hi"><b>gate</b><span>כניסה: בודק משתמש וסיסמה, ושאתה בקבוצה המורשית</span></div><div class="nd"><b>UI אישי</b><span>instance לכל משתמש, נעצר אחרי שעה בלי שימוש</span></div><div class="nd"><b>Claude Code</b><span>רץ כמשתמש שלך, עם ה-brains שהפעלת</span></div><div class="nd"><b>ספריית תיעוד offline</b><span>docs-local / docs-search</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="mgmt"><p class="bh">MCP servers <span>קריאה בלבד, token לכל שרת</span></p><div class="bn"><div class="nd"><b>powermax-mcp</b><span>כל ה-Unispheres</span></div><div class="nd"><b>powerflex-mcp</b><span>3.x עד 5.x</span></div><div class="nd"><b>mds-mcp</b><span>NX-API, show בלבד</span></div><div class="nd"><b>ucsc-mcp</b><span>UCS Central</span></div><div class="nd"><b>ONTAP, Harvest</b><span>של NetApp</span></div><div class="nd"><b>Aria, kuparashit</b><span>VMware: ביצועים ומלאי</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="mgmt"><p class="bh">מודל ה-AI</p><div class="bn"><div class="nd mu"><b>gateway פנימי</b><span>המודל רץ בתוך הרשת הסגורה</span></div></div></div></div></figure>
 
@@ -14493,7 +14685,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p><a href="#kupa">קופה ראשית</a> הוא מקור המלאי. <a href="#sanset">SANset</a> הוא המבט הקבוע על הנתיב. <a href="#docs">מסמכי ונדור</a> הם מה שבספריית התיעוד.</p>
 </div></section>
 <section class="ch" id="c-monitoring" data-id="monitoring" hidden><h1 class="ct">ניטור, לוגים ותצפית</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לבחור את הכלי הנכון לכל שאלה, ולדעת מה כל כלי לא רואה.</li>
@@ -14502,7 +14694,6 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </ul>
 </div>
 <p>לכל שכבה יש כלי משלה, וכל כלי רואה רק חלק. העבודה היא לחבר. הפרק מתחיל ב<strong>מפת הכלים</strong>: לכל כלי, על איזו שאלה הוא עונה, של מי הוא, מאיפה מתחילים בו, ובאיזה פרק מתרגלים אותו. אחריה טבלה קצרה של "איזה כלי לאיזו שאלה", ואחר כך איך בונים ציר זמן אחד מכל הכלים.</p>
-<p><strong>שלוש שאלות לפני כל מספר, בכל כלי:</strong> כל כמה זמן יש נקודה (דגימה רגעית או ממוצע של כמה דקות), מאיפה עד איפה הכלי מודד (מה-host, מה-fabric או מתוך המערך), ובאיזה אזור זמן מוצגת השעה. אותו אירוע נראה אחרת בכל כלי, ומי שלא שואל את השאלות האלה משווה מספרים שאי אפשר להשוות.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -14511,6 +14702,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>התראה שאין מה לעשות איתה היא רעש. תלמד מה הופך התראה לשימושית.</li>
 </ul>
 </div>
+<p><strong>שלוש שאלות לפני כל מספר, בכל כלי:</strong> כל כמה זמן יש נקודה (דגימה רגעית או ממוצע של כמה דקות), מאיפה עד איפה הכלי מודד (מה-host, מה-fabric או מתוך המערך), ובאיזה אזור זמן מוצגת השעה. אותו אירוע נראה אחרת בכל כלי, ומי שלא שואל את השאלות האלה משווה מספרים שאי אפשר להשוות.</p>
 <h2>מפת הכלים</h2>
 <h3>Unisphere for PowerMax</h3>
 <ul>
@@ -14748,7 +14940,7 @@ show port-monitor active</code></pre>
 </tr>
 </tbody>
 </table></div>
-<h2>בדיקת בוקר (15 דקות)</h2>
+<h2>בדיקת בוקר</h2>
 <ol>
 <li><strong>התראות פתוחות</strong> בכל מערכת (או ב-MCP: "morning check"). מה חדש מאתמול?</li>
 <li><strong>קיבולת:</strong> aggregates מעל 85%, SRPs מעל סף, PowerFlex pools, datastores מעל 90%.</li>
@@ -14822,7 +15014,7 @@ show port-monitor active</code></pre>
 <p><a href="#connect">הכל מתחבר</a>: איך משתמשים בכל הכלים יחד בחקירה. <a href="#congestion">MDS 4</a>: port-monitor. <a href="#ontap-ops">NetApp 2</a>: Harvest. התרגול המעשי של הכלים בפרקי ה-Lab: <a href="#mds-lab">MDS</a>, <a href="#vmware-lab">VMware</a>, <a href="#pmax-lab">PowerMax</a>, <a href="#ontap-lab">NetApp</a>, <a href="#pflex-lab">PowerFlex</a>, <a href="#ocp-lab">OpenShift</a>.</p>
 </div></section>
 <section class="ch" id="c-processes" data-id="processes" hidden><h1 class="ct">תהליכים: הקצאה, הסרה, שינויים ותקלות</h1>
-<div class="box note cando">
+<div class="box note can">
 <p class="boxh">מה תדע לעשות אחרי הפרק</p>
 <ul>
 <li>לעבוד בכל שינוי לפי לפני, במהלך ואחרי: צילום מצב, צעד ובדיקה, ודרך חזרה.</li>
@@ -14890,7 +15082,7 @@ show port-monitor active</code></pre>
 <li><code>show install all impact</code> ו-<code>show incompatibility-all</code>.</li>
 <li><strong>כל host רואה את שני ה-fabrics?</strong> (רשימה מלאה, לא מדגם.)</li>
 <li>גיבוי קונפיג (שדרוג הוא שינוי גדול).</li>
-<li>fabric A → אימות → B.</li>
+<li>fabric אחד, אימות, ורק אז השני. זה הרגל טוב, לא נוהל של החברה.</li>
 <li>אחרי: גרסה, port-channels, FLOGI count כמו לפני, TxWait/שגיאות.</li>
 </ol>
 <h2>שדרוג ONTAP / takeover</h2>
@@ -14899,12 +15091,12 @@ show port-monitor active</code></pre>
 <p>spare capacity מספיק? rebuild לא פעיל? בחירה בין IMM ל-PMM (<a href="#powerflex-ops">PowerFlex 5</a>). node אחד בכל פעם. ב-PFMP: לא שני MVMs ביחד.</p>
 <h2>שדרוג CSI / OpenShift</h2>
 <p><a href="#csi">CSI</a>: תאימות driver ↔ OCP ↔ core ↔ SDC ↔ קרנל. ה-Helm chart והתמונות, offline. שדרוג CSI <strong>לפני</strong> שדרוג OCP כשצריך. מעקב נוד-נוד אחרי ה-node pods.</p>
-<h2>תקלה: 15 הדקות הראשונות</h2>
+<h2>תקלה: מה עושים קודם</h2>
 <ol>
 <li><strong>מה ההיקף?</strong> VM אחד, קלאסטר, מערך, fabric, הכל?</li>
 <li><strong>מה השתנה?</strong> שינויים מתוכננים, audit logs, vCenter tasks, deploys ב-OCP.</li>
 <li><strong>הגבלת נזק לפני שורש:</strong> (למשל: לעצור Storage vMotion).</li>
-<li><strong>תקשורת:</strong> הודעה קצרה ועדכון כל X דקות: מה ידוע, מה לא, מה הצעד הבא.</li>
+<li><strong>תקשורת:</strong> הודעה קצרה, ואחריה עדכונים קבועים: מה ידוע, מה לא, מה הצעד הבא.</li>
 <li><strong>ראיות:</strong> לשמור לוגים ופלטים <strong>לפני</strong> שמתקנים. אחרי restart הראיות נעלמות.</li>
 </ol>
 <h2>תחקיר (postmortem)</h2>
@@ -15324,7 +15516,6 @@ show port-monitor active</code></pre>
 </ul>
 </div>
 <p>אחרי שלמדת כל מערכת בנפרד, הפרק הזה מחבר אותן. הוא בנוי משלוש "אבני רוזטה": מזהים, מושגים, ו-latency. בסוף, ניתוח blast radius שמכריח לחשוב על כל השכבות יחד.</p>
-
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -15691,8 +15882,7 @@ show port-monitor active</code></pre>
 <li>לכתוב תיק חקירה חדש למאגר.</li>
 </ul>
 </div>
-<p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה "הפלט תקין". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז "עולה" 5 דקות של "זמן השבתה". המטרה: שורש עם ראיות, בכמה שפחות דקות. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>
-<p><strong>כל נחפף שמסיים חפיפה מוסיף תיק אחד למאגר.</strong> ליד חלק מהתיקים יש תרגיל המשך: תרחיש <a href="#gameday">GameDay</a> שמתרגל את אותה תקלה בידיים ב-lab, או בדיקה של אותו נושא על הדאטה האמיתי.</p>
+<p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה "הפלט תקין". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז שנפתח נספר. המטרה: שורש עם ראיות, בכמה שפחות רמזים. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -15701,6 +15891,7 @@ show port-monitor active</code></pre>
 <li>התיק שתכתוב בסוף החפיפה יעזור לנחפף הבא.</li>
 </ul>
 </div>
+<p><strong>כל נחפף שמסיים חפיפה מוסיף תיק אחד למאגר.</strong> ליד חלק מהתיקים יש תרגיל המשך: תרחיש <a href="#gameday">GameDay</a> שמתרגל את אותה תקלה בידיים ב-lab, או בדיקה של אותו נושא על הדאטה האמיתי.</p>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-1" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-1" id="cb-cases-1"> בוצע</label></div>
 <p class="ext">תיק 1: הלטנסי של 02:00</p>
@@ -16052,9 +16243,6 @@ rm /mnt/gdtest/fio.dat
 <li><span class="gdk hands">מעשי · סקריפט</span> תקלה אמיתית ב-lab. החופף מריץ סקריפט ששובר אובייקט אחד מוגדר, למשל פורט אחד או דיסק אחד של VM. הנחפף מוצא את הסיבה ומתקן ביד, בכלים שאנחנו עובדים איתם כל יום.</li>
 <li><span class="gdk theory">תיאורטי</span> מקרים ב-SANset, בדף Game days, במצב Simulated. SANset מציג תקלה מדומה על הנתונים שלו, רק בדפדפן של מי שמשחק. שום מערכת לא משתנה.</li>
 </ul>
-<p>איך מבדילים: לתג המלא יש סקריפט, והוא דורש lab וחופף. התג המקווקו הוא רק SANset, ואפשר לשחק בו לבד.</p>
-<p>סשן מעשי נראה כך: החופף מריץ <code>break.sh</code>. הנחפף מקבל רק את "מה הנחפף רואה", כמו פנייה של משתמש. הוא עובד לבד ופותח רמזים לפי הצורך. בסוף יש תחקיר קצר, והחופף מריץ <code>restore.sh</code>.</p>
-<p><strong>ניקוד (לא חובה):</strong> זמן עד שהנחפף מצביע על השכבה הנכונה, זמן עד תיקון, ונקודה פחות על כל רמז שנפתח. ראיות טובות (מסך או פלט לפני ואחרי) שוות יותר ממהירות.</p>
 <div class="box note why">
 <p class="boxh">למה זה חשוב לך בעבודה</p>
 <ul>
@@ -16063,6 +16251,9 @@ rm /mnt/gdtest/fio.dat
 <li>בסוף כל סשן יש תחקיר קצר. שם לומדים הכי הרבה.</li>
 </ul>
 </div>
+<p>איך מבדילים: לתג המלא יש סקריפט, והוא דורש lab וחופף. התג המקווקו הוא רק SANset, ואפשר לשחק בו לבד.</p>
+<p>סשן מעשי נראה כך: החופף מריץ <code>break.sh</code>. הנחפף מקבל רק את "מה הנחפף רואה", כמו פנייה של משתמש. הוא עובד לבד ופותח רמזים לפי הצורך. בסוף יש תחקיר קצר, והחופף מריץ <code>restore.sh</code>.</p>
+<p><strong>ניקוד (לא חובה):</strong> נקודה על השכבה הנכונה, נקודה על תיקון עם ראיות (מסך או פלט לפני ואחרי), ונקודה פחות על כל רמז שנפתח. ראיות טובות שוות יותר ממהירות.</p>
 <h2>למה הסקריפטים בטוחים</h2>
 <p>כל סקריפט עובר את אותן שכבות הגנה, לפני שהוא משנה משהו:</p>
 <ol>
@@ -19289,6 +19480,21 @@ html:root .ex.ok .exh{background:var(--card);border-bottom-color:var(--line)}
 html:root .ex.ok .done,html:root:root .ex.ok .done{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important}
 .cp.is-ok{color:var(--ink);border-color:var(--ink)}
 /*block-calm-end*/
+/*learn-boxes-start (loop 3): "מה תדע לעשות אחרי הפרק" (.box.note.can), "למה זה חשוב לך בעבודה" (.box.note.why) and
+  "בדוק את עצמך" (details.sc) in the Block palette: white and grey, red only as the thin edge of the why box. Last layer. */
+html:root .box.note.can{background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);border-inline-start:1px solid var(--line-strong)}
+html:root .box.note.why{background:var(--card);color:var(--ink);border:1px solid var(--line);border-inline-start:3px solid var(--acc)}
+html:root .box.note:is(.can,.why) .boxh.boxh:not(pre *){color:var(--ink)}
+html:root .box.note:is(.can,.why) a:not(pre *){color:var(--ink);text-decoration:underline}
+html:root .box.note:is(.can,.why) :not(pre)>:is(code,kbd,samp){background:var(--hover);color:var(--ink)}
+.box.note.can ul{list-style:none;padding-inline-start:0}
+.box.note.can li{position:relative;padding-inline-start:26px}
+.box.note.can li::before{content:"";position:absolute;inset-inline-start:6px;top:.3em;width:5px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+article details.sc{border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:8px 0;background:var(--bg)}
+article details.sc>summary{color:var(--ink);font-weight:600}
+article details.sc[open]{background:var(--card);padding-bottom:8px}
+article details.sc>:not(summary){border-inline-start:2px solid var(--line-strong);padding-inline-start:12px;margin:8px 4px 6px}
+/*learn-boxes-end*/
 </style>
 <script>
 (function(){

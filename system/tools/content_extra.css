@@ -20,3 +20,18 @@
 .lesson.max .lesson-d{display:none}
 .lesson.max iframe{flex:1;height:auto}
 body.lesson-open{overflow:hidden}
+
+/* course learning boxes (loop 3): can-do (.box.note.can), why (.box.note.why), self-check (details.sc). Block palette:
+   white and grey, red only as the thin edge of the why box. Selectors beat app.css `.prose .box.note`. */
+.prose .box.note.can,.box.note.can{background:var(--raise,var(--bg));color:var(--ink);border:1px solid var(--line3,var(--line));border-inline-start:1px solid var(--line3,var(--line))}
+.prose .box.note.why,.box.note.why{background:var(--card);color:var(--ink);border:1px solid var(--line);border-inline-start:3px solid var(--acc)}
+.prose .box.note:is(.can,.why) .boxh,.box.note:is(.can,.why) .boxh{color:var(--ink)}
+.prose .box.note:is(.can,.why) a{color:var(--ink);text-decoration:underline}
+.prose .box.note:is(.can,.why) :not(pre)>code{background:var(--hover)}
+.box.note.can ul{list-style:none;padding-inline-start:0}
+.box.note.can li{position:relative;padding-inline-start:26px}
+.box.note.can li::before{content:"";position:absolute;inset-inline-start:6px;top:.3em;width:5px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.prose details.sc,details.sc{border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:8px 0;background:var(--raise,var(--bg))}
+details.sc>summary{color:var(--ink);font-weight:600}
+.prose details.sc[open],details.sc[open]{background:var(--card);padding-bottom:8px}
+details.sc>:not(summary){border-inline-start:2px solid var(--line3,var(--line));padding-inline-start:12px;margin:8px 4px 6px}

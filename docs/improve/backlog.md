@@ -70,6 +70,15 @@ Streaks, daily goals, timers, countdowns, leaderboards, points or badges for rea
 - Items 1, 2 and 5 for scsi through vmware-lab (24 chapters, all of Foundations, FC, Linux/virt/k8s, MDS and VMware): "למה זה חשוב לך בעבודה" (`box note why`), "מה תדע לעשות אחרי הפרק" (`box link can`, 3 lines) right after it, and "בדוק את עצמך" (3 folded why/what-happens questions). The self-check sits before the chapter's tasks (before "משימות", "איך עובדים במשימות ה-lab" or "לפני המשימות"), or before "חיבורים" when there are no tasks. mds-exam has why and can-do only. Can-do lines also added to disks, storage-types and array.
 - No task element touched (149 tasks identical). Seed and `content/` not regenerated in this part.
 
+## Done in loop 3
+
+- One markup for the can-do box: `box note can`, always right after the chapter's h1 (70 chapters). The why box (`box note why`) follows the opening paragraph (or the opening paragraph and its list, or directly after can-do where a chapter has no opening paragraph).
+- Styles in the Block palette for `.box.note.can` (white, grey edge, check marks), `.box.note.why` (grey, thin red edge) and `details.sc` (grey card, answer with a grey rule): last layer of the site CSS, and `system/tools/content_extra.css` (appended by hand to `content.css`, since a full rebuild of content.css would pull other unrelated site changes).
+- Item 7: "מה כבר בנוי אצלך" (`box link built`: already there / this chapter adds / at the end) after the why box in mds-lab, vmware-lab, pmax-lab, ontap-lab, pflex-lab, ocp-lab.
+- Item 8: one "דוגמה מפוענחת" before the tasks of each of those chapters: show zone name + show zoneset active (smart zoning), a NetApp LUN's device and Paths in vCenter, a masking view in Unisphere, igroup show + lun mapping show, scli --query_volume, oc get pvc / pv volumeHandle / volumeattachment. Each with 5–6 "מה רואים כאן" lines; formats marked "check on the system" where unconfirmed.
+- Rule fixes outside tasks: no durations ("בדיקת בוקר (15 דקות)", "15 הדקות הראשונות", "עדכון כל X דקות", "יותר משעתיים", minutes-based scoring in cases and GameDay), pflex-lab tables use "צעד" / "מה מגדירים" instead of "שלב", MDS upgrade "fabric אחד, אימות, ורק אז השני" worded as good practice, not a company rule.
+- Tasks unchanged (149, identical to the seed). Seed and `content/` not regenerated.
+
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.
