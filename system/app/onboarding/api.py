@@ -1131,8 +1131,23 @@ def my_dashboard(req):
         if x["complete"]:
             done_i = i
     topic_done = topic_done_card(u["id"], p["parts"], done_i) if done_i is not None else None
+    # what is with the mentor now (answers sent, an exam asked for), so the trainee sees the send went through
+    with_mentor = [dict(r, exam=False) for r in db.q(
+        """SELECT s.id, s.task_id, t.title, t.chapter_id FROM submissions s JOIN tasks t ON t.id=s.task_id
+           WHERE s.user_id=? AND s.status='pending' AND t.kind<>'exam'
+           AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
+           ORDER BY s.id""", (u["id"],))]
+    with_mentor += [{"exam": True, "chapter_id": e["chapter_id"], "title": e["title"]} for e in exam_topics(u["id"]) if e["status"] == "waiting"]
+    # answers the mentor approved since the trainee last opened them, with the mentor's words
+    praise = db.q("""SELECT s.id, s.task_id, t.title, (SELECT c.body FROM comments c WHERE c.submission_id=s.id
+                     AND c.kind='review_approved' ORDER BY c.id DESC LIMIT 1) note
+                     FROM submissions s JOIN tasks t ON t.id=s.task_id
+                     WHERE s.user_id=? AND s.status='approved' AND s.reviewed_at >
+                     COALESCE((SELECT seen_at FROM sub_seen WHERE user_id=s.user_id AND submission_id=s.id), 0)
+                     ORDER BY s.reviewed_at DESC LIMIT 3""", (u["id"],))
     return {"progress": p, "next": nxt, "fixes": fixes, "feedback": feedback, "drills": drills,
-            "exams": exam_summary(exams), "gate": gate, "topic_done": topic_done}
+            "exams": exam_summary(exams), "gate": gate, "topic_done": topic_done,
+            "with_mentor": with_mentor, "praise": praise}
 
 
 # ---------- the manager (the one חופף) ----------

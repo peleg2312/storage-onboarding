@@ -88,6 +88,8 @@ App.del = function (p) { return api("DELETE", p); };
 function toast(msg, bad) {
   var t = document.createElement("div");
   t.className = "toast" + (bad ? " bad" : ""); t.textContent = msg;
+  /* one plain message at a time: a new one takes the place of the last (errors stay until they go) */
+  if (!bad) Array.prototype.forEach.call($("#toasts").querySelectorAll(".toast:not(.bad)"), function (o) { o.remove(); });
   $("#toasts").appendChild(t);
   setTimeout(function () { t.remove(); }, bad ? 6500 : 3200);
 }

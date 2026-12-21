@@ -303,6 +303,14 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     newSub = (subs.items || []).filter(s => s.task_id === t3 && s.trainee && (s.trainee.username === noamU || s.user_id === SEED.ids[noamU])).map(s => s.id).sort((a, b) => b - a)[0];
     if (!newSub) { const all = await admin("GET", "/api/submissions"); newSub = all.items.filter(s => s.task_id === t3).map(s => s.id).sort((a, b) => b - a)[0]; }
     check("submit: the manager sees the submission", !!newSub);
+    /* loop 8: the home says the answer is with the mentor, and that reading goes on meanwhile */
+    const was = await page.evaluate(() => location.hash);
+    await go(page, "#/");
+    const mb = page.locator(".mentorbox");
+    check("home: the sent answer shows as with the mentor", await mb.count() === 1 && /אצל החופף/.test(await mb.innerText()) && /מחכה לבדיקה/.test(await mb.innerText()));
+    check("home: nothing to wait for", /ממשיכים לקרוא/.test(await mb.innerText()));
+    await pageOk(page, w, "home with an answer at the mentor");
+    await go(page, was); await page.waitForTimeout(400);
   });
 
   await step("returned with notes", async () => {
@@ -683,6 +691,28 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await r2.close();
   });
 
+  /* ================= the mentor's approval reaches the home with his words (loop 8) ================= */
+  await step("approval on the home", async () => {
+    const [yu, ypw] = SEED.trainees[1];
+    const yApi = await apiLogin(yu, ypw);
+    const sub = await yApi("POST", "/api/submissions", { task_id: SEED.tasks[1], body: "תשובה לבדיקה." });
+    await admin("POST", "/api/submissions/" + sub.id + "/review", { decision: "approved", comment: "עבודה מסודרת, החשבון נכון." });
+    const actx = await browser.newContext({ locale: "he-IL", viewport: PHONE });
+    const ap = await actx.newPage(); const aw = watch(ap);
+    await login(ap, yu, ypw);
+    const mb = ap.locator(".mentorbox");
+    const txt = (await mb.count()) ? await mb.innerText() : "";
+    check("approval: the home shows it with the mentor's words", /אושר:/.test(txt) && /עבודה מסודרת, החשבון נכון/.test(txt), txt.slice(0, 120));
+    check("approval: no times, no score", !noTimes.test(txt) && !/ציון|נקודות/.test(txt));
+    check("approval: nothing on the phone is covered", (await blocked(ap)).length === 0, (await blocked(ap)).join("; "));
+    await pageOk(ap, aw, "home with an approval");
+    await mb.locator('a[href="#/sub/' + sub.id + '"]').click();
+    await ap.waitForSelector(".thread"); await ap.waitForTimeout(400);
+    await go(ap, "#/");
+    check("approval: once read it leaves the home", !/עבודה מסודרת/.test(await ap.locator("#view").innerText()));
+    await actx.close();
+  });
+
   /* ================= progress made visible (loop 5): a finished topic, self-check marks, the exact place ================= */
   await step("progress", async () => {
     const [ou, opw] = SEED.trainees[2];
@@ -698,9 +728,14 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     check("topic done: no times, no score", !noTimes.test(card) && !/נקודות|ציון|רצף/.test(card), (card.match(noTimes) || [])[0]);
     const nx = pp.locator("#tdone a.btn.pri");
     check("topic done: it leads to the next topic", /יסודות אחסון/.test(await nx.innerText()) && (await nx.getAttribute("href")) === "#/ch/disks");
+    /* loop 8: the page stays, so the list and the position line show the read mark at once; one red step only */
+    check("topic done: the chapter list shows it read", await pp.locator('#toc a[href="#/ch/start"] .ck.y').count() === 1);
+    check("topic done: the position line says read", /נקרא/.test(await pp.locator(".chpos").innerText()));
+    check("topic done: the next-chapter link is quiet beside the card", await pp.evaluate(() => { const a = document.querySelector(".tdone+.pn>a.nx"), b = document.querySelector("#tdone .btn.pri"); return !!a && getComputedStyle(a).backgroundColor !== getComputedStyle(b).backgroundColor; }));
     await pageOk(pp, pw2, "topic done in the reader");
     await go(pp, "#/");
     check("topic done: the home shows it too", /סיימת את הנושא פתיחה/.test(await pp.locator("#tdone").innerText()));
+    check("topic done: on the home its button is not a second red step", await pp.locator("#tdone .btn.pri").count() === 0 && await pp.locator("#tdone a.btn").count() === 1);
     await pageOk(pp, pw2, "home with a finished topic");
     await pp.locator("#tdclose").click();
     check("topic done: it closes", await pp.locator("#tdone").count() === 0);

@@ -697,3 +697,26 @@ details.sc .scmark .sck{font-size:14.5px;color:var(--soft)}
 details.sc .scmark .btn{min-height:32px}
 details.sc .scmark .btn[aria-pressed=true]{background:var(--ink);color:var(--raise);border-color:var(--ink)}
 details.sc .scmark .scn{font-size:13px;color:var(--soft)}
+
+/* loop 8: the topic-done card in the reader is not a prose section (no rule above its title), and next to it the
+   "next chapter" link is quiet: the card's button is the one red step */
+.reader .tdone h2{border-top:0;padding-top:0;margin-top:0}
+.reader .tdone+.pn>a.nx{background:var(--raise);border-color:var(--accline);color:var(--accink)}
+.reader .tdone+.pn>a.nx :is(b,small){color:inherit}
+.reader .tdone+.pn>a.nx b{color:var(--ink)}
+.reader .tdone+.pn>a.nx:hover{background:var(--hover)}
+/* "מהחופף" / "אצל החופף" on the home: calm and grey, approvals marked with a dark check */
+.mentorbox{border-radius:14px;padding:20px 24px;margin-bottom:16px}
+.mentorbox .hd{margin-bottom:6px}
+.mentorbox .hd h2{font-size:20px}
+.mentorbox .mbsub{font-size:16px;margin:14px 0 2px;color:var(--soft)}
+.mentorbox .li{padding:14px 8px;align-items:center}
+.mentorbox .li:last-child{border-bottom:0}
+.mentorbox .li .t{font-size:17px;font-weight:600}
+.mentorbox .li .s{font-size:15.5px}
+.mentorbox q.s{display:block;color:var(--ink);quotes:"«" "»"}
+.mentorbox .mbic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--raise)}
+.mentorbox .mbic svg{width:17px;height:17px}
+.mentorbox .li .act{flex:none;font:600 15px/1 var(--sans);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 16px;background:var(--raise)}
+.mentorbox .li:hover .act{background:var(--hover)}
+.mentorbox .mbnote{margin:8px 0 0}
