@@ -8735,7 +8735,23 @@ lun show -fields qos-policy-group
 </div>
 <div class="box link"><p class="boxh">חיבורים</p><p>עברת? הבא: <a href="#pflex-family">PowerFlex</a>. את Trident, ה-CSI של NetApp ל-OpenShift, תלמד בחלק OpenShift.</p></div></section>
 <section class="ch" id="c-pflex-family" data-id="pflex-family" hidden><h1 class="ct">PowerFlex 0: מה זה, מאיפה זה בא, ואיך זה נמכר</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר במשפט אחד מה זה PowerFlex, ובמה הוא שונה ממערך כמו PowerMax.</li>
+<li>לזהות את השמות הישנים (ScaleIO, scini, scli, vxflexos) ולדעת שהם PowerFlex.</li>
+<li>להבדיל בין גרסת ה-Manager לגרסת ה-core, ובין Gen1 ל-Gen2.</li>
+</ul>
+</div>
 <p><strong>PowerFlex</strong> הוא אחסון בלוק <strong>בתוכנה</strong>: לוקחים הרבה שרתים רגילים עם דיסקים מקומיים, ותוכנה הופכת אותם למאגר אחסון אחד גדול שמגיש volumes ברשת IP. אין "קופסת מערך", אין בקרים ייעודיים, ואין Fibre Channel. זה עולם שלישי, שונה גם מ-PowerMax וגם מ-NetApp. כדי להבין אותו צריך לחשוב על <strong>מערכת מבוזרת</strong>: עשרות מחשבים שעובדים יחד, וכל אחד מהם יכול ליפול.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>תראה בנוד של OpenShift מודול בשם scini ותיקייה /opt/emc/scaleio. אחרי הפרק תדע מיד שזה PowerFlex שמגיש לנוד דיסקים.</li>
+<li>מישהו יגיד "המערכת ב-4.8". תדע לשאול: Manager או core? אלה שני דברים שונים.</li>
+<li>תקלת ביצועים ב-PowerFlex נחקרת אחרת ממערך רגיל: אין בקר אחד להסתכל עליו, וה-latency תלוי ברשת ובשרתי האחסון.</li>
+</ul>
+</div>
 <h2>היסטוריה ושמות</h2>
 <div class="scroll"><table>
 <thead>
@@ -8923,12 +8939,39 @@ lun show -fields qos-policy-group
 </tr>
 </tbody>
 </table></div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. ב-PowerMax יש cache כתיבה שנשמר בשני בקרים. מה מחליף אותו ב-PowerFlex Gen1?</summary>
+<p><b>תשובה:</b> אין cache כתיבה מרכזי. כתיבה מאושרת רק אחרי שנכתבה בשני שרתים שונים. לכן הרשת והעומס על שרתי האחסון משפיעים ישירות על ה-latency.</p>
+</details>
+<details class="sc"><summary>2. למה אי אפשר לשדרג מערכת Gen1 ל-Gen2?</summary>
+<p><b>תשובה:</b> Gen2 הוא מנוע אחר: erasure coding במקום שני עותקים. אין שדרוג במקום. מתקינים מערכת חדשה ומעבירים אליה את הדאטה.</p>
+</details>
+<details class="sc"><summary>3. מה ההבדל בין two-layer ל-HCI, ומה הסיכון ב-HCI?</summary>
+<p><b>תשובה:</b> ב-two-layer שרתי האחסון נפרדים משרתי המחשוב, ואפשר לגדול בכל אחד בנפרד. ב-HCI אותו שרת מריץ גם SDS וגם SDC. חוסכים שרתים, אבל האפליקציה והאחסון חולקים את אותו CPU ואותה רשת.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#powerflex">PowerFlex 1</a>: הארכיטקטורה: הרכיבים, protection domains, pools ו-Gen1 מול Gen2.</p>
 </div></section>
 <section class="ch" id="c-powerflex" data-id="powerflex" hidden><h1 class="ct">PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לתאר את התפקיד של MDM, SDS ו-SDC, ולדעת מי מהם בנתיב הדאטה.</li>
+<li>להסביר מה קורה כש-SDS נופל: rebuild, spare, ולמה כל ה-pool מרגיש את זה.</li>
+<li>להשוות Gen1 ל-Gen2 בהגנה, בקיבולת ובכתיבה קטנה.</li>
+</ul>
+</div>
 <p>את הרעיון הכללי, הדורות וצורות הפריסה פגשת ב-<a href="#pflex-family">PowerFlex 0</a>. כאן נכנסים לארכיטקטורה: הרכיבים, איך הדאטה מפוזר, ומה קורה כשמשהו נופל.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>כששרת אחסון נופל, כל ה-volumes ב-pool מאטים, לא רק אלה שהיו עליו. הפרק מסביר למה.</li>
+<li>התראת spare capacity תגיע אליך. תדע לבדוק אם ה-spare גדול לפחות כמו ה-SDS הגדול.</li>
+<li>כשמערכת Gen2 מראה latency כתיבה גבוה יותר ממערכת Gen1, תדע אם זו תקלה או התנהגות צפויה.</li>
+</ul>
+</div>
 <h2>שני דורות, שתי ארכיטקטורות</h2>
 <p>Dell מחלקים היום את PowerFlex לשני דורות:</p>
 <ul>
@@ -9118,12 +9161,39 @@ lun show -fields qos-policy-group
 <p><strong>שאלות</strong></p><ol><li>למה כתיבה קטנה של 4KB יקרה יותר ב-Gen2?</li><li>במה rebuild ב-Gen2 שונה מ-Gen1?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>Gen1: 1200TB, פחות 120TB spare = 1080TB, חלקי 2 = כ-540TB.</li><li>8+2: יעילות 80%, כ-960TB (פחות spare). 2+2: יעילות 50%, כ-600TB, כמו מירור, אבל שורד שני כשלים.</li><li>Gen1 שורד SDS אחד. 2+2 ו-8+2 שורדים שניים.</li><li>4KB ב-EC: read-modify-write של ה-parity. קריאה דומה בשניהם.</li><li>rebuild: ב-Gen1 העתקה. ב-Gen2 חישוב מכמה nodes, יותר CPU ורשת.</li></ul></details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. ה-MDM נפל לרגע. האפליקציות מפסיקות לכתוב?</summary>
+<p><b>תשובה:</b> לא. ה-SDC כבר קיבל את המפה ומדבר ישירות עם ה-SDS. ה-MDM לא בנתיב הדאטה. מה שנעצר הוא שינויים: volume חדש, mapping, rebuild.</p>
+</details>
+<details class="sc"><summary>2. למה ה-spare חייב להיות לפחות בגודל ה-SDS הגדול?</summary>
+<p><b>תשובה:</b> אצלנו אין fault sets, ולכן יחידת הכשל היא SDS אחד. כשהוא נופל, צריך מקום לבנות מחדש את כל העותקים שהיו עליו. spare קטן יותר אומר שאין לאן לעשות rebuild.</p>
+</details>
+<details class="sc"><summary>3. volume איטי, אבל ה-latency של ה-devices שקט. לאן מסתכלים?</summary>
+<p><b>תשובה:</b> לרשת או לעומס על ה-SDS, לא לדיסק. ה-latency של volume כולל את הרשת, ובכתיבה גם את ההמתנה לעותק השני.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-internals">PowerFlex 2</a>: מה קורה בפנים: MDM cluster, מסלול כתיבה וקריאה, MG מול FG, rebuild וקיבולת. אחר כך <a href="#pflex-services">שירותי דאטה</a>, <a href="#pfmp">PFMP</a>, <a href="#powerflex-ops">תפעול</a> ו<a href="#pflex-perf">רשת וביצועים</a>. <a href="#csi">CSI PowerFlex</a>: איך OpenShift מדבר עם כל זה. <a href="#protection">הגנה</a>: mirror מול EC.</p>
 </div></section>
 <section class="ch" id="c-pflex-internals" data-id="pflex-internals" hidden><h1 class="ct">PowerFlex 2: מה קורה בפנים</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר למה ל-MDM cluster יש TieBreaker, ומה קורה כש-Primary נופל.</li>
+<li>לפרק latency של כתיבה ב-Gen1: רשת, דיסק ועותק שני.</li>
+<li>לחשב קיבולת usable של pool מתוך ה-raw, כולל spare ו-mirror.</li>
+</ul>
+</div>
 <p>את הרכיבים, ה-protection domains וה-pools פגשת ב-<a href="#powerflex">PowerFlex 1</a>. בפרק הזה נכנסים פנימה: איך ה-MDM cluster מחליט מי המנהל, מה עובר ברשת בכל כתיבה וקריאה, מה ההבדל הפנימי בין MG ל-FG, איך נראה rebuild מבפנים, ואיך מחשבים קיבולת. בלי הפרק הזה אי אפשר לחקור תקלת ביצועים ב-PowerFlex.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>כתיבות איטיות והקריאות תקינות? תדע לחפש בנתיב שבין שני SDS.</li>
+<li>יבקשו ממך להעריך כמה מקום באמת יש ב-pool. הפרק נותן את החישוב, ואת המלכודת של spare של 10%.</li>
+<li>תראה ב-Events שה-MDM cluster עובר ל-degraded וחוזר שוב ושוב. תדע שזה כמעט תמיד ניתוקי רשת בין חברי ה-cluster.</li>
+</ul>
+</div>
 <h2>MDM cluster לעומק</h2>
 <p>ה-MDM מחזיק את <strong>ה-metadata</strong>: איזה chunk של איזה volume נמצא על איזה SDS ואיזה device, מה מצב כל SDS ו-device, מי ממופה למי. הוא <strong>לא</strong> בנתיב הדאטה, אבל הוא מחליט על כל שינוי.</p>
 <div class="scroll"><table>
@@ -9320,12 +9390,39 @@ lun show -fields qos-policy-group
 <p><strong>שאלות</strong></p><ol><li>איזה כשל יחיד (node, ארון, מתג) משאיר את ה-cluster בלי רוב? אם אין, הראה למה.</li><li>ה-node של ה-Primary נופל. מה קורה ל-I/O קיים, ומה לבקשה ליצור volume באותן שניות?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 חברים שורדים אובדן של אחד, 5 שורדים שניים. צריך רוב.</li><li>שני חברים באותו ארון או מאחורי אותו מתג: כשל שם משאיר בלי רוב. ה-I/O ממשיך, שינויים לא.</li><li>I/O קיים ממשיך: ה-SDC מדבר ישירות עם ה-SDSים לפי המפה שיש לו. שינויים (volume, mapping, rebuild) מחכים כמה שניות עד שה-Secondary הופך ל-Primary.</li><li>אם הנחפף לא יודע: TieBreaker בלי metadata, רק מצביע, ולכן לא יכול להיות Primary.</li><li>התשובה לפי המסך האמיתי, לא תרשים כללי.</li></ul></details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה שני MDMs לבד לא מספיקים?</summary>
+<p><b>תשובה:</b> כשהקשר ביניהם נקטע, אף אחד מהם לא יודע מי "חי", ושניהם עלולים להמשיך כ-Primary (split brain). TieBreaker נותן רוב: רק צד עם 2 מתוך 3 ממשיך.</p>
+</details>
+<details class="sc"><summary>2. ה-SDC וה-devices תקינים, אבל הכתיבות איטיות. איפה עוד יכול להיות הזמן?</summary>
+<p><b>תשובה:</b> ה-Primary SDS מעביר כל כתיבה ל-Secondary ומחכה לאישור שלו. רשת איטית בין שני ה-SDS מאטה כל כתיבה, גם כשה-SDC והדיסקים בסדר.</p>
+</details>
+<details class="sc"><summary>3. ב-pool יש 6 SDS שווים. למה spare של 10% לא מספיק?</summary>
+<p><b>תשובה:</b> SDS אחד מתוך 6 הוא כ-17% מה-raw. ה-spare חייב להיות לפחות בגודל ה-SDS הגדול, אחרת אחרי כשל אין לאן לבנות את העותקים.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-services">PowerFlex 3</a>: snapshots, QoS ואבטחה.</p>
 </div></section>
 <section class="ch" id="c-pflex-services" data-id="pflex-services" hidden><h1 class="ct">PowerFlex 3: שירותי דאטה</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר מה זה snapshot ו-vTree ב-PowerFlex, ומה בודקים לפני מחיקה.</li>
+<li>להסביר איך QoS עובד (volume מול SDC) ומתי משתמשים בו.</li>
+<li>לזהות במסכים יכולות שקיימות ואצלנו לא בשימוש.</li>
+</ul>
+</div>
 <p>הפרק עוסק במה שמעבר ל-"volume ממופה ל-host": snapshots, הגבלות ביצועים (QoS) ואבטחה. בסוף יש רשימה קצרה של יכולות ש-PowerFlex יודע לתת <strong>ואצלנו לא משתמשים בהן</strong>, כדי שתזהה אותן כשתראה אותן במסכים.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>צוות אפליקציה יבקש "snapshot לפני שדרוג". תדע מה נוצר, כמה מקום הוא תופס, ומה נמחק אם מוחקים את המקור.</li>
+<li>host אחד איטי והשאר תקינים? אחת הסיבות היא הגבלת QoS על ה-volume שלו.</li>
+<li>ב-PowerFlex Manager תראה מסכים של רפליקציה, NVMe/TCP ו-snapshot policies. תדע שהם קיימים ואצלנו לא בשימוש.</li>
+</ul>
+</div>
 <h2>Snapshots</h2>
 <ul>
 <li><strong>snapshot ב-PowerFlex הוא volume לכל דבר:</strong> אפשר למפות אותו ל-SDC, לכתוב עליו (writable), ולקחת ממנו snapshot נוסף.</li>
@@ -9366,12 +9463,39 @@ scli --query_volume --volume_name vol_db01          # ה-vTree והמקום של
 <li><strong>Restricted SDC mode:</strong> SDC חדש לא מקבל volumes עד שמאשרים אותו לפי ה-GUID שלו (מזהה שכל SDC מקבל בהתקנה).</li>
 <li><strong>קבצים (NAS):</strong> מ-4.0 יש ל-PowerFlex גם <strong>file nodes</strong> שמגישים NFS ו-SMB מעל volumes של PowerFlex. אצלנו העבודה היא בבלוק.</li>
 </ul>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה לא יוצרים secure snapshot "ליתר ביטחון"?</summary>
+<p><b>תשובה:</b> אי אפשר למחוק אותו עד שהתפוגה עוברת, גם לא אדמין, וגם ה-volume שלו לא נמחק עד אז. זה לא הפיך, ולכן רק בהחלטה של החופף.</p>
+</details>
+<details class="sc"><summary>2. אפליקציה אחת מעמיסה את ה-pool על כולם. אפשר לשים QoS על כל ה-pool?</summary>
+<p><b>תשובה:</b> לא. ב-PowerFlex ההגבלה היא תמיד על volume מול SDC, ב-IOPS או ב-bandwidth. מגבילים את ה-volume של האפליקציה הרועשת.</p>
+</details>
+<details class="sc"><summary>3. מה קורה ל-volume ב-overwrite from snapshot, ומה חייב לקרות קודם?</summary>
+<p><b>תשובה:</b> התוכן הנוכחי נדרס ומוחלף בתוכן של ה-snapshot. ה-host חייב להפסיק להשתמש ב-volume (unmount) לפני כן.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pfmp">PowerFlex 4</a>: PFMP, פלטפורמת הניהול על Kubernetes.</p>
 </div></section>
 <section class="ch" id="c-pfmp" data-id="pfmp" hidden><h1 class="ct">PowerFlex 4: PFMP, Kubernetes של הניהול, וגרסאות</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר מה רץ ב-PFMP, ולמה הוא לא בנתיב הדאטה.</li>
+<li>לבדוק את מצב PFMP: nodes, pods ב-namespace powerflex ו-Postgres.</li>
+<li>להסביר למה אסור להוריד שני MVMs ביחד.</li>
+</ul>
+</div>
 <p>מ-PowerFlex 4.x, כל הניהול (UI, REST, התקנות, שדרוגים, compliance, ניטור) רץ כאפליקציה על <strong>Kubernetes</strong> בשם <strong>PFMP</strong> (PowerFlex Management Platform). כלומר: כדי לתחזק את המערכת שמגישה אחסון ל-Kubernetes שלנו, צריך לדעת לתחזק עוד Kubernetes.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>"ה-UI של PowerFlex לא עולה" לא אומר שה-volumes בבעיה. תדע להפריד בין הניהול לדאטה.</li>
+<li>ה-CSI של OpenShift יוצר volumes דרך ה-REST של PFMP. PVCs שנתקעים ב-Pending יכולים להתחיל כאן.</li>
+<li>KB על Postgres מתאים לגרסה אחת ולא לשנייה. תדע לבדוק איזה operator רץ אצלך לפני שמריצים משהו.</li>
+</ul>
+</div>
 <h2>מה זה PFMP</h2>
 <ul>
 <li><strong>MVMs</strong> (Management VMs): בדרך כלל 3 VMs עם SLES (SUSE Linux) מותאם של Dell. במערכות rack/appliance זה יכול להיות <strong>PFMC</strong> (management controller) פיזי של 3–5 nodes. ב-lab: 3 MVMs ב-vCenter, שנפרסים מ-OVA.</li>
@@ -9583,11 +9707,38 @@ kubectl get secrets -n powerflex | grep -i cred   # מה כן שמור כ-secret
 <p><strong>שאלות</strong></p><ol><li>ה-MVM של ה-Postgres הראשי נכבה. מה מפסיק לעבוד, לכמה זמן, ומה מרגישים ה-volumes ב-OpenShift וב-ESXi?</li><li>מה עושים לפני שהתעודה פגה?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 nodes ב-Ready. pods שאינם Running מוסברים (job שהסתיים מול pod תקוע).</li><li>ה-Postgres עובר לעותק על MVM אחר (Crunchy עד 4.6, CloudNativePG ב-4.8). בזמן המעבר UI ו-REST לא זמינים לזמן קצר.</li><li>נתיב הדאטה לא מושפע: MDM, SDS ו-SDC לא תלויים ב-PFMP. נפגעים UI, REST, provisioning של ה-CSI (ינסה שוב) והתראות.</li><li>MVM שני נופל: etcd בלי רוב, הפלטפורמה למטה. לכן אף פעם לא שני MVMs ביחד.</li><li>תעודה: התאריך מהפלט. RKE2 מחדש לבד בהפעלה מחדש כשקרוב לפקיעה. אם לא התחדש, KB של Dell לסיבוב תעודות, בחלון מתוכנן.</li></ul></details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. כל שלושת ה-MVMs נפלו. מה ממשיך לעבוד ומה לא?</summary>
+<p><b>תשובה:</b> ה-volumes ממשיכים לעבוד, כי MDM, SDS ו-SDC לא תלויים ב-PFMP. נפגעים ה-UI, ה-REST, ההתראות, השדרוגים, ויצירת volumes דרך ה-CSI.</p>
+</details>
+<details class="sc"><summary>2. למה מספיק ששני MVMs נופלים כדי שהפלטפורמה תיעצר?</summary>
+<p><b>תשובה:</b> ל-etcd ול-Postgres צריך רוב של 2 מתוך 3. עם MVM אחד אין רוב. לכן ב-reboot מבוקר מורידים node אחד בכל פעם.</p>
+</details>
+<details class="sc"><summary>3. כלי ישן מנסה <code>/api/login</code> מול מערכת 4.x ונכשל. למה?</summary>
+<p><b>תשובה:</b> ב-4.x ה-login עובר דרך PFMP, ל-<code>/rest/auth/login</code>, ומקבלים token קצר. ה-endpoint של 3.x לא קיים שם.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powerflex">PowerFlex 1</a> הוא המנגנון. <a href="#powerflex-ops">PowerFlex 5</a>: scli ו-SDC. <a href="#k8s">OpenShift 2</a>: אותם מושגים (pods, events) מהצד של OpenShift. <a href="#csi">CSI</a>: ה-CSI תלוי ב-REST של PFMP.</p>
 </div></section>
 <section class="ch" id="c-powerflex-ops" data-id="powerflex-ops" hidden><h1 class="ct">PowerFlex 5: תפעול, scli, SDC ותקלות</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להריץ scli בקריאה בלבד ולמצוא מצב של cluster, SDS, volume ו-SDC.</li>
+<li>לבדוק SDC בנוד של OpenShift עם drv_cfg: GUID, MDMs ו-volumes.</li>
+<li>לבחור בין IMM ל-PMM, ולהסביר את הסיכון בכל אחד.</li>
+</ul>
+</div>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>volume לא מגיע לנוד של OpenShift. הפרק נותן בדיקות שמפרידות בין "לא ממופה", "SDC לא מחובר" ו-"GUID לא תואם".</li>
+<li>ב-PowerFlex התפעולי יש לך קריאה בלבד. תדע אילו פקודות מותרות שם (רק query), ושכתיבה היא רק ב-lab.</li>
+<li>לפני reboot של שרת אחסון בוחרים maintenance mode. בחירה לא נכונה משאירה דאטה בעותק אחד.</li>
+</ul>
+</div>
 <h2>scli: ה-CLI של ה-MDM</h2>
 <p>רץ על ה-MDM (או מכל מקום שמותקן בו CLI). ב-4.x ה-login עובר דרך מערכת הניהול, ולכן התחביר שונה מ-3.x. <strong>תמיד <code>scli --help</code> על הגרסה שמולך.</strong></p>
 <p><strong>ההרשאות שלך:</strong> ב-PowerFlex התפעולי (זה שה-CSI של OpenShift מחובר אליו) יש לך קריאה ב-PFMP וגם ב-<code>scli</code>. שם מריצים רק פקודות <code>--query_*</code>, ולא משנים כלום. פקודות כתיבה רק ב-PowerFlex של ה-lab.</p>
@@ -9794,12 +9945,39 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>spare מול ה-SDS הגדול חלקי ה-raw. SDS שהוא 1/8 דורש 12.5% לפחות.</li><li>גדלים שונים: 6 של 50TB ו-2 של 100TB (500TB). הגדול הוא 20%, ולכן 10% לא מספיק, גם אם ה"ממוצע" 12.5%.</li><li>rebuild מסתיים רק אם spare ופנוי לפחות בגודל הדאטה שהיה על ה-SDS. הזמן: כמות הדאטה, מספר SDSים, רשת, מדיניות.</li><li>PMM: פנוי + spare, פחות 5% מה-pool, לפחות בגודל ה-SDS, ועדיין שורדים כשל נוסף.</li><li>מדיניות ה-rebuild נרשמת כאן. מה היא עושה ל-latency רואים על אירוע אמיתי בחקירה של PowerFlex 7.</li><li>לא משנים כלום. spare חסר הוא ממצא לחופף.</li></ul></details>
 </div>
 
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. נוד של OpenShift עבר reimage, ומאז volumes לא מגיעים אליו. מה החשוד?</summary>
+<p><b>תשובה:</b> GUID חדש. ה-MDM רואה SDC "חדש", וב-CSINode עדיין רשום ה-GUID הישן. משווים את <code>drv_cfg --query_guid</code> בנוד ל-nodeID ב-CSINode.</p>
+</details>
+<details class="sc"><summary>2. למה הכניסה ל-PMM לוקחת הרבה יותר מ-IMM, ומתי זה שווה?</summary>
+<p><b>תשובה:</b> ב-PMM בונים לדאטה של ה-SDS עותק נוסף על SDS אחרים לפני שהוא יוצא, ולכן כל הדאטה נשאר בשני עותקים. שווה בהחלפת חומרה או בתחזוקה ארוכה. IMM מתאים ל-reboot קצר של node בלי תקלה ידועה.</p>
+</details>
+<details class="sc"><summary>3. latency גבוה ב-PowerFlex, ו-iostat על ה-SDS מראה דיסקים שקטים. מה המסקנה?</summary>
+<p><b>תשובה:</b> הבעיה כנראה ברשת או בתיאום בין ה-SDS, לא בדיסק. ממשיכים ל-MTU ולשגיאות בכרטיסי הרשת.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powerflex">PowerFlex 1</a> ו-<a href="#pfmp">PFMP</a> הם הבסיס. <a href="#csi">CSI</a> מתקין ומנהל את ה-SDC בנודים. <a href="#ocp-trouble">OpenShift 6</a> מכיל את שתי התקלות בפירוט.</p>
 </div></section>
 <section class="ch" id="c-pflex-perf" data-id="pflex-perf" hidden><h1 class="ct">PowerFlex 6: רשת, ביצועים וחקירה</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לבדוק MTU לאורך כל הנתיב עם ping בלי פיצול.</li>
+<li>להשוות latency של volume ל-latency של device, ולהסיק איפה הבעיה.</li>
+<li>לחקור לפי סדר קבוע: סימפטום, היקף, אירועים, רשת, צד ה-host.</li>
+</ul>
+</div>
 <p>ב-PowerFlex <strong>הרשת היא ה-fabric</strong>: כל כתיבה עוברת בה פעמיים (SDC→SDS ו-SDS→SDS), וכל rebuild עובר בה. רוב תקלות הביצועים שנראות "כמו דיסקים" הן בעצם רשת. הפרק מחבר את <a href="#ip-storage">אחסון על IP</a>, <a href="#pflex-internals">מה קורה בפנים</a> ו-<a href="#performance">ביצועים</a> לשיטת חקירה אחת.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>"PowerFlex איטי, כל פעם על SDS אחר": זה דפוס של רשת, לא של דיסק. הפרק מלמד לזהות אותו.</li>
+<li>node אחד עם MTU שגוי מספיק כדי ליצור latency "אקראי" בכל המערכת. תדע לבדוק את זה בפקודה אחת.</li>
+<li>"רק השרת שלי איטי": תדע לבדוק את צד ה-host ואת ה-QoS לפני שמאשימים את המערכת.</li>
+</ul>
+</div>
 <h2>תכנון הרשת</h2>
 <ul>
 <li><strong>Data networks:</strong> אצלנו <strong>4 רשתות דאטה</strong>, כל אחת ב-<strong>layer 2</strong> וב-subnet משלה: <strong>class B</strong> במערכות החדשות ו-<strong>class C</strong> בישנות. ה-SDC וה-SDS משתמשים בכולן במקביל ומאזנים ביניהן. כשל של רשת אחת = פחות רוחב, לא הפסקה.</li>
@@ -9909,12 +10087,39 @@ netstat -s | grep -i retrans
 </tr>
 </tbody>
 </table></div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה <code>ping -M do -s 8972</code> ולא ping רגיל?</summary>
+<p><b>תשובה:</b> 8972 ועוד 20 בתים של IP header ועוד 8 של ICMP header הם 9000. <code>-M do</code> אוסר פיצול, ולכן אם יש בנתיב MTU קטן יותר, ה-ping נכשל. ping רגיל היה מתפצל ומצליח.</p>
+</details>
+<details class="sc"><summary>2. כתיבות איטיות, קריאות תקינות. מה החשוד הראשון?</summary>
+<p><b>תשובה:</b> הנתיב בין ה-SDS, שבו עובר העותק השני: רשת בין SDS, או SDS אחד איטי שהוא Secondary של הרבה chunks. קריאה הולכת רק ל-Primary ולא עוברת בנתיב הזה.</p>
+</details>
+<details class="sc"><summary>3. אחת מארבע רשתות הדאטה נפלה. ה-volumes נופלים?</summary>
+<p><b>תשובה:</b> לא. ה-SDC וה-SDS משתמשים בכל הרשתות במקביל. כשל של רשת אחת הוא פחות רוחב פס, לא הפסקה.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-lab">PowerFlex 7</a>, התקנה מאפס ב-lab, עבודה מעשית וניטור, ואחריו <a href="#pflex-exam">מבחן PowerFlex</a>. <a href="#csi">OpenShift ו-CSI</a> הם הצרכן הגדול שלנו של PowerFlex. <a href="#monitoring">ניטור</a> מסביר איך לאסוף את המדדים האלה לאורך זמן.</p>
 </div></section>
 <section class="ch" id="c-pflex-lab" data-id="pflex-lab" hidden><h1 class="ct">PowerFlex 7: התקנה, עבודה מעשית וניטור</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להתקין ב-lab את PFMP ומערכת block של PowerFlex 4.6.2, לפי המדריך.</li>
+<li>לאמת שהמערכת בריאה ב-kubectl, ב-scli וב-UI.</li>
+<li>לקרוא פאנלים ב-Grafana וב-PowerFlex Manager ולהצליב ביניהם.</li>
+</ul>
+</div>
 <p>בפרקים <a href="#pflex-family">PowerFlex 0</a> עד <a href="#pflex-perf">PowerFlex 6</a> למדת איך PowerFlex בנוי, איך מתפעלים אותו ואיך חוקרים אותו. בפרק הזה <strong>בונים</strong>: מתקינים ב-lab את PowerFlex 4.6.2 מאפס עם ה-installer של PFMP, מקימים עליו מערכת block, עובדים עליה (protection domain, storage pool, volume, mapping, הגבלת ביצועים, snapshot), ולומדים לקרוא את הניטור שלה ב-PowerFlex Manager וב-Grafana. בסוף יש חקירות בייצור, בקריאה בלבד. אחרי הפרק בא <a href="#pflex-exam">מבחן PowerFlex</a>, ולא ממשיכים לנושא הבא לפניו.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>התקנה של PowerFlex נכשלת בדרך כלל בהכנות: DNS בלי PTR, NTP לא מסונכרן, טווח כתובות חסר. כאן תלמד לבדוק אותן לפני שמתחילים.</li>
+<li>כשמשהו לא תקין בייצור, תדע איך נראית מערכת בריאה, כי בנית אחת בעצמך.</li>
+<li>"Grafana מראה spike ו-PowerFlex Manager לא": תדע לבדוק טווח, רזולוציה ואזור זמן לפני שמסיקים.</li>
+</ul>
+</div>
 <div class="box warn"><p class="boxh">שימו לב</p><p><strong>4.6.2 היא גרסת ה-Manager (PFxM).</strong> ה-core שהיא מתקינה ומנהלת הוא מקו 4.5.x (ראו <a href="#powerflex">PowerFlex 1</a>). המסמך הקובע הוא ה-<strong>Install and Upgrade Guide</strong> של PowerFlex 4.6.x מספריית המסמכים (<a href="#docs">מסמכי ונדור</a>). נתיבי התפריט, שמות הקבצים והסקריפטים כאן נבדקו מול המדריך של 4.6.x. איפה שלא היה אפשר לוודא מסך מדויק כתוב "בגרסה שלכם השם יכול להיות שונה". כשהמדריך של ה-build שמולכם אומר משהו אחר, המדריך גובר, ומתקנים את הדף.</p></div>
 <h2>מה בונים, ובאיזה סדר</h2>
 <div class="scroll"><table><thead><tr><th>שלב</th><th>מה עושים</th><th>התוצר שהחופף חותם עליו</th></tr></thead><tbody><tr><td>0. תכנון</td><td>בוחרים מסלול לפי החומרה, מקצים כתובות, DNS, NTP ורשתות</td><td>גיליון תכנון מלא ובדוק</td></tr><tr><td>1. חבילה offline</td><td>אוספים את כל הקבצים, בודקים hash, מעבירים לרשת הסגורה, מכינים share מקומי</td><td>רשימת קבצים עם sha256 משני הצדדים</td></tr><tr><td>2. VMs לניהול</td><td>installer VM ושלושה MVMs (ה-VMs שעליהם ירוץ PFMP)</td><td>4 VMs דולקים, עם רשת, DNS ו-NTP תקינים</td></tr><tr><td>3. התקנת PFMP</td><td>PFMP_Config.json, setup_installer.sh, install_PFMP.sh</td><td>שלושה nodes ב-Ready, כניסה ל-UI, סיסמה הוחלפה</td></tr><tr><td>4. הגדרה ראשונית</td><td>wizard, compatibility matrix, compliance file, רשתות, רישוי</td><td>compliance file במצב זמין ומסומן כברירת מחדל</td></tr><tr><td>5. פריסת ה-block</td><td>resource group מ-template, או קובץ התקנה CSV, או הוספת מערכת קיימת</td><td>MDM cluster, SDSים, PD ו-pool עובדים</td></tr><tr><td>6. אימות ומסירה</td><td>בדיקות בריאות ב-UI וב-scli, התראות מוסברות</td><td>דף מסירה של ה-lab</td></tr></tbody></table></div>
@@ -10110,6 +10315,17 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <p><strong>שאלות</strong></p><ol><li>מי הרגיש את האירוע, ולמה (<a href="#pflex-internals">PowerFlex 2</a>)?</li><li>איך מדיניות ה-rebuild מסבירה את העוצמה ואת המשך?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ציר זמן אחד, אזור זמן נבדק בשני הכלים.</li><li>rebuild או rebalance: latency עולה בכל ה-pool, כי כל ה-SDSים משתתפים. המשך לפי כמות הדאטה והמדיניות.</li><li>SDS שנפל: חלק מהדאטה בעותק יחיד עד סוף ה-rebuild, והנחפף מציין כמה זמן.</li><li>מעבר Primary MDM: ה-I/O ממשיך, השפעה קצרה בעיקר על ניהול.</li></ul></details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה ההתקנה צריכה גם רשומת A וגם רשומת PTR ב-DNS?</summary>
+<p><b>תשובה:</b> המדריך דורש את שתיהן ל-PFMPHostname ולשמות של שלושת ה-MVMs לפני ההתקנה. PTR הוא הכיוון ההפוך, מכתובת לשם. בלי שתיהן ההתקנה נכשלת.</p>
+</details>
+<details class="sc"><summary>2. resource group מסומן non-compliant. ה-I/O בבעיה?</summary>
+<p><b>תשובה:</b> לא בהכרח. non-compliant אומר שגרסה של רכיב לא תואמת ל-compliance file. זה לא אומר שיש בעיה ב-I/O.</p>
+</details>
+<details class="sc"><summary>3. volume אחד עם 3 IOPS ו-20ms, ו-volume אחר עם 20,000 IOPS ו-5ms. מי מדאיג?</summary>
+<p><b>תשובה:</b> בדרך כלל השני. latency בלי IOPS לא אומר הרבה. משווים כל volume לנורמל שלו באותה שעה בשבוע רגיל.</p>
+</details>
 <div class="box link"><p class="boxh">חיבורים</p><p>הבא: <a href="#pflex-exam">מבחן PowerFlex</a>. תרחיש ה-PowerFlex ב-<a href="#gameday">GameDay</a> וניסויים 4 ו-5 ב-<a href="#lab">Lab</a> נשענים על המערכת שהקמת כאן. ה-CSI של PowerFlex יגיע ב-<a href="#csi">OpenShift 4</a>, והשיטה הכללית לניטור לאורך זמן ב-<a href="#monitoring">ניטור</a>.</p></div></section>
 <section class="ch" id="c-pflex-exam" data-id="pflex-exam" hidden><h1 class="ct">מבחן PowerFlex</h1>
 <p>אין כאן חומר חדש ואין רשימת שאלות לקרוא. זה הזמן לוודא שהנושא יושב אצלך, והחופף בודק את זה איתך.</p>
@@ -10138,8 +10354,24 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 </div>
 <div class="box link"><p class="boxh">חיבורים</p><p>הבא אחרי המעבר: <a href="#ocp-platform">OpenShift 1</a>. מי שעבר יסמן את שורות PowerFlex ב-Checklist של <a href="#capstone">פרויקט הסיום</a> בעמודת ה-lab.</p></div></section>
 <section class="ch" id="c-ocp-platform" data-id="ocp-platform" hidden><h1 class="ct">OpenShift 1: הפלטפורמה, למי שמנהל את האחסון שלה</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר מה קורה בנודים כשמשנים MachineConfig או משדרגים OpenShift.</li>
+<li>לבדוק מצב של MCP, cluster operators ו-ClusterVersion.</li>
+<li>להסביר למה image שחסר ב-mirror מפיל פוד של CSI.</li>
+</ul>
+</div>
 <p>ב-<a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a> למדת pods, deployments ו-reconcile. לפני שנכנסים לאחסון, צריך להכיר את <strong>OpenShift כמערכת</strong>: מה רץ על הנודים, איך הם מתעדכנים, איך מתקינים בו דברים (operators), ואיך זה עובד בלי אינטרנט. כמעט כל תקלת אחסון קשה שלנו התחילה באחד הדברים האלה: שדרוג OCP, MachineConfig שהפעיל reboot, או image שלא נמצא ב-registry.</p>
 <p><strong>החלוקה:</strong> את הקלאסטר עצמו מנהל צוות OpenShift. אנחנו אחראים על האחסון: ה-CSI drivers, ה-StorageClasses, והקשר למערכים. אבל כדי לחקור, צריך לדבר את השפה שלהם.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>כל שדרוג OpenShift מביא קרנל חדש לנודים, וזה מה שמחייב SDC מתאים ל-PowerFlex. תדע לבדוק לפני השדרוג, לא אחריו.</li>
+<li>drain של נוד מזיז את כל הפודים עם ה-PVCs שלהם. תבין למה שדרוג מייצר גל של פעולות CSI.</li>
+<li>פוד של CSI ב-ImagePullBackOff אחרי שדרוג: בסביבה בלי אינטרנט זה כמעט תמיד image שלא הגיע ל-mirror.</li>
+</ul>
+</div>
 <h2>מבנה הקלאסטר</h2>
 <div class="scroll"><table>
 <thead>
@@ -10319,13 +10551,40 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <p>בסביבה air-gapped, ה-image של must-gather חייב להיות ב-mirror.</p>
 
 
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. מישהו שינה ידנית קובץ ב-/etc בנוד. מה יקרה?</summary>
+<p><b>תשובה:</b> השינוי יידרס, או שהנוד יסומן degraded. ב-RHCOS כל שינוי בנוד עובר דרך MachineConfig.</p>
+</details>
+<details class="sc"><summary>2. למה MachineConfig חדש מזיז פודים עם PVCs?</summary>
+<p><b>תשובה:</b> ה-MCO עובר נוד אחר נוד: cordon, drain, reboot. ה-drain מוציא את הפודים, וכל פוד עם PVC עובר unmount ו-unmap בנוד הישן, ו-map ו-mount בנוד החדש.</p>
+</details>
+<details class="sc"><summary>3. למה ה-SDC של PowerFlex הוא הדבר הראשון שבודקים לפני שדרוג OpenShift?</summary>
+<p><b>תשובה:</b> שדרוג OpenShift מביא RHCOS חדש, כלומר קרנל חדש. המודול scini חייב להתאים לקרנל. בלי התאמה, אחרי השדרוג אין אחסון PowerFlex בנוד.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#k8s">OpenShift 2</a>: אחסון ב-Kubernetes: האובייקטים ומחזור החיים של volume.</p>
 </div></section>
 <section class="ch" id="c-k8s" data-id="k8s" hidden><h1 class="ct">OpenShift 2: אחסון ב-Kubernetes</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לעקוב אחרי volume מ-PVC עד mount בנוד, ולדעת איזה רכיב עושה כל שלב.</li>
+<li>לזהות לפי ה-event באיזה שלב פוד נתקע.</li>
+<li>להסביר מה זה finalizer, ולמה לא מסירים אותו בלי בדיקה.</li>
+</ul>
+</div>
 <p>ב-OpenShift אף אחד לא מבקש "LUN". מבקשים <strong>PVC</strong>, ומכונה שלמה של controllers הופכת את הבקשה ל-volume אמיתי, ממפה אותו לנוד, מפרמטת ועושה mount. כשמשהו נתקע, צריך לדעת <strong>באיזה שלב</strong> של המכונה הזאת.</p>
 <p>ה-driver של האחסון בנוי לפי תקן בשם <strong>CSI</strong> (Container Storage Interface). יש לו controller שמדבר עם המערך, node plugin שרץ על כל נוד ועושה את ה-mount, וכמה containers עזר סטנדרטיים (sidecars): ה-provisioner יוצר volumes, וה-attacher מחבר אותם לנודים. הפירוט ב-<a href="#csi">OpenShift 4</a>.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>"הפוד תקוע ב-ContainerCreating": אחרי הפרק תקרא את ה-event ותדע אם הבעיה במיפוי, בנוד או ב-mount.</li>
+<li>מחיקת PVC עם reclaimPolicy Delete מוחקת את ה-volume במערך. זה הבדל של שורה אחת שחייבים להכיר.</li>
+<li>נוד נפל, והפוד לא עולה בנוד אחר בגלל Multi-Attach error. תבין למה, ומה בודקים לפני שמשחררים.</li>
+</ul>
+</div>
 <h2>האובייקטים</h2>
 <div class="scroll"><table>
 <thead>
@@ -10491,12 +10750,39 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 </details>
 </div>
 
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. פוד ב-ContainerCreating עם "AttachVolume.Attach failed". איזה שלב נכשל, ואיפה מסתכלים?</summary>
+<p><b>תשובה:</b> ControllerPublish: המיפוי של ה-volume ל-SDC של הנוד. בודקים את ה-attacher ואת ה-driver ב-controller.</p>
+</details>
+<details class="sc"><summary>2. למה הסרה ידנית של finalizer מסוכנת?</summary>
+<p><b>תשובה:</b> היא אומרת ל-Kubernetes "תשכח מזה", גם אם במערך ה-volume עדיין קיים או ממופה. כך נשארים volumes "רפאים". מסירים רק אחרי בדיקה ידנית במערך ובנוד.</p>
+</details>
+<details class="sc"><summary>3. PVC ב-Pending, וה-StorageClass עם WaitForFirstConsumer. זו תקלה?</summary>
+<p><b>תשובה:</b> לא בהכרח. ב-WaitForFirstConsumer ה-volume נוצר רק כשפוד שמשתמש ב-PVC מתוזמן לנוד. בלי פוד, Pending הוא המצב התקין.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ocp-storage">OpenShift 3</a>: snapshots, הגדלה, StatefulSets, ו-raw block. אחריו <a href="#csi">CSI PowerFlex</a>: ה-driver הספציפי שלנו. <a href="#ocp-trouble">OpenShift 6</a>: מקרים מהשטח. <a href="#journey">מסע הבלוק</a>: המסלול מהפוד ל-SDS.</p>
 </div></section>
 <section class="ch" id="c-ocp-storage" data-id="ocp-storage" hidden><h1 class="ct">OpenShift 3: אחסון מתקדם ב-OpenShift</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>ליצור snapshot של PVC ולשחזר ממנו PVC חדש.</li>
+<li>להגדיל PVC, ולדעת מה קורה במערך ומה בנוד.</li>
+<li>למצוא PVCs יתומים של StatefulSets שתופסים מקום.</li>
+</ul>
+</div>
 <p>ב-<a href="#k8s">OpenShift 2</a> למדת את מחזור החיים הבסיסי: PVC → PV → attach → mount. כאן: snapshots ו-clones, הגדלת volumes, StatefulSets, raw block, מכסות, ומדדים. כל אלה הם בקשות שמגיעות אלינו מצוותי אפליקציה, וכל אחד מהם מתורגם בסוף לפעולה במערך.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>צוות יבקש "להחזיר את ה-DB לאתמול". תדע שלא מחזירים PVC קיים אחורה, אלא יוצרים PVC חדש מ-snapshot.</li>
+<li>PVC שהוגדל ונשאר ב-FileSystemResizePending: תדע שהשלב בנוד לא קרה, ואיפה לבדוק.</li>
+<li>PVCs של StatefulSets שנמחקו נשארים ותופסים מקום במערך. למצוא אותם זה חלק מהעבודה שלנו.</li>
+</ul>
+</div>
 <h2>Snapshots ו-restore</h2>
 <p>שלושה אובייקטים, באותו מבנה כמו StorageClass/PVC/PV:</p>
 <div class="scroll"><table>
@@ -10635,12 +10921,39 @@ oc get deploy -n dell-csi-operator -o yaml | grep -i -E "volume-name-prefix|VOL_
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה snapshot הוא לא גיבוי?</summary>
+<p><b>תשובה:</b> הוא יושב באותו מערך. אם המערך נופל, ה-snapshots הולכים איתו. וגם הוא crash-consistent בלבד: הוא לא יודע מה האפליקציה החזיקה בזיכרון.</p>
+</details>
+<details class="sc"><summary>2. מחקו StatefulSet. מה קרה ל-PVCs שלו?</summary>
+<p><b>תשובה:</b> בברירת מחדל הם נשארים. זה מכוון, כדי שהדאטה ישרוד. אבל PVCs כאלה מצטברים ותופסים מקום במערך.</p>
+</details>
+<details class="sc"><summary>3. ביקשו PVC מ-PowerFlex, וה-PV יצא קצת גדול מהבקשה. למה?</summary>
+<p><b>תשובה:</b> ב-PowerFlex הגודל מעוגל לכפולה של 8GB, ולכן ה-volume שנוצר יכול להיות גדול מעט מהבקשה. זו לא תקלה.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#csi">OpenShift 4</a>: ה-CSI של PowerFlex. אחריו: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
 </div></section>
 <section class="ch" id="c-csi" data-id="csi" hidden><h1 class="ct">OpenShift 4: ה-CSI של PowerFlex</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לזהות כל container ב-controller וב-node pod של ה-CSI, ולדעת איזה לוג לקרוא.</li>
+<li>להסביר איך ה-init container מתקין את ה-SDC, ולמה שדרוג OpenShift יכול לשבור אותו.</li>
+<li>לקרוא את ה-Secret ואת ה-StorageClass של ה-CSI ולהבין כל שדה.</li>
+</ul>
+</div>
 <p><strong>CSI</strong> (Container Storage Interface) הוא התקן שדרכו Kubernetes מדבר עם מערכת אחסון: היצרן כותב driver, ו-OpenShift קורא לו כדי ליצור, לחבר ולנתק volumes. ה-CSI שלנו הוא <strong>CSI PowerFlex</strong> (שם ה-driver: <code>csi-vxflexos.dellemc.com</code>), חלק מ-Dell <strong>Container Storage Modules (CSM)</strong>. אצלנו הוא מותקן עם <strong>Helm</strong> (כלי שמתקין אפליקציה ל-Kubernetes מחבילה שנקראת chart, לפי קובץ הגדרות <code>values.yaml</code>), ב-namespace <code>dell-csi-operator</code>. ההתקנה היא <code>helm install</code> רגיל, בלי סקריפט התקנה ובלי שם release קבוע. את השם מוצאים בעמודה NAME של <code>helm list -n dell-csi-operator</code>, ובפקודות בקורס הוא כתוב <code>&lt;release&gt;</code>. אנחנו מתקינים, משדרגים ומתחזקים אותו, ואנחנו הראשונים שקוראים לנו כשפוד לא מקבל volume.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>בתקלה הראשונה תשאל "באיזה container אני מסתכל?". הפרק עונה: ה-sidecar אומר מה נכשל, וה-driver אומר למה.</li>
+<li>node pod ב-Init:CrashLoopBackOff אחרי שדרוג משאיר נוד שלם בלי אחסון PowerFlex. תדע לבדוק את ה-init container sdc.</li>
+<li>מחיקה המונית של PVCs יכולה להעמיס את PFMP. תבין אילו הגדרות של ה-sidecars משפיעות על זה.</li>
+</ul>
+</div>
 <h2>מה רץ בקלאסטר</h2>
 <p><strong>Controller</strong> (Deployment, בדרך כלל 2 replicas עם leader election: לכל sidecar יש בכל רגע replica אחת פעילה, והשנייה ממתינה להחליף אותה). בטבלה שם ה-image; ה-container בפוד נקרא בלי הקידומת <code>csi-</code> (למשל <code>attacher</code>), ו-<code>oc get pod &lt;controller-pod&gt; -n dell-csi-operator -o jsonpath='{.spec.containers[*].name}'</code> מראה את השמות:</p>
 <div class="scroll"><table>
@@ -11124,14 +11437,41 @@ oc get nodes --show-labels | grep vxflexos
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. ה-node pod של ה-CSI התאתחל. מה קורה ל-volumes שכבר mounted בנוד?</summary>
+<p><b>תשובה:</b> הם ממשיכים לעבוד. ה-mount שייך לקרנל של הנוד, וה-scini נשאר טעון. רק mount ו-unmount חדשים מחכים עד שהפוד חוזר.</p>
+</details>
+<details class="sc"><summary>2. למה Secure Boot חייב להיות כבוי בנודים?</summary>
+<p><b>תשובה:</b> המודול scini לא חתום דיגיטלית, וקרנל עם Secure Boot מסרב לטעון מודול לא חתום ("Required key not available"). בלי scini אין SDC, ואין volumes בנוד.</p>
+</details>
+<details class="sc"><summary>3. למה timeout נמוך מדי ב-sidecar יכול להחמיר תקלה?</summary>
+<p><b>תשובה:</b> מול מערך איטי, קריאות נכשלות על timeout ונשלחות שוב. נוצר גל של ניסיונות חוזרים (retry storm) שמעמיס עוד יותר את PFMP.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#k8s">OpenShift 2</a>: המושגים. <a href="#powerflex-ops">PowerFlex 5</a>: ה-SDC מהצד של PowerFlex. <a href="#pfmp">PFMP</a>: ה-REST שה-CSI תלוי בו. <a href="#ocp-trouble">OpenShift 6</a>: כשזה נשבר. הבא: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
 </div></section>
 <section class="ch" id="c-trident" data-id="trident" hidden><h1 class="ct">OpenShift 5: Trident, ה-CSI של NetApp</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר את הנתיב של Trident ב-NVMe/TCP: host NQN, subsystem, namespace ו-LIF.</li>
+<li>למצוא ב-ONTAP את ה-volume, ה-namespace וה-subsystem של PVC.</li>
+<li>לבדוק נוד: nvme_tcp טעון, host NQN ייחודי, native NVMe multipath פעיל.</li>
+</ul>
+</div>
 <p><strong>Trident</strong> הוא ה-CSI driver של NetApp: הוא נותן ל-OpenShift volumes מתוך ONTAP, בדיוק כמו ש-CSI PowerFlex נותן volumes מ-PowerFlex. המבנה (controller, node plugin, sidecars, מחזור חיים) זהה למה שלמדת ב-<a href="#k8s">OpenShift 2</a> וב-<a href="#csi">OpenShift 4</a>. מה ששונה: איך הוא מדבר עם המערך, ומה צריך להיות מוכן בנודים. לפני הפרק: <a href="#ontap">NetApp 1–3</a>, <a href="#ontap-nvme">NetApp 6</a> (NVMe ב-ONTAP) ו-<a href="#ip-storage">אחסון על IP</a>.</p>
 <p><strong>אצלנו:</strong> בקלאסטרי הייצור Trident עובד מול ONTAP ב-<strong>NVMe/TCP</strong>: driver <code>ontap-san</code> עם <code>sanType: nvme</code>. לא FC ולא iSCSI. בנתיב הזה אין HBA, אין WWPN, אין MDS ואין zoning: הכל עובר ברשת IP. ל-Trident <strong>אין lab</strong> (בקלאסטר ה-lab יש רק את ה-CSI של PowerFlex), ולכן את Trident פוגשים רק בקלאסטרי הייצור, וכל המשימות בפרק הזה הן בקריאה בלבד.</p>
 <p><strong>שם ה-driver:</strong> <code>csi.trident.netapp.io</code>. <strong>namespace:</strong> בדרך כלל <code>trident</code>.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>ב-Trident אצלנו אין WWPN ואין zoning. מי שמחפש את התקלה ב-MDS יבזבז את הזמן. הפרק מראה איפה ההרשאה באמת נמצאת.</li>
+<li>שני נודים עם אותו host NQN יוצרים תקלה מוזרה וקשה לזיהוי. תדע לבדוק את זה מוקדם.</li>
+<li>latency לסירוגין בלי עומס במערך: ב-NVMe/TCP זו לרוב הרשת (MTU, אובדן חבילות).</li>
+</ul>
+</div>
 <h2>NVMe/TCP: מה שצריך לפרק הזה</h2>
 <p>את המושגים של NVMe ב-ONTAP כבר פגשת ב-<a href="#ontap-nvme">NetApp 6</a> על NVMe/FC, ואת NVMe/TCP כרעיון ב-<a href="#ip-storage">אחסון על IP</a>. אותם מושגים בדיוק משמשים כאן:</p>
 <ul>
@@ -11475,12 +11815,39 @@ vserver nvme show-interface -vserver svm1</code></pre>
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. מה המקביל ב-NVMe/TCP ל-WWPN, ל-igroup ול-LUN?</summary>
+<p><b>תשובה:</b> host NQN במקום WWPN, subsystem במקום igroup, ו-namespace במקום LUN. ו-ANA במקום ALUA.</p>
+</details>
+<details class="sc"><summary>2. למה host NQN זהה בשני נודים הוא תקלה קשה?</summary>
+<p><b>תשובה:</b> ONTAP חושב ששני הנודים הם אותו host. ה-publish מתנהג "מוזר", ונוד יכול לראות volumes של נוד אחר. לכן לא מעתיקים את /etc/nvme/hostnqn בין נודים.</p>
+</details>
+<details class="sc"><summary>3. לנוד יש רק חלק מהנתיבים ל-volume. מה בודקים?</summary>
+<p><b>תשובה:</b> LIF של NVMe/TCP שנפל על אחד ה-nodes של ONTAP, או רשת אחסון אחת שלמטה. בנוד רואים את זה ב-<code>nvme list-subsys</code>.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ocp-trouble">OpenShift 6</a>: תקלות אחסון, מהסימפטום לשורש.</p>
 </div></section>
 <section class="ch" id="c-ocp-trouble" data-id="ocp-trouble" hidden><h1 class="ct">OpenShift 6: תקלות אחסון, מהסימפטום לשורש</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להשתמש בעץ ההחלטה כדי למצוא באיזה שלב פוד נתקע.</li>
+<li>לשחרר mount ישן בסדר הנכון: publish לפני staging.</li>
+<li>לחפש לוגים של CSI ב-Elastic, על פני כמה נודים וקלאסטרים.</li>
+</ul>
+</div>
 <p>הפרק הזה בנוי מתקלות. לכל אחת: הסימפטום, איך מזהים את השלב במחזור החיים, השורש, והתיקון. בסוף יש עץ החלטה.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>latency "בכל המערך" יכול להתחיל בצד OpenShift. תקלה 3 בפרק מראה איך.</li>
+<li>שני נודים שנכשלים מול אותו מערך באותו חלון זמן הם כנראה תקלה אחת, לא שתיים. תלמד לחפש את הסיבה המשותפת.</li>
+<li>הלוג של פוד שנמחק כבר לא נמצא ב-oc logs. תדע לחפש אותו ב-Elastic.</li>
+</ul>
+</div>
 <h2>עץ החלטה מהיר</h2>
 <figure class="dg"><figcaption>עץ החלטה: איפה זה נתקע</figcaption><ul class="tr"><li><div class="nd hi"><b>פוד לא עולה / volume לא עובד</b></div><ul><li><div class="nd"><b>PVC ב-Pending?</b></div><ul><li><div class="nd"><b>SC עם WaitForFirstConsumer ואין פוד</b><span>תקין, לא תקלה</span></div></li><li><div class="nd"><b>events: ProvisioningFailed</b><span>provisioner + driver ב-controller: REST, הרשאות, pool מלא, topology</span></div></li></ul></li><li><div class="nd"><b>פוד ב-ContainerCreating?</b></div><ul><li><div class="nd"><b>&quot;Multi-Attach error&quot;</b><span>VolumeAttachment לנוד אחר (נוד מת או ישן)</span></div></li><li><div class="nd"><b>&quot;AttachVolume.Attach failed&quot;</b><span>attacher + driver ב-controller: map ל-SDC (SDC לא מחובר, GUID)</span></div></li><li><div class="nd"><b>&quot;MountVolume.MountDevice failed&quot;</b><span>node driver, NodeStage: device לא הופיע, mount ישן, mkfs</span></div></li><li><div class="nd"><b>&quot;MountVolume.SetUp failed&quot;</b><span>NodePublish</span></div></li></ul></li><li><div class="nd"><b>node pod של ה-CSI ב-Init:CrashLoopBackOff</b><span>SDC/scini לא נטען: קרנל, SFTP, Secure Boot</span></div></li><li><div class="nd"><b>הכל רץ, אבל איטי</b><span>volumes שמתחברים ומתנתקים שוב ושוב בצד ה-SDC, rebuild, רשת</span></div></li></ul></li></ul></figure>
 
@@ -11596,13 +11963,40 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה עושים umount ל-publish לפני staging?</summary>
+<p><b>תשובה:</b> ה-mount נבנה בסדר: קודם staging (globalmount), ואחר כך bind mount לתיקיית הפוד. מפרקים בסדר ההפוך.</p>
+</details>
+<details class="sc"><summary>2. אחרי מחיקה של הרבה PVCs, ה-latency ב-PowerFlex נשאר גבוה גם כשכבר אין PVCs. למה?</summary>
+<p><b>תשובה:</b> נשארו VolumeAttachments יתומים, PVs תקועים ו-volumes "רפאים". לולאת ה-reconcile מנסה שוב ושוב ומזינה את עצמה. מנקים רק אחרי אימות ידני של כל אובייקט.</p>
+</details>
+<details class="sc"><summary>3. כל הפעלה של פוד עם volume גדול לוקחת דקות. זו בעיית אחסון?</summary>
+<p><b>תשובה:</b> בדרך כלל לא. SELinux relabel או chown רקורסיבי של fsGroup עוברים על מיליוני קבצים בכל mount.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#k8s">OpenShift 2</a> ו-<a href="#csi">CSI</a> הם הבסיס. <a href="#powerflex-ops">PowerFlex 5</a>: ה-scli וה-SDC. <a href="#cases">תיקי חקירה</a>: עוד תיקים משולבים. הבא: <a href="#ocp-lab">OpenShift 7</a>: CSI מעשי וניטור.</p>
 </div></section>
 <section class="ch" id="c-ocp-lab" data-id="ocp-lab" hidden><h1 class="ct">OpenShift 7: CSI מעשי וניטור</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להתקין את ה-CSI של PowerFlex עם Helm ב-namespace dell-csi-operator, בלי אינטרנט.</li>
+<li>לבדוק את מצב ה-CSI: Helm, pods, CSINode, events, VolumeAttachments ומדדים.</li>
+<li>לחקור תקלה בסדר קבוע: היקף, אובייקט, לוג, מערך.</li>
+</ul>
+</div>
 <p>זה הפרק המעשי של חלק OpenShift. ב-<a href="#csi">OpenShift 4</a> וב-<a href="#trident">OpenShift 5</a> למדת איך ה-CSI בנוי, וב-<a href="#ocp-trouble">OpenShift 6</a> איך הוא נשבר. כאן אתה בונה אותו בעצמך מאפס בקלאסטר ה-lab, עוקב אחרי כל אובייקט עד המערך, ולומד לקרוא את מצב ה-CSI בייצור בלי לשנות כלום. בסוף הפרק יש <a href="#ocp-exam">מבחן</a> מול החופף.</p>
 <p>לפני שמתחילים: <a href="#k8s">OpenShift 2</a> (PVC, PV, VolumeAttachment, CSINode), <a href="#ocp-platform">OpenShift 1</a> (mirror registry, IDMS/ITMS, OLM), <a href="#powerflex-ops">PowerFlex 5</a> (scli וה-SDC), ולמשימה האחרונה (Block ו-RWX) גם <a href="#ocp-storage">OpenShift 3</a>.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>תקבל "PVC לא נוצר" או "פוד לא עולה". אחרי הפרק יש לך סדר בדיקה קבוע שמגיע לשורש בלי לנחש.</li>
+<li>ה-PowerFlex שה-lab מחובר אליו הוא מערכת תפעולית. תלמד לעבוד רק דרך PVCs, ולהסתכל על PowerFlex בקריאה בלבד.</li>
+<li>ל-CSI אין "מסך אחד". תדע איפה בודקים את המצב שלו, ומה נחשב תקין בכל מקום.</li>
+</ul>
+</div>
 <div class="box warn">
 <p class="boxh">גרסאות: OpenShift 4.22</p>
 <p>היעד אצלנו הוא OpenShift 4.22. הפרק לא קובע איזו גרסת CSI להתקין. לפני כל התקנה בודקים ב-<strong>support matrix</strong> של Dell CSM וב-release notes של ה-driver שגרסת ה-CSI PowerFlex שבחרת נתמכת ב-OpenShift 4.22 ובגרסת ה-PowerFlex שלנו, ושה-SDC שבגרסה הזו תומך בקרנל של RHCOS ב-4.22. אם 4.22 לא מופיע במטריצה, לא מתקינים: זו לא "כנראה עובד". בקלאסטר ה-lab אין Trident; את אותה בדיקה ל-Trident (מטריצת התמיכה של NetApp מול OpenShift 4.22 ומול גרסת ה-ONTAP, ושה-NVMe/TCP ב-ontap-san נתמך בצירוף הזה) עושים לפני שדרוג של קלאסטרי הייצור שבהם הוא מותקן. את מספרי הגרסאות שבדקת רושמים בתוצר של המשימה הראשונה.</p>
@@ -12107,6 +12501,17 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. ב-DaemonSet של ה-node plugin, READY קטן מ-DESIRED. מה זה אומר?</summary>
+<p><b>תשובה:</b> יש נוד שה-node pod שלו לא מוכן, ולכן אין בו אחסון PowerFlex. בודקים את הפוד של אותו נוד, ובדרך כלל מתחילים ב-init container sdc.</p>
+</details>
+<details class="sc"><summary>2. PVC לא מופיע ב-kubelet_volume_stats. הוא ריק?</summary>
+<p><b>תשובה:</b> לא בהכרח. המדד קיים רק ל-volume במצב Filesystem שמחובר לפוד. PVC במצב Block, או PVC בלי פוד, לא יופיע.</p>
+</details>
+<details class="sc"><summary>3. מאיזה pod ומאיזה container לוקחים לוג כששלב ב-controller נכשל?</summary>
+<p><b>תשובה:</b> את ה-sidecar של השלב, מה-pod שמחזיק את ה-lease שלו, יחד עם container ה-driver באותו pod ובאותו טווח זמן. ה-sidecar אומר מה נכשל, וה-driver אומר למה.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#csi">OpenShift 4</a> ו-<a href="#trident">OpenShift 5</a>: איך ה-drivers בנויים. <a href="#ocp-trouble">OpenShift 6</a>: עץ ההחלטה לתקלות. <a href="#powerflex-ops">PowerFlex 5</a>: scli וה-SDC. <a href="#monitoring">ניטור, לוגים ותצפית</a>: הניטור של כל המערכות. הבא: <a href="#ocp-exam">מבחן OpenShift</a>.</p>
@@ -12217,7 +12622,23 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p>החומר: <a href="#ocp-platform">OpenShift 1</a> עד <a href="#ocp-lab">OpenShift 7</a>. תקלות: <a href="#ocp-trouble">OpenShift 6</a> ו-<a href="#cases">תיקי חקירה</a>.</p>
 </div></section>
 <section class="ch" id="c-databases" data-id="databases" hidden><h1 class="ct">מסדי נתונים על האחסון שלנו: Oracle, Postgres, Mongo ו-Elastic</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לזהות את שלושת דפוסי ה-I/O של מסד נתונים, ואיזה מהם הכי רגיש.</li>
+<li>להסביר למה Oracle RAC יושב על RDMs משותפים.</li>
+<li>לחשב כמה raw תופס דאטה שמשוכפל גם באפליקציה וגם באחסון.</li>
+</ul>
+</div>
 <p>עד עכשיו ראית את האחסון מלמטה: LUNs, נתיבים, pools. כאן מסתכלים מלמעלה: איך מסד נתונים משתמש בדיסק, ולמה כל אחד מהם יושב אצלנו בצורה אחרת. אין צורך להיות DBA. מספיק לדעת אילו כתיבות רגישות ל-latency, מי משכפל את הדאטה בעצמו, ומה קורה לאפליקציה כשמשהו באחסון מאט או נופל.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>"ה-DB איטי" היא פנייה שתקבל הרבה. תדע להתחיל ב-latency של כתיבה, לא ב-IOPS.</li>
+<li>בקשת RDM ל-Oracle מגיעה עם DATA, REC ו-CRS. תבין מה כל אחד, ולמה כל ה-hosts צריכים לראות את כולם.</li>
+<li>תכנון קיבולת ל-Mongo על PowerFlex: 1TB דאטה יכול לתפוס 6TB raw. תדע לחשב את זה לבד.</li>
+</ul>
+</div>
 <h2>שלושה דפוסי I/O שחוזרים בכל מסד נתונים</h2>
 <div class="scroll"><table>
 <thead>
@@ -12342,12 +12763,39 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </tbody>
 </table></div>
 <p>את Kafka מפרקים בפרק הבא: <a href="#kafka">Kafka</a>.</p>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. מסד נתונים עם 300 IOPS מתלונן על איטיות. למה לא מתחילים מה-IOPS?</summary>
+<p><b>תשובה:</b> כל commit מחכה לכתיבה של הלוג (redo, WAL, journal). latency כתיבה גבוה מאט כל commit, גם כשה-IOPS נמוך.</p>
+</details>
+<details class="sc"><summary>2. למה כל ה-hosts בקלאסטר צריכים לראות את כל ה-RDMs של Oracle?</summary>
+<p><b>תשובה:</b> VM של Oracle יכול לזוז לכל host. host שלא רואה אחד מה-LUNs הוא host שה-VM לא יכול לרוץ עליו.</p>
+</details>
+<details class="sc"><summary>3. למה Mongo על OpenShift יושב עם חבר אחד בכל protection domain?</summary>
+<p><b>תשובה:</b> ה-PD הוא יחידת כשל ב-PowerFlex. כשכל חבר ב-PD אחר, אירוע שמשבית PD שלם לוקח חבר אחד בלבד, והשניים האחרים ממשיכים.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#kafka">Kafka</a> הוא הפרק הבא. <a href="#ocp-storage">OpenShift 3</a> מסביר StatefulSets ו-PVCs. <a href="#vmware-ops">VMware 2</a> מסביר RDMs. <a href="#powerflex">PowerFlex 1</a> מסביר protection domains.</p>
 </div></section>
 <section class="ch" id="c-kafka" data-id="kafka" hidden><h1 class="ct">Kafka על VMs: brokers, partitions, ולמה בלי גיבוי</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>להסביר broker, partition, replication ו-ISR במילים פשוטות.</li>
+<li>להסביר למה Kafka יושב אצלנו על datastores בלי גיבוי.</li>
+<li>לדעת מה בודקים כשמקצים או מזיזים VM של Kafka.</li>
+</ul>
+</div>
 <p><strong>Kafka</strong> הוא "צינור" הודעות: אפליקציות כותבות אליו הודעות (producers), ואפליקציות אחרות קוראות אותן (consumers). מנקודת המבט שלנו הוא אחד הצרכנים הרגישים ביותר: הוא כותב הרבה ובלי הפסקה, הוא משכפל את עצמו, ותקיעה של שניות בודדות בדיסק של broker אחד יכולה להפוך לתקלה בכל המערכות שמחוברות אליו.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>VM של Kafka שעבר ל-datastore רגיל ייכנס לגיבוי, וה-broker ייעצר לשניות. תדע למה זה קורה ואיך לזהות את זה.</li>
+<li>"Kafka מפגר" יכול להתחיל ב-latency של כתיבה במערך. תבין את השרשרת עד ה-ISR.</li>
+<li>בבקשת הקצאה ל-Kafka תדע לאיזה datastore היא הולכת, ולמה.</li>
+</ul>
+</div>
 <h2>המושגים</h2>
 <div class="scroll"><table>
 <thead>
@@ -12424,6 +12872,17 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li><strong>Storage DRS</strong> על datastores של Kafka: הזזה אוטומטית של VMDK בזמן עבודה היא עוד מקור לעצירות קצרות.</li>
 <li><strong>snapshots ידניים</strong> ב-vCenter (למשל לפני שדרוג) עושים בדיוק מה שגיבוי עושה. אם צריך, בתיאום עם צוות Kafka ולזמן קצר.</li>
 </ul>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. מה גיבוי של VM עושה ל-broker עמוס?</summary>
+<p><b>תשובה:</b> נוצר snapshot, והכתיבות הולכות ל-delta disk ומאטות. בסוף, ב-consolidation, ESXi עוצר את ה-VM לרגע (stun). broker שלא עונה גורם ל-followers להיזרק מה-ISR ול-leaders להתחלף.</p>
+</details>
+<details class="sc"><summary>2. למה גיבוי לא מוסיף ל-Kafka הגנה אמיתית?</summary>
+<p><b>תשובה:</b> Kafka כבר משכפל כל partition לשלושה brokers, והדאטה ממילא נמחק אחרי ה-retention.</p>
+</details>
+<details class="sc"><summary>3. שלושה brokers על אותו host או אותו datastore. מה הבעיה?</summary>
+<p><b>תשובה:</b> כשל אחד לוקח את כל העותקים של partition. מפזרים אותם, עם כלל anti-affinity ב-VMware.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#databases">מסדי נתונים</a> הוא הפרק הקודם. <a href="#vmware-ops">VMware 2</a> מסביר datastores ו-snapshots. <a href="#pmax-perf">PowerMax 4</a> מסביר למה כתיבה ל-PowerMax מהירה. <a href="#processes">תהליכים</a> כולל את בקשת ההקצאה.</p>
@@ -13266,7 +13725,23 @@ show port-monitor active</code></pre>
 <p>כל פרק טכני מפנה לכאן לתהליך המלא. את הפירוק של שינוי של קופה ראשית לצעדים, עם אימות והחזרה לכל צעד, תרגלת ב-<a href="#kupa">קופה ראשית</a>. <a href="#cases">תיקי חקירה</a> ו-<a href="#lab">Lab</a> מתרגלים את התהליכים תחת לחץ.</p>
 </div></section>
 <section class="ch" id="c-journey" data-id="journey" hidden><h1 class="ct">מסע הבלוק: התמונה שמחברת הכל</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לעקוב אחרי I/O מ-VM או מפוד עד הדיסקים, תחנה אחרי תחנה.</li>
+<li>לדעת איזה מזהה עובר בין השכבות, ואיפה רואים אותו.</li>
+<li>לפרק latency ל-GAVG, KAVG ו-DAVG, ולהסיק באיזו שכבה הזמן הולך.</li>
+</ul>
+</div>
 <p>עד עכשיו למדת כל שכבה בנפרד: דיסקים, SCSI, Fibre Channel, MDS, UCS, VMware, שלושת המערכים ו-OpenShift. הפרק הזה מחבר אותן לצינור אחד. כל I/O של כל VM ושל כל פוד עובר בצינור הזה, וכל תקלה יושבת באחת התחנות שלו. אם משהו בטבלאות כאן לא ברור, חזור לפרק של אותה תחנה.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>בכל תקלה השאלה הראשונה היא "באיזו תחנה זה קורה". הפרק נותן את המפה המלאה.</li>
+<li>DAVG ב-ESXi הוא 18ms והמערך מדווח 2ms? תדע שהזמן הלך ב-fabric, ולא במערך.</li>
+<li>WWPN, NAA ו-volumeHandle הם החוטים שמחברים בין המערכות. מי שיודע לעקוב אחריהם פותר תקלות מהר.</li>
+</ul>
+</div>
 <h2>שני מסלולים, אותו עיקרון</h2>
 <h3>מסלול 1: VM על VMware אל PowerMax או NetApp (FC)</h3>
 <div class="scroll"><table>
@@ -13613,13 +14088,40 @@ show port-monitor active</code></pre>
 </tr>
 </tbody>
 </table></div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. DAVG ב-ESXi הוא 18ms, והמערך מדווח 2ms. איפה הזמן?</summary>
+<p><b>תשובה:</b> 16ms הלכו בין ה-HBA למערך, כלומר ב-fabric: congestion, slow drain או נתיב לא אופטימלי.</p>
+</details>
+<details class="sc"><summary>2. למה הנתיב של Trident הוא לא "מסלול 1, עם OpenShift במקום VMware"?</summary>
+<p><b>תשובה:</b> אין בו HBA, אין WWPN, אין MDS ואין zoning. ההרשאה היא host NQN ב-subsystem, והנתיבים עוברים ברשת IP.</p>
+</details>
+<details class="sc"><summary>3. הגרף ב-Unisphere נראה תקין, אבל ה-VM הרגיש עצירה קצרה. איך זה ייתכן?</summary>
+<p><b>תשובה:</b> Unisphere מראה ממוצע של 5 דקות, וספייק של כמה שניות נבלע בו. הגרף של vCenter, עם נקודה כל 20 שניות, יראה אותו טוב יותר.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>את המעקב אחרי נתיב, מ-datastore דרך ה-MDS עד הפורט במערך, עשית ב-lab ב-<a href="#pmax-lab">PowerMax 6</a>. המשך: <a href="#connect">הכל מתחבר</a> לוקח את התמונה הזו לרמה מתקדמת: אבני רוזטה בין המערכות, פירוק latency ו-blast radius.</p>
 </div></section>
 <section class="ch" id="c-connect" data-id="connect" hidden><h1 class="ct">הכל מתחבר</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לתרגם מושג בין PowerMax, ONTAP, PowerFlex, MDS, VMware ו-OpenShift.</li>
+<li>להמיר מזהה (WWPN, NAA, volumeHandle) בין הפורמטים שלו.</li>
+<li>להעריך blast radius: מה נופל כשרכיב אחד נופל, ומה מגן.</li>
+</ul>
+</div>
 <p>אחרי שלמדת כל מערכת בנפרד, הפרק הזה מחבר אותן. הוא בנוי משלוש "אבני רוזטה": מזהים, מושגים, ו-latency. בסוף, ניתוח blast radius שמכריח לחשוב על כל השכבות יחד.</p>
 
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>WWPN שמגיע בפורמט אחד צריך להימצא ב-vCenter, ב-MDS ובמערך, כל אחד בפורמט שלו. הפרק מלמד לעשות את זה בלי לחפש.</li>
+<li>לפני כל שינוי שואלים "מה עוד נופל אם זה נופל". טבלת ה-blast radius עונה.</li>
+<li>אותו רעיון מופיע בכל מערכת בשם אחר. תבין מה מקביל למה, ולא תתבלבל כשעוברים בין מערכים.</li>
+</ul>
+</div>
 <figure class="dg"><figcaption>שתי השרשראות ב-lab, מקצה לקצה</figcaption><div class="ly"><div class="dband" data-layer="host"><p class="bh">קלאסטר הבדיקות: שני ESXi <span>blades של UCS, בכל אחד 4 vmhbas, בשני זוגות</span></p><div class="bn"><div class="nd"><b>VM</b><span>VMDK על datastore, או RDM</span></div><div class="nd"><b>זוג vmhbas אחד</b><span>אל ה-MDS של ה-lab, ומשם ל-NetApp</span></div><div class="nd"><b>הזוג השני</b><span>אל זוג MDS כמו בייצור, ומשם ל-PowerMax</span></div></div></div><div class="cn" aria-hidden="true"><span>דרך ה-FI של UCS (NPV: מעבירים logins, בלי zoning)</span></div><div class="dband" data-layer="fabric"><p class="bh">שרשרת NetApp <span>MDS אחד של ה-lab, שמתנהג כמו שני fabrics</span></p><div class="bn"><div class="nd"><b>VSAN 10: "fabric A"</b><span>zone לכל זוג: fcalias של vmhba ו-fcalias של LIF</span></div><div class="nd"><b>VSAN 20: "fabric B"</b><span>אותו דבר, עם ה-vmhba השני של הזוג</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="fabric"><p class="bh">שרשרת PowerMax <span>זוג MDS, fabric A ו-fabric B אמיתיים</span></p><div class="bn"><div class="nd"><b>MDS של fabric A</b><span>zone לכל זוג: fcalias של vmhba ו-fcalias של פורט FA</span></div><div class="nd"><b>MDS של fabric B</b><span>אותו דבר, עם ה-vmhba השני של הזוג</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">המערכים <span>שתי שרשראות נפרדות</span></p><div class="bn"><div class="nd"><b>NetApp של ה-lab</b><span>FC LIF, igroup, LUN</span></div><div class="nd"><b>PowerMax</b><span>FA port, masking view, device. משותף עם ייצור: רק אובייקטים חדשים שלך</span></div></div></div></div></figure>
 <h2>אבן רוזטה 1: אותו מושג, שמות שונים</h2>
 <div class="scroll"><table>
@@ -13954,13 +14456,40 @@ show port-monitor active</code></pre>
 </ul>
 </details>
 </div>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. מה המקביל ב-ONTAP וב-PowerFlex ל-masking view של PowerMax?</summary>
+<p><b>תשובה:</b> ב-ONTAP זה lun map (LUN ל-igroup). ב-PowerFlex זה מיפוי של volume ל-SDC.</p>
+</details>
+<details class="sc"><summary>2. PFMP כולו נפל. מה נפגע?</summary>
+<p><b>תשובה:</b> ה-UI, ה-REST, ההתראות, ויצירת PVCs דרך ה-CSI. ה-I/O של volumes קיימים ממשיך.</p>
+</details>
+<details class="sc"><summary>3. host עם zoning רק ל-node אחד של ONTAP. מה הסיכון?</summary>
+<p><b>תשובה:</b> כשה-node נופל וה-aggregates עוברים לשותף, ל-host אין נתיב ל-node השותף. ה-HA pair לא מגן עליו.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>זה פרק הסיכום של כל הפרקים הטכניים. המשך: <a href="#cases">תיקי חקירה</a>, <a href="#lab">Lab</a>, <a href="#capstone">פרויקט סיום</a>.</p>
 </div></section>
 <section class="ch" id="c-cases" data-id="cases" hidden><h1 class="ct">מאגר תיקי חקירה</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לחקור תקלה מתוך סימפטום, בשאלות ובבקשות לפלט, בלי לנחש.</li>
+<li>להפריד בין מה שנראה כמו הסיבה לבין השורש.</li>
+<li>לכתוב תיק חקירה חדש למאגר.</li>
+</ul>
+</div>
 <p><strong>איך משחקים:</strong> התיקים הם משחק שולחני, ושום דבר לא צריך להיות שבור באמת. החופף מחזיק את התיק. הנחפף מקבל רק את הסימפטום, ושואל שאלות או מבקש פקודות. על כל פקודה החופף עונה מתוך התיק: אם אחד הרמזים מדבר עליה, הוא מקריא אותו; אם לא, הוא עונה "הפלט תקין". כדי שהתשובה תהיה מוחשית, אפשר להריץ את אותה פקודה על מערכת אמיתית תקינה ולהסביר מה היה שונה בתיק. כל רמז "עולה" 5 דקות של "זמן השבתה". המטרה: שורש עם ראיות, בכמה שפחות דקות. בסוף משווים לפתרון ומדברים על <strong>איך</strong> חשבת, לא רק על התשובה.</p>
 <p><strong>כל נחפף שמסיים חפיפה מוסיף תיק אחד למאגר.</strong> ליד חלק מהתיקים יש תרגיל המשך: תרחיש <a href="#gameday">GameDay</a> שמתרגל את אותה תקלה בידיים ב-lab, או בדיקה של אותו נושא על הדאטה האמיתי.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>כל פנייה אמיתית מתחילה כמו תיק: סימפטום כמו שהמשתמש מתאר אותו, בלי רמזים. כאן מתרגלים את זה בלי שום סיכון.</li>
+<li>התיקים מלמדים את המלכודות: מה נראה כמו הסיבה ולא היה. זה מה שחוסך הכי הרבה בתקלה אמיתית.</li>
+<li>התיק שתכתוב בסוף החפיפה יעזור לנחפף הבא.</li>
+</ul>
+</div>
 <div class="ex" data-h="1" data-lv="4" id="ex-cases-1" data-mode="paper">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="cases-1" id="cb-cases-1"> בוצע</label></div>
 <p class="ext">תיק 1: הלטנסי של 02:00</p>
@@ -14108,7 +14637,23 @@ show port-monitor active</code></pre>
 <li>לקח אחד שמשנה התנהגות.</li>
 </ol></section>
 <section class="ch" id="c-lab" data-id="lab" hidden><h1 class="ct">Lab: לשבור, לחזות, למדוד, לתקן</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>לכתוב תחזית לפני ניסוי, ולהסביר את הפער מהמדידה.</li>
+<li>לעבוד ב-lab לפי הכללים: רק lab, ראיות לפני ואחרי, ניקוי.</li>
+<li>לדעת מה מותר לגעת בו ב-PowerMax וב-PowerFlex התפעולי, ומה לא.</li>
+</ul>
+</div>
 <p>ה-lab הוא המקום היחיד שבו מותר לטעות. הפרק מרכז את תרגילי ה-lab מכל הפרקים, ומוסיף <strong>ניסויי חיזוי</strong>: מה יקרה, ובכמה. <strong>תרחישי השבירה</strong> נמצאים עכשיו בפרק <a href="#gameday">GameDay</a>.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>בייצור לא מנסים "לראות מה יקרה". ב-lab כן, ושם בונים את האינטואיציה שתצטרך בתקלה.</li>
+<li>תחזית בכתב מראה מה באמת הבנת. הפער בין התחזית לתוצאה הוא השיעור.</li>
+<li>ה-PowerMax, וה-PowerFlex שמאחורי ה-CSI של ה-lab, משרתים גם ייצור. הפרק מגדיר בדיוק מה מותר.</li>
+</ul>
+</div>
 <h2>כללי lab</h2>
 <ol>
 <li><strong>רק ב-lab.</strong> אם יש ספק אם משהו מחובר לייצור (fabric משותף, מערך משותף, vCenter משותף), עוצרים ושואלים.</li>
@@ -14259,6 +14804,17 @@ rm /mnt/gdtest/fio.dat
 </ul>
 </details>
 <p>תרחישי השבירה עברו לפרק <a href="#gameday">GameDay</a>. התקלות המעשיות מוזרקות שם ב-lab על ידי סקריפטים (dry run כברירת מחדל, ושחזור לכל תרחיש), והחלק התיאורטי רץ ב-SANset, בדף Game days. שם יש גם כרטיס סימפטום, רמזים ותחקיר לכל תרחיש, ו-Boss fight שמשלב כמה תקלות.</p>
+<h2>בדוק את עצמך</h2>
+<p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
+<details class="sc"><summary>1. למה כותבים תחזית לפני הניסוי ולא אחריו?</summary>
+<p><b>תשובה:</b> הפער בין התחזית לתוצאה הוא מה שלומדים. תחזית שנכתבת אחרי תמיד "צודקת", ולא מלמדת כלום.</p>
+</details>
+<details class="sc"><summary>2. למה ניסוי 10 (מחיקת 100 PVCs) נשאר על הנייר?</summary>
+<p><b>תשובה:</b> ה-PowerFlex שמאחורי ה-CSI של ה-lab הוא מערכת תפעולית. מחיקה המונית יכולה ליצור עליה עומס כמו בתקלה 3 של OpenShift 6.</p>
+</details>
+<details class="sc"><summary>3. למה slow drain לא נבדק בידיים ב-lab?</summary>
+<p><b>תשובה:</b> אין דרך פשוטה ובטוחה לגרום להתקן להחזיר credits לאט. הנזק עובר בכוונה דרך ה-ISL וה-buffers המשותפים, ו-DIRL חל על סוג פורטים בכל הסוויץ', לא על פורט אחד.</p>
+</details>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>כל תרגיל lab מופיע גם בפרק שלו עם הסבר מלא. <a href="#cases">תיקי חקירה</a> הם אותו רעיון בלי lab. <a href="#capstone">פרויקט סיום</a> מסכם.</p>
@@ -14272,6 +14828,14 @@ rm /mnt/gdtest/fio.dat
 #c-gameday details.hint>summary{color:var(--soft)}
 #c-gameday details.hint[open]>summary{color:var(--ink)}
 </style><h1 class="ct">GameDay: תקלות לתרגול</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>למצוא תקלה אמיתית ב-lab מתוך מה שהמשתמש רואה, ולתקן אותה ביד.</li>
+<li>לשחק מקרים של SANset לבד, בלי לשנות שום מערכת.</li>
+<li>להסביר למה הסקריפטים בטוחים: רשימת lab, dry run, אובייקט אחד, שחזור.</li>
+</ul>
+</div>
 <p>GameDay הוא תרגול על תקלות. בפרק יש שני סוגים, וכל תרחיש מסומן בתג:</p>
 <ul>
 <li><span class="gdk hands">מעשי · סקריפט</span> תקלה אמיתית ב-lab. החופף מריץ סקריפט ששובר אובייקט אחד מוגדר, למשל פורט אחד או דיסק אחד של VM. הנחפף מוצא את הסיבה ומתקן ביד, בכלים שאנחנו עובדים איתם כל יום.</li>
@@ -14280,6 +14844,14 @@ rm /mnt/gdtest/fio.dat
 <p>איך מבדילים: לתג המלא יש סקריפט, והוא דורש lab וחופף. התג המקווקו הוא רק SANset, ואפשר לשחק בו לבד.</p>
 <p>סשן מעשי נראה כך: החופף מריץ <code>break.sh</code>. הנחפף מקבל רק את "מה הנחפף רואה", כמו פנייה של משתמש. הוא עובד לבד ופותח רמזים לפי הצורך. בסוף יש תחקיר קצר, והחופף מריץ <code>restore.sh</code>.</p>
 <p><strong>ניקוד (לא חובה):</strong> זמן עד שהנחפף מצביע על השכבה הנכונה, זמן עד תיקון, ונקודה פחות על כל רמז שנפתח. ראיות טובות (מסך או פלט לפני ואחרי) שוות יותר ממהירות.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>תקלה אמיתית מגיעה עם לחץ. כאן אותה תקלה מגיעה בלי לחץ ובלי סיכון, כך שהפעם הראשונה בייצור תהיה בעצם הפעם השנייה.</li>
+<li>כל תרחיש נשען על פרק שכבר למדת. כאן רואים אם הידע עובד כשמשהו באמת שבור.</li>
+<li>בסוף כל סשן יש תחקיר קצר. שם לומדים הכי הרבה.</li>
+</ul>
+</div>
 <h2>למה הסקריפטים בטוחים</h2>
 <p>כל סקריפט עובר את אותן שכבות הגנה, לפני שהוא משנה משהו:</p>
 <ol>
@@ -15066,7 +15638,23 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </div></section>
 
 <section class="ch" id="c-capstone" data-id="capstone" hidden><h1 class="ct">פרויקט סיום ומבחן מוכנות</h1>
+<div class="box note can">
+<p class="boxh">מה תדע לעשות אחרי הפרק</p>
+<ul>
+<li>למפות אפליקציה אמיתית מה-VM ומהפוד ועד הדיסקים, עם כל מזהה.</li>
+<li>להציג את המפה ולהגן עליה מול ועדה.</li>
+<li>להוביל קריאה אמיתית, עם ותיק לידך.</li>
+</ul>
+</div>
 <p>החפיפה נגמרת בשלושה דברים: פרויקט שמחייב לחבר את כל השכבות, ועדה שמנסה להפיל אותו, וכוננות צל. מי שעובר את שלושתם מוכן לכוננות אמיתית.</p>
+<div class="box note why">
+<p class="boxh">למה זה חשוב לך בעבודה</p>
+<ul>
+<li>זה המעבר מ"למדתי" ל"אני בכוננות". הפרויקט מראה שאתה יודע לחבר את כל השכבות על מערכת אמיתית.</li>
+<li>הוועדה לא בודקת אם אתה יודע הכל. היא בודקת אם אתה יודע מה אתה לא יודע, ואיך לבדוק.</li>
+<li>ה-Runbook וה-Audit שתכתוב יישארו לצוות.</li>
+</ul>
+</div>
 <h2>הפרויקט: "ממשהו אחד ועד הסוף"</h2>
 <p>הנחפף בוחר <strong>אפליקציה אמיתית</strong> בסביבה שיש לה גם VMs וגם פודים (או שתי אפליקציות, אחת מכל סוג), ומגיש:</p>
 <ol>
