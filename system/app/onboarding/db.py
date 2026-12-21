@@ -256,7 +256,7 @@ EXAM_TABLE = """CREATE TABLE IF NOT EXISTS exam_requests (
 );
 CREATE INDEX IF NOT EXISTS ix_exam_req ON exam_requests(user_id, chapter_id);"""
 
-# The trainee's own "ידעתי / לא ידעתי" on a self-check question (k / n). qkey is a hash of the question's text, so a mark
+# The trainee's own "עניתי נכון? כן / לא" on a self-check question (k / n). qkey is a hash of the question's text, so a mark
 # follows its question when the chapter's questions move, and is dropped when the question itself is rewritten.
 # Private: no manager route reads this table.
 SELF_TABLE = """CREATE TABLE IF NOT EXISTS self_marks (

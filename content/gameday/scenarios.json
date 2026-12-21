@@ -20,35 +20,35 @@
     },
     {
       "path": "gameday/scripts/gameday-install.sh",
-      "source_name": "gameday-install.sh.txt",
+      "source_name": "gameday-install.sh",
       "bytes": 167877,
       "sha256": "f1b5cd5ffc471694ab71c2a187a0e0c2932e4873079931e21e83af23bc136088",
       "executable": true
     },
     {
       "path": "gameday/scripts/lab-targets.example.conf",
-      "source_name": "lab-targets.example.conf.txt",
+      "source_name": "lab-targets.example.conf",
       "bytes": 2340,
       "sha256": "8ef9bc77bab221c940133e24c4ffadfad858420d8866a954d3917a687c750abd",
       "executable": false
     },
     {
       "path": "gameday/scripts/lib-vc.ps1",
-      "source_name": "lib-vc.ps1.txt",
+      "source_name": "lib-vc.ps1",
       "bytes": 4100,
       "sha256": "05b9729a1dc02ce64f265103395cd1856aeb443a1b29b7228aad4a11e32e6dc6",
       "executable": false
     },
     {
       "path": "gameday/scripts/lib.sh",
-      "source_name": "lib.sh.txt",
+      "source_name": "lib.sh",
       "bytes": 21258,
       "sha256": "25328820a04161f7662367b4137f23f00811c423fec625362907419a9e8b799d",
       "executable": true
     },
     {
       "path": "gameday/scripts/prod-deny.example.conf",
-      "source_name": "prod-deny.example.conf.txt",
+      "source_name": "prod-deny.example.conf",
       "bytes": 740,
       "sha256": "58c24a1d4507f8be8f5a5382a49fe39bfe7a462814c18ce23dd134e37cfe884e",
       "executable": false
@@ -856,12 +856,12 @@
   },
   "sanset": {
     "intro": "SANset מריץ מקרים מוכנים של תקלות, על VM אמיתי ועל הנתונים האמיתיים שלו. במצב Simulated הוא שם בעיה מדומה מעל המספרים, ורק הדפדפן שלך רואה אותה. שום מערכת לא משתנה, ולכן אין צורך ב-lab או בחופף. רקע על SANset בפרק SANset.",
-    "how_to_play_html": "<ol>\n<li>נכנסים ל-SANset (את הכתובת מקבלים מהחופף) ופותחים בתפריט את <strong>Game days</strong>, בלשונית <strong>New game</strong>.</li>\n<li>ב-\"How do you want to play?\" בוחרים <strong>Simulated</strong>. לא בוחרים Real lab: שם שוברים ציוד אמיתי בפקודות, ואת זה אנחנו עושים בסקריפטים שלמעלה.</li>\n<li>ב-\"Pick a case\" בוחרים את המקרה לפי המספר שבטבלאות למטה. אפשר לסנן לפי רמה (Easy, Medium, Hard) ולפי טכנולוגיה. לא משתמשים ב-Surprise me, כדי לשמור על הסדר.</li>\n<li>משאירים את <strong>Detective</strong> דלוק (ברירת המחדל). הוא מסתיר את המסקנה של SANset, ומוסיף 20 נקודות.</li>\n<li>לוחצים <strong>Start the game</strong>, קוראים את הכרטיס, חוקרים, ועונים ב-\"Your answer\". הרמזים ב-Hints עולים בנקודות.</li>\n<li>בסוף רושמים את המספר, את הסיבה במשפט אחד ואת הציון. המשחקים שלך נשמרים בלשונית <strong>My games</strong>.</li>\n</ol>\n<p>חופף שרוצה לבחור מקרה בשביל הנחפף מדליק <strong>Game master</strong> ורושם את שם המשתמש של הנחפף. הנחפף מוצא את המשחק ב-My games, והחופף רואה את התשובה.</p>\n<div class=\"box warn\">\n<p class=\"boxh\">שימו לב</p>\n<p>בזמן המשחק SANset מראה כל מקרה רק כמספר (Case 01, Case 02...), כדי לא לגלות את התשובה. המספרים נקבעים לפי הסדר של הקטלוג, והם עלולים לזוז כש-SANset מתעדכן. לפני שמתחילים, בודקים שהרמה והטכנולוגיות בכרטיס מתאימות לטבלה. אם לא, החופף מוצא את המקרה לפי השם המלא שבחלק \"לחופף\".</p>\n</div>\n<p>המקרים מחולקים לארבעה סטים לפי רמת קושי, סט 1 עד 4. משחקים סט אחד בכל פעם, לפי סדר הנושאים (<a href=\"#start\">איך עובדים עם החפיפה</a>). מקרה על מערכת שעוד לא למדת נדחה לנושא שבו לומדים אותה. בעמודה \"מה לומדים\" כתוב מה המקרה מלמד, כמו ב-\"What it teaches\" ב-SANset. זה רמז לכיוון, לא התשובה.</p>",
+    "how_to_play_html": null,
     "weeks": [
       {
         "week": 1,
         "title": "מקרים קלים, מערכת אחת",
-        "intro": "מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה המשחק.",
+        "intro": "מקרים קלים מכל הפלטפורמות, כדי להכיר את המסכים של SANset ואת מבנה התרגול.",
         "cases": [
           {
             "case": "Case 01",

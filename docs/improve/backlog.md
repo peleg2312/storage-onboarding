@@ -201,3 +201,10 @@ Smaller, not changed: the home's next step can jump from topic 5 to topic 12 ("�
 
 - The reader's pager (prev/next chapter) still jumps by plan week (after UCS comes "קופה ראשית"); making it follow topics would change a deliberate rule and its test.
 - A topic with no box on the path map gets no mark on the map at all; a small "not on the map" line could help the first days (פתיחה, יסודות).
+
+## After loop 10: independent review (1.10.0)
+
+- Done: item 15 (review page "חזרה"), in the system, the course site and the demo.
+- Done: GameDay "מה צריך להיות ב-lab לפני הסשן הראשון" (the rolling lab is empty after NetApp 7); lab experiment 1 and self-check 3 fit blades behind an FI.
+- Checked against NetApp's KB: with the HA interconnect down, takeover is disabled.
+- Still open: 11 (glossary links at first use), 12 (mini path diagram), 18 (glossary-first search), 3 (field stories, need Peleg).

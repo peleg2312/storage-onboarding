@@ -664,14 +664,14 @@ def topic_done_card(uid, parts, i):
 
 
 # ---------- self-check marks and the review page ("חזרה") ----------
-# The "בדוק את עצמך" questions of the chapters. The trainee marks each one "ידעתי" or "לא ידעתי"; the review page brings
+# The "בדוק את עצמך" questions of the chapters. The trainee marks each one "כן" or "לא"; the review page brings
 # back what was not known, mixed with questions from every chapter already read. Only the trainee sees any of it.
 
 SELF_RX = re.compile(r'<details class="sc"[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>', re.S)
 SELF_NO_RX = re.compile(r"^\s*\d+\.\s*")
 REVIEW_ROUND = 8
-REVIEW_REST = 600         # a question just marked "לא ידעתי" waits a little before it comes back
-REVIEW_KNOWN = 2 * 86400  # one marked "ידעתי" comes back on another day
+REVIEW_REST = 600         # a question just marked "לא" waits a little before it comes back
+REVIEW_KNOWN = 2 * 86400  # one marked "כן" comes back on another day
 
 
 def self_questions(html):
@@ -738,7 +738,7 @@ def review_pool(uid):
 
 
 def review_round(pool, now, whole_topic=False):
-    """The next questions to ask: first what was marked "לא ידעתי" (oldest first), then questions not asked yet, then ones
+    """The next questions to ask: first what was marked "לא" (oldest first), then questions not asked yet, then ones
     known a while ago. The topics alternate inside each group, so one round never sits on one topic. For one topic (before
     its exam) what was marked just now is allowed too, at the end."""
     groups = [[], [], [], []]
@@ -762,7 +762,7 @@ def review_round(pool, now, whole_topic=False):
 
 
 def review_due(uid):
-    """For the home: how many questions can be reviewed now, and how many of them are marked "לא ידעתי"."""
+    """For the home: how many questions can be reviewed now, and how many of them are marked "לא"."""
     due = review_round(review_pool(uid), time.time())
     return {"due": len(due), "again": sum(1 for x in due if x["v"] == "n")}
 

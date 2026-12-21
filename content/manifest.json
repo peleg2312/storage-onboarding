@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-21T20:06:46Z",
+  "generated_at": "2026-12-21T20:31:00Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "b996816155a6b67c62ab5d355f5ab24c52835343933c7ff47a2e9ae704e95a71",
-    "html_bytes": 2203302,
-    "scripts_folder": "gds3",
+    "html_sha256": "06d98ac070c4d271812a92207d66fe5fc0c5484f10f175fb8f27d70cd5e4ee45",
+    "html_bytes": 2213842,
+    "scripts_folder": "scripts",
     "scripts_files": 32,
-    "scripts_sha256": "c4a63ee4ff48ddb3100f0aff286c55e8b2b91368e2410c0413870436107c0fd7"
+    "scripts_sha256": "2d2b1dd0e2cd71e7e85d591b8d44da1968abf89187addf3251588c5dc1825f0d"
   },
   "course": {
     "title": "חפיפת צוות אחסון",
@@ -32,8 +32,8 @@
       "sanset_gameday": 4,
       "lab": 48,
       "read_only": 36,
-      "paper": 17,
-      "unspecified": 33
+      "paper": 14,
+      "unspecified": 36
     },
     "tasks_by_mode": {
       "lab": 50,
@@ -189,8 +189,8 @@
     {
       "week": 10,
       "label": "שלב 10",
-      "summary_js": "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל",
-      "chapters_text": "GameDay מעשי (11 תרחישים) ו-Boss fight (כמה תקלות בבת אחת, בשכבות שונות), פרויקט סיום, כוננות צל",
+      "summary_js": "GameDay מעשי (11 תרחישים) ותרגיל משולב, פרויקט סיום, כוננות צל",
+      "chapters_text": "GameDay מעשי (11 תרחישים) ותרגיל משולב (כמה תקלות בבת אחת, בשכבות שונות), פרויקט סיום, כוננות צל",
       "hours_raw": null,
       "hours_approx": null,
       "milestone": "מתקן לבד תקלה אמיתית ב-lab, מציג את פרויקט הסיום לוועדה (שני ותיקים ששואלים שאלות קשות), ומשתתף בכוננות צל (מקבל כל קריאה של הצוות ומנתח אותה לבד, לצד הכונן)",
@@ -236,7 +236,7 @@
     ],
     [
       "שלב 10",
-      "GameDay מעשי (11 תרחישים) ו-Boss fight, פרויקט סיום, כוננות צל"
+      "GameDay מעשי (11 תרחישים) ותרגיל משולב, פרויקט סיום, כוננות צל"
     ]
   ],
   "time_estimate": {

@@ -431,8 +431,8 @@
   });
 
   /* ---------- "בדוק את עצמך": the answers open freely and nothing is graded. Under each open answer a small
-     "ידעתי / לא ידעתי" that only the trainee sees (saved on the server, so it follows them to any PC). A question
-     marked "לא ידעתי" shows "חזור לזה" on its line and comes back on the review page ("חזרה"). ---------- */
+     "עניתי נכון? כן / לא" that only the trainee sees (saved on the server, so it follows them to any PC). A question
+     marked "לא" shows "לחזור לזה" on its line and comes back on the review page ("חזרה"). ---------- */
   function scSave(marks) { return App.post("/api/my/selfcheck", {marks: marks}); }
   /* marks an older version kept in this browser: sent once to the server, then removed from here */
   function scMigrate() {
@@ -447,15 +447,15 @@
     marks = marks || {};
     $$("details.sc", body).forEach(function (d, i) {
       var sm = d.querySelector("summary"); if (!sm) return;
-      /* the question's text in one box, so the "חזור לזה" mark sits beside it and never over it */
+      /* the question's text in one box, so the "לחזור לזה" mark sits beside it and never over it */
       var tx = document.createElement("span"); tx.className = "sct";
       while (sm.firstChild) tx.appendChild(sm.firstChild);
       sm.appendChild(tx);
-      var back = document.createElement("span"); back.className = "scback"; back.textContent = "חזור לזה";
+      var back = document.createElement("span"); back.className = "scback"; back.textContent = "לחזור לזה";
       sm.appendChild(back);
-      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "ידעת את התשובה? רק אתה רואה את זה");
-      row.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">ידעתי</button>' +
-        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">רק אתה רואה את זה. מה שלא ידעת יחזור אליך ב<a href="#/practice">חזרה</a>.</span>';
+      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "עניתי נכון? רק אתה רואה את זה");
+      row.innerHTML = '<span class="sck">עניתי נכון?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">כן</button>' +
+        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא</button><span class="scn">רק אתה רואה את זה. מה שסימנת "לא" יחזור אליך ב<a href="#/practice">חזרה</a>.</span>';
       /* the row is added when the answer is first opened (a closed answer keeps nothing clickable inside) */
       function place() { if (d.open && !row.parentNode) d.appendChild(row); }
       d.addEventListener("toggle", place); place();
@@ -475,7 +475,7 @@
     });
   }
 
-  /* ---------- "חזרה": questions from chapters already read, one at a time. First what was marked "לא ידעתי", then
+  /* ---------- "חזרה": questions from chapters already read, one at a time. First what was marked "לא", then
      questions from all the topics mixed. No score, no count of right answers, no times: a short round and out. ---------- */
   App.route("/practice", function (v, p, q) {
     var part = q.part || "";
@@ -494,13 +494,13 @@
       function ask(move) {
         var x = items[at];
         box.innerHTML = '<section class="card rvone" aria-labelledby="rvh"><div class="rvtop"><span>' + esc(x.part) + " · " + esc(x.title) + '</span><span class="muted">שאלה ' + (at + 1) + " מתוך " + items.length + "</span></div>" +
-          '<h2 id="rvh" dir="auto">' + x.q + "</h2>" + (x.v === "n" ? '<p class="rvn">בפעם הקודמת סימנת "לא ידעתי".</p>' : "") +
+          '<h2 id="rvh" dir="auto">' + x.q + "</h2>" + (x.v === "n" ? '<p class="rvn">בפעם הקודמת סימנת שלא ענית נכון.</p>' : "") +
           '<div class="rva prose" id="rva" hidden>' + x.a + '</div><div class="rvact"><button type="button" class="btn pri" id="rvshow">הצגת התשובה</button></div></section>';
         H.enhanceContent(box);
         $("#rvshow").addEventListener("click", function () {
           $("#rva").hidden = false;
           var act = box.querySelector(".rvact");
-          act.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn" data-v="k">ידעתי</button><button type="button" class="btn" data-v="n">לא ידעתי</button>' +
+          act.innerHTML = '<span class="sck">עניתי נכון?</span><button type="button" class="btn" data-v="k">כן</button><button type="button" class="btn" data-v="n">לא</button>' +
             '<a class="rvch" href="#/ch/' + esc(x.chapter) + '">לפרק</a>';
           $$("[data-v]", act).forEach(function (b) {
             b.addEventListener("click", function () {
@@ -517,8 +517,8 @@
       }
       function end() {
         box.innerHTML = '<section class="card rvend"><h2 id="rvend">סוף הסבב</h2>' + (back.length ?
-          '<p>השאלות שסימנת "לא ידעתי" יחזרו אליך כאן. כדאי לקרוא שוב את החלק שלהן בפרק:</p><ul class="rvback">' + back.map(function (x) { return '<li><a href="#/ch/' + esc(x.chapter) + '">' + esc(x.title) + "</a><span dir=\"auto\">" + x.q + "</span></li>"; }).join("") + "</ul>" :
-          "<p>ידעת את כל השאלות בסבב הזה. הן יחזרו בהמשך, כדי שהחומר יישאר.</p>") +
+          '<p>השאלות שלא ענית עליהן נכון יחזרו אליך כאן. כדאי לקרוא שוב את החלק שלהן בפרק:</p><ul class="rvback">' + back.map(function (x) { return '<li><a href="#/ch/' + esc(x.chapter) + '">' + esc(x.title) + "</a><span dir=\"auto\">" + x.q + "</span></li>"; }).join("") + "</ul>" :
+          "<p>ענית נכון על כל השאלות בסבב הזה. הן יחזרו בהמשך, כדי שהחומר יישאר.</p>") +
           '<div class="rvact"><a class="btn pri" href="#/">להמשיך בחפיפה</a>' + (d.more ? '<button type="button" class="btn" id="rvmore">עוד סבב</button>' : "") + "</div></section>";
         var m = $("#rvmore"); if (m) m.addEventListener("click", function () { App.render(); });
         focus("#rvend");
@@ -530,7 +530,7 @@
   function reviewCard(rv) {
     if (!rv || !rv.due) return "";
     return '<a class="resume rvhome" id="rvhome" href="#/practice"><span class="rsic" aria-hidden="true">' + H.icon("book") + '</span><span class="grow"><span class="k">חזרה קצרה</span><b>' +
-      (rv.again ? H.plural(rv.again, "שאלה אחת שסימנת \"לא ידעתי\"", "שאלות שסימנת \"לא ידעתי\"") : "שאלות מפרקים שכבר קראת") + '</b><span class="s">כמה שאלות מנושאים שונים, אחת אחרי השנייה.</span></span><span class="btn" aria-hidden="true">לחזרה</span></a>';
+      (rv.again ? H.plural(rv.again, "שאלה אחת לחזור עליה", "שאלות לחזור עליהן") : "שאלות מפרקים שכבר קראת") + '</b><span class="s">כמה שאלות מנושאים שונים, אחת אחרי השנייה.</span></span><span class="btn" aria-hidden="true">לחזרה</span></a>';
   }
 
   /* ---------- where the trainee stopped: the chapter and the section at the top of the screen, saved on the
@@ -761,7 +761,7 @@
       var now;
       var g = d.gate;
       if (!next && g && g.status !== "approved") now = {k: "מחכים לחופף", t: g.chapter_title || g.title, s: "ביקשת מבחן. החופף יקבע איתך מועד ויבחן אותך, ואחרי שעוברים נפתח הנושא הבא.", href: "#/ch/" + esc(g.chapter_id), b: "למבחן"};
-      else if (!next) now = {k: "סיימת את כל התוכנית", t: "כל הכבוד", s: "כל הפרקים פתוחים לקריאה חוזרת.", href: "#/course", b: "לתוכנית החפיפה"};
+      else if (!next) now = {k: "סיימת את כל התוכנית", t: "כל הנושאים הושלמו", s: "כל הפרקים נשארים פתוחים לעיון.", href: "#/course", b: "לתוכנית החפיפה"};
       else if (next.task && next.task.kind === "exam") now = g && g.status === "needs_work" ?
         {k: "הצעד הבא: לחזור על החומר", t: g.chapter_title || next.task.title, s: "החופף כתב מה לחזור עליו. עוברים על הרשימה, ואז מבקשים מבחן שוב.", href: "#/ch/" + esc(next.task.chapter_id), b: "לרשימה"} :
         {k: "הצעד הבא: מבחן", t: (g && g.chapter_title) || next.task.title, s: "חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.", href: "#/ch/" + esc(next.task.chapter_id), b: "למבחן"};

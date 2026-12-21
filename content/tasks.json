@@ -3853,10 +3853,8 @@
       "title": "תיק 1: הלטנסי של 02:00",
       "title_html": "תיק 1: הלטנסי של 02:00",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
-      "kind_signals": [
-        "tabletop_chapter"
-      ],
+      "kind_reason": "level 4 question that names no system or tool to work on",
+      "kind_signals": [],
       "mode": "paper",
       "mode_source": "site",
       "badges": [],
@@ -3882,10 +3880,8 @@
       "title": "תיק 2: 24GB",
       "title_html": "תיק 2: 24GB",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
-      "kind_signals": [
-        "tabletop_chapter"
-      ],
+      "kind_reason": "level 4 question that names no system or tool to work on",
+      "kind_signals": [],
       "mode": "paper",
       "mode_source": "site",
       "badges": [],
@@ -3911,10 +3907,8 @@
       "title": "תיק 3: המחיקה ההמונית",
       "title_html": "תיק 3: המחיקה ההמונית",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
-      "kind_signals": [
-        "tabletop_chapter"
-      ],
+      "kind_reason": "level 4 question that names no system or tool to work on",
+      "kind_signals": [],
       "mode": "paper",
       "mode_source": "site",
       "badges": [],
@@ -3940,10 +3934,8 @@
       "title": "תיק 4: נוד שלא מקבל volume",
       "title_html": "תיק 4: נוד שלא מקבל volume",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
-      "kind_signals": [
-        "tabletop_chapter"
-      ],
+      "kind_reason": "level 4 question that names no system or tool to work on",
+      "kind_signals": [],
       "mode": "paper",
       "mode_source": "site",
       "badges": [],
@@ -3968,11 +3960,10 @@
       "level_label": "רמה 4 · חקירה",
       "title": "תיק 5: TxWait של 150%",
       "title_html": "תיק 5: TxWait של 150%",
-      "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
+      "kind": "unspecified",
+      "kind_reason": "no explicit marker for paper, lab, read-only or GameDay",
       "kind_signals": [
-        "works_on_a_system",
-        "tabletop_chapter"
+        "works_on_a_system"
       ],
       "mode": "paper",
       "mode_source": "site",
@@ -3998,11 +3989,10 @@
       "level_label": "רמה 4 · חקירה",
       "title": "תיק 6: datastore מלא, LUN עם מקום",
       "title_html": "תיק 6: datastore מלא, LUN עם מקום",
-      "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
+      "kind": "unspecified",
+      "kind_reason": "no explicit marker for paper, lab, read-only or GameDay",
       "kind_signals": [
-        "works_on_a_system",
-        "tabletop_chapter"
+        "works_on_a_system"
       ],
       "mode": "paper",
       "mode_source": "site",
@@ -4028,11 +4018,10 @@
       "level_label": "רמה 4 · חקירה",
       "title": "תיק 7: host שעולה 40 דקות",
       "title_html": "תיק 7: host שעולה 40 דקות",
-      "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
+      "kind": "unspecified",
+      "kind_reason": "no explicit marker for paper, lab, read-only or GameDay",
       "kind_signals": [
-        "works_on_a_system",
-        "tabletop_chapter"
+        "works_on_a_system"
       ],
       "mode": "paper",
       "mode_source": "site",
@@ -4059,10 +4048,8 @@
       "title": "תיק 8: אחרי שדרוג OpenShift",
       "title_html": "תיק 8: אחרי שדרוג OpenShift",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
-      "kind_signals": [
-        "tabletop_chapter"
-      ],
+      "kind_reason": "level 4 question that names no system or tool to work on",
+      "kind_signals": [],
       "mode": "paper",
       "mode_source": "site",
       "badges": [],
@@ -4088,10 +4075,9 @@
       "title": "תיק 9: תחזוקה ב-fabric A הפילה VMs",
       "title_html": "תיק 9: תחזוקה ב-fabric A הפילה VMs",
       "kind": "paper",
-      "kind_reason": "chapter intro says its tasks are a tabletop game ('משחק שולחני'); nothing is really broken",
+      "kind_reason": "level 4 question that names no system or tool to work on",
       "kind_signals": [
-        "names_one_real_object",
-        "tabletop_chapter"
+        "names_one_real_object"
       ],
       "mode": "paper",
       "mode_source": "site",

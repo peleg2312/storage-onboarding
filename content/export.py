@@ -554,7 +554,7 @@ def parse_gameday(sec_inner, gd_tasks, copied_scripts, scripts_dir):
             warn("gameday: overview row %s has no hands-on task" % n)
 
     # Boss fight
-    bf = slice_after_heading(sec_inner, r"^Boss fight$", "h2", ("h2",))
+    bf = slice_after_heading(sec_inner, r"^(?:Boss fight|תרגיל משולב)$", "h2", ("h2",))
     if bf is not None:
         intro = re.search(r"<p>(.*?)</p>", bf, re.S)
         combos = []

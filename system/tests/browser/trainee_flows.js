@@ -753,7 +753,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     check("topic done: it closes", await pp.locator("#tdone").count() === 0);
     await pp.reload(); await pp.waitForSelector("#view h1"); await pp.waitForTimeout(300);
     check("topic done: closed stays closed", await pp.locator("#tdone").count() === 0);
-    /* self-check: the answer opens freely; "לא ידעתי" stays in this browser and shows "חזור לזה" next time */
+    /* self-check: the answer opens freely; "לא" is saved and shows "לחזור לזה" next time */
     await go(pp, "#/ch/disks");
     const sc = pp.locator("#chbody details.sc").first();
     check("self-check: no buttons inside a closed answer", await sc.locator(".scmark").count() === 0);
@@ -765,7 +765,11 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     check("self-check: 'חזור לזה' shows on the question next time", await pp.locator("#chbody details.sc").first().locator(".scback").isVisible());
     check("self-check: other questions stay plain", !(await pp.locator("#chbody details.sc").nth(1).locator(".scback").isVisible()));
     /* the review page: one question at a time, the answer behind a button, the mark saved, a calm end */
-    await go(pp, "#/practice");
+    check("review: nothing to ask before a chapter is read", (await (async () => { await go(pp, "#/practice"); return pp.locator("#prac .btn.pri").count(); })()) === 1);
+    await pp.evaluate(() => Promise.all(["storage-types", "array"].map((c) => App.post("/api/my/read/" + c, {}))));
+    await go(pp, "#/");
+    check("review: the home offers it, and not as a second red step", await pp.locator("#rvhome").count() === 1 && await pp.locator("#rvhome .btn.pri").count() === 0);
+    await pp.locator("#rvhome").click(); await pp.waitForSelector("#rvshow");
     check("review: a question, its answer hidden", await pp.locator("#rvh").isVisible() && !(await pp.locator("#rva").isVisible()));
     await pageOk(pp, pw2, "review question");
     const rvN = +(await pp.locator(".rvtop .muted").textContent()).match(/(\d+)\s*$/)[1];
@@ -779,6 +783,7 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     check("review: no score on the page", !/\d+\s*(%|נקודות)/.test(await pp.locator("#prac").textContent()));
     await pageOk(pp, pw2, "review end");
     /* the exact place: a paragraph in the middle of a section comes back at the same height */
+    await pp.evaluate(() => App.post("/api/my/read/array", { read: false }));
     await go(pp, "#/ch/array");
     const mark = await pp.evaluate(() => { const ps = [...document.querySelectorAll("#chbody > p, #chbody > section > p")]; const p = ps[Math.floor(ps.length / 2)];
       scrollTo(0, p.getBoundingClientRect().top + scrollY - 300); return { t: p.textContent.slice(0, 50), top: Math.round(p.getBoundingClientRect().top) }; });

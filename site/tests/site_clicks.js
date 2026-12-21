@@ -198,7 +198,7 @@ async function desktopSuite(browser, sandbox) {
     return await f.evaluate(() => document.querySelector('#markread').getAttribute('aria-pressed') === 'false' && !document.querySelector('#rdbar #tdone')) || 'still marked';
   });
   await go(f, 'disks');
-  await check(`${tag} self-check: "לא ידעתי" stays local and shows "חזור לזה"`, async () => {
+  await check(`${tag} self-check: "לא" stays local and shows "לחזור לזה"`, async () => {
     const d = f.locator('#c-disks details.sc').first();
     await d.locator('summary').click(T);
     await d.locator('.scmark button[data-sc="n"]').click(T);
