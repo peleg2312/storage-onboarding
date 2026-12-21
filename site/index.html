@@ -138,6 +138,8 @@ body.lock{overflow:hidden}
 </style>
 <section class="band">
   <h2>הנושאים</h2>
+  <div class="nextup" id="nextup" hidden></div>
+  <div id="tdhome" hidden></div>
   <p class="hp" id="hp"></p>
   <ol class="tmap" id="topics"></ol>
 <p class="legend">לומדים לפי הסדר שבפרק <a href="#start">איך עובדים עם החפיפה</a>, ושם גם אבני הדרך ומה עושים ביום הראשון.</p>
@@ -145,7 +147,7 @@ body.lock{overflow:hidden}
 <section class="band" style="padding-top:0">
   <h2>הפרקים לפי נושא</h2>
   <div class="parts" id="parts"></div>
-  <p class="legend">המספר ליד כל פרק: משימות שסומנו "בוצע" מתוך המשימות בפרק. הסימון נשמר רק בדפדפן הזה.</p>
+  <p class="legend">הסימון ליד כל פרק: קראת אותו. המספר: משימות שסומנו "בוצע" מתוך המשימות בפרק. הסימונים נשמרים רק בדפדפן הזה.</p>
 </section>
 </main>
 
@@ -19208,6 +19210,7 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 </tr>
 </tbody>
 </table></div></section>
+    <div class="rdbar" id="rdbar" hidden></div>
     <div class="nav2" id="nav2"></div>
   </article>
 </div>
@@ -19229,9 +19232,16 @@ const save=()=>{if(store==="local"){try{localStorage.setItem(KEY,JSON.stringify(
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cnt=(()=>{const m=new Map();CH.forEach(c=>{const sec=document.getElementById("c-"+c.id);const ks=sec?[...sec.querySelectorAll("[data-ex]")].map(e=>e.dataset.ex):[];m.set(c.id,ks);c.n=ks.length});return id=>(m.get(id)||[]).filter(k=>done[k]).length})();/*design-v2: count only tasks on the page, saved data untouched*/
+/* progress-v1 (loop 5): reading counts. "קראתי את הפרק" keeps done["r:<id>"]; a topic's progress is chapters read plus tasks
+   marked, over chapters plus tasks. No dates, no times, no score. */
+const isRd=id=>!!done["r:"+id];
+const rdn=cs=>cs.filter(c=>isRd(c.id)).length;
 const ppg=p=>{const cs=CH.filter(c=>c.p===p),n=cs.reduce((a,c)=>a+c.n,0),d=cs.reduce((a,c)=>a+cnt(c.id),0);return n?` <span class="pg${d===n?" full":""}">${d}/${n}</span>`:""};
-const pdn=cs=>[cs.reduce((a,c)=>a+cnt(c.id),0),cs.reduce((a,c)=>a+c.n,0)],pct=([d,n])=>n?Math.round(100*d/n):0;
-const metaH=c=>{const pi=CH.filter(x=>x.p===c.p),k=pi.indexOf(c)+1,d=cnt(c.id);return `<span>פרק <b>${k}</b> מתוך ${pi.length} בנושא</span>${c.n?`<span class="mp${d===c.n?" full":""}">בוצעו <b>${d}</b> מתוך ${c.n} משימות</span>`:""}`};
+const pdn=cs=>[cs.reduce((a,c)=>a+cnt(c.id),0)+rdn(cs),cs.reduce((a,c)=>a+c.n,0)+cs.length],pct=([d,n])=>n?Math.round(100*d/n):0;
+const tdn=cs=>[cs.reduce((a,c)=>a+cnt(c.id),0),cs.reduce((a,c)=>a+c.n,0)];
+const full=p=>{const cs=CH.filter(c=>c.p===p);return cs.every(c=>isRd(c.id)&&cnt(c.id)===c.n)};
+const metaH=c=>{const pi=CH.filter(x=>x.p===c.p),k=pi.indexOf(c)+1,d=cnt(c.id);return `<span>פרק <b>${k}</b> מתוך ${pi.length} בנושא</span>${c.n?`<span class="mp${d===c.n?" full":""}">בוצעו <b>${d}</b> מתוך ${c.n} משימות</span>`:""}${isRd(c.id)?`<span class="mp full rdm">נקרא</span>`:""}`};
+const rck=c=>`<i class="rk${isRd(c.id)?" y":""}" aria-hidden="true"></i>${isRd(c.id)?'<span class="sr">(נקרא) </span>':""}`;
 const pgt=c=>c.n?`<span class="pg${cnt(c.id)===c.n?" full":""}">${cnt(c.id)}/${c.n}</span>`:"";
 const parts=[...new Set(CH.map(c=>c.p))];
 /* Clipboard: the async API is refused in a sandboxed frame without clipboard permission; execCommand("copy") still works
@@ -19245,15 +19255,55 @@ async function copyText(t){
 function selectIn(el){if(!el)return;try{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}catch(e){}}
 
 function drawHome(){
-  /* the home shows topics (a chapter's part, in chapter order, library last); WEEKS stays as data for the importer only */
-  let k=0;$("#topics").innerHTML=parts.map(p=>{const cs=CH.filter(c=>c.p===p),lib=p==="ספרייה",dn=pdn(cs),nx=cs.find(c=>cnt(c.id)<c.n)||cs[0];
-    if(!lib)k++;return `<li><a class="tpc${lib?" lib":""}${dn[1]&&dn[0]===dn[1]?" full":""}" href="#${nx.id}" style="--p:${pct(dn)}%"><b><i>${lib?"":k}</i>${esc(p)}</b><span>${cs.length===1?"פרק אחד":cs.length+" פרקים"}${dn[1]?` · ${dn[0]}/${dn[1]} משימות`:""}</span></a></li>`}).join("");
-  $("#parts").innerHTML=parts.map(p=>`<div class="part" style="--p:${pct(pdn(CH.filter(c=>c.p===p)))}%"><h3 class="ph">${esc(p)}${ppg(p)}</h3>${CH.filter(c=>c.p===p).map(c=>`<a href="#${c.id}"><span>${esc(c.t)}</span>${pgt(c)}</a>`).join("")}</div>`).join("");
-  const hp=$("#hp"),all=pdn(CH);if(hp)hp.innerHTML=`<span>סומנו <b>${all[0]}</b> מתוך ${all[1]} משימות</span><span class="bar" style="--p:${pct(all)}%" aria-hidden="true"></span>`;
+  /* the home shows topics (a chapter's part, in chapter order, library last); WEEKS stays as data for the importer only.
+     A topic card opens its first chapter not read or with tasks still open. */
+  let k=0;$("#topics").innerHTML=parts.map(p=>{const cs=CH.filter(c=>c.p===p),lib=p==="ספרייה",dn=pdn(cs),tn=tdn(cs),nx=cs.find(c=>!isRd(c.id)||cnt(c.id)<c.n)||cs[0];
+    if(!lib)k++;return `<li><a class="tpc${lib?" lib":""}${!lib&&full(p)?" full":""}" href="#${nx.id}" style="--p:${lib?0:pct(dn)}%"><b><i>${lib?"":k}</i>${esc(p)}</b><span>${cs.length===1?"פרק אחד":cs.length+" פרקים"}${!lib&&rdn(cs)?` · נקראו ${rdn(cs)}`:""}${tn[1]?` · ${tn[0]}/${tn[1]} משימות`:""}</span></a></li>`}).join("");
+  $("#parts").innerHTML=parts.map(p=>`<div class="part" style="--p:${pct(pdn(CH.filter(c=>c.p===p)))}%"><h3 class="ph">${esc(p)}${ppg(p)}</h3>${CH.filter(c=>c.p===p).map(c=>`<a href="#${c.id}">${rck(c)}<span>${esc(c.t)}</span>${pgt(c)}</a>`).join("")}</div>`).join("");
+  const plan=CH.filter(c=>c.p!=="ספרייה"),hp=$("#hp"),all=tdn(CH),rd=rdn(plan);if(hp)hp.innerHTML=`<span>קראת <b>${rd}</b> מתוך ${plan.length} פרקים</span><span>סומנו <b>${all[0]}</b> מתוך ${all[1]} משימות</span><span class="bar" style="--p:${pct(pdn(plan))}%" aria-hidden="true"></span>`;
+  drawNext();drawTopicDone();
+}
+/* the one next step on the home: back to the exact place where reading stopped, and the first chapter not read yet */
+function drawNext(){
+  const el=$("#nextup");if(!el)return;
+  const last=done["x:last"],lc=last&&CH.find(c=>c.id===last.id),un=CH.find(c=>c.p!=="ספרייה"&&!isRd(c.id));
+  let h="";
+  if(lc)h+=`<a class="nu go" id="resume" href="#${lc.id}" data-b="${last.b>=0?last.b:""}" data-o="${last.o||0}"><small>להמשיך מאיפה שעצרת</small><b>${esc(lc.t)}</b></a>`;
+  if(un&&(!lc||un.id!==lc.id))h+=`<a class="nu" href="#${un.id}"><small>${lc?"הפרק הבא שלא קראת":"להתחיל לקרוא"}</small><b>${esc(un.t)}</b></a>`;
+  el.innerHTML=h;el.hidden=!h;
+}
+/* a finished topic: every chapter read and every task marked. A calm card with what you can do now (the can-do lines of
+   its chapters, one from each first) and the next topic. No confetti, no points. */
+function canOf(p){const out=[];CH.filter(c=>c.p===p).forEach(c=>{const s=document.getElementById("c-"+c.id);out.push(s?[...s.querySelectorAll(".box.note.can li")].map(li=>li.textContent.trim()).filter(Boolean):[])});return out}
+function doneCard(p,home){
+  const ls=canOf(p),pick=[];for(let k=0;pick.length<6&&ls.some(l=>l[k]!=null);k++)ls.forEach(l=>{if(l[k]!=null&&pick.length<6)pick.push(l[k])});
+  const rest=[].concat(...ls).filter(l=>!pick.includes(l)),pl=parts.filter(x=>x!=="ספרייה"),np=pl[pl.indexOf(p)+1],nc=np&&CH.find(c=>c.p===np);
+  const cs=CH.filter(c=>c.p===p),nt=cs.reduce((a,c)=>a+c.n,0),li=l=>`<li>${esc(l)}</li>`;
+  return `<section class="tdone" id="tdone" aria-labelledby="tdone-h"><h2 id="tdone-h">סיימת את הנושא ${esc(p)}</h2><p class="s">${cs.length===1?"קראת את הפרק":`קראת את כל ${cs.length} הפרקים`}${nt?(nt===1?" וביצעת את המשימה.":` וביצעת את כל ${nt} המשימות.`):"."}</p>`+
+    (pick.length?`<b class="tdl">מה אתה יודע לעשות עכשיו</b><ul class="tdcan">${pick.map(li).join("")}</ul>`+(rest.length?`<details class="tdmore"><summary>עוד ${rest.length} דברים שלמדת בנושא</summary><ul class="tdcan">${rest.map(li).join("")}</ul></details>`:""):"")+
+    `<div class="tdact">${nc?`<a class="tdgo" href="#${nc.id}">לנושא הבא: ${esc(np)}</a>`:`<span class="s">זה היה הנושא האחרון בתוכנית.</span>`}${home?`<button type="button" class="tdx" id="tdclose">סגירה</button>`:""}</div></section>`;
+}
+function drawTopicDone(){
+  const el=$("#tdhome");if(!el)return;
+  /* the last topic finished, before the first topic still open */
+  let lastFull=null;for(const p of parts){if(p==="ספרייה")continue;if(full(p))lastFull=p;else break}
+  if(!lastFull||done["x:tdone"]===lastFull){el.innerHTML="";el.hidden=true;return}
+  el.innerHTML=doneCard(lastFull,true);el.hidden=false;
+  $("#tdclose").addEventListener("click",()=>{done["x:tdone"]=lastFull;save();el.innerHTML="";el.hidden=true});
+}
+/* the read mark at the end of a chapter; the card appears there when this mark (or a task) finished the topic */
+function drawRead(c,wasFull){
+  const el=$("#rdbar");if(!el)return;
+  if(!c){el.innerHTML="";el.hidden=true;return}
+  el.hidden=false;const r=isRd(c.id);
+  el.innerHTML=`<div class="rdrow${r?" y":""}"><div><b>${r?"קראת את הפרק":"סיימת לקרוא את הפרק?"}</b><small>${r?"הפרק נספר בהתקדמות של הנושא. אפשר לחזור אליו בכל זמן.":"הסימון נספר בהתקדמות של הנושא, ונשמר בדפדפן הזה."}</small></div><button type="button" id="markread" aria-pressed="${r}">${r?"ביטול הסימון":"קראתי את הפרק"}</button></div>`+
+    (wasFull===false&&full(c.p)?doneCard(c.p,false):"");
+  $("#markread").addEventListener("click",()=>{const was=full(c.p);if(isRd(c.id))delete done["r:"+c.id];else done["r:"+c.id]=true;save();drawRead(c,was);drawNav(cur);
+    const m=document.getElementById("meta-"+c.id);if(m)m.innerHTML=metaH(c);const t=$("#tdone");if(t){t.setAttribute("tabindex","-1");t.scrollIntoView({block:"center"});t.focus({preventScroll:true})}});
 }
 function drawNav(cur){
   const cp=(CH.find(c=>c.id===cur)||{}).p;
-  const navHtml=`<a class="home" href="#home"><span>דף הבית</span></a>`+parts.map(p=>{const cs=CH.filter(c=>c.p===p);return `<details${p===cp?" open":""}><summary>${esc(p)} · ${cs.length}</summary>`+cs.map(c=>`<a href="#${c.id}"${c.id===cur?' aria-current="page"':""}><span>${esc(c.t)}</span>${pgt(c)}</a>`).join("")+`</details>`}).join("");
+  const navHtml=`<a class="home" href="#home"><span>דף הבית</span></a>`+parts.map(p=>{const cs=CH.filter(c=>c.p===p);return `<details${p===cp?" open":""}><summary>${esc(p)} · ${p==="ספרייה"?cs.length:rdn(cs)+"/"+cs.length}</summary>`+cs.map(c=>`<a href="#${c.id}"${c.id===cur?' aria-current="page"':""}>${rck(c)}<span>${esc(c.t)}</span>${pgt(c)}</a>`).join("")+`</details>`}).join("");
   $("#nav").innerHTML=navHtml;$("#drawer .dl").innerHTML=navHtml;
 }
 
@@ -19268,16 +19318,32 @@ document.querySelectorAll("section.ch").forEach(sec=>{
 });
 document.querySelectorAll(".done input").forEach(cb=>{
   const id=cb.dataset.ex;cb.checked=!!done[id];cb.closest(".ex").classList.toggle("ok",cb.checked);
-  cb.addEventListener("change",()=>{done[id]=cb.checked;if(!cb.checked)delete done[id];save();cb.closest(".ex").classList.toggle("ok",cb.checked);drawNav(cur);drawHome();const m=cur&&document.getElementById("meta-"+cur);if(m)m.innerHTML=metaH(CH.find(x=>x.id===cur))});
+  cb.addEventListener("change",()=>{const cc=CH.find(x=>x.id===cur),was=cc?full(cc.p):null;done[id]=cb.checked;if(!cb.checked)delete done[id];save();cb.closest(".ex").classList.toggle("ok",cb.checked);drawNav(cur);drawHome();const m=cur&&document.getElementById("meta-"+cur);if(m)m.innerHTML=metaH(cc);if(cc)drawRead(cc,was)});
 });
 
+/* "בדוק את עצמך": answers open freely, nothing is graded. Under an open answer a small "ידעתי / לא ידעתי" kept in
+   this browser only; a question marked "לא ידעתי" shows "חזור לזה" on its line. */
+document.querySelectorAll("section.ch").forEach(sec=>{
+  sec.querySelectorAll("details.sc").forEach((d,i)=>{
+    const key="sc:"+sec.dataset.id+":"+i,sm=d.querySelector("summary");if(!sm)return;
+    const tx=document.createElement("span");tx.className="sct";while(sm.firstChild)tx.appendChild(sm.firstChild);sm.appendChild(tx);
+    const back=document.createElement("span");back.className="scback";back.textContent="חזור לזה";sm.appendChild(back);
+    const row=document.createElement("div");row.className="scmark";row.setAttribute("role","group");row.setAttribute("aria-label","ידעת את התשובה? נשמר רק אצלך");
+    row.innerHTML='<span class="sck">ידעת את התשובה?</span><button type="button" data-sc="k" aria-pressed="false">ידעתי</button><button type="button" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">נשמר רק אצלך</span>';
+    d.appendChild(row);
+    const paint=()=>{const v=done[key]||"";back.hidden=v!=="n";row.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sc===v?"true":"false"))};
+    d._scPaint=paint;
+    row.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{if(done[key]===b.dataset.sc)delete done[key];else done[key]=b.dataset.sc;save();paint()}));
+    paint();
+  });
+});
 let cur="";
 function closeDrawer(){const d=document.getElementById("drawer");if(!d)return;d.classList.remove("open");document.body.classList.remove("lock");document.getElementById("menu").setAttribute("aria-expanded","false")}
 function route(){
   const h=(location.hash||"").slice(1);
   const c=CH.find(x=>x.id===h);
   closeDrawer();
-  if(!c){cur="";$("#home").hidden=false;$("#chapter").hidden=true;drawHome();document.title="חפיפת צוות אחסון";window.scrollTo(0,0);return}
+  if(!c){cur="";drawRead(null);$("#home").hidden=false;$("#chapter").hidden=true;drawHome();document.title="חפיפת צוות אחסון";window.scrollTo(0,0);return}
   cur=c.id;$("#home").hidden=true;$("#chapter").hidden=false;
   document.querySelectorAll("section.ch").forEach(s=>s.hidden=s.dataset.id!==c.id);
   $("#crumb").textContent=c.p;
@@ -19287,8 +19353,19 @@ function route(){
   m.innerHTML=metaH(c);
   const i=CH.indexOf(c),pv=CH[i-1],nx=CH[i+1];
   $("#nav2").innerHTML=(pv?`<a href="#${pv.id}"><small>הקודם</small><b>${esc(pv.t)}</b></a>`:"<span></span>")+(nx?`<a href="#${nx.id}" style="text-align:left"><small>הבא</small><b>${esc(nx.t)}</b></a>`:"");
-  drawNav(c.id);document.title=c.t+" · חפיפת אחסון";window.scrollTo(0,0);
+  drawNav(c.id);drawRead(c);document.title=c.t+" · חפיפת אחסון";window.scrollTo(0,0);
+  /* "להמשיך מאיפה שעצרת": the same block of the chapter at the same height on the screen */
+  if(pend&&pend.id===c.id&&pend.b>=0){const b=blocksOf(c.id)[pend.b];if(b)window.scrollTo(0,Math.max(0,b.getBoundingClientRect().top+scrollY-readLine()+(pend.o||0)))}
+  pend=null;
 }
+/* where reading stopped: the n-th block of the chapter's text at the reading line, kept a moment after scrolling stops */
+let pend=null,placeT=0;
+const readLine=()=>(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr"))||60)+100;
+const blocksOf=id=>{const s=document.getElementById("c-"+id);return s?[...s.querySelectorAll(":scope > *, :scope > section > *")].filter(e=>e.tagName!=="SECTION"):[]};
+addEventListener("scroll",()=>{if(!cur)return;clearTimeout(placeT);placeT=setTimeout(()=>{if(!cur)return;const line=readLine();let b=-1,o=0;
+  blocksOf(cur).forEach((e,i)=>{const t=e.getBoundingClientRect().top;if(t<=line){b=i;o=Math.round(line-t)}});
+  if(scrollY<40)b=-1;const l=done["x:last"];if(l&&l.id===cur&&l.b===b&&Math.abs((l.o||0)-o)<60)return;done["x:last"]={id:cur,b:b,o:b>=0?o:0};save()},700)},{passive:true});
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("#resume");if(!a)return;const id=a.getAttribute("href").slice(1);pend={id:id,b:a.dataset.b===""?-1:+a.dataset.b,o:+a.dataset.o||0};if(location.hash==="#"+id){e.preventDefault();route()}});
 addEventListener("hashchange",route);route();
 
 function openDrawer(){drawNav(cur);$("#drawer").classList.add("open");document.body.classList.add("lock");$("#menu").setAttribute("aria-expanded","true");const a=$("#drawer a[aria-current]");(a||$("#drawer .x")).focus({preventScroll:true});if(a)a.scrollIntoView({block:"center"})}
@@ -19346,11 +19423,12 @@ if(store==="memory"&&window.claude&&typeof window.claude.use==="function"){
     const merged=Object.assign({},saved,done);done=merged;store="db";dbReady=true;
     document.querySelectorAll(".done input").forEach(cb=>{cb.checked=!!done[cb.dataset.ex];cb.closest(".ex").classList.toggle("ok",cb.checked)});
     drawNav(cur);drawHome();const m=cur&&document.getElementById("meta-"+cur);if(m)m.innerHTML=metaH(CH.find(x=>x.id===cur));
+    document.querySelectorAll("details.sc").forEach(d=>{if(d._scPaint)d._scPaint()});if(cur)drawRead(CH.find(x=>x.id===cur));
     note.hidden=true;if(Object.keys(done).length!==Object.keys(saved).length)dbSave();
   }).catch(()=>{});
 }
 
-addEventListener("claude:export",e=>{e.detail.setRows("#parts",CH.map(c=>({"חלק":c.p,"פרק":c.t,"משימות":c.n,"בוצעו":cnt(c.id)})))});
+addEventListener("claude:export",e=>{e.detail.setRows("#parts",CH.map(c=>({"חלק":c.p,"פרק":c.t,"נקרא":isRd(c.id)?"כן":"","משימות":c.n,"בוצעו":cnt(c.id)})))});
 }
 </script>
 <style>
@@ -20270,6 +20348,46 @@ article details.sc>summary{color:var(--ink);font-weight:600}
 article details.sc[open]{background:var(--card);padding-bottom:8px}
 article details.sc>:not(summary){border-inline-start:2px solid var(--line-strong);padding-inline-start:12px;margin:8px 4px 6px}
 /*learn-boxes-end*/
+/*progress-start (loop 5): reading counts, the next step, a finished topic, self-check marks. Block palette: black, white,
+  greys; red only on the one next-step link. No times, no score. Last layer. */
+.rk{flex:none;display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-strong);margin-inline-end:8px;vertical-align:-2px;position:relative}
+.rk.y{background:var(--ink);border-color:var(--ink)}
+.rk.y::after{content:"";position:absolute;inset-inline-start:4px;top:1.5px;width:3px;height:6px;border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.part a .rk+span{flex:1}
+#nav a .rk,#drawer a .rk{margin-top:4px}
+.nextup{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.nextup[hidden],#tdhome[hidden],.rdbar[hidden]{display:none}
+.nextup .nu{display:flex;flex-direction:column;gap:2px;min-height:48px;padding:10px 18px;border:1px solid var(--line-strong);border-radius:12px;text-decoration:none;background:var(--bg);color:var(--ink)}
+.nextup .nu small{color:var(--soft);font-size:13.5px;font-weight:600}
+.nextup .nu.go{border-inline-start:4px solid var(--sig)}
+.nextup .nu:hover{border-color:var(--ink)}
+.rdbar{margin-top:44px}
+.rdrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.rdrow b{display:block;font-size:16.5px}
+.rdrow small{color:var(--soft);font-size:14.5px}
+.rdrow button{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.rdrow.y button{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+.meta .rdm{font-weight:600}
+.tdone{margin:18px 0;padding:20px 22px;border:1px solid var(--line-strong);border-inline-start:4px solid var(--ink);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.tdone h2{margin:0;padding:0;border:0;font-size:clamp(20px,1.6vw,24px)}
+.tdone .s{margin:0;color:var(--soft)}
+.tdone .tdcan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.tdone .tdcan li{position:relative;padding-inline-start:24px}
+.tdone .tdcan li::before{content:"✓";position:absolute;inset-inline-start:2px;color:var(--soft);font-weight:700}
+.tdone .tdmore summary{cursor:pointer;color:var(--soft);min-height:32px}
+.tdone .tdact{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tdone .tdgo{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;background:var(--sig);color:#fff;text-decoration:none;font-weight:600}
+.tdone .tdx{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+details.sc .scback{margin-inline-start:10px;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;padding:1px 9px;white-space:nowrap}
+details.sc .scback[hidden]{display:none}
+details.sc>summary>.sct{flex:1 1 auto;min-width:0}
+details.sc .scback{flex:none;align-self:center}
+article details.sc>.scmark{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:0;padding:0;margin:10px 4px 4px}
+.scmark .sck,.scmark .scn{color:var(--soft);font-size:14px}
+.scmark .scn{font-size:13px}
+.scmark button{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer}
+.scmark button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/*progress-end*/
 </style>
 <script>
 (function(){

@@ -218,6 +218,7 @@
         bindExam($("#exam"), exam);
       }
       chapterSide(body, c, staff, user);
+      if (!staff && App.me.user.role === "trainee") selfCheck(body, ch.id);
       bindToc(v);
       var tb = $("#tocbtn"), toc = $("#toc");
       tb.addEventListener("click", function () {
@@ -244,8 +245,13 @@
       var still = App.stillHere;
       if (q.task && !App.current.refresh) { var tEl = document.getElementById("task-" + q.task); if (tEl) setTimeout(function () { if (still && !still()) return; tEl.scrollIntoView({block: "start"}); tEl.classList.add("flash"); }, 60); }
       /* "continue where you stopped": back to the saved section */
+      else if (q.b && !App.current.refresh && blocksOf(body)[+q.b]) {
+        /* the exact place: the same block at the same height on the screen */
+        var bEl = blocksOf(body)[+q.b], off = +q.o || 0;
+        setTimeout(function () { if (still && !still()) return; window.scrollTo({top: Math.max(0, bEl.getBoundingClientRect().top + window.scrollY - readLine() + off), behavior: "instant"}); }, 60);
+      }
       else if (q.at && !App.current.refresh) { var aEl = document.getElementById(q.at); if (aEl) setTimeout(function () { if (still && !still()) return; aEl.scrollIntoView({block: "start"}); }, 60); }
-      if (!staff && App.me.user.role === "trainee") trackPlace(ch, body, q.at || "");
+      if (!staff && App.me.user.role === "trainee") trackPlace(ch, body, q.at || q.b || "");
     });
   }, {nav: "course"});
 
@@ -274,22 +280,54 @@
 
   function readBar(c, user) {
     if (App.me.user.role !== "trainee") return "";
-    return '<div class="readbar' + (c.read ? " done" : "") + '" id="readbar"><div><b>' + (c.read ? "הפרק מסומן כנקרא" : "סיימת לקרוא?") + '</b><div class="small">' +
-      (c.read ? "אפשר לחזור אליו בכל זמן." : "הסימון מעדכן את ההתקדמות ומעביר לפרק הבא.") + "</div></div>" +
-      '<button type="button" class="btn ' + (c.read ? "" : "pri") + '" id="markread">' + (c.read ? "ביטול הסימון" : "סיימתי לקרוא") + "</button></div>";
+    return '<div class="readbar' + (c.read ? " done" : "") + '" id="readbar"><div><b>' + (c.read ? "קראת את הפרק" : "סיימת לקרוא את הפרק?") + '</b><div class="small">' +
+      (c.read ? "הפרק נספר בהתקדמות של הנושא. אפשר לחזור אליו בכל זמן." : "הסימון נספר בהתקדמות של הנושא, ועוברים לפרק הבא.") + "</div></div>" +
+      '<button type="button" class="btn ' + (c.read ? "" : "pri") + '" id="markread">' + (c.read ? "ביטול הסימון" : "קראתי את הפרק") + "</button></div>";
   }
   function bindReadBar(v, c) {
     var b = $("#markread"); if (!b) return;
     b.addEventListener("click", function () {
       H.busy(b, true);
-      App.post("/api/my/read/" + encodeURIComponent(c.chapter.id), {read: !c.read}).then(function () {
+      App.post("/api/my/read/" + encodeURIComponent(c.chapter.id), {read: !c.read}).then(function (r) {
         App.dropOutline();
+        /* this was the last thing left in the topic: a calm card in place of the bar, the trainee moves on from it */
+        if (!c.read && r && r.topic_done) {
+          var rb = $("#readbar"), w = document.createElement("div");
+          w.innerHTML = topicDoneCard(r.topic_done, false);
+          rb.replaceWith(w.firstChild);
+          var td = $("#tdone"); td.setAttribute("tabindex", "-1"); td.scrollIntoView({block: "center"}); td.focus({preventScroll: true});
+          c.read = true;
+          return;
+        }
         if (!c.read && c.next && c.next.locked) { H.toast("הפרק סומן כנקרא. הפרק הבא נפתח אחרי שעוברים את המבחן עם החופף."); App.refresh("#markread"); }
         else if (!c.read && c.next) { H.toast("הפרק סומן כנקרא. הפרק הבא: " + c.next.title); location.hash = "#/ch/" + c.next.id; }
         else App.refresh("#markread");
       }, function (e) { H.busy(b, false); H.fail(e); });
     });
   }
+  /* a finished topic: what the trainee can do now (the can-do lines of its chapters, one from each chapter first),
+     and the way to the next topic. Calm, no score, no times. `home`: it can be closed (kept in this browser). */
+  function topicDoneCard(td, home) {
+    var lines = [], k = 0, more = true, all = [];
+    td.can.forEach(function (c) { c.lines.forEach(function (l) { all.push(l); }); });
+    while (more && lines.length < 6) {
+      more = false;
+      td.can.forEach(function (c) { if (c.lines[k] != null) { more = true; if (lines.length < 6) lines.push(c.lines[k]); } });
+      k++;
+    }
+    var rest = all.filter(function (l) { return lines.indexOf(l) < 0; });
+    var li = function (l) { return "<li>" + esc(l) + "</li>"; };
+    var nx = td.next;
+    return '<section class="tdone" id="tdone" aria-labelledby="tdone-h"><div class="tdhd">' + '<span class="tdic" aria-hidden="true">' + H.icon("check") + "</span>" +
+      '<div><h2 id="tdone-h">סיימת את הנושא ' + esc(td.part) + "</h2>" +
+      '<p class="s">' + (td.chapters === 1 ? "קראת את הפרק" : "קראת את כל " + td.chapters + " הפרקים") + (td.tasks ? (td.tasks === 1 ? " ושלחת את המשימה." : " ושלחת את כל " + td.tasks + " המשימות.") : ".") + "</p></div></div>" +
+      (lines.length ? '<b class="tdl">מה אתה יודע לעשות עכשיו</b><ul class="tdcan">' + lines.map(li).join("") + "</ul>" +
+        (rest.length ? '<details class="tdmore"><summary>' + H.plural(rest.length, "עוד דבר אחד שלמדת בנושא", "דברים נוספים שלמדת בנושא") + "</summary><ul class=\"tdcan\">" + rest.map(li).join("") + "</ul></details>" : "") : "") +
+      '<div class="tdact">' + (nx ? (nx.locked ? '<p class="s">' + lockIcon() + " הנושא הבא, " + esc(nx.part) + ", נפתח אחרי שעוברים את המבחן עם החופף.</p>" :
+        '<a class="btn pri" href="#/ch/' + esc(nx.chapter_id) + '">לנושא הבא: ' + esc(nx.part) + "</a>") : '<p class="s">זה היה הנושא האחרון בתוכנית.</p>') +
+      (home ? '<button type="button" class="btn ghost" id="tdclose">סגירה</button>' : "") + "</div></section>";
+  }
+  App.topicDoneCard = topicDoneCard;
   function pager(c, user) {
     var u = user ? "?user=" + user : "";
     return '<nav class="pn" aria-label="מעבר בין פרקים">' + (c.prev ? '<a href="#/ch/' + esc(c.prev.id) + u + '"><small>הפרק הקודם</small><b>' + esc(c.prev.title) + "</b></a>" : "<span></span>") +
@@ -380,14 +418,56 @@
     else H.toast(dir === "next" ? (document.querySelector(".reader .rtools .rtnav.off .lockic") ? "הפרק הבא נעול" : "זה הפרק האחרון") : "זה הפרק הראשון");
   });
 
+  /* ---------- "בדוק את עצמך": the answers open freely and nothing is graded. Under each open answer a small
+     "ידעתי / לא ידעתי" that only the trainee sees (kept in this browser); a question marked "לא ידעתי" shows
+     "חזור לזה" on its line next time. ---------- */
+  function scStore() { return "onb-sc-" + App.me.user.id; }
+  function scLoad() { try { return JSON.parse(localStorage.getItem(scStore()) || "{}") || {}; } catch (e) { return {}; } }
+  function scSave(m) { try { localStorage.setItem(scStore(), JSON.stringify(m)); } catch (e) {} }
+  function selfCheck(body, cid) {
+    var marks = scLoad();
+    $$("details.sc", body).forEach(function (d, i) {
+      var key = cid + ":" + i, sm = d.querySelector("summary"); if (!sm) return;
+      /* the question's text in one box, so the "חזור לזה" mark sits beside it and never over it */
+      var tx = document.createElement("span"); tx.className = "sct";
+      while (sm.firstChild) tx.appendChild(sm.firstChild);
+      sm.appendChild(tx);
+      var back = document.createElement("span"); back.className = "scback"; back.textContent = "חזור לזה";
+      sm.appendChild(back);
+      var row = document.createElement("div"); row.className = "scmark"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "ידעת את התשובה? נשמר רק אצלך");
+      row.innerHTML = '<span class="sck">ידעת את התשובה?</span><button type="button" class="btn sm" data-sc="k" aria-pressed="false">ידעתי</button>' +
+        '<button type="button" class="btn sm" data-sc="n" aria-pressed="false">לא ידעתי</button><span class="scn">נשמר רק אצלך</span>';
+      /* the row is added when the answer is first opened (a closed answer keeps nothing clickable inside) */
+      function place() { if (d.open && !row.parentNode) d.appendChild(row); }
+      d.addEventListener("toggle", place); place();
+      function paint() {
+        var v = marks[key] || "";
+        back.hidden = v !== "n"; d.classList.toggle("scn-y", v === "n"); d.classList.toggle("scn-k", v === "k");
+        $$("button", row).forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.sc === v ? "true" : "false"); });
+      }
+      $$("button", row).forEach(function (b) {
+        b.addEventListener("click", function () {
+          marks = scLoad();
+          if (marks[key] === b.dataset.sc) delete marks[key]; else marks[key] = b.dataset.sc;
+          scSave(marks); paint();
+        });
+      });
+      paint();
+    });
+  }
+
   /* ---------- where the trainee stopped: the chapter and the section at the top of the screen, saved on the
      server (so "continue" works on any PC) a moment after scrolling stops ---------- */
   var placeUpd = null, placeSent = "";
+  /* the reading line: below the header and the sheet's sticky bar (headings land ~100px under the header) */
+  function readLine() { return topH() + 120; }
+  /* the chapter's text as a flat list of blocks (paragraphs, boxes, tables, task cards), the same on every load */
+  function blocksOf(body) { return $$(":scope > *, :scope > section > *", body).filter(function (el) { return el.tagName !== "SECTION"; }); }
   function trackPlace(ch, body, start) {
     if (placeUpd) window.removeEventListener("scroll", placeUpd);
     var still = App.stillHere;
     function here() {
-      var line = topH() + 120, best = null;  /* below the header and the sheet's sticky bar (headings land ~100px under the header) */
+      var line = readLine(), best = null;
       $$(":scope > h2[id], :scope > section > h2[id], :scope > section[id], .task[id]", body).forEach(function (el) {
         if (el.getBoundingClientRect().top <= line) best = el;
       });
@@ -400,12 +480,17 @@
     }
     function save() {
       if (still && !still()) { window.removeEventListener("scroll", placeUpd); placeUpd = null; return; }
-      var el = here(), a = el ? el.id : "", key = ch.id + "#" + a;
+      var el = here(), a = el ? el.id : "", line = readLine(), bi = -1, off = 0;
+      blocksOf(body).forEach(function (b, i) { var t = b.getBoundingClientRect().top; if (t <= line) { bi = i; off = Math.round(line - t); } });
+      if (window.scrollY < 40) bi = -1;  /* at the top of the chapter: nothing to come back to inside it */
+      off = Math.max(0, Math.min(100000, off));
+      var key = ch.id + "#" + a + "#" + bi + "#" + Math.round(off / 60);
       if (key === placeSent) return;
       placeSent = key;
-      var lb = label(el);
-      App.me.last = {chapter: ch.id, title: ch.title, anchor: a, label: lb};
-      App.post("/api/me/last", {route: "/ch/" + ch.id, anchor: a, label: lb}).catch(function () {});
+      var lb = label(el), msg = {route: "/ch/" + ch.id, anchor: a, label: lb};
+      if (bi >= 0) { msg.block = bi; msg.off = off; }
+      App.me.last = {chapter: ch.id, title: ch.title, anchor: a, label: lb, block: bi >= 0 ? bi : null, off: bi >= 0 ? off : null};
+      App.post("/api/me/last", msg).catch(function () {});
     }
     placeUpd = H.debounce(save, 900);
     window.addEventListener("scroll", placeUpd, {passive: true});
@@ -613,7 +698,10 @@
         return '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
       }).join("");
       /* where the trainee stopped reading last time (saved on the server, so on any PC): straight back to that section */
-      var last = App.me.last, lastHref = last && last.chapter ? "#/ch/" + esc(last.chapter) + (last.anchor ? "?at=" + encodeURIComponent(last.anchor) : "") : "";
+      var last = App.me.last, lq = [];
+      if (last && last.anchor) lq.push("at=" + encodeURIComponent(last.anchor));
+      if (last && last.block != null) lq.push("b=" + last.block, "o=" + (last.off || 0));
+      var lastHref = last && last.chapter ? "#/ch/" + esc(last.chapter) + (lq.length ? "?" + lq.join("&amp;") : "") : "";
       /* stopped in the chapter that is also the next step: one card, that opens at the same section */
       if (last && !fx && next && !next.task && next.id === last.chapter) {
         now = {k: "להמשיך מאיפה שעצרת", t: next.title, s: last.label && last.label !== last.title ? "עצרת ב: " + last.label : now.s, href: lastHref, b: "להמשיך מאיפה שעצרת", resume: true};
@@ -631,6 +719,10 @@
         '<a class="btn pri"' + (now.resume ? ' id="resume"' : "") + ' href="' + now.href + '">' + esc(now.b) + "</a></div>" + resume + "</div>" +
         pathMap(ts) + "</div></section>";
       html += '<div class="wrap tday">';
+      /* the last topic finished: a calm card until the trainee closes it (kept in this browser) */
+      var td = d.topic_done, tdKey = "onb-tdone-" + u.id, tdShut = "";
+      try { tdShut = localStorage.getItem(tdKey) || ""; } catch (e) {}
+      if (td && tdShut !== td.part) html += topicDoneCard(td, true);
       /* what waits, without the answer already shown as the next step */
       var exw = (box.exams || []).filter(function (e) { return "#/ch/" + esc(e.chapter_id) !== now.href; });
       html += waitingCard(fx ? {fixes: box.fixes.slice(1), replies: box.replies.filter(function (x) { return x.id !== fx.id; }), exams: exw} : {fixes: box.fixes, replies: box.replies, exams: exw});
@@ -638,6 +730,11 @@
       html += '<section class="tstages" aria-labelledby="st-h"><div class="hd"><h2 id="st-h">הנושאים שלך</h2><a href="#/course">כל הפרקים</a></div><ol class="stages tcards">' +
         ts.map(function (x) { return "<li>" + topicCard(x) + "</li>"; }).join("") + "</ol></section>";
       v.innerHTML = html + "</div>";
+      var tc = $("#tdclose");
+      if (tc) tc.addEventListener("click", function () {
+        try { localStorage.setItem(tdKey, td.part); } catch (e) {}
+        $("#tdone").remove(); var h1 = $("#hi"); if (h1) { h1.setAttribute("tabindex", "-1"); h1.focus({preventScroll: true}); }
+      });
     });
   }, {nav: "home"});
   /* the path map from the course site's home: the FC path (array → MDS → FI → ESXi → VM) and the IP path

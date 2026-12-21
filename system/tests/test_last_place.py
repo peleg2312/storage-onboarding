@@ -39,6 +39,14 @@ class LastPlaceTest(unittest.TestCase):
         self.assertEqual(t.post("/api/me/last", {"route": "/ch/disks", "anchor": "<script>"})[0], 400)
         self.assertEqual(t.post("/api/me/last", {"route": "/ch/no-such-chapter"})[0], 404)
         self.assertEqual(t.post("/api/me/last", {"route": 5})[0], 400)
+        # the exact place: a block of the chapter's text and how far into it
+        self.assertEqual(t.post("/api/me/last", {"route": "/ch/disks", "anchor": "sec-2", "block": 14, "off": 37})[0], 200)
+        lp = t.get("/api/me")[1]["last"]
+        self.assertEqual((lp["block"], lp["off"]), (14, 37))
+        for bad in ({"block": -1}, {"block": "3"}, {"block": True}, {"block": 2, "off": -5}, {"block": 2, "off": 1.5}):
+            self.assertEqual(t.post("/api/me/last", dict({"route": "/ch/disks"}, **bad))[0], 400, bad)
+        self.assertEqual(t.post("/api/me/last", {"route": "/ch/disks", "anchor": "sec-2"})[0], 200)
+        self.assertIsNone(t.get("/api/me")[1]["last"]["block"], "a section only")
         # each user has his own place
         self.assertIsNone(admin.get("/api/me")[1]["last"])
 

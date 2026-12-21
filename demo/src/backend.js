@@ -372,7 +372,8 @@
     if (!lp || typeof lp !== "object") return null;
     var c = content().chapters.filter(function (x) { return x.id === lp.chapter; })[0];
     if (!c || (u.role === "trainee" && chapterLocks(u.id)[c.id])) return null;
-    return {chapter: c.id, title: c.title, anchor: lp.anchor || "", label: lp.label || "", at: lp.at};
+    return {chapter: c.id, title: c.title, anchor: lp.anchor || "", label: lp.label || "",
+            block: has(lp, "block") ? lp.block : null, off: has(lp, "off") ? lp.off : null, at: lp.at};
   }
   route("POST", "/api/me/last", function (req) {
     var b = req.json();
@@ -382,7 +383,11 @@
     need(content().chapters.some(function (x) { return x.id === cid; }), "אין פרק כזה", 404);
     var anchor = s(get(b, "anchor"), 120);
     need(!anchor || /^[A-Za-z0-9_.:-]{1,120}$/.test(anchor), "מיקום לא תקין");
-    req.user.last_place = {chapter: cid, anchor: anchor, label: s(get(b, "label"), 120), at: now()};
+    /* the exact place: the n-th block of the chapter's text at the reading line, and how far into it (px) */
+    var block = has(b, "block") ? b.block : null, off = has(b, "off") ? b.off : 0;
+    need(block === null || (isInt(block) && block >= 0 && block <= 100000), "מיקום לא תקין");
+    need(isInt(off) && off >= 0 && off <= 100000, "מיקום לא תקין");
+    req.user.last_place = {chapter: cid, anchor: anchor, label: s(get(b, "label"), 120), block: block, off: block !== null ? off : null, at: now()};
     return {ok: true};
   }, {name: "save_last_place"});
 
@@ -686,15 +691,46 @@
   }
 
   route("POST", "/api/my/read/:cid", function (req, p) {
-    need(content().ch[p.cid], "אין פרק כזה", 404);
+    var ch = content().ch[p.cid];
+    need(ch, "אין פרק כזה", 404);
     needOpen(req.user, p.cid);
     var b = req.json(), done = has(b, "read") ? b.read : true, uid = req.user.id;
     var i = -1;
     S.reads.forEach(function (r, k) { if (r.user_id === uid && r.chapter_id === p.cid) i = k; });
+    var was = i >= 0;
     if (T(done)) { if (i < 0) S.reads.push({user_id: uid, chapter_id: p.cid, read_at: now()}); }
     else if (i >= 0) S.reads.splice(i, 1);
-    return {ok: true, read: T(done)};
+    var out = {ok: true, read: T(done)};
+    /* this mark finished the topic (every chapter read, every task sent): the reader shows the calm "topic done" card */
+    if (T(done) && !was && ch.week !== null && ch.week !== undefined) {
+      var parts = progress(uid).parts, k = -1;
+      parts.forEach(function (x, j) { if (x.part === (ch.part || "")) k = j; });
+      if (k >= 0 && parts[k].complete) out.topic_done = topicDoneCard(uid, parts, k);
+    }
+    return out;
   }, {roles: ["trainee"]});
+
+  /* the chapter's "מה תדע לעשות אחרי הפרק" lines, as plain text (mirrors api.can_lines) */
+  function canLines(html) {
+    var m = /<div class="box note can">([\s\S]*?)<\/div>/.exec(html || ""), out = [];
+    if (!m) return out;
+    m[1].replace(/<li>([\s\S]*?)<\/li>/g, function (_, li) { var t = htmlText(li).trim(); if (t) out.push(t); return ""; });
+    return out;
+  }
+  /* a finished topic: its chapters' can-do lines and the next topic (mirrors api.topic_done_card) */
+  function topicDoneCard(uid, parts, i) {
+    var p = parts[i], cc = content();
+    var can = cc.chapters.filter(function (c) { return c.week !== null && c.week !== undefined && (c.part || "") === p.part; })
+      .sort(function (a, b) { return a.ord - b.ord; })
+      .map(function (c) { return {chapter: c.id, title: c.title, lines: canLines(c.html)}; })
+      .filter(function (c) { return c.lines.length; });
+    var nxt = null;
+    if (i + 1 < parts.length) {
+      var n = parts[i + 1], f = cc.ch[n.first];
+      nxt = {part: n.part, chapter_id: f.id, title: f.title, locked: has(chapterLocks(uid), f.id)};
+    }
+    return {part: p.part, chapters: p.chapters, tasks: p.tasks, can: can, next: nxt};
+  }
 
   route("POST", "/api/my/task/:tid/start", function (req, p) {
     var t = content().task[p.tid];
@@ -1071,7 +1107,15 @@
       .map(function (x) { var t = cc.task[x.task_id]; return {id: x.id, task_id: x.task_id, status: x.status, reviewed_at: x.reviewed_at, title: t ? t.title : null}; });
     var drills = S.drills.filter(function (d) { return d.trainee_id === u.id && d.state === "live"; }).sort(function (a, b) { return b.id - a.id; })
       .map(function (d) { return pick(d, ["id", "task_id", "state", "started_at"]); });
-    return {progress: p, next: nxt, fixes: fixes, feedback: feedback, drills: drills, exams: examSummary(exams), gate: gate};
+    /* the last topic finished, in plan order before the one the trainee is in now: the home shows it as a calm card */
+    var doneI = null;
+    p.parts.some(function (x, j) {
+      if (x.part === p.current_part && !x.complete) return true;
+      if (x.complete) doneI = j;
+      return false;
+    });
+    return {progress: p, next: nxt, fixes: fixes, feedback: feedback, drills: drills, exams: examSummary(exams), gate: gate,
+            topic_done: doneI !== null ? topicDoneCard(u.id, p.parts, doneI) : null};
   }, {roles: ["trainee"]});
 
   /* ---------- the manager (the one חופף) ---------- */

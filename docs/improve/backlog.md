@@ -79,6 +79,14 @@ Streaks, daily goals, timers, countdowns, leaderboards, points or badges for rea
 - Rule fixes outside tasks: no durations ("בדיקת בוקר (15 דקות)", "15 הדקות הראשונות", "עדכון כל X דקות", "יותר משעתיים", minutes-based scoring in cases and GameDay), pflex-lab tables use "צעד" / "מה מגדירים" instead of "שלב", MDS upgrade "fabric אחד, אימות, ורק אז השני" worded as good practice, not a company rule.
 - Tasks unchanged (149, identical to the seed). Seed and `content/` not regenerated.
 
+## Done in loop 5 (UX: progress and mastery made visible, no gamification)
+
+- Item 13, site: "קראתי את הפרק" bar at the end of every chapter (`#rdbar`, kept as `done["r:<id>"]`). Reading counts: topic cards, the parts list, the side nav and the drawer show chapters read (a small check per chapter) next to tasks marked; the home line says "קראת N מתוך M פרקים". A topic card opens its first chapter not read or with tasks open. System: the read bar now says "קראתי את הפרק" and that it counts toward the topic (reading already counted in `topic_progress`).
+- Item 14, both: when the last chapter or task of a topic is done, a calm "סיימת את הנושא X" card: what you can do now (the chapters' can-do lines, one from each chapter first, up to 6, the rest folded) and a button to the next topic (or "opens after the exam" when it is locked). In the reader it takes the place of the read bar; on the home it stays until closed (kept per browser). System API: `POST /api/my/read/:cid` returns `topic_done` when that mark finished the topic, `GET /api/my` returns `topic_done` (the latest finished topic). Mirrored in the demo backend.
+- "בדוק את עצמך", both: under an opened answer a small "ידעתי / לא ידעתי" that only the trainee sees (localStorage, never sent, never graded); "לא ידעתי" shows "חזור לזה" on the question line.
+- Item 16 and the exact place: the system saves the block of the chapter at the reading line and the offset inside it (`/api/me/last` `block`, `off`), and "להמשיך מאיפה שעצרת" opens there (`?b=&o=`), not only at the section. The site keeps the same place per browser and its home shows "להמשיך מאיפה שעצרת" plus the first chapter not read.
+- Not done: streaks, points, timers, leaderboards (on purpose). Pre-existing: demo `test_backend.js` has 2 date-dependent failures in the seeded queue order (on Mondays `wd(1)` is yesterday, so omer's seeded answer lands before yael's exam request); they fail the same without these changes.
+
 ## Suggested order for the next loops
 
 2: items 2 and 1 for scsi, protection and the FC chapters. 3: item 13 (read marks) and 16. 4: item 7 (lab state boxes) and 10 (start). 5: item 4 and 9. 6: ask Peleg for incidents (item 3). Later: 5, 6, 8, 11, 12, 14, 15, 17–19.

@@ -666,3 +666,34 @@ a.tcard.trow:hover{background:var(--raise);border-color:var(--line3);box-shadow:
 @media(max-width:760px){.excard{padding:18px 16px}.excard .exask .btn{width:100%}}
 .prose .excard h2{margin:12px 0 6px}
 .prose .excard h3{margin:0 0 8px}
+
+/* ======================================================================
+   Loop 5: progress made visible, calmly. A finished topic (home and the reader): a white card with a dark check,
+   the can-do lines of the topic, the way to the next topic. No confetti, no score, no times. Red only on the button.
+   "בדוק את עצמך": a small "ידעתי / לא ידעתי" under an open answer (only the trainee sees it), "חזור לזה" on the line.
+   ====================================================================== */
+.tdone{background:var(--raise);border:1px solid var(--line);border-inline-start:4px solid var(--ink);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.reader .tdone{margin-top:56px}
+.tdone .tdhd{display:flex;gap:14px;align-items:flex-start}
+.tdone .tdic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--raise)}
+.tdone .tdic svg{width:20px;height:20px}
+.tdone h2{margin:0 0 4px;font-size:clamp(20px,1.5vw,24px);line-height:1.3}
+.tdone .s{margin:0;color:var(--soft);font-size:16px;line-height:1.55}
+.tdone .tdl{font-size:15.5px;color:var(--ink)}
+.tdone .tdcan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tdone .tdcan li{position:relative;padding-inline-start:26px;line-height:1.55;font-size:16.5px}
+.tdone .tdcan li::before{content:"✓";position:absolute;inset-inline-start:4px;top:0;color:var(--soft);font-weight:700}
+.tdone .tdmore summary{cursor:pointer;color:var(--soft);font-size:15px;min-height:32px;display:flex;align-items:center}
+.tdone .tdmore .tdcan{margin-top:6px}
+.tdone .tdact{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px}
+.tdone .tdact .btn.pri{min-height:46px;padding:0 24px;font-weight:600}
+
+details.sc .scback{margin-inline-start:10px;font-size:13px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line3);border-radius:999px;padding:1px 9px;white-space:nowrap}
+details.sc .scback[hidden]{display:none}
+details.sc>summary>.sct{flex:1 1 auto;min-width:0}
+details.sc .scback{flex:none;align-self:center}
+details.sc .scmark{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:0!important;padding:0!important;margin:10px 4px 4px!important}
+details.sc .scmark .sck{font-size:14.5px;color:var(--soft)}
+details.sc .scmark .btn{min-height:32px}
+details.sc .scmark .btn[aria-pressed=true]{background:var(--ink);color:var(--raise);border-color:var(--ink)}
+details.sc .scmark .scn{font-size:13px;color:var(--soft)}

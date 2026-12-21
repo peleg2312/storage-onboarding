@@ -521,10 +521,10 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     const label = await mr.innerText();
     await mr.scrollIntoViewIfNeeded(); await mr.click();
     await page.waitForTimeout(900);
-    if (/סיימתי/.test(label)) {
+    if (/קראתי/.test(label)) {
       check("read: moves to the next chapter", (await page.evaluate(() => location.hash)) !== "#/ch/scsi");
       check("read: the next chapter starts at the top", await page.evaluate(() => scrollY) < 5);
-    } else check("read: unmark works", /סיימתי/.test(await page.locator("#markread").innerText()));
+    } else check("read: unmark works", /קראתי/.test(await page.locator("#markread").innerText()));
   });
 
   await step("theme", async () => {
@@ -681,6 +681,53 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await rq.locator("#tocopen").click();
     check("rail: the list opens again", await rq.locator("#toc .tocl").isVisible());
     await r2.close();
+  });
+
+  /* ================= progress made visible (loop 5): a finished topic, self-check marks, the exact place ================= */
+  await step("progress", async () => {
+    const [ou, opw] = SEED.trainees[2];
+    const pctx = await browser.newContext({ locale: "he-IL", viewport: DESKTOP });
+    const pp = await pctx.newPage(); const pw2 = watch(pp);
+    await login(pp, ou, opw);
+    check("topic done: no card before anything is finished", await pp.locator("#tdone").count() === 0);
+    await go(pp, "#/ch/start");
+    await pp.locator("#markread").scrollIntoViewIfNeeded(); await pp.locator("#markread").click();
+    await pp.waitForSelector("#tdone", { timeout: 4000 });
+    const card = await pp.locator("#tdone").innerText();
+    check("topic done: the last read of a topic shows a calm card in place", /סיימת את הנושא פתיחה/.test(card) && /^#\/ch\/start/.test(await pp.evaluate(() => location.hash)), card.slice(0, 80));
+    check("topic done: no times, no score", !noTimes.test(card) && !/נקודות|ציון|רצף/.test(card), (card.match(noTimes) || [])[0]);
+    const nx = pp.locator("#tdone a.btn.pri");
+    check("topic done: it leads to the next topic", /יסודות אחסון/.test(await nx.innerText()) && (await nx.getAttribute("href")) === "#/ch/disks");
+    await pageOk(pp, pw2, "topic done in the reader");
+    await go(pp, "#/");
+    check("topic done: the home shows it too", /סיימת את הנושא פתיחה/.test(await pp.locator("#tdone").innerText()));
+    await pageOk(pp, pw2, "home with a finished topic");
+    await pp.locator("#tdclose").click();
+    check("topic done: it closes", await pp.locator("#tdone").count() === 0);
+    await pp.reload(); await pp.waitForSelector("#view h1"); await pp.waitForTimeout(300);
+    check("topic done: closed stays closed", await pp.locator("#tdone").count() === 0);
+    /* self-check: the answer opens freely; "לא ידעתי" stays in this browser and shows "חזור לזה" next time */
+    await go(pp, "#/ch/disks");
+    const sc = pp.locator("#chbody details.sc").first();
+    check("self-check: no buttons inside a closed answer", await sc.locator(".scmark").count() === 0);
+    await sc.locator("summary").click();
+    await sc.locator("button[data-sc=n]").click();
+    check("self-check: the mark is pressed", (await sc.locator("button[data-sc=n]").getAttribute("aria-pressed")) === "true");
+    await pageOk(pp, pw2, "self-check open");
+    await pp.reload(); await pp.waitForSelector("#chbody"); await pp.waitForTimeout(300);
+    check("self-check: 'חזור לזה' shows on the question next time", await pp.locator("#chbody details.sc").first().locator(".scback").isVisible());
+    check("self-check: other questions stay plain", !(await pp.locator("#chbody details.sc").nth(1).locator(".scback").isVisible()));
+    /* the exact place: a paragraph in the middle of a section comes back at the same height */
+    await go(pp, "#/ch/array");
+    const mark = await pp.evaluate(() => { const ps = [...document.querySelectorAll("#chbody > p, #chbody > section > p")]; const p = ps[Math.floor(ps.length / 2)];
+      scrollTo(0, p.getBoundingClientRect().top + scrollY - 300); return { t: p.textContent.slice(0, 50), top: Math.round(p.getBoundingClientRect().top) }; });
+    await pp.waitForTimeout(1800);
+    await go(pp, "#/");
+    await pp.locator("#resume").click();
+    await pp.waitForSelector("#chbody"); await pp.waitForTimeout(500);
+    const back = await pp.evaluate((t) => { const p = [...document.querySelectorAll("#chbody p")].find(x => x.textContent.slice(0, 50) === t); return p ? Math.round(p.getBoundingClientRect().top) : null; }, mark.t);
+    check("resume: back to the exact place, not only the section", back !== null && Math.abs(back - mark.top) <= 30, "was " + mark.top + ", now " + back);
+    await pctx.close();
   });
 
   /* ================= wide screen: the dashboard and the chapter outline column ================= */

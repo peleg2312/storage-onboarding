@@ -15,6 +15,8 @@
 - Done/approved = black or dark grey with a check (`--ok`, `--okfill`); waiting on the mentor = grey (`--warn`); info = grey. Errors stay deep red `#9b1c1c` with a "!" mark.
 - Progress bars and the mentor's week run are dark grey (`--barfill`), so red never reads as "behind". Mentor counts are black numbers under a thin red line. Diagram layer colours inside lessons are content and stay.
 
+**Progress made visible (loop 5, 2026-12-21):** reading counts toward a topic; a finished topic gets a calm card (white, dark check, the topic's can-do lines, red only on "לנושא הבא"); self-check answers carry a private "ידעתי / לא ידעתי" (grey buttons, pressed = ink) and "חזור לזה"; "continue" returns to the exact block. No streaks, points, timers or confetti.
+
 **Pass 2 (Peleg, 11:08: «יותר קריא, יותר ברור, צבעים יותר נורמלים, שיהיה ברור לנחפף, תנצל את גודל המסך») overrides the world below:**
 - Normal colours: white header with a hairline, light grey ground `#f4f6f8`, white sheets, one blue accent (`--acc #2563eb`, `--accink/--pri #1d4ed8`), amber `--sig #d97706` only for "waiting for you", red/green only for state. Dark: `#111418` ground, `#1a1f25` sheets, blue `#60a5fa`.
 - Titles in Plex Sans 700 (`--disp` now equals `--sans`); no serif. Frank Ruhl files stay vendored but unused.

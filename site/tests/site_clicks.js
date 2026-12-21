@@ -108,7 +108,7 @@ async function desktopSuite(browser, sandbox) {
   });
   await check(`${tag} home: topic card opens its first chapter`, async () => {
     await f.locator('#topics .tpc', { hasText: 'PowerMax' }).first().click(T);
-    return shows(f, 'powermax');   // the first PowerMax chapter that has tasks (PowerMax 0 is reading only)
+    return shows(f, 'pmax-family');   // the first PowerMax chapter not read yet (reading counts since loop 5)
   });
   await check(`${tag} chapter: meta line names the topic`, async () => {
     const m = await f.evaluate(() => { const s = [...document.querySelectorAll('section.ch')].find(s => !s.hidden); const e = s && s.querySelector('.meta'); return e ? e.textContent : ''; });
@@ -166,6 +166,57 @@ async function desktopSuite(browser, sandbox) {
     const note = await f.evaluate(() => { const n = document.querySelector('#store-note'); return n ? !n.hidden : null; });
     if (sandbox) return note === true || 'no visible storage note';
     return note === false || note === null || 'storage note shown although storage works';
+  });
+
+  /* loop 5: reading counts, a finished topic, self-check marks, back to the exact place */
+  await go(f, 'start');
+  await check(`${tag} read: "קראתי את הפרק" marks the chapter and finishes a reading-only topic`, async () => {
+    await f.locator('#markread').click(T);
+    const r = await f.evaluate(() => ({
+      pressed: document.querySelector('#markread').getAttribute('aria-pressed'),
+      card: (document.querySelector('#rdbar #tdone') || {}).textContent || '',
+      next: (document.querySelector('#tdone a') || {}).getAttribute ? document.querySelector('#tdone a').getAttribute('href') : '',
+      mark: !!document.querySelector('#nav a[aria-current] .rk.y'),
+      meta: (document.querySelector('#c-start .meta') || {}).textContent || '' }));
+    return (r.pressed === 'true' && /סיימת את הנושא פתיחה/.test(r.card) && r.next === '#disks' && r.mark && /נקרא/.test(r.meta) && !/דקות|שעה|שלב/.test(r.card)) || r;
+  });
+  await go(f, 'home');
+  await check(`${tag} home: the finished topic shows once, calmly, and closes`, async () => {
+    const t = await f.evaluate(() => { const e = document.querySelector('#tdhome'); return e && !e.hidden ? e.textContent : ''; });
+    const reads = await f.evaluate(() => document.querySelector('#hp').textContent);
+    if (!/סיימת את הנושא פתיחה/.test(t) || !/קראת 1 מתוך/.test(reads)) return { t: t.slice(0, 80), reads };
+    await f.locator('#tdclose').click(T);
+    return await f.evaluate(() => document.querySelector('#tdhome').hidden) || 'did not close';
+  });
+  await check(`${tag} home: the next step names the first chapter not read`, async () => {
+    const t = await f.evaluate(() => { const e = document.querySelector('#nextup'); return e && !e.hidden ? e.textContent : ''; });
+    return /מה זה אחסון/.test(t) || t;
+  });
+  await go(f, 'start');
+  await check(`${tag} read: the mark can be taken back`, async () => {
+    await f.locator('#markread').click(T);
+    return await f.evaluate(() => document.querySelector('#markread').getAttribute('aria-pressed') === 'false' && !document.querySelector('#rdbar #tdone')) || 'still marked';
+  });
+  await go(f, 'disks');
+  await check(`${tag} self-check: "לא ידעתי" stays local and shows "חזור לזה"`, async () => {
+    const d = f.locator('#c-disks details.sc').first();
+    await d.locator('summary').click(T);
+    await d.locator('.scmark button[data-sc="n"]').click(T);
+    await go(f, 'array'); await go(f, 'disks');
+    return await f.evaluate(() => { const d = document.querySelector('#c-disks details.sc'), b = d.querySelector('.scback');
+      return (!b.hidden && d.querySelector('[data-sc="n"]').getAttribute('aria-pressed') === 'true') || 'not kept'; });
+  });
+  await check(`${tag} self-check: its controls are on top`, () => hitTest(f, '#c-disks details.sc[open]'));
+  await go(f, 'mds');
+  await check(`${tag} resume: home goes back to the same place in the chapter`, async () => {
+    const want = await f.evaluate(() => { const els = [...document.querySelectorAll('#c-mds > p')]; const e = els[Math.floor(els.length / 2)]; e.scrollIntoView({ block: 'start' }); scrollBy(0, -150); return e.textContent.slice(0, 40); });
+    await f.waitForTimeout(1200);
+    await go(f, 'home');
+    const name = await f.evaluate(() => (document.querySelector('#resume') || {}).textContent || '');
+    if (!/MDS 3/.test(name)) return 'resume names ' + name;
+    await f.locator('#resume').click(T);
+    await shows(f, 'mds'); await f.waitForTimeout(200);
+    return await f.evaluate(w => { const e = [...document.querySelectorAll('#c-mds > p')].find(p => p.textContent.slice(0, 40) === w); const t = e.getBoundingClientRect().top; return (t > 60 && t < 400) || 'top ' + Math.round(t); }, want);
   });
 
   await go(f, 'gameday');

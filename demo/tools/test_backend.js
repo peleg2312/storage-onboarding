@@ -59,6 +59,13 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await as("yael", "POST", "/api/me/last", {route: "/course"})).status, 400, "only a chapter");
     eq((await as("yael", "POST", "/api/me/last", {route: "/ch/disks", anchor: "<x>"})).status, 400, "anchor checked");
     eq((await as("yael", "POST", "/api/me/last", {route: "/ch/nope"})).status, 404, "unknown chapter");
+    eq((await as("yael", "POST", "/api/me/last", {route: "/ch/disks", anchor: "sec-2", block: 14, off: 37})).status, 200, "exact place saved");
+    r = await as("yael", "GET", "/api/me");
+    eq([r.json.last.block, r.json.last.off], [14, 37], "the block and the offset come back");
+    for (var bad of [{block: -1}, {block: "3"}, {block: true}, {block: 2, off: -5}, {block: 2, off: 1.5}])
+      eq((await as("yael", "POST", "/api/me/last", Object.assign({route: "/ch/disks"}, bad))).status, 400, "bad place " + JSON.stringify(bad));
+    eq((await as("yael", "POST", "/api/me/last", {route: "/ch/disks", anchor: "sec-2"})).status, 200, "a section only");
+    eq((await as("yael", "GET", "/api/me")).json.last.block, null, "no block then");
     eq((await as("omer", "GET", "/api/me")).json.last, null, "each user has his own place");
   });
 
@@ -312,6 +319,28 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "fc1/9"});
     eq((await call("POST", "/api/drills/" + did + "/state", {state: "closed"})).status, 200, "drill closed");
     eq((await as("omer", "GET", "/api/task/gameday-2")).status, 403, "closed drill: locked again");
+  });
+
+  await section("a finished topic: calm card with the can-do lines", async function () {
+    var r = await as("admin", "POST", "/api/users", {username: "nir", display_name: "ניר בר", start_date: "2026-12-01", password: "nir"});
+    eq(r.status, 200, "a trainee for this section");
+    eq((await as("nir", "GET", "/api/my")).json.topic_done, null, "nothing finished yet");
+    r = await call("POST", "/api/my/read/start", {read: true});
+    eq([r.json.topic_done.part, r.json.topic_done.next.chapter_id, r.json.topic_done.next.locked], ["פתיחה", "disks", false], "reading the only chapter finishes the opening topic");
+    ok(!("topic_done" in (await call("POST", "/api/my/read/start", {read: true})).json), "marking again is not a new finish");
+    eq((await call("GET", "/api/my")).json.topic_done.part, "פתיחה", "the home has the card");
+    var ol = (await call("GET", "/api/outline")).json;
+    var chs = ol.chapters.filter(function (c) { return c.part === "יסודות אחסון" && c.week; });
+    for (var c of chs.slice(0, -1)) ok(!("topic_done" in (await call("POST", "/api/my/read/" + c.id, {read: true})).json), "not yet: " + c.id);
+    for (c of chs) for (var t of (await call("GET", "/api/chapter/" + c.id)).json.tasks)
+      eq((await call("POST", "/api/submissions", {task_id: t.id, body: "תשובה"})).status, 200, "sent " + t.id);
+    r = await call("POST", "/api/my/read/" + chs[chs.length - 1].id, {read: true});
+    var td = r.json.topic_done;
+    eq([td.part, td.chapters, td.next.part], ["יסודות אחסון", chs.length, "Fibre Channel"], "the last read finishes the topic");
+    var lines = [].concat.apply([], td.can.map(function (x) { return x.lines; }));
+    ok(lines.some(function (l) { return /TiB/.test(l); }) && lines.every(function (l) { return l.indexOf("<") < 0; }), "can-do lines as plain text");
+    eq((await call("GET", "/api/my")).json.topic_done.part, "יסודות אחסון", "the latest finished topic on the home");
+    ok(!/minutes|week/.test(JSON.stringify(td)), "no times in the card");
   });
 
   await section("plan order: week first, then the place on the page", async function () {

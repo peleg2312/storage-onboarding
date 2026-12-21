@@ -212,7 +212,9 @@ async function click(ctx, sel, root) {
       mr.click(); await sleep(700); await settle(ctx.w);
       const o2 = await api(ck, "/api/outline");
       check(ctx, "chapter marked read", o2.reads.indexOf(E.chapter) >= 0);
-      check(ctx, "moved to the next chapter", ctx.w.location.hash !== "#/ch/" + E.chapter, ctx.w.location.hash);
+      // the first chapter is a whole topic: it stays, with the calm "topic done" card that leads on
+      const td = ctx.w.document.querySelector("#tdone");
+      check(ctx, "moved on, or the finished topic card leads on", ctx.w.location.hash !== "#/ch/" + E.chapter || (td && /סיימת את הנושא/.test(td.textContent) && !!td.querySelector("a[href^='#/ch/']")), ctx.w.location.hash);
       // the background refresh must not hide the reading progress bar
       const rp = ctx.w.document.querySelector("#readprog");
       await ctx.w.App.refreshMe(); await sleep(50);

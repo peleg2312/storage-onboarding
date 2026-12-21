@@ -160,7 +160,8 @@ def last_place(u):
     c = db.q1("SELECT id,title FROM chapters WHERE id=?", (str(lp.get("chapter") or ""),))
     if not c or (u["role"] == "trainee" and c["id"] in chapter_locks(u["id"])):
         return None
-    return {"chapter": c["id"], "title": c["title"], "anchor": lp.get("anchor") or "", "label": lp.get("label") or "", "at": lp.get("at")}
+    return {"chapter": c["id"], "title": c["title"], "anchor": lp.get("anchor") or "", "label": lp.get("label") or "",
+            "block": lp.get("block"), "off": lp.get("off"), "at": lp.get("at")}
 
 
 @route("POST", "/api/me/last")
@@ -174,9 +175,14 @@ def save_last_place(req):
     anchor = s(b.get("anchor"), 120)
     need(not anchor or ANCHOR_RX.match(anchor), "מיקום לא תקין")
     label = s(b.get("label"), 120)  # the section's heading, shown on the "continue" button
+    # the exact place: the n-th block of the chapter's text at the reading line, and how far into it (px)
+    block, off = b.get("block"), b.get("off", 0)
+    need(block is None or (_is_int(block) and 0 <= block <= 100000), "מיקום לא תקין")
+    need(_is_int(off) and 0 <= off <= 100000, "מיקום לא תקין")
     with db.tx() as c:
         c.execute("UPDATE users SET last_place=? WHERE id=?",
-                  (json.dumps({"chapter": cid, "anchor": anchor, "label": label, "at": time.time()}), req.user["id"]))
+                  (json.dumps({"chapter": cid, "anchor": anchor, "label": label, "block": block,
+                               "off": off if block is not None else None, "at": time.time()}), req.user["id"]))
     return {"ok": True}
 
 
@@ -603,15 +609,52 @@ def set_status(c, uid, tid, status, only_if_absent=False):
 
 @route("POST", "/api/my/read/:cid", roles=("trainee",))
 def mark_read(req, cid):
-    need(db.q1("SELECT 1 FROM chapters WHERE id=?", (cid,)), "אין פרק כזה", 404)
+    ch = db.q1("SELECT part,week FROM chapters WHERE id=?", (cid,))
+    need(ch, "אין פרק כזה", 404)
     need_open(req.user, cid)
     done = req.json().get("read", True)
+    uid = req.user["id"]
+    was = bool(db.q1("SELECT 1 FROM chapter_reads WHERE user_id=? AND chapter_id=?", (uid, cid)))
     with db.tx() as c:
         if done:
-            c.execute("INSERT OR IGNORE INTO chapter_reads(user_id,chapter_id,read_at) VALUES(?,?,?)", (req.user["id"], cid, time.time()))
+            c.execute("INSERT OR IGNORE INTO chapter_reads(user_id,chapter_id,read_at) VALUES(?,?,?)", (uid, cid, time.time()))
         else:
-            c.execute("DELETE FROM chapter_reads WHERE user_id=? AND chapter_id=?", (req.user["id"], cid))
-    return {"ok": True, "read": bool(done)}
+            c.execute("DELETE FROM chapter_reads WHERE user_id=? AND chapter_id=?", (uid, cid))
+    out = {"ok": True, "read": bool(done)}
+    # this mark finished the topic (every chapter read, every task sent): the reader shows the calm "topic done" card
+    if done and not was and ch["week"] is not None:
+        parts = progress(uid)["parts"]
+        p = next((x for x in parts if x["part"] == (ch["part"] or "")), None)
+        if p and p["complete"]:
+            out["topic_done"] = topic_done_card(uid, parts, parts.index(p))
+    return out
+
+
+CAN_BOX_RX = re.compile(r'<div class="box note can">(.*?)</div>', re.S)
+CAN_LI_RX = re.compile(r"<li>(.*?)</li>", re.S)
+
+
+def can_lines(html):
+    """The chapter's "מה תדע לעשות אחרי הפרק" lines, as plain text."""
+    from .sanitize import text as html_text
+    m = CAN_BOX_RX.search(html or "")
+    return [t for t in (html_text(li).strip() for li in CAN_LI_RX.findall(m.group(1))) if t] if m else []
+
+
+def topic_done_card(uid, parts, i):
+    """A finished topic, for the trainee: what they can do now (the chapters' can-do lines, by chapter) and the next
+    topic with its first chapter (and whether it is still locked behind the exam). No times, no score."""
+    p = parts[i]
+    chs = db.q("SELECT id,title,html FROM chapters WHERE week IS NOT NULL AND COALESCE(part,'')=? ORDER BY ord", (p["part"],))
+    can = [{"chapter": c["id"], "title": c["title"], "lines": can_lines(c["html"])} for c in chs]
+    nxt = None
+    if i + 1 < len(parts):
+        n = parts[i + 1]
+        first = db.q1("SELECT id,title FROM chapters WHERE id=?", (n["first"],))
+        nxt = {"part": n["part"], "chapter_id": first["id"], "title": first["title"],
+               "locked": first["id"] in chapter_locks(uid)}
+    return {"part": p["part"], "chapters": p["chapters"], "tasks": p["tasks"],
+            "can": [c for c in can if c["lines"]], "next": nxt}
 
 
 @route("POST", "/api/my/task/:tid/start", roles=("trainee",))
@@ -1080,8 +1123,16 @@ def my_dashboard(req):
     feedback = db.q("""SELECT s.id, s.task_id, s.status, s.reviewed_at, t.title FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id
                        WHERE s.user_id=? AND s.reviewed_at IS NOT NULL ORDER BY s.reviewed_at DESC LIMIT 5""", (u["id"],))
     drills = db.q("SELECT id,task_id,state,started_at FROM drills WHERE trainee_id=? AND state IN ('live') ORDER BY id DESC", (u["id"],))
+    # the last topic finished, in plan order before the one the trainee is in now: the home shows it as a calm card
+    done_i = None
+    for i, x in enumerate(p["parts"]):
+        if x["part"] == p["current_part"] and not x["complete"]:
+            break
+        if x["complete"]:
+            done_i = i
+    topic_done = topic_done_card(u["id"], p["parts"], done_i) if done_i is not None else None
     return {"progress": p, "next": nxt, "fixes": fixes, "feedback": feedback, "drills": drills,
-            "exams": exam_summary(exams), "gate": gate}
+            "exams": exam_summary(exams), "gate": gate, "topic_done": topic_done}
 
 
 # ---------- the manager (the one חופף) ----------
