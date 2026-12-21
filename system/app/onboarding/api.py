@@ -495,9 +495,13 @@ def outline(req):
         # approved tasks per chapter, for the "done of total" count beside each chapter in the reader's list
         out["done"] = {r["chapter_id"]: r["n"] for r in db.q("""SELECT t.chapter_id, COUNT(*) AS n FROM task_status s JOIN tasks t ON t.id=s.task_id
                                                                 WHERE s.user_id=? AND s.status='approved' GROUP BY t.chapter_id""", (uid,))}
-        out["current_part"] = progress(uid)["current_part"]
         exams = exams_for(uid)
         out["locked"] = chapter_locks(uid, exams)
+        # the topic shown as "now" is the one of the next step, as on the home page
+        nxt = next_step(uid, out["locked"])
+        ncid = nxt and (nxt["task"]["chapter_id"] if "task" in nxt else nxt["id"])
+        r = ncid and db.q1("SELECT part FROM chapters WHERE id=?", (ncid,))
+        out["current_part"] = r["part"] if r else progress(uid)["current_part"]
         out["exams"] = exam_summary(exams)
     return out
 
@@ -805,6 +809,13 @@ def sub_full(sub, viewer=None):
     sub["open_notes"] = sum(1 for c in comments if c["quote"] is not None and c["parent_id"] is None and not c["resolved_at"])
     sub["versions"] = db.q("SELECT id,status,created_at FROM submissions WHERE user_id=? AND task_id=? ORDER BY id",
                            (sub["user_id"], sub["task_id"]))
+    # the mentor's own note stays with the mentor; on a new version he sees the one he left on the version before
+    note = sub.pop("private_note", None)
+    if viewer is not None and is_manager(viewer):
+        sub["private_note"] = note or ""
+        prev = db.q1("""SELECT private_note FROM submissions WHERE user_id=? AND task_id=? AND id<? AND COALESCE(private_note,'')<>''
+                        ORDER BY id DESC LIMIT 1""", (sub["user_id"], sub["task_id"], sub["id"]))
+        sub["private_note_prev"] = prev["private_note"] if prev else ""
     if viewer is not None:
         sub["unread"], _ = sub_counts(sub, viewer)
     if sub["reviewed_by"]:
@@ -935,16 +946,42 @@ def review(req, sid):
     score = b.get("score")
     need(score is None or (isinstance(score, int) and not isinstance(score, bool) and 1 <= score <= 5), "ציון בין 1 ל-5")
     files = _check_files(b.get("files") or [])
+    note = _private_note(b) if "private_note" in b else None
     u = req.user
     latest = db.q1("SELECT id FROM submissions WHERE user_id=? AND task_id=? ORDER BY id DESC LIMIT 1", (sub["user_id"], sub["task_id"]))
     written = []
     try:
         _review_tx(req, sub, u, decision, text, score, files, latest, written)
+        if note is not None:
+            _save_private_note(sub["id"], note)
     except BaseException:
         _cleanup(written)
         raise
     mark_seen(u["id"], sub["id"])
     return {"ok": True}
+
+
+def _private_note(b):
+    note = b.get("private_note")
+    need(note is None or isinstance(note, str), "ההערה לעצמך לא תקינה")
+    note = (note or "").strip()
+    need(len(note) <= 5000, "ההערה לעצמך ארוכה מדי")
+    return note
+
+
+def _save_private_note(sid, note):
+    with db.tx() as c:
+        c.execute("UPDATE submissions SET private_note=? WHERE id=?", (note or None, sid))
+
+
+@route("POST", "/api/submissions/:sid/private_note", roles=MANAGER)
+def private_note(req, sid):
+    """The mentor's own note on an answer (what to ask him in person, what to check on the next version).
+    The trainee never sees it: no comment, no notification."""
+    sub = sub_access(req, int_id(sid))
+    note = _private_note(req.json())
+    _save_private_note(sub["id"], note)
+    return {"ok": True, "private_note": note}
 
 
 def _review_tx(req, sub, u, decision, text, score, files, latest, written):
@@ -995,8 +1032,8 @@ def file_download(req, fid):
 
 def topic_progress(chapters, tasks, reads, st):
     """Progress per topic (a chapter's `part`), topics in chapter order. What people see is topics; the weeks stay
-    internal (exam gating and the manager's tracking). The current topic is the one of the first chapter, in plan
-    order (week, ord), that still has something to read or to send. Library chapters (no week) are left out."""
+    internal (exam gating and the manager's tracking). The current topic is the one of the first chapter, in the order
+    the trainee sees (topic, then chapter), that still has something to read or to send. Library chapters (no week) are left out."""
     by_ch = {}
     for t in tasks:
         by_ch.setdefault(t["chapter_id"], []).append(t)
@@ -1021,7 +1058,7 @@ def topic_progress(chapters, tasks, reads, st):
         p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
         p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
     current = None
-    for ch in sorted((c for c in chapters if c["week"] is not None), key=lambda c: (c["week"], c["ord"])):
+    for ch in topic_order(chapters):
         sent = all(t["id"] in st and st[t["id"]]["status"] in ("submitted", "approved") for t in by_ch.get(ch["id"], []))
         if ch["id"] not in reads or not sent:
             current = ch["part"] or ""
@@ -1084,25 +1121,51 @@ def progress(uid, start_date=None):
             "parts": parts, "current_part": current_part, "expected_week": expected, "last_activity": last, "flag": flag, "counts": counts}
 
 
+def topic_order(chapters):
+    """The plan chapters (library left out) in the order the trainee sees them: topics in chapter order (a topic sits
+    where its first chapter sits), then the chapters of each topic by their place on the page."""
+    plan = [c for c in chapters if c["week"] is not None]
+    first = {}
+    for c in sorted(plan, key=lambda c: c["ord"]):
+        first.setdefault(c["part"] or "", c["ord"])
+    return sorted(plan, key=lambda c: (first[c["part"] or ""], c["ord"]))
+
+
+def next_step(uid, locks):
+    """The trainee's one next step, in the order they see the course (topic, then chapter): within the first topic that
+    still has something open, the first chapter not read, else the first task not sent yet. Chapters an exam still
+    locks are skipped (while the exam waits for the mentor, the next open topic goes on). None when nothing is left."""
+    _, chapters = outline_data()
+    reads = {r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))}
+    sent = {r["task_id"] for r in db.q("SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')", (uid,))}
+    tasks = {}
+    for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id
+                     WHERE c.week IS NOT NULL AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam') ORDER BY t.ord"""):
+        tasks.setdefault(t["chapter_id"], []).append(t)
+    topics = []
+    for c in topic_order(chapters):
+        if c["id"] in locks:
+            continue
+        if not topics or topics[-1][0] != (c["part"] or ""):
+            topics.append((c["part"] or "", []))
+        topics[-1][1].append(c)
+    for _, chs in topics:
+        c = next((c for c in chs if c["id"] not in reads), None)
+        if c:
+            return {"id": c["id"], "title": c["title"], "minutes": c["minutes"], "part": c["part"]}
+        t = next((t for c in chs for t in tasks.get(c["id"], []) if t["id"] not in sent), None)
+        if t:
+            return {"task": t}
+    return None
+
+
 @route("GET", "/api/my", roles=("trainee",))
 def my_dashboard(req):
     u = req.user
     p = progress(u["id"], u["start_date"])
     exams = exams_for(u["id"])
     locks = chapter_locks(u["id"], exams)
-    wk = p["current_week"]
-    nxt = None
-    if wk:
-        nxt = next((c for c in db.q("""SELECT c.id,c.title,c.minutes,c.part FROM chapters c WHERE c.week=? AND c.id NOT IN
-                       (SELECT chapter_id FROM chapter_reads WHERE user_id=?) ORDER BY c.ord""", (wk, u["id"]))
-                    if c["id"] not in locks), None)
-        if not nxt:
-            t = next((t for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id WHERE c.week=?
-                         AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam') AND t.id NOT IN
-                         (SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')) ORDER BY c.ord,t.ord""",
-                                      (wk, u["id"])) if t["chapter_id"] not in locks), None)
-            if t:
-                nxt = {"task": t}
+    nxt = next_step(u["id"], locks)
     # the exam that holds the trainee back right now: the one before the first locked chapter
     gate = None
     if locks:

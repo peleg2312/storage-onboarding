@@ -596,9 +596,11 @@
         var t = content().task[r.task_id];
         if (t && r.status === "approved") out.done[t.chapter_id] = (out.done[t.chapter_id] || 0) + 1;
       });
-      out.current_part = progress(uid).current_part;
       var exams = examsFor(uid);
       out.locked = chapterLocks(uid, exams);
+      /* the topic shown as "now" is the one of the next step, as on the home page */
+      var ns = nextStep(uid, out.locked), nc = ns && content().ch[ns.task ? ns.task.chapter_id : ns.id];
+      out.current_part = nc ? nc.part : progress(uid).current_part;
       out.exams = examSummary(exams);
     }
     return out;
@@ -852,6 +854,13 @@
     o.open_notes = o.comments.filter(isOpenNote).length;
     o.versions = S.subs.filter(function (x) { return x.user_id === sub.user_id && x.task_id === sub.task_id; })
       .sort(function (a, b) { return a.id - b.id; }).map(function (x) { return pick(x, ["id", "status", "created_at"]); });
+    /* the mentor's own note stays with the mentor; on a new version he sees the one he left on the version before */
+    if (viewer && isManager(viewer)) {
+      o.private_note = sub.private_note || "";
+      var prev = S.subs.filter(function (x) { return x.user_id === sub.user_id && x.task_id === sub.task_id && x.id < sub.id && x.private_note; })
+        .sort(function (a, b) { return b.id - a.id; })[0];
+      o.private_note_prev = prev ? prev.private_note : "";
+    }
     if (viewer) o.unread = unreadFor(sub, viewer);
     if (sub.reviewed_by) { var r = userById(sub.reviewed_by); o.reviewer = r ? r.display_name : null; }
     return o;
@@ -950,6 +959,7 @@
     var score = get(b, "score");
     need(score === null || (isInt(score) && score >= 1 && score <= 5), "ציון בין 1 ל-5");
     var files = checkFiles(get(b, "files") || []);
+    var note = has(b, "private_note") ? privateNote(b) : null;
     var u = req.user, latest = 0;
     S.subs.forEach(function (x) { if (x.user_id === sub.user_id && x.task_id === sub.task_id && x.id > latest) latest = x.id; });
     sub.status = decision; sub.reviewed_by = u.id; sub.reviewed_at = now(); sub.score = score;
@@ -967,8 +977,23 @@
     else textN = "ההגשה " + label + ": " + taskTitle(sub.task_id);
     notify(sub.user_id, "review", textN, "#/sub/" + sub.id);
     audit(u, "submission.review", {id: sub.id, decision: decision, score: score, files: files.length});
+    if (note !== null) sub.private_note = note || null;
     markSeen(u.id, sub.id);
     return {ok: true};
+  }, {roles: MANAGER});
+
+  /* api.private_note: the mentor's own note on an answer; the trainee never sees it (no comment, no notification) */
+  function privateNote(b) {
+    var note = get(b, "private_note");
+    need(note === null || isStr(note), "ההערה לעצמך לא תקינה");
+    note = (note || "").trim();
+    need(note.length <= 5000, "ההערה לעצמך ארוכה מדי");
+    return note;
+  }
+  route("POST", "/api/submissions/:sid/private_note", function (req, p) {
+    var sub = subAccess(req, intId(p.sid)), note = privateNote(req.json());
+    sub.private_note = note || null;
+    return {ok: true, private_note: note};
   }, {roles: MANAGER});
 
   /* the real server streams the file; the demo page shows it from fileInfo() (demo.js) */
@@ -983,6 +1008,42 @@
 
   /* ---------- progress ---------- */
   /* progress per topic (a chapter's part), mirrors api.topic_progress */
+  /* api.topic_order: the plan chapters in the order the trainee sees them, topics in chapter order, then chapter order */
+  function topicOrder(chapters) {
+    var plan = chapters.filter(function (c) { return c.week !== null && c.week !== undefined; }), first = {};
+    plan.slice().sort(function (a, b) { return a.ord - b.ord; }).forEach(function (c) { var k = c.part || ""; if (!has(first, k)) first[k] = c.ord; });
+    return plan.sort(function (a, b) { return (first[a.part || ""] - first[b.part || ""]) || (a.ord - b.ord); });
+  }
+  /* api.next_step: within the first topic that still has something open, the first chapter not read, else the first
+     task not sent; chapters an exam still locks are skipped */
+  function nextStep(uid, locks) {
+    var cc = content(), reads = {}, topics = [];
+    readsOf(uid).forEach(function (r) { reads[r.chapter_id] = 1; });
+    topicOrder(cc.chapters).forEach(function (c) {
+      if (has(locks, c.id)) return;
+      if (!topics.length || topics[topics.length - 1].part !== (c.part || "")) topics.push({part: c.part || "", chs: []});
+      topics[topics.length - 1].chs.push(c);
+    });
+    var nxt = null;
+    topics.some(function (tp) {
+      tp.chs.some(function (c) {
+        if (!reads[c.id]) { nxt = {id: c.id, title: c.title, minutes: c.minutes === undefined ? null : c.minutes, part: c.part}; return true; }
+        return false;
+      });
+      if (nxt) return true;
+      tp.chs.some(function (c) {
+        return cc.byChapter[c.id].some(function (t) {
+          if (optionalExamPart(t)) return false;
+          var st = statusRow(uid, t.id);
+          if (st && (st.status === "submitted" || st.status === "approved")) return false;
+          nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task", part: c.part}}; return true;
+        });
+      });
+      return !!nxt;
+    });
+    return nxt;
+  }
+
   function topicProgress(o, reads, st) {
     var cc = content(), parts = [], idx = {};
     var chs = o.chapters.filter(function (c) { return c.week !== null; }).sort(function (a, b) { return a.ord - b.ord; });
@@ -1002,7 +1063,7 @@
       p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted) === p.tasks;
     });
     var current = null;
-    chs.slice().sort(function (a, b) { return (a.week - b.week) || (a.ord - b.ord); }).some(function (ch) {
+    topicOrder(chs).some(function (ch) {
       var sent = cc.byChapter[ch.id].every(function (t) { return optionalExamPart(t) || has(st, t.id) && (st[t.id].status === "submitted" || st[t.id].status === "approved"); });
       if (!has(reads, ch.id) || !sent) { current = ch.part || ""; return true; }
       return false;
@@ -1064,27 +1125,8 @@
   }
 
   route("GET", "/api/my", function (req) {
-    var u = req.user, p = progress(u.id, u.start_date), wk = p.current_week, nxt = null, cc = content();
-    var exams = examsFor(u.id), locks = chapterLocks(u.id, exams);
-    if (wk) {
-      var readSet = {};
-      readsOf(u.id).forEach(function (r) { readSet[r.chapter_id] = 1; });
-      cc.chapters.some(function (c) {
-        if (c.week === wk && !readSet[c.id] && !has(locks, c.id)) { nxt = {id: c.id, title: c.title, minutes: c.minutes === undefined ? null : c.minutes, part: c.part}; return true; }
-        return false;
-      });
-      if (!nxt) {
-        cc.chapters.some(function (c) {
-          if (c.week !== wk || has(locks, c.id)) return false;
-          return cc.byChapter[c.id].some(function (t) {
-            if (optionalExamPart(t)) return false;
-            var st = statusRow(u.id, t.id);
-            if (st && (st.status === "submitted" || st.status === "approved")) return false;
-            nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task", part: c.part}}; return true;
-          });
-        });
-      }
-    }
+    var u = req.user, p = progress(u.id, u.start_date), cc = content();
+    var exams = examsFor(u.id), locks = chapterLocks(u.id, exams), nxt = nextStep(u.id, locks);
     /* the exam that holds the trainee back right now: the one before the first locked chapter */
     var gate = null, lockedIds = Object.keys(locks);
     if (lockedIds.length) {

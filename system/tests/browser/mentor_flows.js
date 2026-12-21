@@ -303,15 +303,31 @@ async function desktop(browser) {
     await noErrors(w, "review note");
   });
 
-  await step("review: general note", async () => {
-    await page.fill(".cform textarea", "שאלה כללית");
-    await page.setInputFiles('.cform input[type="file"]', upload);
-    await page.waitForFunction(() => document.querySelector(".cform [data-files]").textContent.includes("note-file.txt"));
-    await page.getByRole("button", { name: "שליחת הערה" }).click();
+  await step("review: one flow, what the trainee reads and a note for the mentor alone", async () => {
+    const rv = page.locator("#rv");
+    check("review: one box for the trainee (no second form beside the answer)", await page.locator(".cform").count() === 0 && await rv.locator("textarea").count() === 2);
+    const labels = await rv.locator(".rvl").allTextContents();
+    check("review: the boxes say who reads them", labels.length === 2 && /מה הנחפף יקרא/.test(labels[0]) && /הערה לעצמך/.test(labels[1]) && /הנחפף לא רואה/.test(labels[1]), JSON.stringify(labels));
+    check("review: the private note has an example", /^למשל:/.test(await rv.locator('[name="private_note"]').getAttribute("placeholder")));
+    await rv.getByRole("button", { name: "להחזיר לתיקון" }).click();
+    const phFix = await rv.locator('[name="comment"]').getAttribute("placeholder"), hFix = await page.textContent("#rvh");
+    await rv.getByRole("button", { name: "לאשר" }).click();
+    const phOk = await rv.locator('[name="comment"]').getAttribute("placeholder");
+    check("review: the example follows the choice", /^למשל:/.test(phFix) && /^למשל:/.test(phOk) && phFix !== phOk && /חובה/.test(hFix), JSON.stringify([phFix, phOk, hFix]));
+    await rv.getByRole("button", { name: /רק לשאול או להעיר/ }).click();
+    check("review: a note without a decision hides the score", await rv.locator(".rvscore").isHidden() && /בלי החלטה/.test(await rv.locator('[type="submit"]').textContent()));
+    await layoutOk(page, "review with a note without a decision");
+    await rv.locator('[name="comment"]').fill("שאלה כללית");
+    await rv.locator('input[type="file"]').setInputFiles(upload);
+    await page.waitForFunction(() => document.querySelector("#rv [data-files]").textContent.includes("note-file.txt"));
+    await rv.locator('[name="private_note"]').fill("לשאול בעל פה על rebuild");
+    await rv.locator('[type="submit"]').click();
     await page.waitForFunction(() => /שאלה כללית/.test((document.querySelector(".thread") || {}).textContent || ""));
     const st = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
-    check("review: a general note keeps the submission pending", st.status === "pending", st.status);
+    check("review: a note without a decision keeps the submission pending", st.status === "pending", st.status);
     check("review: the general note carries its file", st.comments.some((c) => c.body === "שאלה כללית" && c.files && c.files.length === 1));
+    check("review: the private note is saved, not sent as a comment", st.private_note === "לשאול בעל פה על rebuild" && !st.comments.some((c) => /rebuild/.test(c.body)), st.private_note);
+    check("review: the private note is back in its box after the redraw", await page.inputValue('#rv [name="private_note"]') === "לשאול בעל פה על rebuild");
     await noErrors(w, "general note");
   });
 
@@ -702,7 +718,7 @@ async function phoneReview(browser) {
   await page.click('#nf [type="submit"]');
   await page.waitForFunction(() => /הערה מהטלפון/.test((document.querySelector(".notes") || {}).textContent || ""));
   check("phone review: the note is saved", true);
-  const order = await page.evaluate(() => { const a = document.querySelector(".thread").getBoundingClientRect().top, d = document.querySelector("#rv").getBoundingClientRect().top, c = document.querySelector(".cform").getBoundingClientRect().top; return a < d && d < c; });
+  const order = await page.evaluate(() => { const a = document.querySelector(".thread").getBoundingClientRect().top, d = document.querySelector("#rv").getBoundingClientRect().top, c = document.querySelector(".mnotes").getBoundingClientRect().top; return a < d && d < c; });
   check("phone review: the decision comes right after the answer", order);
   await go(page, "#/admin/audit", "login");
   const rows = await page.$$eval("#alog tbody tr", (r) => ({n: r.length, h: r.reduce((x, e) => x + e.getBoundingClientRect().height, 0) / r.length}));

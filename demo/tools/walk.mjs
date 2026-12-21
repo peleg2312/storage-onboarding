@@ -65,7 +65,7 @@ t = await text();
 check(/שלום/.test(t), "trainee home renders");
 await asRole("trainee", "uri");
 t = await text();
-check(/(מחכה לך|לתקן תשובה)/.test(t) && /הסרה נקייה/.test(t), "uri's home shows the returned answer waiting for him");
+check(/(מחכה לך|לתקן תשובה)/.test(t) && /host מול ה-PowerMax/.test(t), "uri's home shows the returned answer waiting for him");
 check(!/\d+\s*דק(ות|')|שעות|באיחור/.test(t), "trainee home shows no times");
 await shot("02-uri-home");
 await page.locator("main a[href^='#/sub/']").first().click();
