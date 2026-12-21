@@ -1078,6 +1078,15 @@ svg[role=img] text{font-family:var(--bd)}
 </tr>
 </tbody>
 </table></div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>מערכת קבצים הופכת רשימת בלוקים לקבצים ותיקיות. היא מניחה שרק היא כותבת לבלוקים האלה.</li>
+<li>בלוק (LUN) מקבל שרת אחד או קלאסטר שיודע לתאם. קובץ (NAS) משתף בין שרתים. אובייקט נגיש ב-HTTP.</li>
+<li>DAS מחובר ישר לשרת, NAS נותן קבצים ברשת, SAN נותן בלוקים ברשת. הצוות שלנו נותן בעיקר SAN.</li>
+<li>שני שרתים עם mount רגיל (כמו ext4) על אותו LUN משחיתים דאטה. רק מערכת קבצים של קלאסטר, כמו VMFS, יודעת לשתף.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. שני שרתי Linux קיבלו את אותו LUN, ושניהם עשו mount עם ext4. מה יקרה?</summary>
@@ -1179,6 +1188,13 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>Write-back:</strong> ACK מה-cache (הרגיל, מהיר).</li>
 <li><strong>Write-through:</strong> ACK רק אחרי שנכתב לדיסק. מערכים עוברים למצב הזה (או מאטים מאוד) כשמשהו לא תקין: בקר אחד נפל (אין לאן לשכפל), סוללה תקולה.</li>
 </ul>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>השרתים כותבים למערך מהר יותר ממה שהוא מספיק להוריד לדיסקים, הרבה זמן ברצף. מה ירגישו השרתים?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>בהתחלה כלום, כי ה-cache סופג. כשה-cache מגיע לתקרה, המערך חייב להאט כתיבות, וה-latency קופץ פתאום לזמן של דיסק. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>מה קורה כשה-cache מתמלא</h3>
 <p>אם הכתיבות מגיעות מהר יותר ממה שהמערך מוריד לדיסקים, ה-write pending גדל. לכל מערך יש <strong>תקרה</strong>. כשמגיעים אליה, המערך חייב להאט את הכתיבות החדשות עד שיתפנה מקום. מבחינת השרת: <strong>latency הכתיבה קופץ פתאום</strong> מעשיריות של מילי-שנייה לזמן של דיסק או יותר. זה מנגנון בסיסי שכדאי לזכור: "כתיבות מהירות" תלויות בכך שיש מקום ב-cache.</p>
 <h3>קריאה</h3>
@@ -1244,6 +1260,15 @@ svg[role=img] text{font-family:var(--bd)}
 </tr>
 </tbody>
 </table></div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>מערך הוא פורטים, שני בקרים לפחות, cache ודיסקים. שום רכיב בודד לא אמור להפיל את השירות.</li>
+<li>כתיבה מקבלת ACK כשהיא ב-cache של שני הבקרים. ההורדה לדיסקים (destage) קורית ברקע.</li>
+<li>כשה-write pending מגיע לתקרה, המערך מאט כתיבות חדשות וה-latency קופץ.</li>
+<li>שרת חייב נתיבים לשני הבקרים, אחרת הוא ייפול בשדרוג. מזהים LUN לפי NAA, לא לפי LUN ID.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה כתיבה למערך מהירה יותר מכתיבה ישירה לדיסקים שלו, ולמה זה בטוח?</summary>
@@ -1507,6 +1532,13 @@ svg[role=img] text{font-family:var(--bd)}
 </table></div>
 <p><strong>Unit Attention</strong> הוא "הודעה" מה-target: "משהו השתנה, שים לב". הוא נשלח פעם אחת לכל initiator, ואז הפקודה הבאה עובדת רגיל. רואים אותם אחרי הגדלת LUN, אחרי failover, אחרי הוספת LUNs.</p>
 <p><strong>ההבדל שחשוב מאוד בהמשך:</strong> תשובה של <code>0x5 0x25 0x0</code> אומרת "ה-LUN הזה <strong>לא קיים</strong> כאן" (מצב סופי). לעומת זאת, <strong>שום תשובה</strong> (timeout) אומרת "אני לא יודע מה קרה" (אולי זמני). שרתים מתנהגים אחרת לגמרי בשני המקרים, ובפרק VMware נראה שזו ההבחנה בין PDL (Permanent Device Loss: הדיסק אבד לתמיד) ל-APD (All Paths Down: כל הנתיבים נפלו, ולא ידוע אם זה זמני).</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>השרת שלח פקודה בנתיב חצי-מת, ותשובה לא מגיעה. מה הוא יעשה?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>יחכה עד ה-timeout (ב-Linux בדרך כלל 30 שניות), ישלח ABORT, ואם זה לא עוזר יעלה ל-reset ויסמן את הנתיב כמת. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>Timeouts, aborts ו-resets</h2>
 <ul>
 <li>לכל פקודה יש <strong>timeout</strong> בצד השרת (ב-Linux בדרך כלל 30 שניות, <code>/sys/block/sdX/device/timeout</code>).</li>
@@ -1570,6 +1602,15 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>NVMe/RDMA:</strong> על רשתות עם RDMA (גישה ישירה לזיכרון של המחשב השני בלי לערב את המעבד שלו), כמו RoCE ו-InfiniBand.</li>
 </ul>
 <p>כשתראה מזהה שמתחיל ב-<code>eui.</code> במקום <code>naa.</code>, אתה כמעט תמיד מול NVMe.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>השרת הוא initiator, פורט המערך הוא target, וה-LUN הוא הדיסק שמאחוריו. כל פקודה היא CDB.</li>
+<li>NAA הוא המזהה הקבוע של LUN, ומגיע מ-INQUIRY (VPD page 0x83).</li>
+<li>תשובה עם sense אומרת שהמערך ענה וסירב. timeout בלי תשובה מוביל ל-abort ואז ל-reset, וזה סימן רציני.</li>
+<li>קלאסטרים נועלים עם SCSI-3 PR. VMFS נועל בלוק אחד עם ATS. NVMe מחליף את SCSI עם הרבה תורים במקביל.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. השרת שלח פקודה וקיבל 0x5/0x25/0x0. במקרה אחר הוא לא קיבל שום תשובה. מה ההבדל, ולמה הוא חשוב?</summary>
@@ -1843,6 +1884,15 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>בלי חימום:</strong> הדקה הראשונה שונה (thin provisioning מקצה מקום, cache מתמלא).</li>
 <li><strong>מדידה ממקום אחד:</strong> שרת אחד לא יכול להעמיס מערך. המגבלה תהיה בשרת.</li>
 </ol>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ארבעה מדדים: IOPS, throughput, latency ו-queue depth. throughput הוא IOPS כפול גודל הבלוק.</li>
+<li>Little's Law: פקודות בטיסה = IOPS כפול latency. עם פקודה אחת בכל פעם, latency גבוה מגביל את ה-IOPS.</li>
+<li>ממוצע מסתיר קפיצות. מסתכלים גם על אחוזונים ועל דגימות קצרות.</li>
+<li>מעל כ-80% ניצולת התורים גדלים מהר, וה-latency עולה הרבה לפני 100%.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. אפליקציה שולחת פקודה אחת בכל פעם, וה-latency הוא 1ms. היא מבקשת מערך חזק יותר כדי לקבל יותר IOPS. זה יעזור?</summary>
@@ -2021,6 +2071,13 @@ svg[role=img] text{font-family:var(--bd)}
 </table></div>
 <p><strong>חישוב:</strong> 10,000 IOPS ביחס 70/30 על RAID 5 → 7,000 קריאות + 3,000×4 = 19,000 פעולות פיזיות.</p>
 <p><strong>למה מערכים מודרניים לא סובלים מזה כמו פעם:</strong> ה-cache אוסף כתיבות ומוריד <strong>stripe שלם</strong> (שורה של חתיכות על כל הדיסקים בקבוצה, יחד עם ה-parity שלה) בבת אחת (full-stripe write), ואז אין צורך לקרוא ישן. מערכות שתמיד כותבות למקום חדש נהנות מזה במיוחד.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>דיסק נשבר בקבוצת RAID 5, והמערך עדיין עובד. למה השעות הבאות מסוכנות?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>עד שה-rebuild נגמר אין הגנה: עוד דיסק שנשבר = אובדן דאטה. וגם הביצועים יורדים, כי כל הדיסקים בקבוצה קוראים כדי לבנות מחדש. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>Rebuild</h3>
 <p>כשדיסק נשבר, המערך משחזר את התוכן שלו, מתוך שאר הדיסקים, לדיסק <strong>spare</strong> (דיסק רזרבי שמחכה ריק):</p>
 <ul>
@@ -2133,6 +2190,15 @@ svg[role=img] text{font-family:var(--bd)}
 </ul>
 <h3>Consistency groups</h3>
 <p>אפליקציה עם כמה LUNs (DB עם LUN של דאטה ו-LUN של לוגים) חייבת שכל ה-LUNs ישוכפלו <strong>באותו סדר כתיבות</strong>. אחרת, בצד השני יכול להיות LUN לוגים "מהעתיד" ו-LUN דאטה "מהעבר", וה-DB לא יעלה. <strong>Consistency group</strong> מבטיחה סדר אחד לכל ה-LUNs.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>RAID מגן בתוך קבוצת דיסקים. parity עולה ב-write penalty: 4 פעולות לכתיבה קטנה ב-RAID 5, 6 ב-RAID 6.</li>
+<li>בזמן rebuild הקבוצה בסיכון והביצועים יורדים. דיסק גדול = חלון סיכון ארוך.</li>
+<li>מירור מבוזר ו-erasure coding מגנים בין שרתים. ה-rebuild מהיר, אבל כל המערכת מרגישה אותו.</li>
+<li>snapshot באותו מערך הוא לא גיבוי. רפליקציה סינכרונית מוסיפה את זמן הדרך לכל כתיבה. RPO הוא כמה דאטה מאבדים, RTO כמה זמן עד שחוזרים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. 10,000 IOPS ביחס 70/30 על RAID 5. כמה פעולות פיזיות זה בדיסקים?</summary>
@@ -2205,6 +2271,13 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>Thick:</strong> ב-LUN של 2TB, 2TB נלקחים מה-pool <strong>מיד</strong>. בטוח: אף פעם לא ייגמר מקום ל-LUN הזה. בזבזני: רוב ה-LUNs לא מלאים.</li>
 <li><strong>Thin:</strong> ה-LUN מבטיח 2TB, אבל לוקח מקום רק כשנכתבים בלוקים. הסטנדרט היום.</li>
 </ul>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>pool של thin הבטיח ללקוחות יותר מקום ממה שיש לו, ועכשיו הוא באמת מלא. מה יקרה לכתיבה הבאה, ולמי?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>אין מקום לבלוק חדש. המערך מחזיר שגיאת כתיבה או מוריד LUNs ל-offline, וכל השרתים על ה-pool נפגעים, לא רק מי שכתב אחרון. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>Subscription (overcommit)</h3>
 <div class="code"><pre dir="ltr"><code>Subscription = הוקצה ÷ קיבולת
 </code></pre></div>
@@ -2258,6 +2331,15 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>הגדלה של pool לוקחת זמן</strong> (רכש, התקנה). ההתראה צריכה להגיע כשנשאר זמן לפעול, לא כשהמספר גבוה.</li>
 <li><strong>מה עושים כשמתקרבים:</strong> UNMAP/reclaim, מחיקת snapshots ישנים, מחיקת LUNs יתומים, כלומר כאלה שאף שרת כבר לא משתמש בהם (לפי נוהל!), העברת LUNs ל-pool אחר, הוספת דיסקים.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ארבעה מספרים: הוקצה, נכתב, נצרך וקיבולת. לא מבלבלים ביניהם.</li>
+<li>thin מאפשר להבטיח יותר ממה שיש. pool מלא פוגע בכל ה-LUNs שעליו בבת אחת.</li>
+<li>מקום שנמחק חוזר רק אם UNMAP עובר בכל שכבה, מהמערכת קבצים ועד ה-pool.</li>
+<li>יחס צמצום תלוי בדאטה. מתכננים לפי קצב גדילה ולפי סף, לא לפי התראה של הרגע האחרון.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-VM יש 40% פנוי, וה-pool במערך ב-100%. איך זה אפשרי?</summary>
@@ -2376,6 +2458,13 @@ svg[role=img] text{font-family:var(--bd)}
 </tr>
 </tbody>
 </table></div>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>ל-LUN ארבעה נתיבים: שניים לבקר הבעלים ושניים לבקר השני. כדאי לפזר את ה-I/O על כל הארבעה?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>לא. נתיב לבקר השני עובד, אבל הבקשה עוברת פנימית לבעלים ועולה זמן. שולחים רק בנתיבים של הבעלים, ואת השאר שומרים לכשל. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>ALUA: כשנתיבים לא שווים</h3>
 <p>זוכרים ב<a href="#array">מערך</a> שיש מערכים שבהם LUN "שייך" לבקר אחד? נתיב לבקר הבעלים מהיר. נתיב לבקר השני עובד, אבל הבקשה עוברת פנימית לבעלים ועולה זמן. <strong>ALUA</strong> (Asymmetric Logical Unit Access) הוא הסטנדרט שבו <strong>המערך אומר לשרת</strong> איזה נתיב איזה:</p>
 <div class="scroll"><table>
@@ -2497,6 +2586,15 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li><code>multipathd show paths</code>, <code>multipath -v3</code> לדיבאג.</li>
 </ul>
 <p>ב-Windows זה נקרא <strong>MPIO</strong>. ב-VMware ה-multipathing מובנה ב-ESXi. אנחנו לא נוגעים בהגדרות שלו, ורואים את התוצאה ב-vCenter: כמה נתיבים יש לכל device ובאיזה מצב (<a href="#vmware">VMware 1</a>).</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>נתיב הוא צירוף של כרטיס בשרת ופורט במערך. אותו LUN נראה בכל נתיב, וה-NAA מאחד אותם ל-device אחד.</li>
+<li>ב-ALUA שולחים I/O רק לנתיבים Active/Optimized. non-optimized עובדים, אבל איטיים, ונשמרים לכשל.</li>
+<li>נתיב שעולה ויורד (flapping) גרוע מנתיב מת, כי השרת ממשיך לנסות אותו.</li>
+<li>כשכל הנתיבים נופלים, ההגדרה queue_if_no_path או no_path_retry קובעת אם I/O מחכה או נכשל.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. לשרת שני כרטיסים, וכל כרטיס רואה שני פורטים במערך. כמה devices יראה השרת ל-LUN אחד, ואיך הוא יודע שזה אותו LUN?</summary>
@@ -2554,6 +2652,16 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>כבל שעבד טוב ב-8G יכול לתת שגיאות ב-32G. תבין למה, לפני שמחליפים כרטיסים.</li>
 <li>תבין למה FC לא מאבד מידע ברשת, ולמה התכונה הזו היא גם מקור לבעיות שנלמד בהמשך.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק Multipathing: לשרת שני כרטיסים, וכל אחד מגיע למערך בדרך משלו. למה זה חשוב?</summary>
+<p>כדי שכשל של כרטיס, כבל או רשת ישאיר נתיב אחר. FC בנוי על אותו רעיון: שתי רשתות נפרדות, אחת לכל כרטיס.</p>
+</details>
+<details><summary>2. בפרק ביצועים: אפליקציה שולחת פקודה אחת בכל פעם. מה קורה ל-IOPS שלה כשכל פקודה מתעכבת עוד קצת ברשת?</summary>
+<p>הם יורדים. עם פקודה אחת בטיסה, IOPS = 1 חלקי ה-latency (Little's Law). לכן רשת אחסון חייבת להיות מהירה ולא לאבד חבילות.</p>
+</details>
 </div>
 <h2>למה רשת נפרדת, ולמה לא Ethernet</h2>
 <div class="scroll"><table>
@@ -2826,6 +2934,15 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </tbody>
 </table></div>
 <p><strong>Fabric</strong> = רשת של סוויצ'ים שעובדים יחד כרשת אחת, עם שירותים משותפים (שמות, רישום, הרשאות). נלמד אותו בפרקים הבאים.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>FC הוא רשת נפרדת לאחסון. הוא לא זורק frames בעומס, אלא עוצר את השולח.</li>
+<li>32G נותן בערך 3,200MB/s בכל כיוון, בגלל הקידוד וה-overhead.</li>
+<li>אור נמדד ב-dBm. Rx נמוך בצד אחד מכוון לכבל, למחבר או ל-SFP בדרך אליו.</li>
+<li>שגיאות CRC נספרות בצד שמקבל. מהירות גבוהה יותר דורשת סיב איכותי יותר וקצר יותר.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. Rx בצד אחד של לינק הוא −11dBm, ובצד השני −3. איפה הבעיה כנראה?</summary>
@@ -2922,6 +3039,13 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </table></div>
 <h3>OUI: מי היצרן</h3>
 <p>בתוך ה-WWN יש <strong>OUI</strong>, מזהה של היצרן (3 בתים). כל יצרן של כרטיסים, סוויצ'ים או מערכים מקבל OUI משלו. בעבודה אצלנו לא מזהים ציוד לפי ה-OUI: את ה-WWPN של host לוקחים מ-vCenter, ואת הפורט שלו מוצאים ב-MDS (פרקי MDS).</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>בשרת פיזי החליפו כרטיס HBA תקול בכרטיס חדש מאותו דגם. השרת יראה את ה-LUNs שלו?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>לא. ה-WWPN צרוב בכרטיס, והכרטיס החדש בא עם WWPN חדש. צריך לעדכן zoning ו-masking. בשרתי blade זה שונה. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>WWN פיזי או וירטואלי</h3>
 <ul>
 <li>בכרטיס HBA רגיל, ה-WWPN <strong>צרוב</strong> בכרטיס. מחליפים כרטיס = WWPN חדש = צריך לעדכן הרשאות.</li>
@@ -3047,6 +3171,15 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li><strong>SOF/EOF:</strong> התחלה וסוף של frame.</li>
 <li><strong>NOS, OLS, LR, LRR:</strong> רצפים לאתחול ולאיפוס של לינק. כשרואים "link reset" במונים, זה זה.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>WWPN הוא השם של פורט, WWNN של הכרטיס או המכשיר. zoning ו-masking עובדים עם WWPN.</li>
+<li>FCID הוא הכתובת שהסוויץ' נותן בכל login: domain, area, port. הוא משתנה כשעוברים פורט, ה-WWPN לא.</li>
+<li>בכרטיס HBA רגיל ה-WWPN צרוב, ובהחלפת כרטיס צריך לעדכן הרשאות. ב-UCS הוא מגיע מ-pool ונשאר.</li>
+<li>כל פקודת SCSI היא exchange אחד. frame אחד שאובד מפיל את כל ה-exchange עד timeout.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. שרת עבר לפורט אחר בסוויץ'. מה השתנה: ה-WWPN, ה-FCID, או שניהם?</summary>
@@ -3168,6 +3301,13 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </tbody>
 </table></div>
 <p><strong>השיטה:</strong> מתחילים מלמטה. אין טעם לבדוק masking כשאין FLOGI.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>פורט של מערך ירד. איך השרתים שעובדים מולו יודעים על זה, עוד לפני שהפקודות שלהם נגמרות ב-timeout?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>הסוויץ' שולח הודעה (RSCN) לכל מי שנרשם ונמצא איתו באותו zone. השרת שואל שוב את ה-name server ומגלה שהנתיב נעלם. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>RSCN: כשמשהו משתנה</h2>
 <p>כשמשהו קורה ב-fabric (device מתחבר או מתנתק, הרשאות zoning משתנות), ה-fabric controller שולח <strong>RSCN</strong> (Registered State Change Notification) לכל מי שנרשם ב-SCR <strong>ושרלוונטי</strong> (באותו zone). המקבל שואל שוב את ה-name server ומתעדכן.</p>
 <ul>
@@ -3221,6 +3361,15 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <p><strong>כל ההודעות של פקודה אחת הן exchange אחד</strong> (אותו OX_ID). זה מה שמאפשר לנתח latency של פקודה בודדת בתוך הרשת.</p>
 <h3>Abort</h3>
 <p>אם פקודה לא חוזרת בזמן, ה-initiator שולח <strong>ABTS</strong> (abort sequence) על ה-exchange. ראינו ב<a href="#scsi">SCSI</a> שאחרי abort מגיעים resets. בלוגים של שרתים, ABTS הוא סימן שמשהו ברשת או במערך תקוע.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>הרצף: אתחול לינק, FLOGI, רישום ב-name server, SCR, שאילתה, PLOGI, PRLI, ואז גילוי LUNs.</li>
+<li>כל סימפטום נעצר בשלב מסוים. FLOGI בלי targets מכוון ל-zoning, target בלי LUNs מכוון ל-masking במערך.</li>
+<li>RSCN מודיע למי שבאותו zone שמשהו השתנה. device שעולה ויורד מייצר RSCN storm, ולכן zones קטנים.</li>
+<li>כתיבה צריכה סבב נוסף (XFER_RDY) לפני הדאטה, ולכן היא מרגישה מרחק יותר מקריאה.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. לשרת יש לינק ו-FLOGI, והוא רשום ב-name server, אבל לא רואה אף target. מה בודקים קודם?</summary>
@@ -3253,6 +3402,13 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>TxWait הוא המדד שכמעט כל חקירת ביצועים ב-fabric עוברת דרכו. כאן מבינים מה הוא מודד.</li>
 <li>תבין למה כל השרתים שמאחורי UCS נראים ב-MDS על פורט אחד, ואיך מפרקים אותם.</li>
 </ul>
+</div>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>הצד השני של הלינק מטפל ב-frames לאט, וה-buffers שלו מלאים. FC לא זורק frames. אז מה קורה לשולח?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>הוא עוצר ומחכה. כל frame עולה credit, וכשנגמרים ה-credits אסור לשלוח עד שהצד השני מודיע שהתפנה buffer. שום דבר לא אובד, אבל הכל מאט. ההסבר המלא ממש כאן למטה.</p>
+</details>
 </div>
 <h2>Buffer-to-buffer credits: איך FC לא מאבד frames</h2>
 <p>לכל פורט יש מספר מוגבל של <strong>buffers</strong>: מקומות בזיכרון שבהם frame שנכנס מחכה עד שמטפלים בו. אם שולחים frame כשאין buffer פנוי בצד השני, הוא יאבד. FC מונע את זה כך:</p>
@@ -3466,6 +3622,15 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 
 <p><strong>יתרונות:</strong> פחות domains, אין merge, ניהול מרכזי, וכל edge מכל יצרן מדבר עם כל core. <strong>חסרונות:</strong> ה-edge תלוי ב-core לגמרי. ובחקירה: כל ה-hosts של ה-edge נראים על אותו פורט ב-core, וצריך לפרק.</p>
 <p>נראה את זה בשני מקומות אצלנו: ה-<strong>Fabric Interconnects של UCS</strong> (המתגים שמחברים את שרתי ה-blade של Cisco UCS לרשת, יש להם פרק משלהם) פועלים בדיוק כך, וגם <strong>ה-MDS הקטנים</strong> שמחוברים ל-core.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>Credits: שולחים frame רק כשיש buffer פנוי בצד השני. מונה 0 = מחכים ל-R_RDY.</li>
+<li>TxWait מודד זמן שפורט חיכה בלי credits. slow drain הוא device איטי שעוצר גם אחרים על אותו ISL.</li>
+<li>over-utilization הוא ביקוש גדול מרוחב הפס. מבדילים לפי ניצולת: נמוכה עם TxWait = slow drain.</li>
+<li>NPIV נותן כמה WWPNs על פורט אחד. NPV הופך סוויץ' edge לפרוקסי בלי domain ובלי zoning.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. Host2 מחזיר R_RDY לאט. Host1 בריא, ועובר באותו ISL. מה Host1 מרגיש, ולמה?</summary>
@@ -3688,6 +3853,15 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <li>מוסכמת שמות אחת לכולם.</li>
 <li>תיעוד: מה מחובר לאיפה, ולמה.</li>
 </ol>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>zone אומר מי מדבר עם מי. zoneset אוסף zones, ורק zoneset אחד פעיל בכל VSAN.</li>
+<li>default zone תמיד deny. zone נותן גישה ברשת, masking במערך נותן גישה ל-LUN. צריך את שניהם.</li>
+<li>VSAN מחלק סוויץ' אחד לכמה רשתות לוגיות. NPV וה-core חייבים להיות באותו VSAN.</li>
+<li>שני fabrics נפרדים לגמרי, בלי כבל ביניהם. טעות או תקלה ב-fabric אחד לא נוגעת בשני.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. host נכנס בטעות ל-zone עם פורט של מערך. הוא יראה את ה-LUNs שמאחורי הפורט?</summary>
@@ -3784,6 +3958,13 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <h2>איך עושים Ethernet "טוב לאחסון"</h2>
 <h3>1. רשת נפרדת</h3>
 <p>VLANs או, עדיף, סוויצ'ים וכרטיסים ייעודיים. תעבורת אחסון לא מתחרה בגיבויים או בתעבורת משתמשים.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>בשרת ובמערך MTU 9000, ובסוויץ' אחד באמצע נשאר 1500. ping רגיל עובר. מה יקרה לאחסון?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>חבילות קטנות עוברות, וגדולות נזרקות או מתפצלות. רואים תקיעות לסירוגין שנראות כמו בעיית ביצועים במערך. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>2. MTU ו-jumbo frames</h3>
 <ul>
 <li><strong>MTU</strong> = גודל החבילה המקסימלי. ברירת מחדל 1500 בתים.</li>
@@ -3815,6 +3996,15 @@ ping -M do -s 8972 &lt;ip&gt;                        # MTU מקצה לקצה
 <li><strong>pause frames</strong> שעולים = מישהו בדרך לא מספיק לקלוט.</li>
 <li><strong>תמיד לבדוק לפני ואחרי פעולה</strong> (שתי דגימות), כי המונים מצטברים מאז ההדלקה.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>Ethernet ו-TCP מאבדים חבילות ומשדרים שוב. לאחסון אובדן קטן הופך ל-latency גבוה.</li>
+<li>iSCSI ו-NVMe/TCP נותנים בלוקים על IP, NFS נותן קבצים.</li>
+<li>MTU חייב להיות זהה בכל הנתיב. בודקים עם ping -M do -s 8972.</li>
+<li>רשת נפרדת, buffers מספיקים ושתי רשתות לפחות. multipathing עדיף על bonding.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה אחוז קטן של אובדן חבילות פוגע באחסון על TCP הרבה יותר מאשר בגלישה רגילה?</summary>
@@ -3976,6 +4166,15 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <p><code>/proc/diskstats</code> שימושי כשאין כלים: לכל device יש מונים מצטברים. <strong>שדה 10</strong> (אחרי שם ה-device) = מילי-שניות שהדיסק היה עסוק ב-I/O. שתי דגימות בהפרש של כמה שניות מראות כמה הדיסק באמת עבד.</p>
 <h2>חוזרים ליסודות, עכשיו עם הידיים</h2>
 <p>בפרקים הקודמים למדת מושגים על הנייר. עכשיו, כשאתה מכיר את הכלים, שתי משימות ה-lab בסוף הפרק בודקות אותם על ה-VM של ה-lab, עם LUN אמיתי של NetApp: ביצועים ועקומת התור, ו-thin עם UNMAP. נפילת נתיב מתורגלת ב-<a href="#gameday">GameDay</a>, כתקלה שצריך למצוא ולתקן (תרחישים 02-mds-port-shut ו-03-ontap-fc-lif-down).</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>שמות כמו /dev/sdb משתנים ב-reboot. עובדים עם WWN או UUID, דרך /dev/disk/by-id ו-multipath.</li>
+<li>LUN חדש או הגדלה: rescan, ואז הגדלת ה-device, ה-multipath ומערכת הקבצים.</li>
+<li>הסרת LUN: קודם בשרת (umount, multipath, מחיקת devices), ורק אז ההרשאה במערך.</li>
+<li>dmesg ו-journalctl מראים sense, aborts ו-resets. iostat מראה latency ותורים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. אחרי reboot האפליקציה כתבה לדיסק הלא נכון, כי ב-fstab היה כתוב /dev/sdb. מה קרה, ואיך מונעים?</summary>
@@ -4116,6 +4315,15 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 </ul>
 <p>את ה-hosts עצמם, ה-drivers וההגדרות שלהם מנהל צוות אחר. אנחנו קוראים, ומבקשים שינויים עם ראיות.</p>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>hypervisor מריץ VMs על host. vCenter מנהל hosts ו-clusters.</li>
+<li>datastore הוא LUN עם VMFS שכל ה-hosts בקלאסטר רואים. דיסק של VM הוא קובץ VMDK, או RDM ישר ל-LUN.</li>
+<li>vMotion ו-HA עובדים רק אם כל ה-hosts רואים את אותם datastores.</li>
+<li>snapshot של VM הוא קובץ delta שגדל. הוא לא גיבוי, ולא משאירים אותו זמן רב.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. LUN של datastore הוצג לשלושה מתוך ארבעה hosts בקלאסטר, והכל עובד. מה יישבר, ומתי?</summary>
@@ -4305,6 +4513,15 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <figure class="dg"><figcaption>איך פוד מקבל דיסק</figcaption><ol class="fl"><li class="nd"><b>Pod</b><span>&quot;אני צריך volume&quot;</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PVC</b><span>הבקשה: 100Gi מסוג X</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>PV</b><span>ה-volume שנוצר בפועל במערך</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>driver של אחסון (CSI)</b><span>יוצר, מחבר ומנתק</span></li></ol></figure>
 
 <p><strong>PVC</strong> (PersistentVolumeClaim) היא הבקשה לדיסק, <strong>PV</strong> (PersistentVolume) הוא הדיסק שנוצר בפועל, ו-<strong>CSI</strong> (Container Storage Interface) הוא הסטנדרט שדרכו driver של מערכת אחסון מתחבר ל-Kubernetes. כל זה נלמד לעומק בפרקי OpenShift. מה שחשוב לזכור עכשיו: <strong>הכל אוטומטי</strong>. אף אחד מאיתנו לא "מקצה LUN" לפוד. driver עושה את זה, דרך controllers שעובדים בלולאת reconcile. כשהוא נתקע, צריך להבין את הלולאה כדי לשחרר אותו.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>container הוא תהליך מבודד, pod הוא יחידת ההרצה, node הוא השרת. דאטה בתוך container נעלם איתו.</li>
+<li>Kubernetes שומר desired state ומיישר אליו כל הזמן (reconcile).</li>
+<li>finalizer מונע מחיקה עד שמישהו מסיים לנקות. אובייקט ב-Terminating תקוע כמעט תמיד בגלל finalizer.</li>
+<li>oc describe ו-oc get events הם הצעד הראשון בכל תקלה של pod.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. container נמחק ונוצר מחדש. מה קרה לדאטה שהוא כתב בתוכו, ומה פותר את זה?</summary>
@@ -4337,6 +4554,16 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li>הסוויצ'ים שלנו על 8.2 ועל 9.4. תבין למה צריך לדעת על איזה סוויץ' אתה לפני שמנסים פקודה.</li>
 <li>תבין איך ה-fabrics שלנו בנויים, כדי לדעת איפה לחפש host שמחובר דרך UCS או דרך MDS קטן.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק FC 5: מה ההבדל בין zone, zoneset ו-active zoneset?</summary>
+<p>zone אומר מי מדבר עם מי. zoneset הוא אוסף של zones. רק zoneset אחד פעיל בכל VSAN, ורק הוא נאכף.</p>
+</details>
+<details><summary>2. בפרק FC 4: מה עושה סוויץ' במצב NPV?</summary>
+<p>הוא לא מצטרף ל-fabric כסוויץ'. הוא מעביר את ה-logins של השרתים שלו ל-core דרך NPIV, בלי domain ובלי zoning משלו. כל ה-zoning נשאר ב-core.</p>
+</details>
 </div>
 <h2>מה סוויץ' SAN עושה בכלל</h2>
 <p>סוויץ' Ethernet רגיל מעביר חבילות לפי כתובת. סוויץ' Fibre Channel עושה הרבה יותר. הוא <strong>הרשת עצמה</strong>:</p>
@@ -4564,6 +4791,15 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>Accounting log:</strong> מי הריץ איזו פקודת שינוי ומתי. התשובה לשאלה "מה השתנה?".</li>
 <li><strong>OBFL (On-Board Failure Logging):</strong> היסטוריה של שגיאות ואירועים ששמורה בזיכרון קבוע ו<strong>שורדת אתחול</strong>. כשסוויץ' או כרטיס התאתחל, זה המקום לראות מה היה לפני.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ה-ASICs על כרטיסי הפורטים מעבירים frames. ה-supervisor מנהל, ונפילה שלו לא עוצרת תעבורה.</li>
+<li>אצלנו בכל fabric יש core אחד עם כל ה-zoning. ה-FI והסוויצ'ים הקטנים עובדים במצב NPV.</li>
+<li>ב-lab יש MDS אחד שמחולק ל-VSAN 10 ו-VSAN 20 מול ה-NetApp, וזוג MDS מול ה-PowerMax.</li>
+<li>accounting log מראה מי שינה מה ומתי. OBFL שומר שגיאות ששורדות אתחול.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ה-supervisor הפעיל ב-director נופל. מה קורה לתעבורה?</summary>
@@ -4723,6 +4959,13 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <p><strong>הצד הפחות נעים:</strong> מי ששכח session פתוח (נסגר החלון, יצא להפסקה) <strong>חוסם את כולם</strong>. הסוויץ' יגיד שמישהו מחזיק את הנעילה. לפני שמשחררים נעילה של מישהו אחר, שואלים אותו: אולי הוא באמצע שינוי.</p>
 <h3>Default zone</h3>
 <p>מה קורה ל-device שאינו בשום zone? <strong>deny</strong> = לא רואה אף אחד (הנכון). <strong>permit</strong> = רואה את כל מי שגם הוא לא ב-zone. צריך להיות deny. בודקים בשורת <code>default-zone</code> ב-<code>show zone status</code>.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>מחברים כבל בין שני סוויצ'ים, ובשניהם יש zone באותו שם עם members שונים. מה יקרה?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>ה-merge של ה-zoning נכשל, וה-VSAN על הכבל הזה מבודד. זו אחת הסיבות שה-edge אצלנו עובדים ב-NPV, בלי zoning משלהם. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>Merge: כשמחברים סוויצ'ים</h3>
 <p>כשסוויץ' עם zoning מתחבר לסוויץ' אחר ב-ISL (כבל בין סוויצ'ים, פורט E), שני מסדי ה-zoning <strong>מתמזגים</strong>. אם יש סתירה (zone עם אותו שם ותוכן שונה, מצבים שונים), ה-merge <strong>נכשל</strong> וה-VSAN על הכבל הזה מבודד. זו אחת הסיבות שאצלנו ה-edge מחוברים כ-NPV: אין להם zoning ואין merge.</p>
 <h3>Smart zoning: איך אנחנו עובדים</h3>
@@ -4775,6 +5018,15 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>אותו דבר ב-fabric השני.</strong></li>
 <li>בצד המערך מוסיפים הרשאה ל-LUNs (זה כבר בפרקי המערכים).</li>
 </ol>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>FLOGI database מראה מי מחובר לסוויץ' הזה. name server מראה את כל ה-fabric ב-VSAN.</li>
+<li>עורכים ב-full zoning database. activate בונה מחדש את ה-active zoneset מכל ה-full, כולל עריכות של אחרים.</li>
+<li>smart zoning: כל zone עם שני fcaliases, אחד init ואחד target.</li>
+<li>device-alias הוא רק שם לקריאה בפלטים. port-channel ממשיך לעבוד כש-member אחד נופל.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ערכת zones ולא הפעלת. מה השתנה ברשת? ומה עוד ייכנס לתוקף כשתפעיל?</summary>
@@ -5151,6 +5403,15 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <li><strong>EPLD</strong> מתעדכן בנפרד ולעתים disruptive לכרטיס.</li>
 <li><strong>סדר:</strong> הרגל טוב: fabric אחד, בדיקות, ורק אז השני. לפני: לוודא שכל host רואה את שני ה-fabrics.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>חשיפת host: device-alias, fcalias עם ה-WWPN, zone של שני fcaliases, הוספה ל-zoneset, activate ו-commit.</li>
+<li>לפני activate בודקים ב-show zone status שאין עריכות פתוחות של אחרים.</li>
+<li>show flogi database ו-show zoneset active מאמתים: כוכבית ליד member = הוא מחובר.</li>
+<li>show interface מראה מה קרה בפועל: Port mode, מהירות ושגיאות. בחשיפת host לא עושים checkpoint ולא copy run start.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-show zoneset active יש כוכבית ליד member אחד, וליד השני אין. מה זה אומר?</summary>
@@ -5379,6 +5640,15 @@ show port-monitor status
 <p>בסוויצ'ים ובכרטיסים שתומכים, ה-ASIC מסתכל על ה-FC headers ומודד <strong>לכל flow</strong> (initiator-target-LUN): ECT (exchange completion time), IOPS, גודל I/O, אחוז abort. כאילו יש גרף latency לכל זוג host ו-LUN, אבל מתוך ה-fabric. מאפשר לענות "האם ה-latency נוצר במערך או ב-fabric" בלי לגשת ל-host. <strong>אצלנו מופעל בסוויצ'ים החדשים</strong>, ורואים אותו ב-NDFC (SAN Insights).</p>
 <h2>מה עשינו עם הסוויצ'ים החדשים, ולמה זה משנה</h2>
 <p>הסוויצ'ים הישנים (8.2) נותנים timeouts, port-monitor בסיסי ו-OBFL. החדשים (9.4) יכולים להוסיף DIRL, Congestion Isolation Recovery ו-FPIN, ויש בהם SAN Analytics. <strong>מסקנה מעשית:</strong> host שחשוד כ-slow drain על סוויץ' ישן מטפלים בו ב-timeouts וב-portguard, ועל סוויץ' חדש גם ב-DIRL, אם מופעל. ובחקירה: כשמשהו מתנהג אחרת בין שני fabrics, לבדוק אם הם על גרסאות שונות.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>שני סוגים: slow drain (device לא מחזיר credits) ו-over-utilization (ביקוש גדול מהפורט).</li>
+<li>TxWait על F port מצביע על ה-device שמחובר שם. על ISL ממשיכים לחפש מעבר לו.</li>
+<li>port-monitor מתריע ופועל לפי ספים. DIRL מגביל את הקצב של device שגורם לעומס.</li>
+<li>SAN Analytics פעיל אצלנו בסוויצ'ים החדשים ומראה latency לכל זוג initiator ו-target.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. TxWait גבוה על F port. במקרה אחר, על port-channel בין סוויצ'ים. איפה מתחילים לחפש בכל מקרה?</summary>
@@ -5514,6 +5784,15 @@ show port-monitor status
 <p>פורטים ב-FI יכולים להיות Ethernet או FC. שינוי מצב פורט ל-FC (או חזרה) מאתחל את ה-FI או את המודול. זו פעולה של צוות המחשוב עם השבתה מתוכננת של fabric אחד.</p>
 <h3>מה רואים על ה-FI מצד ה-MDS</h3>
 <p>אין לנו CLI על ה-FI. את מה שעובר דרכו רואים ב-core: <code>show flogi database interface port-channel &lt;X&gt;</code> מראה את כל ה-WWPNs של ה-domain, ו-<code>show interface port-channel &lt;X&gt;</code> את ה-members והמונים. זה אותו NPV שלמדנו ב-MDS: ה-FI הוא בדיוק edge במצב NPV.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>הדרך: vmhba, FI, port-channel ל-MDS. שני מסלולים נפרדים, אחד לכל fabric.</li>
+<li>ה-WWPN מגיע מ-pool ושייך לפרופיל השרת. החלפת blade לא משנה zoning ו-masking.</li>
+<li>את ה-WWPN של ESXi מוצאים ב-vCenter: Host &gt; Configure &gt; Storage Adapters.</li>
+<li>ה-FI עובד במצב NPV. ב-UCS אנחנו רק צופים, ב-UCS Central, בקריאה בלבד.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. vmhba של fabric B למעלה ב-UCS, אבל ב-MDS B אין לו FLOGI, וב-vCenter אין לו targets. מה בודקים קודם?</summary>
@@ -5695,6 +5974,15 @@ show accounting log | last 50               ! אילו פקודות הגדרה �
 
 <figure class="dg"><figcaption>מה בונים, ובאיזה סדר</figcaption><ol class="fl v"><li class="nd"><b>צד ה-NetApp</b><span>zones לשני ה-hosts ב-VSAN 10 וב-VSAN 20 של ה-MDS של ה-lab (משימה 1)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>כרטיס שהתחלף</b><span>מה קורה ל-zoning כשה-WWPN משתנה (משימה 2)</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>צד ה-PowerMax</b><span>zones לשני ה-hosts בזוג ה-MDS, fabric A ואז B (משימה 3)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>port-channel מול ה-FI</b><span>מה קורה ל-logins כשהקישור נופל (משימה 4)</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>ה-zoning נשאר</b><span>VMware, PowerMax ו-NetApp עובדים עליו. מסירים אותו בסוף NetApp 7</span></li></ol></figure>
 <figure class="lesson" id="lesson-mds-zoning"><figcaption><span><b>שיעור אינטראקטיבי:</b> איך חושפים host חדש ב-MDS</span></figcaption><p class="lesson-d">הצעדים של החשיפה ב-fabric A וב-fabric B: device-alias ו-fcalias, zone של שני fcaliases, zoneset, activate ו-commit, ואימות. בסוף שתי טעויות נפוצות: zoneset שלא הופעל ו-WWPN שגוי.</p><iframe src="lessons/mds-zoning.html" title="איך חושפים host חדש ב-MDS" loading="lazy" sandbox="allow-scripts"></iframe></figure>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>מנטרים MDS ב-CLI, ב-SANset וב-NDFC. כל ממצא מכלי מאמתים ב-CLI של הסוויץ'.</li>
+<li>txwait-history מראה דפוס לפי שעה. עמודה קבועה כל לילה מכוונת למשימה מתוזמנת.</li>
+<li>לפני שמשווים בין כלים בודקים את השעון ואזור הזמן של כל אחד.</li>
+<li>SANset דוגם zones פעם בשעה. zone חדש בודקים ב-show zoneset active.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-SANset לא מופיע zone שהפעלת לפני עשר דקות. מה קרה?</summary>
@@ -6026,6 +6314,16 @@ port-monitor activate lab-pm-test
 <li>הסרת LUN בלי unmount ו-detach מפילה devices על hosts. הפרק מסביר מה קורה אז (APD ו-PDL).</li>
 </ul>
 </div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק UCS: איפה מוצאים אצלנו את ה-WWPN של vmhba של ESXi?</summary>
+<p>ב-vCenter: Host &gt; Configure &gt; Storage Adapters. לא ב-UCS.</p>
+</details>
+<details><summary>2. בפרק Multipathing: במערך ALUA, לאילו נתיבים צריך ללכת ה-I/O?</summary>
+<p>לנתיבים Active/Optimized, דרך הבקר הבעלים. non-optimized רק אם אין אחרים. בפרק הזה תראה את זה ב-vCenter, בלשונית Paths.</p>
+</details>
+</div>
 <h2>השכבות בדרך מה-VM ל-LUN</h2>
 <figure class="dg"><figcaption>הדרך של I/O מה-VM אל ה-fabric, מלמעלה למטה</figcaption><ol class="fl v"><li class="nd"><b>VM (guest OS)</b><span>מערכת הקבצים של מערכת ההפעלה בתוך ה-VM</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>בקר SCSI וירטואלי</b><span>PVSCSI או LSI: הבקר שה-VM חושבת שיש לה</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>VMFS / RDM</b><span>קובץ VMDK על datastore, או מיפוי ישיר ל-LUN</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>device ונתיבים</b><span>ESXi מאחד את כל הנתיבים ל-LUN ל-device אחד ושולח כל פקודה באחד מהם</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>HBA (vmhba)</b><span>כרטיס ה-FC של ה-host, למשל vHBA של UCS</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>FC</b><span>אל ה-fabric</span></li></ol></figure>
 
@@ -6174,6 +6472,13 @@ port-monitor activate lab-pm-test
 </table></div>
 <p><strong>ב-vCenter:</strong> עמודת Hardware Acceleration ב-Storage Devices מראה Supported (המערך תומך ב-VAAI), Not supported, או Unknown (ה-host עוד לא בדק).</p>
 <p><strong>שימו לב ל-Storage vMotion</strong> (העברת הדיסקים של VM רצה בין datastores): בין שני datastores על <strong>אותו מערך</strong> הוא משתמש ב-XCOPY. המערך מעתיק בעצמו, ה-fabric כמעט לא מרגיש, <strong>אבל ה-back end של המערך כן.</strong> בין מערכים שונים, הכל עובר דרך ה-host וה-fabric. ב-<a href="#pmax-vmware">PowerMax 5</a> תראה תקלה שנבעה בדיוק מזה.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>LUN נעלם ל-host. פעם אחת כי ה-fabric נפל, ופעם אחת כי המערך ענה שה-device לא קיים. ה-host יתנהג אותו דבר?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>לא. כשהנתיבים רק שותקים, ה-host לא יודע אם ה-LUN יחזור וממשיך לנסות (APD). כשהמערך עונה במפורש, ה-host מוותר מיד (PDL). ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>APD ו-PDL: כשה-host מאבד device</h2>
 <div class="scroll"><table>
 <thead>
@@ -6284,6 +6589,15 @@ port-monitor activate lab-pm-test
 <li><strong>vROps:</strong> latency ו-IOPS לאורך זמן, כדי לראות מתי התחילה הבעיה.</li>
 <li>אם החקירה צריכה את ה-sense code המדויק (פרק <a href="#scsi">SCSI</a>), מבקשים מצוות VMware את שורות הלוג של אותו device סביב הזמן שמצאת ב-Events.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>הדרך: VM, בקר SCSI וירטואלי, VMFS או RDM, device ונתיבים, vmhba.</li>
+<li>devices מזהים לפי NAA. בלשונית Paths רואים כל נתיב ומצב ה-ALUA שלו.</li>
+<li>GAVG = KAVG + DAVG. DAVG גבוה = fabric או מערך. KAVG גבוה = תור בתוך ה-host.</li>
+<li>APD: כל הנתיבים שותקים וה-host ממשיך לנסות. PDL: המערך אמר שה-device לא קיים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. GAVG של device גבוה, ו-DAVG נמוך. איפה הזמן הולך?</summary>
@@ -6496,6 +6810,15 @@ port-monitor activate lab-pm-test
 
 
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>יוצרים datastore לפי NAA, ומגדילים אותו על אותו device.</li>
+<li>הסרה בסדר קבוע: לרוקן, unmount בכל ה-hosts, detach, ורק אז ההרשאה במערך ו-rescan.</li>
+<li>RDM נותן ל-VM את ה-LUN עצמו. pRDM לקלאסטרים כמו Oracle RAC ו-WSFC, ושם perennially reserved מונע עלייה איטית של host.</li>
+<li>limit של IOPS ב-vSphere הוא לכל VMDK, לא לכל VM.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-New Datastore מופיעים שני LUNs באותו גודל. איך בוחרים את הנכון?</summary>
@@ -6561,6 +6884,15 @@ port-monitor activate lab-pm-test
 <ul><li><strong>מוצאים אובייקט</strong> בתיבת החיפוש בראש המסך (שם VM, datastore, host). בדף האובייקט יש לשוניות כמו Summary, Alerts ו-Metrics.</li><li><strong>Metrics:</strong> עץ של כל המדדים של האובייקט. בוחרים מדד והוא נכנס לגרף, בוחרים טווח זמן, ומוסיפים עוד מדדים או עוד אובייקטים לאותו גרף כדי להשוות. לחיפוש מדד בעץ מקלידים מילה, למשל latency. שמות המדדים משתנים קצת בין גרסאות, לכן במשימות רושמים את השם המדויק שמופיע אצלנו.</li><li><strong>Dashboards:</strong> יש דשבורדים מובנים (השמות משתנים בין גרסאות), ובהם widgets כמו Top-N: ה-datastores או ה-VMs עם הערך הגבוה ביותר של מדד בתקופה.</li><li><strong>Alerts:</strong> vROps בונה alert מ-<strong>symptoms</strong> (תנאי על מדד, למשל latency מעל סף לאורך זמן). לכל alert יש חומרה (criticality), זמן התחלה, ולרוב גם המלצה (recommendation). רשימת ה-alerts מסוננת לפי סוג אובייקט, למשל Datastore.</li><li><strong>מה הוא לא עושה:</strong> ממוצע של 5 דקות לא יראה ספייק קצר, ואת ה"מי עשה" מוצאים ב-Tasks וב-Events של vCenter.</li></ul>
 <h2>vRO: מה זה, ולמה אין עליו משימות</h2>
 <p><strong>vRealize Orchestrator (vRO)</strong>, היום VMware Aria Automation Orchestrator (ושמו משתנה שוב ב-VCF 9), הוא מנוע <strong>workflows</strong> של VMware: רצף צעדים מוגדר מראש, שנבנה מאבני בניין מוכנות ומקוד JavaScript, ומבצע פעולות ב-vCenter ובמערכות אחרות דרך plugins ו-REST. מפעילים workflow ידנית, מתוך vCenter (אם הותקן ה-plugin שלו), מקטלוג שירות של Aria Automation, או בתזמון. בסביבה כמו שלנו משתמשים בו כדי לאוטומט פעולות שחוזרות על עצמן: הקמת VM לפי תבנית, הוספת דיסק, תיוג, או החלה של הגדרות כמו מגבלת IOPS על דיסקים (<a href="#vmware-ops">VMware 2</a>). <strong>הצוות שלנו לא עובד עם vRO:</strong> לא מריצים בו workflows ולא משנים אותם, ולכן אין עליו משימות בקורס. מה שכן חשוב לדעת: פעולה שבוצעה על ידי workflow מופיעה ב-Tasks וב-Events של vCenter עם חשבון השירות של vRO בעמודת User, ולא עם שם של אדם. כשרואים חשבון כזה בחקירה, הפעולה באה מאוטומציה, והשאלה עוברת לצוות שמפעיל אותה.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>Tasks ו-Events עונים על מי עשה מה ומתי. חשבון שירות ב-User מכוון למערכת אוטומטית.</li>
+<li>כל נקודה בגרף היא ממוצע של החלון שלה. ספייק קצר נעלם בטווח ארוך.</li>
+<li>לנתוני device מהעבר הולכים ל-vROps, כי vCenter שומר אותם רק ב-Real-time.</li>
+<li>vRO רק להכיר. אין עליו משימות.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ספייק של 40 שניות נראה ב-Real-time, ונעלם בגרף של Last week. למה?</summary>
@@ -6771,6 +7103,16 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>תקרא מסמך ישן שמדבר על VMAX או על engines, ותדע אם הוא מתאים למערך שלפניך.</li>
 <li>כשתראה "EMC" או "SYMMETRIX" על device של PowerMax, תבין שזה השם הישן ולא טעות.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק מערך: מה קורה כשה-write pending מגיע לתקרה?</summary>
+<p>המערך מאט כתיבות חדשות עד שמתפנה מקום, וה-latency של הכתיבות קופץ. ב-PowerMax תפגוש את זה כתקרת WP, גם לכל device.</p>
+</details>
+<details><summary>2. בפרק VMware 2: ב-New Datastore מופיעים שני LUNs באותו גודל. איך בוחרים?</summary>
+<p>לפי ה-NAA, שמגיע מהמערך. ב-PowerMax ה-NAA מתחיל ב-60000970 ומכיל את מספר המערך (SID).</p>
+</details>
 </div>
 <h2>מאיפה הוא בא</h2>
 <div class="scroll"><table>
@@ -7125,6 +7467,13 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li><strong>HLU (Host LUN ID):</strong> נקבע ב-masking view. ה-LUN ID שה-host רואה.</li>
 </ul>
 <p><strong>כלל:</strong> WWPN יכול להיות רק ב-IG אחד, ו-cascading הוא ברמה אחת בלבד: parent מכיל child IGs, ו-child לא מכיל IGs נוספים. חיפוש "באיזה MV ה-host הזה" מתחיל מה-WWPN.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>ה-cache של המערך כולו רגוע, 30% בשימוש. יכול להיות ש-volume אחד מקבל latency כתיבה גבוה בגלל ה-cache?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>כן. לכל device יש תקרת write pending משלו. device שכותב הרבה מגיע אליה ומתעכב, גם כשהמערך כולו רגוע. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>Cache ו-Write Pending: המנגנון שחשוב להבין לעומק</h2>
 <ol>
 <li>Host כותב. הכתיבה נכנסת ל-cache בשני directors → <strong>ACK מיידי</strong>.</li>
@@ -7200,6 +7549,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>ה-subscription מדאיג? אם לא, מה כן היה מדאיג?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>המספרים מהמערך, וחישוב נכון של subscription (סכום ה-TDEVs חלקי השמיש) ושל אחוז הניצול.</li><li>ה-DRR מחושב רק על הדאטה שעבר צמצום, ולכן לא אומר כמה המערך חוסך בסך הכל.</li><li>אם יש SG עם data reduction: DRR קרוב ל-1:1 בדאטה שכבר דחוס או מוצפן ב-host. SG מאוד פעיל מראה יחס נמוך יותר.</li><li>שאלה: subscription גבוה הוא חלק רגיל מ-thin. מה שקובע הוא אחוז הניצול הפיזי והקצב שבו הוא עולה.</li><li>ההמלצה, אם יש, מנומקת במספר, על הנייר בלבד.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>SRP הוא ה-pool. TDEV הוא ה-device. storage group מקבץ devices.</li>
+<li>masking view מחבר SG, port group ו-initiator group. אצלנו MV אחד לכל קלאסטר.</li>
+<li>NAA של PowerMax מתחיל ב-60000970, ובתוכו ה-SID ומספר ה-device.</li>
+<li>יש תקרת write pending למערך כולו ותקרה לכל device. device יכול להיתקע כשהמערך רגוע.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -7413,6 +7771,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>Hosts &gt; Initiators לפי ה-WWPN: ה-Host, Logged In והפורטים. משם ל-Host Group ול-masking view: Port Group, SG, devices ו-HLU.</li><li>ה-WWPN אמור להיות Logged In רק לפורטים של ה-PG שב-fabric שלו. פורטים של ה-fabric השני מופיעים ב-WWPN של ה-vmhba השני.</li><li>שאלה 1: פורט שבאותו fabric בלי login = zoning (zone חסר או לא פעיל ב-MDS), או פורט שנפל. ממשיכים ל-show zone member pwwn ול-show flogi database.</li></ul></details>
 </div>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>עובדים רק ב-Unisphere. מוצאים device לפי ה-NAA, ומשם את ה-SG, ה-MV וה-hosts.</li>
+<li>datastore לקלאסטר קיים: volume חדש ב-SG של הקלאסטר, rescan ב-vCenter, ו-New Datastore לפי NAA.</li>
+<li>חוקרים latency בסדר קבוע: SG, קריאה או כתיבה, WP, ורק אחר כך פורטים.</li>
+<li>CPU busy הוא לא response time. בודקים קודם response time.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. הוספת volume ל-SG של קלאסטר. למה לא צריך masking view חדש, ומה עוד חסר כדי שיהיה datastore?</summary>
@@ -7480,6 +7847,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>device לא ממופה, וב-Audit Log רואים שהוציאו אותו מה-SG לפני שבוע. מותר למחוק אותו? מה עוד חסר לך?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>סיבות: devices שהוכנו להקצאה עתידית, devices קטנים מאוד (כמה cylinders) שהם כנראה gatekeepers, snapshot targets של SnapVX שלא מופו (נדיר אצלנו), devices שבאמת נשכחו.</li><li>בדיקה: בפרטי ה-volume ב-Storage &gt; Volumes רואים אם הוא ב-SG כלשהו ואם הוא linked target. ב-Audit Log רואים מתי ומי הוציא אותו מה-SG האחרון.</li><li>gatekeepers לא מוחקים אף פעם.</li><li>שאלה 1: לא. ה-Audit Log אומר מתי ומי, לא למה. אולי זה שלב בהסרה מסודרת ואולי טעות. חסרים: הבעלים והבקשה, ובדיקה שהוא לא snapshot target ולא בשימוש ב-VMware. בלי בעלים לא מוחקים.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>SnapVX לוקח snapshots ברמת SG. כדי לקרוא snapshot עושים link ל-devices אחרים.</li>
+<li>snapshot גדל עם כל בלוק שמשתנה במקור.</li>
+<li>אצלנו SnapVX, SRDF ו-NDM לא בשימוש. לכן ה-NAA מעיד על המערך שיצר את ה-device.</li>
+<li>לפני מחיקה בודקים שה-device הוא לא target של snapshot.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -7710,6 +8086,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ניצול מחושב נכון, בנפרד לממוצע ולמקסימום. ממוצע נמוך עם מקסימום גבוה = bursts.</li><li>פורט מעל 70% לאורך זמן, או פורט אחד גבוה בהרבה מהשאר באותו PG, הוא ממצא.</li><li>שאלה 1: PG שמשמש כמה קלאסטרים, הרבה initiators על פורט אחד, host כבד (גיבוי), או zoning שמחבר hosts רק לחלק מהפורטים.</li><li>פורטים על אותו director חולקים את ה-cores שלו: פורט עמוס מעלה את ה-% busy לכל הפורטים עליו.</li><li>שאלה 2: bursts. ה-hosts מרגישים את השיא, לא את הממוצע, ולכן פורט כזה יכול לעכב I/O גם כשהממוצע נמוך.</li><li>המלצה, אם יש, נוגעת לעיצוב הבא (PG חדש לקלאסטר חדש, פיזור hosts), לא להזזת קלאסטר קיים.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ה-host מרגיש עד ה-ACK מה-cache. destage ו-back end פוגעים בו רק כשה-WP מתמלא.</li>
+<li>תקרת WP לכל device שומרת על ה-cache מפני device אחד שכותב בלי הפסקה.</li>
+<li>Real time רק בזמן התקלה. Diagnostic הוא נקודה כל 5 דקות, ו-burst קצר נבלע בה.</li>
+<li>סדר חקירה: response time של ה-SG, read hit, WP per device, back end, ורק אז front end.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה יש תקרת WP לכל device, ולא רק למערך כולו?</summary>
@@ -7827,6 +8212,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>ומה מסביר את ההפך?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שאלה 1: מקום של VMs שנמחקו או הוזזו ועוד לא הוחזר. ב-VMFS6 ה-UNMAP אוטומטי אבל איטי. ב-VMFS5 אין החזרה אוטומטית. אם Space Reclamation כבוי, שום דבר לא חוזר. מחיקה בתוך ה-guest לא מחזירה מקום אלא אם ה-guest שולח UNMAP/TRIM על דיסק thin.</li><li>שאלה 2: דיסקים thick lazy zeroed נספרים מלאים ב-VMFS, אבל במערך מוקצה רק מה שנכתב.</li><li>SG עם data reduction (נדיר אצלנו): המקום הפיזי קטן עוד יותר, לפי ה-DRR.</li><li>המערך מקצה track שלם של 128KB גם לכתיבה של 4KB, ולכן כתיבות מפוזרות מגדילות את ה-Allocated.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>device של PowerMax ב-vCenter מתחיל ב-naa.60000970.</li>
+<li>מספר הנתיבים = vmhbas כפול פורטים שכל אחד רואה ב-fabric שלו. כל הנתיבים התקינים Active (I/O).</li>
+<li>XCOPY מעתיק בתוך המערך. ה-fabric שקט, אבל הכתיבות ממלאות WP.</li>
+<li>כמה datastores בינוניים עדיפים על אחד ענק: יותר תורים ב-ESXi ויותר תקרות WP במערך.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -8298,6 +8692,15 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <ul class="terms"><li><span dir="ltr">unreducible</span></li><li><span dir="ltr">cascaded SG</span></li><li><span dir="ltr">service level</span></li><li><span dir="ltr">Compliance</span></li><li><span dir="ltr">FE director % Busy</span></li><li><span dir="ltr">Queue Depth Utilization</span></li><li><span dir="ltr">Health Score</span></li></ul>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><strong>unreducible:</strong> דאטה שלא מצטמצם (דחוס או מוצפן כבר ב-host). data reduction עליו צורך משאבים בלי להחזיר מקום.</li><li><strong>cascaded SG:</strong> parent שנמצא ב-masking view ו-children שמחזיקים את ה-devices. service level על ה-child, limit על ה-parent משותף לכולם.</li><li><strong>service level:</strong> עדיפות ויעד response time בתוך המערך, לא מיקום של דאטה. עמודה ברשימת ה-SGs.</li><li><strong>Compliance:</strong> האם ה-SG עומד ביעד (למשל Gold = 1ms). עמודה ברשימת ה-SGs, ולשונית בפרטי ה-SG (4 שעות ושבועיים).</li><li><strong>FE director % Busy, Queue Depth Utilization:</strong> ה-CPU של ה-front end ועד כמה התורים שלו מלאים. רגילים = הבעיה לא ב-front end.</li><li><strong>Health Score:</strong> ציון בריאות של המערך ב-Dashboard, מחולק לקטגוריות. ציון שירד מראה איזו קטגוריה הורידה אותו. אם לא מוצג בגרסה שלנו, הנחפף אומר את זה.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ה-PowerMax משותף עם הייצור. יוצרים רק אובייקטים חדשים של קלאסטר הבדיקות, ולא נוגעים בקיים.</li>
+<li>מפרקים בסדר הפוך לבנייה, ורק את מה שיצרת.</li>
+<li>בגרף בודקים רזולוציה, Average מול Maximum, ו-response time לצד IOPS.</li>
+<li>response time של SG נמדד מול היעד של ה-service level שלו.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מצאת ב-Unisphere SG ישן שנראה לא בשימוש, עם שם דומה לשלך. מוחקים?</summary>
@@ -8432,6 +8835,16 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <li>כשמישהו אומר "ה-aggregate של node 2 מלא", תדע על מה הוא מדבר ולמה זה נוגע ב-LUNs.</li>
 <li>תכיר את המילים הבסיסיות (cluster, node, SVM, LIF) שמופיעות בכל פלט ובכל שיחה על NetApp.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק PowerMax 1: masking view מחבר SG, port group ו-initiator group. מה המקביל ב-NetApp, ומה שונה?</summary>
+<p>ב-NetApp ממפים LUN ל-igroup (lun map). ה-igroup הוא רשימת ה-WWPNs של הקלאסטר, כמו ה-IG. אין אובייקט כמו masking view: את הפורטים קובעים ה-zoning וה-FC LIFs, שתכיר ב-NetApp 1.</p>
+</details>
+<details><summary>2. בפרק MDS 3: ממה בנוי zone אצלנו?</summary>
+<p>smart zoning: שני fcaliases, אחד init (ה-vmhba) ואחד target (פורט המערך). מול NetApp זה אותו כלל, רק שה-target הוא WWPN של FC LIF.</p>
+</details>
 </div>
 <h2>המשפחה</h2>
 <div class="scroll"><table>
@@ -8621,6 +9034,15 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <p><strong>שאלות</strong></p><ol><li>למה סופרים spares לכל node ולא לכל cluster?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><code>cluster show</code>: מספר ה-nodes ומצבם (Health, Eligibility). מספר ה-HA pairs = מספר ה-nodes חלקי 2. טעות נפוצה: לכתוב את מספר ה-nodes כמספר ה-HA pairs.</li><li><code>system node show -fields model</code>: הדגם של כל node. אצלכם כולם AFF (A או C).</li><li><code>version</code>: גרסת ONTAP, למשל 9.16.1 עם P release. בייצור 9.16, ב-lab 9.19; אם ה-nodes באותו cluster בגרסאות שונות, זה ממצא (שדרוג באמצע).</li><li><code>storage aggregate show</code>: לכל node ה-aggregates שלו, הגודל, הפנוי ואחוז המילוי. ה-root aggregates (בדרך כלל <code>aggr0…</code>) נספרים בנפרד ולא נכנסים לחישוב של מקום לדאטה.</li><li><code>storage aggregate show-spare-disks</code>: spares לכל node בנפרד, כי דיסק שייך ל-node אחד. עם ADP רואים partitions פנויים (root ו-data) ולא רק דיסקים שלמים. node בלי spare הוא ממצא.</li><li>לפי הסביבה שלכם: אילו clusters ודגמים יש, כמה HA pairs ובאיזו גרסה. את זה החופף משלים (כך כתוב בפרק), ובודק מול הטבלה.</li><li>לשאול: למה spare נמדד לכל node ולא לכל cluster?</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>HA pair הוא שני nodes שרואים את אותם דיסקים. כל דיסק שייך ל-node אחד, וב-takeover השותף לוקח אותו.</li>
+<li>כתיבה נרשמת ב-NVRAM ומשוכפלת לשותף לפני ה-ACK.</li>
+<li>השרשרת: דיסקים, RAID groups, aggregate, volume, LUN.</li>
+<li>volume זז בין HA pairs בלי הפסקה. דיסקים לא עוברים בין pairs. אצלנו רק AFF.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. שני ה-nodes ב-HA pair מחוברים פיזית לכל הדיסקים. אז של מי כל דיסק, ומה קורה כש-node נופל?</summary>
@@ -8672,6 +9094,13 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <li><strong>RDMs:</strong> volume לכל סוג דיסק (<code>data</code>, <code>rec</code>, <code>arch</code>), ובכל אחד הרבה LUNs.</li>
 <li><strong>igroup אחד לכל קלאסטר ESXi</strong>, עם ה-WWPNs של כל ה-hosts שלו.</li>
 </ul></div>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>עשית zone בין ה-vmhba לבין ה-WWPN של הפורט הפיזי ב-NetApp. ה-host יראה את ה-LUNs?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>לא. ב-ONTAP ה-target הוא FC LIF עם WWPN משלו, שיושב על הפורט הפיזי. ה-zone צריך את ה-WWPN של ה-LIF. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>FC LIF: הנקודה שנחפפים מפספסים</h2>
 <p>ב-ONTAP, ה-target ב-FC הוא <strong>LIF</strong>, לא פורט פיזי. כל FC LIF מקבל <strong>WWPN משלו</strong> (וירטואלי, על NPIV של הפורט הפיזי).</p>
 <ul>
@@ -8799,6 +9228,15 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <li>חסר ה-node הבעלים (vol move בלי <code>add-reporting-nodes</code>): ה-host ניגש רק דרך nodes אחרים, ו-qos statistics מראה latency ב-Cluster.</li>
 <li>חסר השותף: ב-takeover של הבעלים ה-LIFs שלו יורדים, ול-host לא נשאר נתיב ל-LUN. הפסקת שירות.</li>
 </ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>אצלנו SVM אחד לכל הקלאסטרים, igroup אחד לכל קלאסטר ESXi, ו-volumes עם LUNs.</li>
+<li>ה-target ב-FC הוא FC LIF עם WWPN משלו. עושים zoning מול ה-WWPN של ה-LIF.</li>
+<li>ALUA: נתיבים דרך ה-node הבעלים הם optimized. דרך השותף הם non-optimized.</li>
+<li>FC LIF לא עובר node ב-takeover. ה-host עובר לנתיבים אחרים דרך multipath.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -9002,6 +9440,15 @@ volume show -vserver &lt;svm&gt; -fields dedupe-space-saved,compression-space-sa
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>הקצאה: volume, LUN, lun map ל-igroup של הקלאסטר, rescan ו-New Datastore ב-vCenter.</li>
+<li>אצלנו volume של datastores מחזיק 4 LUNs. פעולה על volume נוגעת בכולם.</li>
+<li>לפני vol move ל-HA pair אחר מוסיפים reporting nodes. אחרת ה-I/O עובר ב-cluster interconnect.</li>
+<li>LUN של VMFS לא מקטינים. qos statistics volume latency show מפרק latency לרכיבים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. הזזת volume ל-aggregate ב-HA pair אחר, ועכשיו יש latency גבוה ברכיב Cluster. מה קרה?</summary>
@@ -9197,6 +9644,15 @@ qos statistics workload performance show
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>snapshot ב-ONTAP כמעט חינם ביצירה. הוא צורך מקום על כל בלוק שמשתנה אחריו.</li>
+<li>שחזור בטוח הוא FlexClone מה-snapshot. volume snapshot restore מחזיר את כל ה-LUNs ב-volume.</li>
+<li>QoS policy משותפת היא תקרה אחת לכל האובייקטים יחד.</li>
+<li>SnapMirror לא בשימוש אצלנו ל-SAN. רק להכיר.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ה-"used %" של ה-snapshots מראה 200%. ה-volume בסכנה?</summary>
@@ -9233,6 +9689,13 @@ qos statistics workload performance show
 <h2>מסלול הכתיבה</h2>
 <figure class="dg"><figcaption>מסלול הכתיבה ב-ONTAP</figcaption><ol class="fl v"><li class="nd"><b>host</b><span>שולח WRITE</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>FC LIF על node A</b></li><li class="ar" aria-hidden="true"></li><li class="nd mu"><b>cluster interconnect</b><span>רק אם ה-LUN שייך ל-node B</span></li><li class="ar" aria-hidden="true"></li><li class="nd"><b>NVRAM</b><span>node הבעלים רושם, ומשכפל ל-NVRAM של השותף ב-HA</span></li><li class="ar" aria-hidden="true"></li><li class="nd hi"><b>ACK ל-host</b><span>כאן נגמר מה שה-host מרגיש</span></li><li class="ar" aria-hidden="true"></li><li class="nd mu"><b>Consistency Point (CP)</b><span>ברקע: WAFL אוסף כתיבות וכותב לדיסקים במכה</span></li></ol></figure>
 
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>פרץ כתיבות גדול מגיע ל-NetApp, מהר יותר ממה שהוא מספיק לכתוב לדיסקים. איפה ה-host ירגיש את זה?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>בקפיצה של latency כתיבה. ה-NVRAM מתמלא לפני שהכתיבה הקודמת לדיסקים נגמרה, וה-node מאט כתיבות חדשות. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h3>NVRAM ו-CP</h3>
 <ul>
 <li>ה-NVRAM מחולק לשני חצאים. בזמן שחצי אחד מתמלא בכתיבות חדשות, החצי השני "מתרוקן" ל-CP.</li>
@@ -9372,6 +9835,15 @@ qos statistics workload performance show
 </ul></details>
 </div>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>כתיבה נגמרת מבחינת ה-host ב-NVRAM. CP כותב לדיסקים ברקע.</li>
+<li>back-to-back CP: שני חצאי ה-NVRAM מלאים, וה-node מאט כתיבות.</li>
+<li>פירוק ה-latency לרכיבים אומר לאן להסתכל: Network, Cluster, Data, Disk או QoS.</li>
+<li>aggregate מלא מאט כתיבות. headroom אומר כמה עוד ה-node יכול לקחת.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. בפירוק ה-latency, Network הוא הרכיב הגבוה. איפה הבעיה?</summary>
@@ -9492,6 +9964,15 @@ lun modify -vserver &lt;svm&gt; -path /vol/vol_ds09/lun1 -space-allocation enabl
 </ul></details>
 </div>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>LUN של NetApp ב-vCenter מתחיל ב-naa.600a0980. הוא קשור ל-serial ב-ONTAP.</li>
+<li>בלשונית Paths: נתיבים ל-node הבעלים Active (I/O), לשותף Active בלבד.</li>
+<li>בלי space-allocation enabled, UNMAP לא עובד ומחיקות ב-VMs לא מחזירות מקום.</li>
+<li>LUN משוכפל מ-snapshot מחברים עם Assign a new signature.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-vCenter, LUN של NetApp מראה גם את הנתיבים ל-node השותף כ-Active (I/O). מה המשמעות?</summary>
@@ -9653,6 +10134,15 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <ol><li>ב-ONTAP: SVM לתרגיל עם שירות NVMe, ו-LIF של fc-nvme לכל node בכל fabric.</li><li>subsystem עם ostype vmware, ובו ה-host NQN בדיוק כמו שקיבלת.</li><li>volume ובו namespace עם ostype vmware ו-block-size 512B. מפה אותו ל-subsystem.</li><li>ב-MDS של ה-lab, ב-VSAN 10 ואז ב-VSAN 20: fcalias ל-vmhba ולכל LIF, zone לכל זוג (vmhba כ-init, LIF כ-target), activate ו-commit.</li><li>ב-vCenter: Rescan. צור datastore על ה-device שמתחיל ב-<code>eui.</code>. רשום את מספר הנתיבים.</li><li>נקה בסדר הזה: vCenter (Unmount, Detach, Rescan), ONTAP (map, namespace, subsystem, volume, LIFs, SVM), MDS (zones, fcaliases, activate, commit). Rescan אחרון.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>למה צריך LIF נפרד מסוג fc-nvme ו-zones נפרדים, גם כשזה אותו פורט פיזי?</li><li>כמה נתיבים Active (I/O) לפי ANA (ה-ALUA של NVMe)?</li><li>מה קורה אם ה-NQN שונה בתו אחד?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שאלה 1: ה-LIF של fc-nvme הוא target נפרד עם WWPN משלו, ו-zoning הוא לפי WWPN. zone ל-LIF של fcp לא נותן גישה ל-namespace. ה-device מופיע ב-vCenter בשם <code>eui.</code>, כי זה namespace של NVMe ולא LUN של SCSI.</li><li>4 נתיבים: LIF אחד לכל node בכל fabric. לפי ANA, 2 נתיבים דרך ה-node שמחזיק את ה-volume הם Active (I/O), ו-2 דרך השותף הם Active.</li><li>ה-host NQN ב-subsystem זהה תו בתו ל-NQN של ה-host. טעות של תו אחד = ה-device לא מופיע, בלי שום שגיאה ב-vCenter.</li><li>הסדר בניקוי: קודם ה-host משחרר (Unmount ו-Detach), רק אחר כך המערך וה-fabric. הפוך = APD ב-host.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ב-NVMe: namespace במקום LUN, subsystem במקום igroup, ANA במקום ALUA.</li>
+<li>ה-host NQN ב-subsystem חייב להיות זהה בדיוק למה שה-host מדווח.</li>
+<li>NVMe/FC עובר ב-LIF נפרד מסוג fc-nvme עם WWPN משלו. מולו עושים zoning.</li>
+<li>LUN לא הופך ל-namespace. מעבירים VMs, ו-RDM נשאר על SCSI.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -9907,6 +10397,15 @@ lun show -fields qos-policy-group
 <p><strong>שאלות</strong></p><ol><li>מה מסביר את הפערים, כולל בשיא?</li><li>Physical device command latency גבוה במילישניות מ-ONTAP: איפה הבעיה, ואיך תבדוק?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>vCenter מודד מה-host: Physical device command latency (DAVG) כולל את ה-fabric ואת המערך. ONTAP מודד מהרגע שה-I/O הגיע ל-LIF, ומפרק לרכיבים (Network, Cluster, Data, Disk ועוד). פער של עשיריות מילישנייה צפוי; פער של מילישניות שלמות מכוון ל-fabric או ל-host.</li><li>vCenter Real-time: נקודה כל 20 שניות, שעה אחורה. Past day: ממוצע של 5 דקות. לכן ספייק קצר של אתמול נראה ב-vCenter נמוך יותר מאשר ב-Grafana.</li><li>Harvest: ממוצע לדקה, והמדד עצמו במיקרו-שניות (הדשבורד ממיר). בטווח של 7 ימים Grafana מציג נקודה כל כמה דקות, ושיא קצר יכול לא להופיע.</li><li><code>qos statistics</code> מראה רק את ההווה, בלי היסטוריה: טוב לבדיקה עכשיו, לא לחקירה של אתמול.</li><li>latency של volume הוא ממוצע על כל ה-I/O שלו מכל ה-hosts; latency ב-vCenter הוא של host אחד. host אחר על אותו datastore יכול לראות מספר אחר.</li><li>ממוצע של read ו-write יחד מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות. משווים read ו-write בנפרד.</li><li>פער בין Physical device command latency (DAVG) ל-latency של המערך יושב בין ה-HBA למערך: TxWait ו-credits על ה-port-channel של ה-FI או על ISL (גם בלי אף CRC או discard), או תור מלא בפורט של המערך. או שהכלים מודדים דברים שונים (ממוצע מול ערך רגעי, כל ה-hosts מול host אחד).</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>כל כלי עונה על שאלה אחרת: CLI על עכשיו, AIQUM ו-Harvest על העבר, System Manager לפעולות.</li>
+<li>cluster בלי events יכול להיות cluster שהאיסוף שלו נכשל.</li>
+<li>בגרף, IOPS בקו ישר עם latency עולה = תקרה, כמעט תמיד QoS max.</li>
+<li>בונים ב-lab מ-SVM ועד datastore, ומפרקים הכל בסוף.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. רוצים לדעת מה קרה ל-volume אתמול בלילה. למה לא מספיק <code>qos statistics</code> ב-CLI?</summary>
@@ -9962,6 +10461,16 @@ lun show -fields qos-policy-group
 <li>מישהו יגיד "המערכת ב-4.8". תדע לשאול: Manager או core? אלה שני דברים שונים.</li>
 <li>תקלת ביצועים ב-PowerFlex נחקרת אחרת ממערך רגיל: אין בקר אחד להסתכל עליו, וה-latency תלוי ברשת ובשרתי האחסון.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק הגנה: מה זה מירור מבוזר, ולמה ה-rebuild שלו מורגש בכל המערכת?</summary>
+<p>כל חתיכת דאטה נכתבת על שני שרתים שונים. כששרת נופל, כל השרתים מעתיקים לכולם במקביל. זה מהיר, אבל עובר ברשת ובדיסקים של כולם. כך עובד PowerFlex Gen1.</p>
+</details>
+<details><summary>2. בפרק אחסון על IP: איך בודקים ש-MTU 9000 עובד לאורך כל הנתיב?</summary>
+<p>ping -M do -s 8972 לכתובת בצד השני. אם רק ping קטן עובר, יש בדרך רכיב עם MTU קטן. רשתות ה-data של PowerFlex עובדות ב-MTU 9000.</p>
+</details>
 </div>
 <h2>היסטוריה ושמות</h2>
 <div class="scroll"><table>
@@ -10150,6 +10659,15 @@ lun show -fields qos-policy-group
 </tr>
 </tbody>
 </table></div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>PowerFlex הוא אחסון בתוכנה על שרתים רגילים. אין cache מרכזי, והרשת היא ה-fabric.</li>
+<li>השמות הישנים (ScaleIO, scini, vxflexos) הם PowerFlex.</li>
+<li>Gen1 (3.x, 4.x) שומר שני עותקים. Gen2 (5.x) עובד עם erasure coding. אין שדרוג במקום ביניהם.</li>
+<li>גרסת ה-Manager וגרסת ה-core הן שני דברים שונים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-PowerMax יש cache כתיבה שנשמר בשני בקרים. מה מחליף אותו ב-PowerFlex Gen1?</summary>
@@ -10253,6 +10771,13 @@ lun show -fields qos-policy-group
 
 
 <figure class="dg"><figcaption>Protection domain ו-pool: מה בתוך מה</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">protection domain <span>קבוצת SDSים שהדאטה שלה לא יוצא מהם</span></p><div class="bn"><div class="nd"><b>SDS 1</b><span>storage node עם דיסקים מקומיים</span></div><div class="nd"><b>SDS 2</b><span>storage node אחר</span></div><div class="nd"><b>SDS 3 …</b><span>וכן הלאה</span></div></div></div><div class="cn" aria-hidden="true"><span>storage pool: devices בתוך ה-PD</span></div><div class="dband" data-layer="array"><p class="bh">storage pool</p><div class="bn"><div class="nd hi"><b>volume</b><span>מפוזר על כל ה-devices ב-pool</span></div><div class="nd"><b>שני עותקים</b><span>כל חתיכה בשני SDSים שונים</span></div><div class="nd"><b>spare</b><span>מקום שמור ל-rebuild</span></div></div></div><div class="cn" aria-hidden="true"><span>map ל-SDC</span></div><div class="dband" data-layer="host"><p class="bh">השרת</p><div class="bn"><div class="nd"><b>SDC</b><span>מדבר ישירות עם כל ה-SDSים של ה-volume</span></div></div></div></div></figure>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>SDS אחד נופל. האפליקציות על ה-volumes שלו יפסיקו לעבוד? ומי ירגיש את זה?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>הן ממשיכות, כי לכל chunk יש עותק על SDS אחר. ה-MDM מתחיל rebuild מהרבה SDS להרבה SDS, ולכן כל ה-pool מרגיש עומס עד שזה נגמר. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>Rebuild ו-rebalance: מה קורה כשמשהו נופל</h2>
 <ol>
 <li>SDS (או דיסק) נופל. לחלק מה-chunks יש עכשיו עותק אחד בלבד.</li>
@@ -10371,6 +10896,15 @@ lun show -fields qos-policy-group
 <ol><li>חשב קיבולת שמישה ב-Gen1 (מירור, 10% spare).</li><li>חשב קיבולת שמישה ב-Gen2 עם 2+2 ועם 8+2.</li><li>לכל אחת רשום כמה nodes יכולים ליפול בלי לאבד דאטה.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>למה כתיבה קטנה של 4KB יקרה יותר ב-Gen2?</li><li>במה rebuild ב-Gen2 שונה מ-Gen1?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>Gen1: 1200TB, פחות 120TB spare = 1080TB, חלקי 2 = כ-540TB.</li><li>8+2: יעילות 80%, כ-960TB (פחות spare). 2+2: יעילות 50%, כ-600TB, כמו מירור, אבל שורד שני כשלים.</li><li>Gen1 שורד SDS אחד. 2+2 ו-8+2 שורדים שניים.</li><li>4KB ב-EC: read-modify-write של ה-parity. קריאה דומה בשניהם.</li><li>rebuild: ב-Gen1 העתקה. ב-Gen2 חישוב מכמה nodes, יותר CPU ורשת.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>MDM מנהל ולא נמצא בנתיב הדאטה. SDS נותן דיסקים, SDC הוא ה-driver ב-host.</li>
+<li>SDS שנופל מתחיל rebuild מהרבה SDS להרבה SDS. מהיר, אבל כל ה-pool מרגיש.</li>
+<li>spare חייב להיות לפחות בגודל ה-SDS הגדול, כי אצלנו אין fault sets.</li>
+<li>latency של volume כולל את הרשת, ובכתיבה גם את העותק השני.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -10601,6 +11135,15 @@ lun show -fields qos-policy-group
 <p><strong>שאלות</strong></p><ol><li>איזה כשל יחיד (node, ארון, מתג) משאיר את ה-cluster בלי רוב? אם אין, הראה למה.</li><li>ה-node של ה-Primary נופל. מה קורה ל-I/O קיים, ומה לבקשה ליצור volume באותן שניות?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 חברים שורדים אובדן של אחד, 5 שורדים שניים. צריך רוב.</li><li>שני חברים באותו ארון או מאחורי אותו מתג: כשל שם משאיר בלי רוב. ה-I/O ממשיך, שינויים לא.</li><li>I/O קיים ממשיך: ה-SDC מדבר ישירות עם ה-SDSים לפי המפה שיש לו. שינויים (volume, mapping, rebuild) מחכים כמה שניות עד שה-Secondary הופך ל-Primary.</li><li>אם הנחפף לא יודע: TieBreaker בלי metadata, רק מצביע, ולכן לא יכול להיות Primary.</li><li>התשובה לפי המסך האמיתי, לא תרשים כללי.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>MDM cluster צריך רוב. TieBreaker מונע split brain.</li>
+<li>כתיבה ב-Gen1: SDC ל-Primary SDS, משם ל-Secondary, ורק אז ACK.</li>
+<li>קריאה הולכת רק ל-Primary. כתיבות איטיות וקריאות תקינות מכוונות לנתיב בין ה-SDS.</li>
+<li>קיבולת usable: raw פחות spare, חלקי 2 בגלל המירור.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה שני MDMs לבד לא מספיקים?</summary>
@@ -10674,6 +11217,15 @@ scli --query_volume --volume_name vol_db01          # ה-vTree והמקום של
 <li><strong>Restricted SDC mode:</strong> SDC חדש לא מקבל volumes עד שמאשרים אותו לפי ה-GUID שלו (מזהה שכל SDC מקבל בהתקנה).</li>
 <li><strong>קבצים (NAS):</strong> מ-4.0 יש ל-PowerFlex גם <strong>file nodes</strong> שמגישים NFS ו-SMB מעל volumes של PowerFlex. אצלנו העבודה היא בבלוק.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>snapshots ב-PowerFlex יושבים ב-vTree של ה-volume. בודקים אותו לפני מחיקה.</li>
+<li>secure snapshot אי אפשר למחוק עד שהתפוגה עוברת. רק בהחלטה של החופף.</li>
+<li>QoS הוא תמיד volume מול SDC, ב-IOPS או ב-bandwidth. לא על pool.</li>
+<li>snapshot policies, רפליקציה, NVMe/TCP דרך SDT ו-restricted SDC קיימים במוצר, ולא בשימוש אצלנו.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה לא יוצרים secure snapshot "ליתר ביטחון"?</summary>
@@ -10918,6 +11470,15 @@ kubectl get secrets -n powerflex | grep -i cred   # מה כן שמור כ-secret
 <p><strong>שאלות</strong></p><ol><li>ה-MVM של ה-Postgres הראשי נכבה. מה מפסיק לעבוד, לכמה זמן, ומה מרגישים ה-volumes ב-OpenShift וב-ESXi?</li><li>מה עושים לפני שהתעודה פגה?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>3 nodes ב-Ready. pods שאינם Running מוסברים (job שהסתיים מול pod תקוע).</li><li>ה-Postgres עובר לעותק על MVM אחר (Crunchy עד 4.6, CloudNativePG ב-4.8). בזמן המעבר UI ו-REST לא זמינים לזמן קצר.</li><li>נתיב הדאטה לא מושפע: MDM, SDS ו-SDC לא תלויים ב-PFMP. נפגעים UI, REST, provisioning של ה-CSI (ינסה שוב) והתראות.</li><li>MVM שני נופל: etcd בלי רוב, הפלטפורמה למטה. לכן אף פעם לא שני MVMs ביחד.</li><li>תעודה: התאריך מהפלט. RKE2 מחדש לבד בהפעלה מחדש כשקרוב לפקיעה. אם לא התחדש, KB של Dell לסיבוב תעודות, בחלון מתוכנן.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>PFMP הוא Kubernetes על 3 MVMs, ומריץ את ה-Manager, ה-UI וה-REST. הוא לא בנתיב הדאטה.</li>
+<li>etcd ו-Postgres צריכים 2 מתוך 3. מורידים MVM אחד בכל פעם.</li>
+<li>כש-PFMP נופל ה-I/O ממשיך. נעצרים UI, REST, התראות ויצירת volumes דרך ה-CSI.</li>
+<li>ב-4.x ה-login ל-REST עובר דרך PFMP, לא דרך ה-gateway של 3.x.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. כל שלושת ה-MVMs נפלו. מה ממשיך לעבוד ומה לא?</summary>
@@ -11156,6 +11717,15 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>spare מול ה-SDS הגדול חלקי ה-raw. SDS שהוא 1/8 דורש 12.5% לפחות.</li><li>גדלים שונים: 6 של 50TB ו-2 של 100TB (500TB). הגדול הוא 20%, ולכן 10% לא מספיק, גם אם ה"ממוצע" 12.5%.</li><li>rebuild מסתיים רק אם spare ופנוי לפחות בגודל הדאטה שהיה על ה-SDS. הזמן: כמות הדאטה, מספר SDSים, רשת, מדיניות.</li><li>PMM: פנוי + spare, פחות 5% מה-pool, לפחות בגודל ה-SDS, ועדיין שורדים כשל נוסף.</li><li>מדיניות ה-rebuild נרשמת כאן. מה היא עושה ל-latency רואים על אירוע אמיתי בחקירה של PowerFlex 7.</li><li>לא משנים כלום. spare חסר הוא ממצא לחופף.</li></ul></details>
 </div>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>scli בקריאה בלבד מראה cluster, SDS, volumes ו-SDCs.</li>
+<li>SDC מזוהה לפי GUID. נוד שעבר reimage מקבל GUID חדש, ובודקים מול CSINode עם drv_cfg.</li>
+<li>IMM מהיר ל-reboot קצר. PMM בונה עותק נוסף קודם, ומתאים לתחזוקה ארוכה.</li>
+<li>latency גבוה עם דיסקים שקטים מכוון לרשת, לא לדיסק.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. נוד של OpenShift עבר reimage, ומאז volumes לא מגיעים אליו. מה החשוד?</summary>
@@ -11298,6 +11868,15 @@ netstat -s | grep -i retrans
 </tr>
 </tbody>
 </table></div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>ארבע רשתות data ב-MTU 9000. בודקים MTU עם ping -M do -s 8972.</li>
+<li>נפילה של רשת אחת מורידה רוחב פס, לא מפילה volumes.</li>
+<li>משווים latency של volume ל-latency של device כדי לדעת אם הזמן ברשת או בדיסק.</li>
+<li>חוקרים בסדר קבוע: סימפטום, היקף, אירועים, רשת, צד ה-host.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה <code>ping -M do -s 8972</code> ולא ping רגיל?</summary>
@@ -11553,6 +12132,15 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 <p><strong>שאלות</strong></p><ol><li>מי הרגיש את האירוע, ולמה (<a href="#pflex-internals">PowerFlex 2</a>)?</li><li>איך מדיניות ה-rebuild מסבירה את העוצמה ואת המשך?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ציר זמן אחד, אזור זמן נבדק בשני הכלים.</li><li>rebuild או rebalance: latency עולה בכל ה-pool, כי כל ה-SDSים משתתפים. המשך לפי כמות הדאטה והמדיניות.</li><li>SDS שנפל: חלק מהדאטה בעותק יחיד עד סוף ה-rebuild, והנחפף מציין כמה זמן.</li><li>מעבר Primary MDM: ה-I/O ממשיך, השפעה קצרה בעיקר על ניהול.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>סדר הבנייה: הכנות (DNS עם A ו-PTR, רשתות), PFMP על 3 MVMs, ואז מערכת ה-block דרך PowerFlex Manager.</li>
+<li>מאמתים בריאות ב-kubectl, ב-scli וב-UI.</li>
+<li>non-compliant אומר גרסה לא תואמת, לא בעיית I/O.</li>
+<li>latency בלי IOPS לא אומר הרבה. משווים כל volume לנורמל שלו.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה ההתקנה צריכה גם רשומת A וגם רשומת PTR ב-DNS?</summary>
@@ -11610,6 +12198,16 @@ done</code></pre></div></li><li>כדאי גם <code>ip link</code>: MTU 9000 ע�
 </ul>
 </div>
 <p><strong>החלוקה:</strong> את הקלאסטר עצמו מנהל צוות OpenShift. אנחנו אחראים על האחסון: ה-CSI drivers, ה-StorageClasses, והקשר למערכים. אבל כדי לחקור, צריך לדבר את השפה שלהם.</p>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. בפרק Kubernetes מאפס: מה זה desired state ו-reconcile?</summary>
+<p>שומרים את המצב הרצוי, ו-controllers משווים אותו כל הזמן למצב בפועל ומתקנים. לכן שינוי ידני שלא עובר דרך האובייקט נדרס.</p>
+</details>
+<details><summary>2. בפרק PowerFlex 1: מה ה-SDC, ולמה הוא בנתיב הדאטה?</summary>
+<p>ה-SDC הוא ה-driver ב-host, והוא מדבר ישירות עם ה-SDS. בכל נוד של OpenShift שמשתמש ב-PowerFlex רץ SDC, ולכן כל שינוי בנוד נוגע באחסון.</p>
+</details>
+</div>
 <h2>מבנה הקלאסטר</h2>
 <div class="scroll"><table>
 <thead>
@@ -11789,6 +12387,15 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <p>בסביבה air-gapped, ה-image של must-gather חייב להיות ב-mirror.</p>
 
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>נודים רצים על RHCOS, וכל שינוי בהם עובר דרך MachineConfig.</li>
+<li>MachineConfig או שדרוג: נוד אחר נוד, cordon, drain ו-reboot. פודים עם PVCs זזים.</li>
+<li>שדרוג OpenShift מביא קרנל חדש, ו-scini של ה-SDC חייב להתאים לו.</li>
+<li>ברשת סגורה כל image חייב להיות ב-mirror, אחרת הפוד לא עולה.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מישהו שינה ידנית קובץ ב-/etc בנוד. מה יקרה?</summary>
@@ -11905,6 +12512,13 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <li><code>external-attacher/csi-vxflexos-dellemc-com</code> על VolumeAttachment: לא נמחק עד ש-ControllerUnpublish הצליח.</li>
 </ul>
 <p><strong>הסרה ידנית של finalizer</strong> = אומרים ל-Kubernetes "תשכח מזה", <strong>גם אם במערך זה עדיין קיים או ממופה</strong>. זה הכלי האחרון, ורק אחרי שבדקת ידנית את המצב במערך ובנוד. אחרת יוצרים אובייקטים יתומים, וזה בדיוק המקור של חלק מהתקלות הקשות.</p>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>נוד כבה פתאום, והפוד שלו, עם PVC מסוג RWO, מתוזמן לנוד אחר. הוא יעלה מיד?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>בדרך כלל לא. ה-VolumeAttachment עדיין רשום על הנוד המת, והפוד החדש מקבל Multi-Attach error. Kubernetes מחכה כמה דקות, ולפעמים לא מנתק בכלל. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>נוד שמת ו-RWO</h2>
 <p>נוד נופל בלי להתנתק כמו שצריך. הפוד של StatefulSet מתוזמן לנוד אחר, אבל:</p>
 <ul>
@@ -11988,6 +12602,15 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 </details>
 </div>
 
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>PVC מבקש, StorageClass אומר איך, PV הוא ה-volume, VolumeAttachment אומר לאיזה נוד.</li>
+<li>השלבים: provision, attach, stage, publish. ה-event אומר איזה שלב נכשל.</li>
+<li>finalizer מגן על דאטה. מסירים אותו רק אחרי שבדקת שאין מה לנקות.</li>
+<li>נוד שמת משאיר VolumeAttachment, והפוד החדש מקבל Multi-Attach error.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. פוד ב-ContainerCreating עם "AttachVolume.Attach failed". איזה שלב נכשל, ואיפה מסתכלים?</summary>
@@ -12159,6 +12782,15 @@ oc get deploy -n dell-csi-operator -o yaml | grep -i -E "volume-name-prefix|VOL_
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>snapshot של PVC יושב באותו מערך. הוא לא גיבוי.</li>
+<li>הגדלת PVC: המערך מגדיל את ה-volume, ומערכת הקבצים גדלה בנוד.</li>
+<li>מחיקת StatefulSet משאירה את ה-PVCs שלו. הם תופסים מקום עד שמוחקים אותם.</li>
+<li>ב-PowerFlex גודל volume מעוגל לכפולה של 8GB.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה snapshot הוא לא גיבוי?</summary>
@@ -12264,6 +12896,13 @@ oc get deploy -n dell-csi-operator -o yaml | grep -i -E "volume-name-prefix|VOL_
 </table></div>
 
 <figure class="dg"><figcaption>מי עושה מה ב-CSI של PowerFlex</figcaption><div class="ly"><div class="dband" data-layer="k8s"><p class="bh">האובייקטים</p><div class="bn"><div class="nd"><b>StorageClass</b><span>איזה pool, איזה filesystem</span></div><div class="nd"><b>PVC</b><span>הבקשה של האפליקציה</span></div><div class="nd"><b>PV</b><span>ה-volume שנוצר</span></div><div class="nd"><b>VolumeAttachment</b><span>ה-volume הזה לנוד הזה</span></div></div></div><div class="cn" aria-hidden="true"><span>ה-controller צופה ב-PVCs וב-VolumeAttachments</span></div><div class="dband" data-layer="k8s"><p class="bh">controller <span>Deployment</span></p><div class="bn"><div class="nd"><b>provisioner</b><span>PVC: CreateVolume</span></div><div class="nd"><b>attacher</b><span>VolumeAttachment: map ל-SDC</span></div><div class="nd"><b>driver</b><span>REST ל-PowerFlex</span></div></div></div><div class="cn" aria-hidden="true"><span>REST</span></div><div class="dband" data-layer="array"><p class="bh">PowerFlex</p><div class="bn"><div class="nd"><b>volume</b><span>נוצר ב-pool</span></div><div class="nd"><b>mapping</b><span>ל-SDC של הנוד</span></div></div></div><div class="cn" aria-hidden="true"><span>kubelet מבקש מהנוד</span></div><div class="dband" data-layer="host"><p class="bh">node <span>DaemonSet, פוד בכל worker</span></p><div class="bn"><div class="nd"><b>sdc</b><span>init container: מודול scini</span></div><div class="nd"><b>driver</b><span>NodeStage ו-NodePublish: mkfs ו-mount</span></div><div class="nd hi"><b>הפוד</b><span>רואה את הדיסק כ-mount</span></div></div></div></div></figure>
+<div class="box note predict">
+<p class="boxh">מה אתה חושב שיקרה?</p>
+<p>שדרגו את OpenShift, ועם השדרוג הגיע לנודים קרנל חדש. מה יקרה ל-SDC של PowerFlex בנוד?</p>
+<details><summary>לפתוח אחרי שניחשת</summary>
+<p>המודול scini חייב להתאים לקרנל. אם אין לו גרסה מתאימה, ה-node pod נתקע ב-Init:CrashLoopBackOff, ושום volume לא עולה בנוד. ההסבר המלא ממש כאן למטה.</p>
+</details>
+</div>
 <h2>ה-SDC בנודים: החלק הרגיש</h2>
 <p>על RHCOS אי אפשר להתקין חבילות כרגיל, ולכן ה-init container מביא את ה-SDC ב-image ומטעין את מודול הקרנל <code>scini</code>:</p>
 <ul>
@@ -12675,6 +13314,15 @@ oc get nodes --show-labels | grep vxflexos
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>controller pod יוצר ומחבר volumes. node pod (DaemonSet) עושה mount בכל נוד.</li>
+<li>ה-init container מטעין את scini. בלי התאמה לקרנל: Init:CrashLoopBackOff ואין volumes בנוד.</li>
+<li>Secure Boot חייב להיות כבוי, כי scini לא חתום.</li>
+<li>ה-CSI מותקן עם Helm ב-namespace dell-csi-operator. כל sidecar אומר מה נכשל, ה-driver אומר למה.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ה-node pod של ה-CSI התאתחל. מה קורה ל-volumes שכבר mounted בנוד?</summary>
@@ -13053,6 +13701,15 @@ vserver nvme show-interface -vserver svm1</code></pre>
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>Trident הוא ה-CSI של NetApp. אצלנו בייצור הוא עובד ב-NVMe/TCP, ואין לו lab.</li>
+<li>host NQN במקום WWPN, subsystem במקום igroup, namespace במקום LUN.</li>
+<li>host NQN חייב להיות ייחודי בכל נוד.</li>
+<li>בנוד בודקים: nvme_tcp טעון, native NVMe multipath פעיל, ו-nvme list-subsys מראה את כל הנתיבים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מה המקביל ב-NVMe/TCP ל-WWPN, ל-igroup ול-LUN?</summary>
@@ -13200,6 +13857,15 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <li>לעולם לא מסירים finalizer ולא מוחקים VA לפני בדיקה במערך ובנוד. אחרת ה-volume נשאר ממופה בלי ש-OpenShift יודע.</li>
 </ul>
 </details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>עץ ההחלטה מתחיל במצב הפוד וב-events, ומשם לשלב שנכשל.</li>
+<li>mount ישן משחררים בסדר הפוך: publish ואז staging.</li>
+<li>אחרי מחיקה המונית נשארים אובייקטים יתומים. מנקים רק אחרי אימות של כל אחד.</li>
+<li>mount איטי של volume גדול הוא בדרך כלל SELinux relabel או fsGroup, לא המערך.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -13769,6 +14435,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>מתקינים את ה-CSI עם Helm ב-dell-csi-operator, מ-images שב-mirror.</li>
+<li>בודקים: Helm, pods, CSINode, events, VolumeAttachments ומדדים.</li>
+<li>READY קטן מ-DESIRED ב-DaemonSet = יש נוד בלי אחסון PowerFlex.</li>
+<li>סדר חקירה קבוע: היקף, אובייקט, לוג, מערך. בצד ה-PowerFlex לא משנים כלום.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. ב-DaemonSet של ה-node plugin, READY קטן מ-DESIRED. מה זה אומר?</summary>
@@ -14031,6 +14706,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 </tbody>
 </table></div>
 <p>את Kafka מפרקים בפרק הבא: <a href="#kafka">Kafka</a>.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>שלושה דפוסים: לוג סדרתי עם sync, קריאה וכתיבה אקראיות, ועבודת רקע כבדה.</li>
+<li>latency של כתיבת הלוג קובע את מהירות ה-commit, גם כשה-IOPS נמוך.</li>
+<li>Oracle RAC ו-WSFC יושבים על RDMs שכל ה-hosts בקלאסטר רואים.</li>
+<li>דאטה שמשוכפל גם באפליקציה וגם באחסון תופס raw כפול.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מסד נתונים עם 300 IOPS מתלונן על איטיות. למה לא מתחילים מה-IOPS?</summary>
@@ -14140,6 +14824,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li><strong>Storage DRS</strong> על datastores של Kafka: הזזה אוטומטית של VMDK בזמן עבודה היא עוד מקור לעצירות קצרות.</li>
 <li><strong>snapshots ידניים</strong> ב-vCenter (למשל לפני שדרוג) עושים בדיוק מה שגיבוי עושה. אם צריך, בתיאום עם צוות Kafka ולזמן קצר.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>broker מחזיק partitions. כל partition משוכפל לכמה brokers, ו-ISR הם העותקים המעודכנים.</li>
+<li>Kafka כבר משכפל בעצמו, והדאטה נמחק אחרי ה-retention. לכן אין גיבוי.</li>
+<li>גיבוי של VM עוצר את ה-broker לרגע ומזיז leaders.</li>
+<li>מפזרים brokers על hosts ו-datastores שונים.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מה גיבוי של VM עושה ל-broker עמוס?</summary>
@@ -14172,6 +14865,16 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>רוב חשיפות ה-hosts נעשות כאן, ב-MDS Builder. אחרי שעשית אותן ביד, תדע מה הכלי עושה בשבילך.</li>
 <li>הפורטל מבצע שינויים אמיתיים. תדע מה לבדוק לפני שלוחצים.</li>
 </ul>
+</div>
+<div class="box link review">
+<p class="boxh">חזרה מהנושאים הקודמים</p>
+<p>שתי שאלות מנושאים שכבר למדת, שמתחברות לנושא הזה. ענה בראש, ורק אז פתח.</p>
+<details><summary>1. מקצה לקצה: מה צריך כדי שקלאסטר ESXi קיים יקבל datastore חדש מ-PowerMax?</summary>
+<p>אם הקלאסטר כבר עובד מול ה-PowerMax, ה-zones וה-masking view כבר קיימים. נשאר: volume חדש ב-SG של הקלאסטר, rescan ב-vCenter, ו-New Datastore לפי NAA. בפרק הזה תראה פעולה אחת שעושה את זה.</p>
+</details>
+<details><summary>2. לפני שמוחקים LUN: על איזה מזהה סומכים, ומה עושים קודם ב-VMware?</summary>
+<p>על ה-NAA. קודם בודקים שאף אחד לא משתמש בו, אחר כך unmount ו-detach בכל ה-hosts, ורק אז מסירים את ההרשאה במערך.</p>
+</details>
 </div>
 <h2>מאיפה הנתונים, ולאן הם הולכים</h2>
 <figure class="dg"><figcaption>קופה ראשית: מי מדבר עם מי</figcaption><div class="ly"><div class="dband" data-layer="app"><p class="bh">משתמשים <span>צוות BLOCK וצוות NASA, כל אחד רואה את המסכים שלו</span></p><div class="bn"><div class="nd"><b>דפדפן</b><span>כניסה עם משתמש מקומי או דרך ADFS (ההזדהות הארגונית)</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="mgmt"><p class="bh">הפורטל</p><div class="bn"><div class="nd hi"><b>קופה ראשית (UI)</b><span>React, מסכים לפי צוות והרשאות</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="mgmt"><p class="bh">שירותי ה-backend</p><div class="bn"><div class="nd"><b>kpr API</b><span>הפעולות: RDM, datastores, LUNs</span></div><div class="nd"><b>zoner API</b><span>hosts, zoning, BB credits</span></div><div class="nd"><b>vc collector</b><span>אוסף מלאי מכל ה-vCenters</span></div></div></div><div class="cn" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">המערכות</p><div class="bn"><div class="nd"><b>vCenters</b></div><div class="nd"><b>MDS</b></div><div class="nd"><b>PowerMax (Unisphere)</b></div><div class="nd"><b>NetApp</b></div><div class="nd"><b>PowerFlex ו-OpenShift</b></div></div></div></div></figure>
@@ -14337,6 +15040,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>איזה צעד היה הכי קשה לאמת, ולמה?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>בחירת ה-host עם ראיות: ה-WWPNs ב-<code>show flogi database</code> בשני ה-fabrics, ובלי zone בשניהם.</li><li>לפני ההרצה: הטופס מכוון ל-lab. קופה ראשית מבצעת שינויים אמיתיים.</li><li>הצפי ב-MDS, בכל fabric: device-alias ל-WWPN (לקריאות בלבד) ו-device-alias commit, fcalias עם <code>member pwwn</code>, ו-zone לכל פורט מערך שה-cluster המקורי zoned אליו. כל zone שני fcaliases בלבד, ה-host כ-init והפורט כ-target. הוספה ל-zoneset, activate ו-commit. בלי checkpoint ובלי copy run start.</li><li>הצפי במערך: ב-NetApp, ה-WWPNs נוספים ל-igroup של הקלאסטר, והמיפויים לא משתנים. ב-PowerMax (Unisphere), host (IG) חדש עם ה-WWPNs, שנכנס ל-host group של הקלאסטר. ה-masking view, ה-SG וה-PG לא משתנים.</li><li>אימות ב-MDS: <code>show device-alias name</code>, <code>show fcalias name</code>, <code>show zone name</code> עם <code>[init]</code> ו-<code>[target]</code>, <code>*</code> ליד שני ה-members ב-<code>show zoneset active</code>, ו-<code>session: none</code>, בשני ה-fabrics. במערך: ה-initiators ב-igroup או ב-host ומחוברים (logged in). ב-vCenter: אחרי Rescan, ה-host רואה את אותם devices עם אותו מספר נתיבים כמו שאר הקלאסטר.</li><li>רשימת ההחזרה: הפוך לכל צעד ובסדר הפוך, לכל fabric בנפרד. "להחזיר את המצב הקודם" בלי פקודות זו לא רשימת החזרה. בסוף ה-host בלי zones ובלי הרשאה, כמו בהתחלה.</li><li>דוגמאות למה שמקובל לגלות: שמות לפי המוסכמה של קופה ראשית ולא לפי מה שהנחפף כתב; קופה ראשית לא עשתה rescan; job שנכשל באמצע והשאיר fabric אחד בלי zone.</li><li>שאלה 2: ה-host עובד ב-fabric אחד בלבד (אין יתירות). בודקים בדיוק מה נוצר (<code>show zone member pwwn</code>, <code>show zone status</code>, המערך), ואז עם החופף: משלימים את B באותה תבנית, או מחזירים את A בסדר הפוך (zone מה-zoneset, מחיקת zone ו-fcalias, activate ו-commit, device-alias, ובמערך הוצאת ה-WWPNs). לא מריצים את ה-job שוב לפני שיודעים מה הוא השאיר.</li><li>מה בדיוק Add ESX Host עושה כתוב בקוד שלו. אם הנחפף ראה התנהגות אחרת מהכתוב כאן, הפלט שלו גובר, והחופף מעדכן את הצפי.</li><li>נחפף טוב מוצא שורה שהוא לא יודע להסביר ושואל עליה, ולא מנחש. טעויות נפוצות: לא לכתוב צפי לפני; לאמת רק במסך של קופה ראשית; לבדוק fabric אחד בלבד; להריץ שוב job ארוך כי "לא קרה כלום".</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>קופה ראשית מבצעת שינויים אמיתיים. SANset וה-MCPs קוראים בלבד.</li>
+<li>הנתונים בה הם צילום מלאי מה-export, לא מצב חי.</li>
+<li>פעולה ארוכה עוקבים ב-Job tracker. לא מריצים פעמיים.</li>
+<li>פעולה שנכשלה באמצע יכולה להשאיר חצי שינוי. בודקים במערכות עצמן.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -14516,6 +15228,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <p class="boxh">הערה</p>
 <p><strong>הכתובת של SANset אצלנו, מי האדמין, ואילו מקורות כבר מחוברים:</strong> אצל החופף. מדריך מלא באנגלית נמצא בתוך SANset עצמו (כפתור ? למעלה).</p>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>SANset עונה על ארבע שאלות: למה זה איטי, מה נופל אם אכבה, אפשר למחוק LUN, וכמה מקום נשאר.</li>
+<li>מערך תקין עם VM איטית מכוון ל-fabric או ל-host.</li>
+<li>מקור שלא עונה מיישן את הדאטה שלו. לא סומכים על מה שמבוסס עליו.</li>
+<li>לפני תחזוקה: 0 ב-VMs lose all paths הוא תנאי להתחלה.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. SANset מראה שה-PowerMax תקין, אבל ה-VM איטית. לאן זה מכוון?</summary>
@@ -14668,6 +15389,15 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>למה תשובה נכונה בלי פלט של כלי עדיין נחשבת השערה?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ה-NAA זהה בכל המקורות. הבדל של תו אחד הוא LUN אחר.</li><li>אחרי הספרה 6 ב-NAA: <code>00a098</code> הוא NetApp, <code>000097</code> הוא PowerMax (EMC). המערך ש-Claude נתן חייב להתאים.</li><li>קופה ראשית היא צילום עם תאריך ולא מצב חי. שינוי מהשעה האחרונה יכול להיות חסר שם: זה "נכון אבל ישן" ולא "שגוי".</li><li>המטרה היא הרגל: כל עובדה עם מקור, ובדיקה במקור.</li></ul></details>
+</div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>Claude ב-PaaS קורא את הסביבה דרך MCPs, בחשבונות קריאה בלבד.</li>
+<li>מבקשים מקור לכל תשובה. השוואה של הרבה פריטים עושים בקוד, לא בעין.</li>
+<li>skills כמו identify-lun ו-trace-path עדיפים על שאלה חופשית.</li>
+<li>Claude כותב פקודות ובדיקות. אתה מריץ, לפי הנוהל.</li>
+</ul>
 </div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
@@ -14998,6 +15728,15 @@ show port-monitor active</code></pre>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><strong>vCenter:</strong> Real-time נקודה כל 20 שניות לשעה האחרונה; Past day 5 דקות; Past week 30 דקות; Past month שעתיים; Past year יום. אירוע של לפני 3 ימים נמצא רק ב-Past week, בממוצע של 30 דקות, ו-40 שניות כמעט לא נראות. אם ה-statistics level נמוך, חלק ממדדי ה-device לא נשמרים מעבר ל-Real-time.</li><li><strong>vROps:</strong> ממוצעים של 5 דקות שנשמרים חודשים (לפי Global Settings). 40 שניות נמרחות על 5 דקות: שיא של פי 10 נראה כעלייה של בערך פי 2.</li><li><strong>NDFC:</strong> רזולוציה ועומק לפי הגדרות האיסוף, ורואים אותם בגרף של הפורט. 40 שניות נמרחות לפי מרווח האיסוף.</li><li><strong>MDS:</strong> המונים מצטברים ואין להם ציר זמן. <code>txwait-history</code> מראה 60 שניות, 60 דקות ו-72 שעות, כך שאירוע של לפני 3 ימים נמצא בדיוק על הקצה. OBFL (<code>show logging onboard txwait</code>) שומר רשומות עם זמן ושורד reboot. ה-logfile מוגבל בגודל.</li><li><strong>SANset:</strong> לא מדויק יותר מהמקור שלו.</li><li><strong>הדוגמאות:</strong> פורט שירד: ה-logfile בסוויץ' (IF_DOWN ו-IF_UP) אם עוד לא נדרס, OBFL או NDFC. alarm שנסגרה: ב-Events של האובייקט ב-vCenter. FI: ה-faults ב-UCS Central (קריאה בלבד) או דרך ה-MCP של UCS ב-PaaS; fault שנוקה לא נשמר הרבה זמן. VM לפני חודשיים: מעבר ל-Event retention של vCenter (30 יום בברירת מחדל), אז רק אם ה-events נאספים למקום מרכזי. נחפף טוב אומר במפורש כשאין מקור.</li><li><strong>שעון:</strong> כל פער באזור הזמן בין המערכות רשום, עם ההפרש.</li></ul></details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>לכל שאלה יש כלי, ולכל כלי יש מה שהוא לא רואה.</li>
+<li>לפני כל מספר: כל כמה זמן יש נקודה, מאיפה הכלי מודד, ובאיזה אזור זמן.</li>
+<li>events של Kubernetes נשמרים זמן קצר. לוגים של CSI מחפשים ב-Elastic.</li>
+<li>collector שלא עונה הוא חור שקט. היעדר נתונים צריך להיות התראה.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. תקלה של PVC קרתה אתמול בלילה. למה <code>oc get events</code> לא יעזור, ואיפה מחפשים?</summary>
@@ -15112,6 +15851,15 @@ show port-monitor active</code></pre>
 <li><strong>VMware / מחשוב / OpenShift:</strong> באים עם ראיות ומזהים (WWPN, NAA, port, זמן). מבקשים פעולה ספציפית.</li>
 <li><strong>Dell / NetApp / Cisco TAC:</strong> סביבה סגורה, אז: איסוף logs מקומי (<code>show tech-support details</code>, <code>get_info.sh</code>, AutoSupport לקובץ, לוגים מ-Unisphere), העברה מאושרת, ותיאור מדויק עם ציר זמן. <strong>פותחים קריאה מוקדם</strong>, לא אחרי יומיים של ניסיונות.</li>
 </ul>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>כל שינוי: צילום מצב לפני, צעד ובדיקה, ודרך חזרה.</li>
+<li>הסרת LUN לפי NAA בלבד, לפי ה-checklist, בלי לדלג.</li>
+<li>לפני שדרוג בודקים שכל host רואה את שני הצדדים (שני nodes, שני fabrics).</li>
+<li>בתחילת תקלה: היקף, מה השתנה, הגבלת נזק, ושמירת ראיות לפני restart.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה מזהים LUN להסרה לפי NAA, ולא לפי שם או גודל?</summary>
@@ -15491,6 +16239,15 @@ show port-monitor active</code></pre>
 </tr>
 </tbody>
 </table></div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>I/O עובר VM או pod, host, רשת, מערך ודיסקים. בכל תחנה יש מזהה אחר.</li>
+<li>WWPN, NAA ו-volumeHandle מחברים בין השכבות.</li>
+<li>תקציב ה-latency: GAVG פחות ה-latency של המערך = הזמן ב-host וב-fabric.</li>
+<li>כל שכבה מודדת אחרת וממצעת אחרת. ספייק קצר נעלם בממוצע ארוך.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. DAVG ב-ESXi הוא 18ms, והמערך מדווח 2ms. איפה הזמן?</summary>
@@ -15858,6 +16615,15 @@ show port-monitor active</code></pre>
 </ul>
 </details>
 </div>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>אותו מושג בשמות שונים: masking view ב-PowerMax, lun map ב-ONTAP, מיפוי volume ל-SDC ב-PowerFlex.</li>
+<li>מזהים עוברים בין פורמטים. משווים אחרי נרמול.</li>
+<li>blast radius: לפני כל שינוי שואלים מה נופל אם הרכיב הזה נופל.</li>
+<li>host עם נתיבים רק לצד אחד לא מוגן על ידי ה-HA של המערך.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. מה המקביל ב-ONTAP וב-PowerFlex ל-masking view של PowerMax?</summary>
@@ -16206,6 +16972,15 @@ rm /mnt/gdtest/fio.dat
 </ul>
 </details>
 <p>תרחישי השבירה עברו לפרק <a href="#gameday">GameDay</a>. התקלות המעשיות מוזרקות שם ב-lab על ידי סקריפטים (dry run כברירת מחדל, ושחזור לכל תרחיש), והחלק התיאורטי רץ ב-SANset, בדף Game days. שם יש גם כרטיס סימפטום, רמזים ותחקיר לכל תרחיש, ו-Boss fight שמשלב כמה תקלות.</p>
+<div class="box note recap">
+<p class="boxh">בקצרה</p>
+<ul>
+<li>כותבים תחזית לפני ניסוי. הפער מהמדידה הוא מה שלומדים.</li>
+<li>עובדים רק ב-lab, עם ראיות לפני ואחרי, ומנקים בסוף.</li>
+<li>ב-PowerMax וב-PowerFlex התפעולי לא נוגעים במה שלא שלך.</li>
+<li>ניסויים מסוכנים (slow drain, מחיקה המונית) נשארים על הנייר.</li>
+</ul>
+</div>
 <h2>בדוק את עצמך</h2>
 <p>שלוש שאלות לפני שממשיכים. ענה קודם בראש או על דף, ורק אז פתח את התשובה. אם לא הצלחת, חזור לחלק בפרק ונסה שוב. זה לא נבדק ולא נספר.</p>
 <details class="sc"><summary>1. למה כותבים תחזית לפני הניסוי ולא אחריו?</summary>
