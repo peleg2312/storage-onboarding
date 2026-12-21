@@ -187,3 +187,17 @@ Smaller, not changed: the home's next step can jump from topic 5 to topic 12 ("�
 - **Read mark in place:** when the card replaces the bar, the chapter list gets its check and count, and the position line "נקרא".
 - Card title without the prose rule; one plain toast at a time (errors stay); the nav counts refresh after a send; the sent-task line and toast say reading goes on and the answer comes back on the home.
 - Tests: `system/tests/test_with_mentor.py` (2), `tests/browser/trainee_flows.js` (+12 checks: home after a send, approval on the home on a phone and gone once read, read mark in place, one red step), demo `test_backend.js` (+5).
+
+## Loop 9: the three left from loop 8 (next step order, the path map, the review form)
+
+### Fixed
+
+- **The next step follows the course as the trainee sees it.** `api.next_step` (and `nextStep` in `demo/src/backend.js`): topics in chapter order, then the chapters of each topic; within a topic every chapter not read first, then its tasks not sent; chapters an exam still locks are skipped, so while an exam waits for the mentor the next open topic goes on. A trainee who read Cisco MDS up to UCS now gets the MDS lab, not "הכלים של הצוות" (a week-2 chapter that sits as topic 12). The current topic (`topic_progress`) uses the same order, and `/api/outline`'s `current_part` follows the next step, so the plan page and the home name the same topic. The reader's prev/next pager still follows plan order (week, ord) on purpose (`test_flow.test_25`).
+- **The path map's legend names only what the map shows.** "הבא בתור: <topic>" and "עכשיו: <topic>" appear only when that topic has a box on the map (פתיחה, יסודות, the team's tools, תפעול and the closing topic have none); "הושלם" and "נעול" only when a box is in that state. The topic named is the same as on the topic cards.
+- **The review form is one flow.** The second form beside the answer ("הערה כללית לנחפף") is gone. The decision card: לאשר / להחזיר לתיקון, or a quiet "או: רק לשאול או להעיר, בלי החלטה עדיין"; then one box, "מה הנחפף יקרא", whose line and example follow the choice (required when returning, optional when approving, a question when no decision); then the score (hidden for a note without a decision); then a grey dashed box "הערה לעצמך · הנחפף לא רואה" with an example ("למשל: לשאול אותו בעל פה למה בחר RAID 6..."). The private note is new: `submissions.private_note` (added column), saved with the decision (`private_note` in `POST /api/submissions/:sid/review`, optional) or alone (`POST /api/submissions/:sid/private_note`), never in the trainee's API answers or notifications; on a new version the mentor sees "מהגרסה הקודמת: ...". Existing fields (`comment`, `/comments`) are unchanged.
+- Tests: `system/tests/test_next_step.py` (2: next step stays in the topic, the private note), `tests/browser/trainee_flows.js` (+4: legend matches the map and the cards), `mentor_flows.js` (the general-note step is now the one-flow step, +8), demo `test_backend.js` (+11). The demo walk's check for uri's returned answer looked for an old task title ("הסרה נקייה", before the story moved to mds-lab-4) and failed on the base too; it now looks for the current one.
+
+### Not changed, for later
+
+- The reader's pager (prev/next chapter) still jumps by plan week (after UCS comes "קופה ראשית"); making it follow topics would change a deliberate rule and its test.
+- A topic with no box on the path map gets no mark on the map at all; a small "not on the map" line could help the first days (פתיחה, יסודות).

@@ -227,7 +227,8 @@ ADDED_COLUMNS = [
     ("comments", "resolved_by", "INTEGER REFERENCES users(id)"),
     ("files", "comment_id", "INTEGER REFERENCES comments(id)"),    # a file the mentor sent back with a note
     ("tasks", "mode", "TEXT"),                # readonly, lab, paper, exam, gameday, sanset: shown on the task card
-    ("users", "last_place", "TEXT"),          # JSON {chapter, anchor, at}: where the user stopped reading, for "continue"
+    ("users", "last_place", "TEXT"),
+    ("submissions", "private_note", "TEXT"),  # the mentor's own note on an answer: the trainee never sees it          # JSON {chapter, anchor, at}: where the user stopped reading, for "continue"
 ]
 
 SEEN_TABLE = """CREATE TABLE IF NOT EXISTS sub_seen (

@@ -141,6 +141,18 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     const txt = await page.locator("#view").innerText();
     check("home: shows the topics, not stages", /הנושאים/.test(txt) && /עכשיו בנושא/.test(txt) && /PowerMax/.test(txt) && !/שלב \d/.test(txt));
     check("home: no times shown to the trainee", !noTimes.test(txt), (txt.match(noTimes) || [])[0]);
+    /* loop 9: the map's legend names only what the map shows, and "הבא בתור" is the same topic as on the cards */
+    const mp = await page.evaluate(() => {
+      const on = [...new Set([...document.querySelectorAll(".tmap g.n")].map((g) => ["done", "cur", "next", "lock"].find((k) => g.classList.contains(k))).filter(Boolean))].sort();
+      const leg = [...document.querySelectorAll(".mleg .k")].map((k) => ({ k: ["done", "cur", "next", "lock"].find((c) => k.classList.contains(c)), t: k.textContent }));
+      const card = (cls) => { const c = document.querySelector(".tcards .tcard." + cls + " .tn"); return c ? c.textContent : null; };
+      return { on, legK: leg.map((x) => x.k).sort(), leg, next: card("next"), cur: card("cur") };
+    });
+    check("home: the map's legend lists only states shown on the map", JSON.stringify(mp.on) === JSON.stringify(mp.legK), JSON.stringify(mp));
+    const legNext = mp.leg.find((x) => x.k === "next"), legCur = mp.leg.find((x) => x.k === "cur");
+    check("home: 'הבא בתור' on the map names the next topic of the cards", !legNext || legNext.t === "הבא בתור: " + mp.next, JSON.stringify(mp));
+    check("home: 'עכשיו' on the map names the current topic", !legCur || legCur.t === "עכשיו: " + mp.cur, JSON.stringify(mp));
+    check("home: the lead line and the topic cards agree on the topic now", mp.cur && txt.indexOf("עכשיו בנושא " + mp.cur) >= 0, mp.cur);
     const cta = page.locator("#view").getByRole("link", { name: /^(להמשיך|להתחיל|למשימה הבאה|לתוכנית)/ }).first();
     const href = await cta.getAttribute("href");
     await cta.click(); await page.waitForTimeout(600);

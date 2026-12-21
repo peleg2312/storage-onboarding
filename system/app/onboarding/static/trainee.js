@@ -755,7 +755,7 @@
   /* the path map from the course site's home: the FC path (array → MDS → FI → ESXi → VM) and the IP path
      (PowerFlex → IP → node → pod). Each box opens its topic and shows its state: done, now, locked, or ahead. */
   function pathMap(ts) {
-    var by = {}, cur = ts.filter(function (x) { return x.cls === "cur"; })[0];
+    var by = {}, on = {};
     ts.forEach(function (x) { x.g.chapters.forEach(function (c) { by[c.id] = x; }); });
     function n(ch, x, y, w, h, rx, t, s1, s2) {
       var tp = by[ch], cx = x + w / 2, ty = y + h / 2 + (s2 ? -10 : s1 ? -4 : 5);
@@ -764,9 +764,10 @@
         (s1 ? '<text class="s" x="' + cx + '" y="' + (t ? ty + 19 : y + h / 2 + 5) + '" text-anchor="middle">' + esc(s1) + "</text>" : "") +
         (s2 ? '<text class="s" x="' + cx + '" y="' + (ty + 37) + '" text-anchor="middle">' + esc(s2) + "</text>" : "");
       if (!tp) return '<g class="n">' + g + "</g>";
+      if (tp.cls) on[tp.cls] = on[tp.cls] || tp;
       return '<a href="#/course?topic=' + tp.i + '" aria-label="' + esc((t || s1) + ": " + tp.label + (tp.word ? ", " + tp.word : "")) + '"><g class="n ' + (tp.cls || "todo") + '">' + g + "</g></a>";
     }
-    return '<figure class="tmapw"><svg class="tmap" viewBox="0 0 700 380" role="group" aria-label="מפת הנתיב: איפה כל נושא יושב בדרך מהמערך עד ה-VM והפוד">' +
+    var svg = '<svg class="tmap" viewBox="0 0 700 380" role="group" aria-label="מפת הנתיב: איפה כל נושא יושב בדרך מהמערך עד ה-VM והפוד">' +
       '<text class="lane" x="690" y="28" text-anchor="start">Fibre Channel</text>' +
       '<path class="w" d="M590 92H520M430 92H372M282 92H232M132 66H102M132 118H102M216 92V66H132M216 92V118H132"/>' +
       n("virt", 600, 62, 90, 60, 10, "VM", "VMDK / RDM") + n("vmware", 430, 62, 90, 60, 10, "ESXi", "נתיבים, תורים") +
@@ -777,8 +778,15 @@
       n("k8s-basics", 600, 252, 90, 60, 10, "Pod", "PVC / PV") + n("csi", 430, 252, 90, 60, 10, "Node", "CSI + SDC") +
       n("ip-storage", 232, 252, 140, 60, 30, "רשת IP", "data networks") +
       n("powerflex", 10, 236, 182, 92, 10, "PowerFlex", "SDS / PDS על כל nodes", "MDM מחוץ לנתיב") +
-      n("pfmp", 10, 338, 182, 34, 8, "", "PFMP: ניהול על Kubernetes") + "</svg>" +
-      '<figcaption class="mleg"><span class="k done">הושלם</span><span class="k cur">' + (cur ? "עכשיו: " + esc(cur.label) : "הנושא שלך עכשיו") + '</span><span class="k next">הבא בתור</span><span class="k lock">נעול</span></figcaption></figure>';
+      n("pfmp", 10, 338, 182, 34, 8, "", "PFMP: ניהול על Kubernetes") + "</svg>";
+    /* the legend names only what the map shows: the topic now and the next one only when they have a box here
+       (פתיחה, יסודות, the team's tools and more are not on the path), so "הבא בתור" never points at nothing */
+    var leg = [];
+    if (on.done) leg.push('<span class="k done">הושלם</span>');
+    if (on.cur) leg.push('<span class="k cur">עכשיו: ' + esc(on.cur.label) + "</span>");
+    if (on.next) leg.push('<span class="k next">הבא בתור: ' + esc(on.next.label) + "</span>");
+    if (on.lock) leg.push('<span class="k lock">נעול</span>');
+    return '<figure class="tmapw">' + svg + (leg.length ? '<figcaption class="mleg">' + leg.join("") + "</figcaption>" : "") + "</figure>";
   }
   /* the other side of "מחכה לך": what the mentor approved since the trainee last looked (with his words), and what is
      with him now. Calm, grey; red stays for the next step. */

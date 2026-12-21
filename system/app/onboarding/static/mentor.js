@@ -306,6 +306,15 @@
     });
   }, {nav: "answers", roles: STAFF});
 
+  /* the review form: what the box the trainee reads says, by the choice made (h: the line under the label, p: an example) */
+  var RV_TEXT = {
+    "": {h: "בוחרים למעלה מה עושים עם התשובה. מה שכתוב כאן נשלח לנחפף.", p: "המשוב לנחפף"},
+    approved: {h: "לא חובה. מילה טובה על מה שעשה נכון מגיעה לנחפף לדף הבית.", p: "למשל: מצוין. החישוב נכון, ויפה שבדקת גם מה קורה בזמן rebuild."},
+    needs_work: {h: "חובה. מה לתקן, בקצרה. הערות על קטעים שסימנת בתשובה נשלחות איתו.", p: "למשל: הכיוון נכון. חסר להסביר למה RAID 6 ולא RAID 5. מתקנים ושולחים שוב."},
+    exam_approved: {h: "לא חובה. מה היה טוב בבוחן.", p: "למשל: עבודה מסודרת, וזיהית את התקלה מהר."},
+    exam_needs_work: {h: "חובה. מה היה חסר ועל מה לחזור לפני הניסיון הבא.", p: "למשל: ה-zoning נכון, אבל לא בדקת את ה-FLOGI. לחזור על הפרק ולנסות שוב."},
+    comment: {h: "ההגשה נשארת אצלך לבדיקה. הנחפף עונה כאן, בלי לשלוח תשובה חדשה. להערה על קטע מסוים מסמנים אותו בתשובה.", p: "למשל: על איזה מערך הרצת את הפקודה? ענה כאן, בלי לשלוח מחדש."}
+  };
   /* ---------- review one submission ---------- */
   App.route("/review/:id", function (v, p) {
     return App.get("/api/submissions/" + p.id).then(function (s) {
@@ -323,8 +332,6 @@
           (q.length ? '<a class="btn" href="' + esc(qHref(q[0])) + '">להגשה הבאה (' + (q.length === 1 ? "עוד אחת ממתינה" : "עוד " + q.length + " ממתינות") + ")</a>" : "") + "</div>" +
           (!latest ? '<div class="alert warn" style="margin-bottom:16px"><div class="grow">יש הגשה חדשה יותר של המשימה הזו. ההחלטה כאן לא תשנה את הסטטוס של המשימה.</div><a class="btn sm" href="#/review/' + t.submissions[0].id + '">לגרסה החדשה</a></div>' : "") +
           '<div class="rvgrid"><div class="stack rvmain">' + App.subThread(s, {annotate: true}) +
-          '<form class="card form cform"><label class="f">הערה כללית לנחפף, בלי החלטה<span class="h">ההגשה נשארת ממתינה לבדיקה. להערה על קטע מסוים מסמנים אותו בתשובה.</span><textarea class="in" rows="2" dir="auto" placeholder="שאלה או הבהרה לנחפף"></textarea></label>' +
-          '<div class="row cfrow"><label class="drop small">' + H.icon("clip") + '<span>צירוף קובץ (לא חובה)</span><input type="file" multiple></label><button class="btn" type="submit">שליחת הערה</button></div><div class="files" data-files></div></form>' +
           (t ? '<details class="card taskview"><summary>המשימה כפי שהנחפף ראה אותה</summary><div class="prose">' + t.body_html + "</div></details>" : "") +
           '</div><aside class="rvside">' +
           '<form class="card form" id="rv"><h2 id="rvt">ההחלטה' + (exam ? ' <span class="muted rvk">בוחן</span>' : "") + "</h2>" +
@@ -332,10 +339,15 @@
           (exam ? '<p class="small muted rvp">זה בוחן. "עבר" פותח לנחפף את הפרקים שאחריו, עד הבוחן הבא. "לא עבר" משאיר אותם נעולים, והנחפף מגיש שוב אחרי התיקון.</p>' : "") +
           (s.open_notes ? '<p class="small rvp rvopen">' + H.plural(s.open_notes, "הערה אחת על התשובה עדיין פתוחה", "הערות על התשובה עדיין פתוחות") + ". הן נשלחות לנחפף עם ההחלטה.</p>" : "") +
           '<div class="seg full dec" role="group" aria-labelledby="rvt"><button type="button" data-d="approved" aria-pressed="false">' + CK + (exam ? "עבר" : "לאשר") + '</button><button type="button" data-d="needs_work" aria-pressed="false"' + (exam ? ' class="fail"' : "") + ">" + RT + (exam ? "לא עבר" : "להחזיר לתיקון") + "</button></div>" +
-          '<label class="f">משוב לנחפף<span class="h" id="rvh">' + (exam ? "מה היה טוב ומה חסר. חובה כשהבוחן לא עבר." : "מה היה טוב ומה לשפר. חובה כשמחזירים לתיקון.") + '</span><textarea class="in" name="comment" rows="5" dir="auto"></textarea></label>' +
-          '<label class="drop small">' + H.icon("clip") + '<span>קובץ מתוקן או דוגמה (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div>' +
-          '<div class="f"><span id="rvs">ציון (לא חובה)</span><div class="stars" role="group" aria-labelledby="rvs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-s="' + n + '" aria-label="ציון ' + n + ' מתוך 5" aria-pressed="' + (s.score === n) + '">' + n + "</button>"; }).join("") + "</div></div>" +
-          '<button class="btn pri" type="submit" disabled>בוחרים החלטה</button></form>' +
+          '<button type="button" class="rvq" data-d="comment" aria-pressed="false">או: רק לשאול או להעיר, בלי החלטה עדיין</button>' +
+          /* one box for what the trainee reads, one for the mentor alone: never two boxes that both go to the trainee */
+          '<div class="rvbox"><label class="f"><span class="rvl">מה הנחפף יקרא</span><span class="h" id="rvh">' + RV_TEXT[""].h + '</span><textarea class="in" name="comment" rows="5" dir="auto" placeholder="' + RV_TEXT[""].p + '"></textarea></label>' +
+          '<label class="drop small">' + H.icon("clip") + '<span>קובץ לנחפף, למשל תיקון או דוגמה (לא חובה)</span><input type="file" multiple></label><div class="files" data-files></div></div>' +
+          '<div class="f rvscore"><span id="rvs">ציון (לא חובה)</span><div class="stars" role="group" aria-labelledby="rvs">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-s="' + n + '" aria-label="ציון ' + n + ' מתוך 5" aria-pressed="' + (s.score === n) + '">' + n + "</button>"; }).join("") + "</div></div>" +
+          '<div class="rvbox rvpriv"><label class="f"><span class="rvl">הערה לעצמך <span class="pill nodot">הנחפף לא רואה</span></span><span class="h">לא נשלחת לנחפף. נשמרת עם ההגשה, ותופיע לך שוב כשהוא ישלח גרסה חדשה.</span>' +
+          '<textarea class="in" name="private_note" rows="2" dir="auto" placeholder="למשל: לשאול אותו בעל פה למה בחר RAID 6. לבדוק בגרסה הבאה את החישוב.">' + esc(s.private_note || "") + "</textarea></label>" +
+          (s.private_note_prev ? '<p class="small rvprev"><span class="muted">מהגרסה הקודמת:</span> <span dir="auto">' + esc(s.private_note_prev) + "</span></p>" : "") + "</div>" +
+          '<button class="btn pri" type="submit" disabled>בוחרים מה עושים עם התשובה</button></form>' +
           (t && t.hints_opened && t.hints_opened.length ? '<div class="alert warn"><div class="grow">הנחפף פתח ' + t.hints_opened.length + " מתוך " + t.hints.length + " רמזים במשימה הזו.</div></div>" : "") +
           (t ? '<details class="card mnotes" open><summary>התשובה לשאלה</summary><div class="mentorbox prose">' + (notesHtml || '<p class="muted">עוד אין תשובה כתובה למשימה הזו.</p>') + '</div><a class="small mnlink" href="#/answers?task=' + encodeURIComponent(t.id) + '">כל השאלות והתשובות</a></details>' : "") +
           "</aside></div></div>";
@@ -350,25 +362,44 @@
             n ? '[data-reply="' + n.dataset.note + '"]' : null;
         }, true);
         var again = function () { App.refresh(lastSel); };
-        App.commentForm(v, s.id, function () { lastSel = ".cform textarea"; again(); });
         App.bindThread(v, s, {annotate: true}, again);
         App.readNotes("#/review/" + s.id);
         var form = $("#rv"), decision = null, score = s.score || null, sb = form.querySelector("[type=submit]"), rvFiles = App.attachFiles(form);
+        var pn = form.elements.private_note, pn0 = s.private_note || "";
         $$("[data-d]", form).forEach(function (b) {
           b.addEventListener("click", function () {
             decision = b.dataset.d; $$("[data-d]", form).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
-            sb.disabled = false; sb.textContent = decision === "approved" ? (exam ? "סימון: עבר את הבוחן" : "אישור ההגשה") : (exam ? "סימון: לא עבר" : "החזרה לתיקון");
+            var tx = RV_TEXT[(exam && decision !== "comment" ? "exam_" : "") + decision];
+            $("#rvh", form).textContent = tx.h; form.elements.comment.placeholder = tx.p;
+            $(".rvscore", form).hidden = decision === "comment";
+            sb.disabled = false;
+            sb.textContent = decision === "comment" ? "שליחה לנחפף, בלי החלטה" : decision === "approved" ? (exam ? "סימון: עבר את הבוחן" : "אישור ההגשה") : (exam ? "סימון: לא עבר" : "החזרה לתיקון");
             sb.className = "btn " + (decision === "approved" ? "mint" : "pri");
           });
         });
+        /* the mentor's own note: saved with the decision, or alone */
+        function savePrivate() {
+          return pn.value.trim() === pn0.trim() ? Promise.resolve(false) : App.post("/api/submissions/" + s.id + "/private_note", {private_note: pn.value}).then(function () { return true; });
+        }
         $$("[data-s]", form).forEach(function (b) {
           b.addEventListener("click", function () { score = score === +b.dataset.s ? null : +b.dataset.s; $$("[data-s]", form).forEach(function (x) { x.setAttribute("aria-pressed", +x.dataset.s === score); }); });
         });
         form.addEventListener("submit", function (e) {
           e.preventDefault(); if (!decision) return;
+          if (decision === "comment") {
+            var body = form.elements.comment.value, fl = rvFiles();
+            if (!body.trim() && !fl.length) {
+              if (pn.value.trim() !== pn0.trim()) { H.busy(sb, true); return savePrivate().then(function () { H.toast("ההערה לעצמך נשמרה"); App.refresh('[data-d="comment"]'); }, function (x) { H.busy(sb, false); H.fail(x); }); }
+              form.elements.comment.focus(); return H.toast("כותבים לנחפף מה לשאול או להעיר", true);
+            }
+            H.busy(sb, true);
+            return App.post("/api/submissions/" + s.id + "/comments", {body: body, files: fl}).then(savePrivate).then(function () {
+              H.toast("נשלח לנחפף. ההגשה נשארת אצלך לבדיקה"); App.refresh('[data-d="comment"]');
+            }, function (x) { H.busy(sb, false); H.fail(x); });
+          }
           if (decision === "needs_work" && !form.elements.comment.value.trim()) { form.elements.comment.focus(); return H.toast(exam ? "כשהבוחן לא עבר, כותבים לנחפף מה חסר" : "כשמחזירים לתיקון, כותבים לנחפף מה לתקן", true); }
           H.busy(sb, true);
-          App.post("/api/submissions/" + s.id + "/review", {decision: decision, comment: form.elements.comment.value, score: score, files: rvFiles()}).then(function () {
+          App.post("/api/submissions/" + s.id + "/review", {decision: decision, comment: form.elements.comment.value, score: score, files: rvFiles(), private_note: pn.value}).then(function () {
             H.toast(decision === "approved" ? (exam ? "נשמר: עבר את הבוחן" : "ההגשה אושרה") : (exam ? "נשמר: לא עבר. הנחפף יקבל את ההערות" : "ההגשה הוחזרה לתיקון")); App.refreshMe().catch(function () {});
             App.go(q.length ? qHref(q[0]) : "#/reviews");
           }, function (x) { H.busy(sb, false); H.fail(x); });

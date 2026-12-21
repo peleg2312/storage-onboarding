@@ -359,6 +359,33 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await call("GET", "/api/my")).json.praise, [], "once opened it leaves the home");
   });
 
+  await section("the next step follows the topics as the trainee sees them (loop 9)", async function () {
+    var r = await as("admin", "POST", "/api/users", {username: "ns.home", display_name: "שי טל", start_date: "2026-12-01", password: "ns-home"});
+    eq(r.status, 200, "a trainee for this section");
+    eq((await as("ns.home", "GET", "/api/my")).json.next.id, "start", "a new trainee starts at the first chapter");
+    var ol = (await call("GET", "/api/outline")).json, plan = ol.chapters.filter(function (c) { return c.week; });
+    var upto = plan.map(function (c) { return c.id; }).indexOf("ucs"), sendFail = 0;
+    for (var c of plan.slice(0, upto + 1)) {
+      await call("POST", "/api/my/read/" + c.id, {read: true});
+      for (var t of (await call("GET", "/api/chapter/" + c.id)).json.tasks)
+        if ((await call("POST", "/api/submissions", {task_id: t.id, body: "תשובה"})).status !== 200) sendFail++;
+    }
+    eq(sendFail, 0, "every task up to UCS sent");
+    var my = (await call("GET", "/api/my")).json;
+    eq([my.next.id, my.progress.current_part], ["mds-lab", "Cisco MDS ו-Fabric"], "still in Cisco MDS, not a jump to a later topic");
+    eq((await call("GET", "/api/outline")).json.current_part, "Cisco MDS ו-Fabric", "the plan page shows the same topic");
+    var sub = (await call("POST", "/api/submissions", {task_id: "performance-1", body: "שוב"})).json;
+    eq((await as("admin", "POST", "/api/submissions/" + sub.id + "/private_note", {private_note: " לשאול בעל פה "})).json.private_note, "לשאול בעל פה", "the mentor's own note saved");
+    eq((await call("GET", "/api/submissions/" + sub.id)).json.private_note, "לשאול בעל פה", "the mentor sees it");
+    eq((await as("ns.home", "POST", "/api/submissions/" + sub.id + "/private_note", {private_note: "x"})).status, 403, "a trainee can't write one");
+    var mine = (await call("GET", "/api/submissions/" + sub.id)).json;
+    ok(!("private_note" in mine) && !("private_note_prev" in mine), "the trainee never gets it");
+    eq((await as("admin", "POST", "/api/submissions/" + sub.id + "/review", {decision: "needs_work", comment: "לתקן", private_note: "לבדוק שוב"})).status, 200, "with the decision");
+    var v2 = (await as("ns.home", "POST", "/api/submissions", {task_id: "performance-1", body: "מתוקנת"})).json;
+    var mv = (await as("admin", "GET", "/api/submissions/" + v2.id)).json;
+    eq([mv.private_note, mv.private_note_prev], ["", "לבדוק שוב"], "the next version shows the note left before");
+  });
+
   await section("plan order: week first, then the place on the page", async function () {
     var r = await as("admin", "POST", "/api/users", {username: "dor", display_name: "דור נחום", start_date: "2026-10-01", password: "dor"});
     eq(r.status, 200, "a trainee for this section");
