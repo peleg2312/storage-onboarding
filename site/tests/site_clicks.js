@@ -278,6 +278,9 @@ async function desktopSuite(browser, sandbox) {
     return n > 50 || 'empty lesson';
   });
 
+  await check(`${tag} the chapter ends with an open question for the next one`, async () =>
+    (await f.locator('#c-fc-design .nextq').innerText()).includes('?') || 'no question');
+
   await check(`${tag} "next chapter" link at the bottom works`, async () => {
     await f.locator('#nav2 a').last().click(T);
     return shows(f, 'ip-storage');

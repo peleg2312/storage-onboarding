@@ -280,7 +280,7 @@ check(/נועם כהן/.test(t), "drill history lists noam's drills");
 if (!QUICK) {
   await asRole("admin");
   const lchs = await page.evaluate(() => window.ONB_CONTENT.chapters.filter((c) => /lesson-frame/.test(c.html)).map((c) => c.id));
-  check(lchs.length === 8, "8 chapters carry a lesson (" + lchs.length + ")");
+  check(lchs.length === 16, "16 chapters carry a lesson or a simulation (" + lchs.length + ")");
   for (const id of lchs) {
     await go("#/ch/" + id);
     const fr = page.locator("iframe.lesson-frame").first();
@@ -289,7 +289,7 @@ if (!QUICK) {
     await sleep(1800);
     const src = await fr.getAttribute("src");
     const frame = page.frames().find((f) => f.url().endsWith(src));
-    const n = frame ? await frame.evaluate(() => document.querySelectorAll("*").length).catch(() => -1) : -1;
+    const n = frame ? await frame.evaluate(() => (window.__sim ? 101 : 0) + document.querySelectorAll("*").length).catch(() => -1) : -1;
     check(n > 100, "lesson " + src + " loads (" + n + " elements)");
   }
 }

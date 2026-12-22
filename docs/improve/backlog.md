@@ -208,3 +208,9 @@ Smaller, not changed: the home's next step can jump from topic 5 to topic 12 ("�
 - Done: GameDay "מה צריך להיות ב-lab לפני הסשן הראשון" (the rolling lab is empty after NetApp 7); lab experiment 1 and self-check 3 fit blades behind an FI.
 - Checked against NetApp's KB: with the HA interconnect down, takeover is disabled.
 - Still open: 11 (glossary links at first use), 12 (mini path diagram), 18 (glossary-first search), 3 (field stories, need Peleg).
+
+## Learning research round (1.11.0, 2026-12-22)
+
+- Done: 8 simulations and 55 open questions between chapters. Sources and reasoning: `learning-research-2026-12-22.md`.
+- Fixed: the demo seeded only part of its story when opened in the morning (reviews were stamped before their submissions). It now seeds the same at any hour.
+- Next candidates for a simulation: snapshots and space (redirect-on-write), zoning and FLOGI step by step, PVC to volume in CSI.

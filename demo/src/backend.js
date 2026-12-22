@@ -2265,7 +2265,7 @@
     var x = t + (2 + 20 * r()) * 3600, d = new Date(x * 1000), h = d.getHours() + d.getMinutes() / 60;
     if (h > 17.5) x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, Math.floor(r() * 50)).getTime() / 1000;
     else if (h < 8.5) x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, Math.floor(r() * 50)).getTime() / 1000;
-    return Math.min(x, Date.now() / 1000 - 1800);
+    return x;
   }
 
   function seed() {
@@ -2296,7 +2296,8 @@
                     start_date: null, note: "", created_at: CLOCK, last_seen: null});
       audit(null, "bootstrap.admin", {username: "admin", password_from: "default"});
 
-      function ev(t, fn) { events.push({t: Math.min(t, real - 60), fn: fn, n: events.length}); }
+      /* events run in the order of the story; one that falls later than now is stamped a moment ago */
+      function ev(t, fn) { events.push({t: t, fn: fn, n: events.length}); }
       function call(who, method, url, body) {
         var u = userByName(who);
         var res = dispatch(method, url, body === undefined ? undefined : JSON.stringify(body), u);
@@ -2526,7 +2527,7 @@
 
       /* run everything in time order */
       events.sort(function (a, b) { return a.t - b.t || a.n - b.n; });
-      events.forEach(function (e) { CLOCK = Math.max(CLOCK, e.t); e.fn(); });
+      events.forEach(function (e) { CLOCK = Math.max(CLOCK, Math.min(e.t, real - 600)); e.fn(); });
 
       /* every thread was opened by both sides after its last message, except uri's answer to a note, which the manager
          has not read yet (it waits for her as a new reply) */

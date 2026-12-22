@@ -898,6 +898,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#storage-types">בלוק, קובץ ואובייקט</a>: איך מערכת ההפעלה הופכת בלוקים לקבצים, ואיך מחברים אחסון לשרתים.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שני שרתים כותבים לאותו דיסק, ושניהם תקינים לגמרי. למה הדאטה עלול להיהרס?</p>
 </div></section>
 <section class="ch" id="c-storage-types" data-id="storage-types" hidden><h1 class="ct">בלוק, קובץ ואובייקט: איך אחסון מגיע לשרת</h1>
 <div class="box note can">
@@ -1106,6 +1107,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#array">מה זה מערך אחסון</a>: מה יש בתוך הקופסה שמגישה LUNs, ולמה היא מהירה יותר מהדיסקים שבתוכה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שרת כותב למערך ומקבל "בוצע" מהר יותר ממה שהדיסקים מסוגלים לכתוב. איך זה ייתכן, ומה מונע אובדן דאטה אם החשמל נופל?</p>
 </div></section>
 <section class="ch" id="c-array" data-id="array" hidden><h1 class="ct">מה זה מערך אחסון</h1>
 <div class="box note can">
@@ -1202,6 +1204,7 @@ svg[role=img] text{font-family:var(--bd)}
 </div>
 <h3>מה קורה כשה-cache מתמלא</h3>
 <p>אם הכתיבות מגיעות מהר יותר ממה שהמערך מוריד לדיסקים, ה-write pending גדל. לכל מערך יש <strong>תקרה</strong>. כשמגיעים אליה, המערך חייב להאט את הכתיבות החדשות עד שיתפנה מקום. מבחינת השרת: <strong>latency הכתיבה קופץ פתאום</strong> מעשיריות של מילי-שנייה לזמן של דיסק או יותר. זה מנגנון בסיסי שכדאי לזכור: "כתיבות מהירות" תלויות בכך שיש מקום ב-cache.</p>
+<figure class="lesson" id="lesson-write-cache"><figcaption><span><b>המחשה אינטראקטיבית:</b> ה-cache של המערך: מה קורה לכתיבה</span></figcaption><p class="lesson-d">עוקבים אחרי כתיבה אחת עד ה-ACK, מעמיסים את המערך, מפילים בקר, ורואים מתי ה-latency קופץ.</p><iframe src="lessons/write-cache.html" title="ה-cache של המערך: מה קורה לכתיבה" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h3>קריאה</h3>
 <ul>
 <li><strong>Cache hit:</strong> הדאטה כבר בזיכרון (נקרא לאחרונה, או נכתב לאחרונה). תשובה מהירה מאוד.</li>
@@ -1288,6 +1291,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#scsi">SCSI ו-NVMe</a>: השפה שבה השרת והמערך מדברים.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> המערך ענה לשרת "ה-LUN לא קיים", ופעם אחרת לא ענה כלום. למה ההבדל בין שתי התקלות האלה חשוב?</p>
 </div></section>
 <section class="ch" id="c-scsi" data-id="scsi" hidden><h1 class="ct">SCSI ו-NVMe: השפה בין השרת לאחסון</h1>
 <div class="box note can">
@@ -1630,6 +1634,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#performance">ביצועים</a>: IOPS, throughput, latency ותורים, עם חשבון.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> פורט עובד ב-90% מהיכולת שלו. נשארו לו 10% פנויים, אז למה כולם כבר מתלוננים?</p>
 </div></section>
 <section class="ch" id="c-performance" data-id="performance" hidden><h1 class="ct">ביצועים: IOPS, throughput, latency ותורים</h1>
 <div class="box note can">
@@ -1828,6 +1833,7 @@ svg[role=img] text{font-family:var(--bd)}
 </tbody>
 </table></div>
 <p>זו הערכה גסה (מודל תורים פשוט), אבל הצורה נכונה: <strong>הקצה החד מתחיל בסביבות 70%–80%.</strong> פורט ב-90% פירושו latency פי 10 מזמן השירות, ולא "עוד 10% פנויים". לכן ספי התראה הם 70%–80% ולא 95%.</p>
+<figure class="lesson" id="lesson-queue-latency"><figcaption><span><b>המחשה אינטראקטיבית:</b> למה latency קופץ לפני 100%</span></figcaption><p class="lesson-d">רכיב אחד ותור לפניו. משנים את הניצולת ואת מספר הפקודות במקביל, ורואים מה קורה ל-latency ול-IOPS.</p><iframe src="lessons/queue-latency.html" title="למה latency קופץ לפני 100%" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>איך נראה latency מלמעלה למטה</h2>
 <figure class="dg"><figcaption>הזמן שהאפליקציה מרגישה הוא סכום של שלושה חלקים</figcaption><div class="ly"><div class="dband hi" data-layer="app"><p class="bh">latency שהאפליקציה רואה</p><div class="bn"><div class="nd"><b>זמן במערכת ההפעלה</b><span>תורים, דרייבר</span></div><div class="nd"><b>זמן ברשת</b><span>הלוך-חזור, המתנות</span></div><div class="nd"><b>זמן במערך</b><span>front end, cache או back end, וחזרה</span></div></div></div></div></figure>
 
@@ -1933,6 +1939,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#protection">הגנה</a>: RAID, מירור, erasure coding, snapshots ורפליקציה, וגם ה"מחיר" של כל אחד בביצועים.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> דיסק עם הדאטה שלך נשרף, ואף אחד לא העתיק אותו מראש לדיסק אחר. איך המערך עדיין יודע מה היה כתוב בו?</p>
 </div></section>
 <section class="ch" id="c-protection" data-id="protection" hidden><h1 class="ct">הגנה על מידע: RAID, מירור, erasure coding, snapshots ורפליקציה</h1>
 <div class="box note can">
@@ -2090,6 +2097,7 @@ svg[role=img] text{font-family:var(--bd)}
 <li><strong>זמן rebuild</strong> תלוי בגודל הדיסק ובעומס. דיסקים גדולים = rebuild ארוך = חלון סיכון ארוך. זו הסיבה שבדיסקים גדולים עברו ל-RAID 6 ומעלה.</li>
 <li><strong>Distributed sparing:</strong> במקום דיסק spare ייעודי, מקום פנוי מפוזר על כל הדיסקים, וה-rebuild נכתב לכולם במקביל. מהיר בהרבה.</li>
 </ul>
+<figure class="lesson" id="lesson-raid-rebuild"><figcaption><span><b>המחשה אינטראקטיבית:</b> RAID 5: מה קורה כשדיסק נשבר</span></figcaption><p class="lesson-d">שוברים דיסק, קוראים ממנו בכל זאת, בונים אותו מחדש, ורואים מה קורה אם עוד אחד נשבר באמצע.</p><iframe src="lessons/raid-rebuild.html" title="RAID 5: מה קורה כשדיסק נשבר" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>מירור מבוזר: הגנה בין שרתים</h2>
 <p>במערכות אחסון בתוכנה (נכיר אחת כזו בהמשך) אין "קבוצת RAID" בקופסה. במקום זה:</p>
 <ul>
@@ -2218,6 +2226,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#capacity">קיבולת</a>: thin provisioning, דחיסה, dedup ו-UNMAP, ואיך סופרים מקום נכון.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> הבטחנו לשרתים 500TB, ויש לנו 120TB. למה זה תקין, ומה הרגע שבו זה מפסיק להיות תקין?</p>
 </div></section>
 <section class="ch" id="c-capacity" data-id="capacity" hidden><h1 class="ct">קיבולת: thin, דחיסה, dedup ו-UNMAP</h1>
 <div class="box note can">
@@ -2298,6 +2307,7 @@ svg[role=img] text{font-family:var(--bd)}
 
 <p>אם שכבה אחת לא מעבירה, המקום לא חוזר. ב-Linux: <code>fstrim -v /mount</code> או mount עם <code>discard</code>. בפרקי הוונדורים נראה איפה מפעילים את זה בכל מערך.</p>
 <p><strong>זהירות:</strong> UNMAP של כמויות גדולות בבת אחת הוא עומס אמיתי על המערך. לכן מערכות רבות שולחות אותו לאט ברקע.</p>
+<figure class="lesson" id="lesson-thin-pool"><figcaption><span><b>המחשה אינטראקטיבית:</b> thin: ההבטחה, המקום האמיתי, ומה חוזר אחרי מחיקה</span></figcaption><p class="lesson-d">חמישה LUNs על pool אחד. כותבים, מוחקים, שולחים UNMAP, וממלאים את ה-pool עד הסוף.</p><iframe src="lessons/thin-pool.html" title="thin: ההבטחה, המקום האמיתי, ומה חוזר אחרי מחיקה" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>Data reduction</h2>
 <h3>דחיסה (compression)</h3>
 <p>אלגוריתם שמקטין בלוק לפני כתיבה. דאטה של DB, טקסט, לוגים: מתכווץ יפה. תמונות, וידאו, ארכיונים: כבר דחוסים, לא יתכווצו. <strong>דאטה מוצפנת לא נדחסת בכלל</strong> (היא נראית אקראית).</p>
@@ -2405,6 +2415,7 @@ svg[role=img] text{font-family:var(--bd)}
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#multipath">Multipathing</a>: למה לכל LUN יש כמה נתיבים, ומה קורה כשאחד מהם נופל.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> כבל נשלף מהשרת באמצע כתיבה, והאפליקציה לא הרגישה. מי טיפל בזה, ואיך הוא ידע לאן לשלוח?</p>
 </div></section>
 <section class="ch" id="c-multipath" data-id="multipath" hidden><h1 class="ct">Multipathing: כמה נתיבים, דיסק אחד</h1>
 <div class="box note can">
@@ -2523,6 +2534,7 @@ svg[role=img] text{font-family:var(--bd)}
 <h2>בחירת נתיב לכל פקודה</h2>
 <p>כשיש כמה נתיבים תקינים, תוכנת ה-multipath מחליטה לאיזה מהם לשלוח כל פקודה. הכלל הבסיסי: מפזרים את ה-I/O על כל הנתיבים ה-optimized, ושולחים לנתיבים non-optimized רק כשאין ברירה. איך בדיוק מפזרים (בסבב, לפי אורך התור, או לפי זמן התגובה של כל נתיב) נקבע בהגדרות של מערכת ההפעלה, לפי מסמך ה-"host connectivity" של יצרן המערך. ב-Linux רואים את זה בשדה <code>policy</code> בפלט של <code>multipath -ll</code> (בהמשך).</p>
 <p>הגדרה שגויה לא מייצרת שגיאות. היא שולחת את כל ה-I/O בנתיב אחד, או גם לנתיבים non-optimized, והתוצאה היא "רק איטי".</p>
+<figure class="lesson" id="lesson-multipath"><figcaption><span><b>המחשה אינטראקטיבית:</b> ארבעה נתיבים ל-LUN אחד: מה קורה כשמשהו נופל</span></figcaption><p class="lesson-d">מפילים fabric, בקר או נתיב לא יציב, ורואים לאן ה-I/O עובר. ב-ALUA ובמערך סימטרי.</p><iframe src="lessons/multipath.html" title="ארבעה נתיבים ל-LUN אחד: מה קורה כשמשהו נופל" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>זיהוי כשל וזמני failover</h2>
 <ul>
 <li>נתיב מוכרז מת כשפקודות נכשלות או לא חוזרות בזמן (timeout), או כש-<strong>path checker</strong> (בדיקה תקופתית, למשל TEST UNIT READY) נכשל.</li>
@@ -2639,6 +2651,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>סיימת את יסודות האחסון. הבא: <a href="#fc-phys">Fibre Channel</a>: הרשת שעליה כל זה עובר, מהשכבה הפיזית.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> כבל עבד בלי שגיאות שנים. החליפו רק את המהירות, ופתאום יש שגיאות. מה קרה לכבל?</p>
 </div></section>
 <section class="ch" id="c-fc-phys" data-id="fc-phys" hidden><h1 class="ct">Fibre Channel 1: מה זה, ואיך זה עובר בכבל</h1>
 <div class="box note can">
@@ -2985,6 +2998,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#fc-names">שמות, כתובות ו-frames</a>: איך כל רכיב ב-fabric מזוהה, ומה בדיוק עובר בכבל.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> לכרטיס בשרת יש שם קבוע, ובנוסף הוא מקבל כתובת בכל פעם שהוא מתחבר. למה צריך את שניהם?</p>
 </div></section>
 <section class="ch" id="c-fc-names" data-id="fc-names" hidden><h1 class="ct">Fibre Channel 2: שמות, כתובות ו-frames</h1>
 <div class="box note can">
@@ -3199,6 +3213,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#fc-login">FC 3</a>: מה קורה מהרגע שמחברים כבל ועד שה-SCSI הראשון עובר, ואיך פקודת קריאה נראית בתוך ה-frames.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שרת מתחבר לסוויץ' ולא מכיר אף אחד. איך הוא מגלה לבד אילו מערכים קיימים?</p>
 </div></section>
 <section class="ch" id="c-fc-login" data-id="fc-login" hidden><h1 class="ct">Fibre Channel 3: התחברות, name server ואיך I/O עובר</h1>
 <div class="box note can">
@@ -3389,6 +3404,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#fc-flow">FC 4</a>: ה-credits, למה device איטי אחד יכול לתקוע הרבה אחרים, ואיך מחברים סוויצ'ים.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> רשת רגילה זורקת חבילות כשהיא עמוסה. FC לא זורקת. אז לאן הולך העומס?</p>
 </div></section>
 <section class="ch" id="c-fc-flow" data-id="fc-flow" hidden><h1 class="ct">Fibre Channel 4: credits, סוגי פורטים, סוויצ'ים ו-NPIV</h1>
 <div class="box note can">
@@ -3523,6 +3539,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <li>Host1 איטי, למרות שאין בו שום בעיה.</li>
 </ol>
 <p>זה נקרא <strong>head-of-line blocking</strong>, והתופעה כולה נקראת <strong>slow drain</strong>: device אחד שמתרוקן לאט חוסם את כל מי שחולק איתו נתיב. <strong>ב-SAN, הבעיה של שרת אחד יכולה להופיע כתלונה של שרת אחר לגמרי.</strong></p>
+<figure class="lesson" id="lesson-fc-credits"><figcaption><span><b>המחשה אינטראקטיבית:</b> credits ו-slow drain: איך שרת אחד עוצר אחר</span></figcaption><p class="lesson-d">סופרים credits על לינק אחד, ואז מאטים שרת אחד ורואים איך שרת בריא נעצר איתו.</p><iframe src="lessons/fc-credits.html" title="credits ו-slow drain: איך שרת אחד עוצר אחר" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h3>Over-utilization: הגרסה השנייה</h3>
 <p>אותה תוצאה בדיוק, בלי device "חולה": שרת עם כרטיס 8G מבקש לקרוא ממערך של 32G. המערך שולח פי 4 מהר ממה שהלינק לשרת יכול להעביר. ה-frames מצטברים בסוויץ', ושוב ה-ISL נחסם. גם fan-in (הרבה שרתים מבקשים בבת אחת דרך מעט לינקים) גורם לזה.</p>
 <div class="scroll"><table>
@@ -3650,6 +3667,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#fc-design">FC 5</a>: איך מחליטים מי רואה את מי, ואיך בונים SAN שלא נופל.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> למה שמים שתי רשתות נפרדות בלי שום כבל ביניהן, במקום רשת אחת עם הרבה יתירות?</p>
 </div></section>
 <section class="ch" id="c-fc-design" data-id="fc-design" hidden><h1 class="ct">Fibre Channel 5: zoning, VSAN, dual fabric ועיצוב SAN</h1>
 <div class="box note can">
@@ -3881,6 +3899,7 @@ zone:     z_&lt;host&gt;_&lt;hba&gt;__&lt;array&gt;_&lt;port&gt;
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ip-storage">אחסון על IP</a>: iSCSI, NVMe/TCP ו-NFS, ומה שונה כשהרשת היא Ethernet. בסיס חשוב לאחסון בתוכנה שנלמד בהמשך.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> חבילה אחת מכל אלף הולכת לאיבוד. ב-latency של אחסון זה מורגש מיד. למה?</p>
 </div></section>
 <section class="ch" id="c-ip-storage" data-id="ip-storage" hidden><h1 class="ct">אחסון על IP: iSCSI, NVMe/TCP ו-NFS</h1>
 <div class="box note can">
@@ -4024,6 +4043,7 @@ ping -M do -s 8972 &lt;ip&gt;                        # MTU מקצה לקצה
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>סיימת את חלק הרשתות. הבא: <a href="#linux">Linux לאנשי אחסון</a>: איך שרת Linux רואה, מנהל ומאבחן דיסקים. הבסיס לכל השרתים, לנודים של OpenShift ולשרתי PowerFlex.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שרת עלה אחרי reboot, והאפליקציה כתבה לדיסק הלא נכון. אף אחד לא נגע בהגדרות. מה השתנה?</p>
 </div></section>
 <section class="ch" id="c-linux" data-id="linux" hidden><h1 class="ct">Linux לאנשי אחסון</h1>
 <div class="box note can">
@@ -4194,6 +4214,7 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#virt">וירטואליזציה מאפס</a>: מה זה hypervisor, VM ו-vCenter, לפני שנכנסים לאחסון של VMware.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> VM זזה מ-host אחד לאחר תוך כדי עבודה. הדיסק שלה לא זז. איך זה עובד, ומה זה דורש מהאחסון?</p>
 </div></section>
 <section class="ch" id="c-virt" data-id="virt" hidden><h1 class="ct">וירטואליזציה מאפס: hypervisor, VM ו-vCenter</h1>
 <div class="box note can">
@@ -4343,6 +4364,7 @@ vmstat 1                                        # CPU, wa (המתנה ל-I/O)
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a>: containers, pods ו-nodes, לפני שנגיע לאחסון של OpenShift.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> מוחקים פוד, ותוך רגע עולה אחד חדש במקומו. מי החליט על זה?</p>
 </div></section>
 <section class="ch" id="c-k8s-basics" data-id="k8s-basics" hidden><h1 class="ct">Kubernetes ו-OpenShift מאפס</h1>
 <div class="box note can">
@@ -4541,6 +4563,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>סיימת את חלק היסודות. הבא: <a href="#mds-intro">Cisco MDS</a>: ה-Fibre Channel שלמדת, בסוויצ'ים שלנו.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> המעבד של סוויץ' תקוע על 90%, ובכל זאת הדאטה עובר בו במלוא המהירות. איך?</p>
 </div></section>
 <section class="ch" id="c-mds-intro" data-id="mds-intro" hidden><h1 class="ct">MDS 1: מה זה סוויץ' SAN, ומה יש בתוך MDS</h1>
 <div class="box note can">
@@ -4833,6 +4856,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#mds-concepts">MDS 2</a>: VSANs, zoning, aliases ו-port-channels בתוך ה-MDS, רעיונית, לפני הפקודות.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> הגדרת zone, שמרת, והשרת עדיין לא רואה את המערך. מה עוד צריך לקרות?</p>
 </div></section>
 <section class="ch" id="c-mds-concepts" data-id="mds-concepts" hidden><h1 class="ct">MDS 2: VSAN, zoning, aliases ו-port-channels, איך זה עובד בפנים</h1>
 <div class="box note can">
@@ -5046,6 +5070,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#mds">MDS 3</a>: העבודה בפועל ב-CLI, כשכל פקודה היא שאלה על משהו שכבר הבנת.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> עכשיו אתה יודע מה זה zone. מה בודקים לפני שמפעילים zoneset, כדי לא להפעיל בטעות שינוי של מישהו אחר?</p>
 </div></section>
 <section class="ch" id="c-mds" data-id="mds" hidden><h1 class="ct">MDS 3: העבודה בפועל</h1>
 <div class="box note can">
@@ -5490,6 +5515,7 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#congestion">MDS 4</a> ממשיך מכאן: congestion ו-slow drain. <a href="#ucs">UCS ו-FI</a> מראה את הצד השני של ה-port-channels. <a href="#processes">תהליכים</a> מחבר את ה-zoning להקצאה ולהסרה מקצה לקצה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שום דבר לא נפל, אין אף התראה, ועשרות שרתים איטיים. איך מוצאים את הפורט האחד שגורם לזה?</p>
 </div></section>
 <section class="ch" id="c-congestion" data-id="congestion" hidden><h1 class="ct">MDS 4: congestion, slow drain והיכולות החדשות</h1>
 <div class="box note can">
@@ -5693,6 +5719,7 @@ show port-monitor status
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#fc-flow">FC 4</a> מסביר את ה-credits מהיסוד. <a href="#ucs">UCS ו-FI</a>: ה-port-channels של ה-FI הם המקום שבו רואים את ה-congestion של עשרות hosts. <a href="#monitoring">ניטור</a>: איך זה נכנס ל-Grafana. <a href="#cases">תיקי חקירה</a> מכיל תיק של congestion: "תיק 5: TxWait של 150%".</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> מחליפים blade שלם בשרת, וה-zoning ממשיך לעבוד בלי שום שינוי. איך?</p>
 </div></section>
 <section class="ch" id="c-ucs" data-id="ucs" hidden><h1 class="ct">UCS ו-Fabric Interconnect: מה שבין ה-ESX ל-MDS</h1>
 <div class="box note can">
@@ -5816,6 +5843,7 @@ show port-monitor status
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#fc-flow">FC 4</a> מסביר NPV ו-NPIV. <a href="#mds">MDS</a> מראה את הצד של ה-core. <a href="#congestion">Congestion</a>: ה-port-channel של ה-FI הוא המקום שבו רואים congestion מצטבר. <a href="#vmware">VMware</a> ממשיך מה-vmhba (השם ש-ESXi נותן ל-HBA) פנימה. הבא: <a href="#mds-lab">MDS 5</a>, עבודה מעשית וניטור, ואחריו <a href="#mds-exam">מבחן MDS</a>.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> קראת איך חושפים host. תצליח לעשות את זה לבד, מההתחלה עד הסוף, ולהוכיח שזה עובד?</p>
 </div></section>
 <section class="ch" id="c-mds-lab" data-id="mds-lab" hidden><h1 class="ct">MDS 5: עבודה מעשית וניטור</h1>
 <div class="box note can">
@@ -6660,6 +6688,7 @@ port-monitor activate lab-pm-test
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#vmware-ops">VMware 2</a>: datastores, RDMs ו-vROps. <a href="#performance">ביצועים</a> ו-<a href="#multipath">multipath</a>: תורים ו-ALUA. לכל מערך יש פרק נפרד מול VMware: <a href="#pmax-vmware">PowerMax 5</a> ו-<a href="#ontap-vmware">NetApp 5</a>.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> הסרת datastore היא כמה פעולות פשוטות. למה דווקא הסדר שלהן קובע אם hosts ייתקעו?</p>
 </div></section>
 <section class="ch" id="c-vmware-ops" data-id="vmware-ops" hidden><h1 class="ct">VMware 2: datastores, RDMs, vCenter ו-vROps</h1>
 <div class="box note can">
@@ -6846,6 +6875,7 @@ port-monitor activate lab-pm-test
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#vmware">VMware 1</a> הוא הבסיס. פרקי PowerMax ו-NetApp מסבירים, כל אחד בנפרד, את צד המערך. <a href="#processes">תהליכים</a> מכיל את ההליכים להקצאה ולהסרה. <a href="#monitoring">ניטור</a>: vROps לצד הכלים של המערכים. <a href="#gameday">GameDay</a>: תרחישים 09 ו-10 לתרגול ב-vCenter. <a href="#vmware-lab">VMware 3</a>: כל ההליכים של הפרק בידיים ב-lab, וחקירה ב-vCenter וב-vROps.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ספייק ברור בגרף של היום נעלם לגמרי בגרף של השבוע. לאן הוא הלך?</p>
 </div></section>
 <section class="ch" id="c-vmware-lab" data-id="vmware-lab" hidden><h1 class="ct">VMware 3: עבודה מעשית וניטור</h1>
 <div class="box note can">
@@ -7355,6 +7385,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#powermax">PowerMax 1</a>: ארכיטקטורה לוגית: cache, SRP, devices, storage groups ו-masking views.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> קיבלת מחרוזת אחת, naa.60000970…, בלי שום הקשר. איך יודעים ממנה באיזה מערך ובאיזה device מדובר?</p>
 </div></section>
 <section class="ch" id="c-powermax" data-id="powermax" hidden><h1 class="ct">PowerMax 1: הארכיטקטורה הלוגית</h1>
 <div class="box note can">
@@ -7595,6 +7626,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powermax-ops">PowerMax 2</a>: הקצאה, ביצועים ותקלות בפועל. <a href="#array">מערך</a> ו-<a href="#capacity">קיבולת</a>: cache ו-thin. <a href="#vmware">VMware 1</a>: XCOPY. <a href="#cases">תיקי חקירה</a>: "תיק 2: 24GB", תיק ה-WP המלא.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ביקשו datastore חדש לקלאסטר. אילו אובייקטים יוצרים ב-PowerMax, ואילו כבר קיימים ורק מוסיפים אליהם?</p>
 </div></section>
 <section class="ch" id="c-powermax-ops" data-id="powermax-ops" hidden><h1 class="ct">PowerMax 2: עבודה יומיומית, הקצאה ותקלות</h1>
 <div class="box note can">
@@ -7816,6 +7848,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powermax">PowerMax 1</a> הוא המנגנון. <a href="#mds">MDS</a> וה-<a href="#vmware-ops">VMware</a> הם שני הצדדים של כל הקצאה. <a href="#monitoring">ניטור</a>: Unisphere לצד Grafana. <a href="#processes">תהליכים</a>: ההליכים להקצאה ולהסרה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> device לא ממופה לאף שרת כבר חודשים. למה זה עדיין לא אומר שמותר למחוק אותו?</p>
 </div></section>
 <section class="ch" id="c-pmax-data" data-id="pmax-data" hidden><h1 class="ct">PowerMax 3: שירותי דאטה: SnapVX, הגירה והצפנה</h1>
 <div class="box note can">
@@ -7893,6 +7926,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pmax-perf">PowerMax 4</a>: ביצועים לעומק. אחריו: <a href="#pmax-vmware">PowerMax 5</a>: PowerMax מול VMware.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> volume אחד איטי בכתיבה, וה-cache של המערך ב-30% בלבד. איך שני הדברים נכונים ביחד?</p>
 </div></section>
 <section class="ch" id="c-pmax-perf" data-id="pmax-perf" hidden><h1 class="ct">PowerMax 4: ביצועים לעומק</h1>
 <div class="box note can">
@@ -8131,6 +8165,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pmax-vmware">PowerMax 5</a>: PowerMax מול VMware.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> מעבירים 40 VMs בין datastores, וב-fabric לא רואים כמעט תנועה. מי העתיק את הדאטה?</p>
 </div></section>
 <section class="ch" id="c-pmax-vmware" data-id="pmax-vmware" hidden><h1 class="ct">PowerMax 5: PowerMax מול VMware</h1>
 <div class="box note can">
@@ -8258,6 +8293,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pmax-lab">PowerMax 6</a>: עבודה מעשית וניטור, ואחריו <a href="#pmax-exam">מבחן PowerMax</a>. לפני המבחן עבור עם החופף על תיקי PowerMax ב-<a href="#cases">תיקי חקירה</a> (תיק ה-24GB).</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> כאן בונים הקצאה שלמה על מערך שמשרת גם ייצור. איך עובדים כך שבשום רגע לא נוגעים באובייקט של מישהו אחר?</p>
 </div></section>
 <section class="ch" id="c-pmax-lab" data-id="pmax-lab" hidden><h1 class="ct">PowerMax 6: עבודה מעשית וניטור</h1>
 <div class="box note can">
@@ -9079,6 +9115,7 @@ fio --name=big --filename=/dev/sdb --rw=read --bs=256k --iodepth=16 --direct=1 -
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap">NetApp 1</a>: הארכיטקטורה הלוגית: SVM, LIFs, igroups, ALUA ו-WAFL.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> עשית zoning ל-WWPN שכתוב על הפורט הפיזי של ה-NetApp, והשרת לא רואה כלום. למה?</p>
 </div></section>
 <section class="ch" id="c-ontap" data-id="ontap" hidden><h1 class="ct">NetApp 1: הארכיטקטורה הלוגית ו-SAN</h1>
 <div class="box note can">
@@ -9274,6 +9311,7 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#ontap-ops">NetApp 2</a>: פקודות, הקצאה, ניטור עם Harvest ותקלות. <a href="#multipath">multipath</a> ו-<a href="#capacity">קיבולת</a>: ALUA ו-thin. <a href="#vmware">VMware 1</a>: איך vCenter מציג את מצב הנתיבים.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ל-volume יש latency של 6ms. איך יודעים בפקודה אחת אם הזמן הולך ברשת, במעבד או בדיסקים?</p>
 </div></section>
 <section class="ch" id="c-ontap-ops" data-id="ontap-ops" hidden><h1 class="ct">NetApp 2: עבודה יומיומית, הקצאה ותקלות</h1>
 <div class="box note can">
@@ -9485,6 +9523,7 @@ volume show -vserver &lt;svm&gt; -fields dedupe-space-saved,compression-space-sa
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#ontap">NetApp 1</a> הוא המנגנון. <a href="#mds">MDS</a>: zoning עם WWPN של LIFs. <a href="#monitoring">ניטור</a>: Harvest ב-Grafana לצד הכלים האחרים. <a href="#processes">תהליכים</a>: הקצאה והסרה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> snapshot של volume בגודל 4TB נוצר מיד וכמעט לא תופס מקום. מה בעצם נשמר?</p>
 </div></section>
 <section class="ch" id="c-ontap-data" data-id="ontap-data" hidden><h1 class="ct">NetApp 3: snapshots, clones, efficiency ו-QoS</h1>
 <div class="box note can">
@@ -9689,6 +9728,7 @@ qos statistics workload performance show
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap-perf">NetApp 4</a>: ביצועים לעומק.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ל-aggregate נשארו 12% פנויים, והכתיבות כבר איטיות. למה מקום פנוי משפיע על מהירות?</p>
 </div></section>
 <section class="ch" id="c-ontap-perf" data-id="ontap-perf" hidden><h1 class="ct">NetApp 4: ביצועים לעומק</h1>
 <div class="box note can">
@@ -9880,6 +9920,7 @@ qos statistics workload performance show
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap-vmware">NetApp 5</a>: NetApp מול VMware.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> מחקו VMs בגודל 2TB, וב-NetApp לא התפנה כלום. איפה המקום נתקע?</p>
 </div></section>
 <section class="ch" id="c-ontap-vmware" data-id="ontap-vmware" hidden><h1 class="ct">NetApp 5: NetApp מול VMware</h1>
 <div class="box note can">
@@ -10009,6 +10050,7 @@ lun modify -vserver &lt;svm&gt; -path /vol/vol_ds09/lun1 -space-allocation enabl
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap-nvme">NetApp 6</a>: NVMe ב-ONTAP.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> host רואה את כל ה-LUNs שלו, אבל לא את ה-namespace החדש, ואין שום שגיאה. מה שונה בזיהוי של NVMe?</p>
 </div></section>
 <section class="ch" id="c-ontap-nvme" data-id="ontap-nvme" hidden><h1 class="ct">NetApp 6: NVMe ב-ONTAP</h1>
 <div class="box note can">
@@ -10180,6 +10222,7 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap-lab">NetApp 7</a>: עבודה מעשית ב-lab וחקירה בכלי הניטור, ואחריו <a href="#ontap-exam">מבחן NetApp</a>. את <strong>Trident</strong>, ה-CSI של NetApp ל-OpenShift, תלמד בחלק OpenShift, אחרי שתכיר שם את המושגים (PVC, CSI).</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שואלים אותך מה קרה ל-datastore ביום שלישי. למה ה-CLI הוא לא המקום להתחיל בו?</p>
 </div></section>
 <section class="ch" id="c-ontap-lab" data-id="ontap-lab" hidden><h1 class="ct">NetApp 7: עבודה מעשית וניטור</h1>
 <div class="box note can">
@@ -10704,6 +10747,7 @@ lun show -fields qos-policy-group
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#powerflex">PowerFlex 1</a>: הארכיטקטורה: הרכיבים, protection domains, pools ו-Gen1 מול Gen2.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ב-PowerFlex אין בקר מרכזי. מי מחליט איפה כל בלוק יושב, ומה קורה ל-I/O אם הוא נופל?</p>
 </div></section>
 <section class="ch" id="c-powerflex" data-id="powerflex" hidden><h1 class="ct">PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2</h1>
 <div class="box note can">
@@ -10942,6 +10986,7 @@ lun show -fields qos-policy-group
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-internals">PowerFlex 2</a>: מה קורה בפנים: MDM cluster, מסלול כתיבה וקריאה, MG מול FG, rebuild וקיבולת. אחר כך <a href="#pflex-services">שירותי דאטה</a>, <a href="#pfmp">PFMP</a>, <a href="#powerflex-ops">תפעול</a> ו<a href="#pflex-perf">רשת וביצועים</a>. <a href="#csi">CSI PowerFlex</a>: איך OpenShift מדבר עם כל זה. <a href="#protection">הגנה</a>: mirror מול EC.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> קריאות תקינות וכתיבות איטיות, באותו volume ועל אותם דיסקים. מה יש בדרך של כתיבה שאין בדרך של קריאה?</p>
 </div></section>
 <section class="ch" id="c-pflex-internals" data-id="pflex-internals" hidden><h1 class="ct">PowerFlex 2: מה קורה בפנים</h1>
 <div class="box note can">
@@ -11128,6 +11173,7 @@ lun show -fields qos-policy-group
 <li><strong>סדר עדיפויות:</strong> rebuild (סיכון לדאטה) קודם ל-rebalance (אופטימיזציה).</li>
 <li><strong>בזמן rebuild ה-pool מדווח "degraded"</strong>: לחלק מהדאטה יש עותק אחד בלבד. <strong>כשל נוסף בזמן הזה</strong> על SDS שמחזיק עותק יחיד = <strong>דאטה לא זמין</strong>. לכן מודדים כמה זמן rebuild לוקח.</li>
 </ul>
+<figure class="lesson" id="lesson-mirror-rebuild"><figcaption><span><b>המחשה אינטראקטיבית:</b> rebuild מבוזר: למה כל ה-pool מרגיש, ולמה זה מהיר</span></figcaption><p class="lesson-d">מפילים SDS ורואים מי בונה את העותקים מחדש, מה משתנה עם 12 שרתים, ומה קורה בכשל שני.</p><iframe src="lessons/mirror-rebuild.html" title="rebuild מבוזר: למה כל ה-pool מרגיש, ולמה זה מהיר" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>קיבולת: איך מחשבים</h2>
 <div class="code"><pre dir="ltr"><code>Raw של ה-pool              = סך ה-devices
 פחות Spare                 = אחוז שמור ל-rebuild (ברירת מחדל 10%; חייב ≥ ה-SDS הגדול)
@@ -11180,6 +11226,7 @@ lun show -fields qos-policy-group
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-services">PowerFlex 3</a>: snapshots, QoS ואבטחה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שני snapshots של אותו volume, והמקור נמחק בטעות. מה קורה להם?</p>
 </div></section>
 <section class="ch" id="c-pflex-services" data-id="pflex-services" hidden><h1 class="ct">PowerFlex 3: שירותי דאטה</h1>
 <div class="box note can">
@@ -11262,6 +11309,7 @@ scli --query_volume --volume_name vol_db01          # ה-vTree והמקום של
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pfmp">PowerFlex 4</a>: PFMP, פלטפורמת הניהול על Kubernetes.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ממשק הניהול של PowerFlex למטה, וכל ה-VMs ממשיכות לעבוד. מה בכל זאת מפסיק לעבוד?</p>
 </div></section>
 <section class="ch" id="c-pfmp" data-id="pfmp" hidden><h1 class="ct">PowerFlex 4: PFMP, Kubernetes של הניהול, וגרסאות</h1>
 <div class="box note can">
@@ -11515,6 +11563,7 @@ kubectl get secrets -n powerflex | grep -i cred   # מה כן שמור כ-secret
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powerflex">PowerFlex 1</a> הוא המנגנון. <a href="#powerflex-ops">PowerFlex 5</a>: scli ו-SDC. <a href="#k8s">OpenShift 2</a>: אותם מושגים (pods, events) מהצד של OpenShift. <a href="#csi">CSI</a>: ה-CSI תלוי ב-REST של PFMP.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> צריך לכבות שרת אחסון לתחזוקה. מה ההבדל בין לכבות אותו לכמה דקות ולכבות אותו לכמה שעות?</p>
 </div></section>
 <section class="ch" id="c-powerflex-ops" data-id="powerflex-ops" hidden><h1 class="ct">PowerFlex 5: תפעול, scli, SDC ותקלות</h1>
 <div class="box note can">
@@ -11762,6 +11811,7 @@ scli --set_sdc_volume_limits --volume_name vol_db01 --sdc_ip &lt;ip&gt; --limit_
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#powerflex">PowerFlex 1</a> ו-<a href="#pfmp">PFMP</a> הם הבסיס. <a href="#csi">CSI</a> מתקין ומנהל את ה-SDC בנודים. <a href="#ocp-trouble">OpenShift 6</a> מכיל את שתי התקלות בפירוט.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> latency גבוה מופיע בכל פעם על שרת אחר. למה זה דפוס של רשת, ולא של דיסק?</p>
 </div></section>
 <section class="ch" id="c-pflex-perf" data-id="pflex-perf" hidden><h1 class="ct">PowerFlex 6: רשת, ביצועים וחקירה</h1>
 <div class="box note can">
@@ -11913,6 +11963,7 @@ netstat -s | grep -i retrans
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#pflex-lab">PowerFlex 7</a>, התקנה מאפס ב-lab, עבודה מעשית וניטור, ואחריו <a href="#pflex-exam">מבחן PowerFlex</a>. <a href="#csi">OpenShift ו-CSI</a> הם הצרכן הגדול שלנו של PowerFlex. <a href="#monitoring">ניטור</a> מסביר איך לאסוף את המדדים האלה לאורך זמן.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> עכשיו מקימים מערכת PowerFlex מאפס. מה הדבר שבגללו רוב ההתקנות נכשלות, עוד לפני שהתחילו?</p>
 </div></section>
 <section class="ch" id="c-pflex-lab" data-id="pflex-lab" hidden><h1 class="ct">PowerFlex 7: התקנה, עבודה מעשית וניטור</h1>
 <div class="box note can">
@@ -12432,6 +12483,7 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#k8s">OpenShift 2</a>: אחסון ב-Kubernetes: האובייקטים ומחזור החיים של volume.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> פוד תקוע ב-ContainerCreating. איך יודעים מה-event לבד אם הבעיה במיפוי, בנוד או ב-mount?</p>
 </div></section>
 <section class="ch" id="c-k8s" data-id="k8s" hidden><h1 class="ct">OpenShift 2: אחסון ב-Kubernetes</h1>
 <div class="box note can">
@@ -12647,6 +12699,7 @@ oc debug node/&lt;node&gt; -- chroot /host findmnt | grep -i scini
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ocp-storage">OpenShift 3</a>: snapshots, הגדלה, StatefulSets, ו-raw block. אחריו <a href="#csi">CSI PowerFlex</a>: ה-driver הספציפי שלנו. <a href="#ocp-trouble">OpenShift 6</a>: מקרים מהשטח. <a href="#journey">מסע הבלוק</a>: המסלול מהפוד ל-SDS.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> מבקשים להחזיר את ה-DB לאתמול. למה אי אפשר להחזיר PVC קיים אחורה, ומה עושים במקום?</p>
 </div></section>
 <section class="ch" id="c-ocp-storage" data-id="ocp-storage" hidden><h1 class="ct">OpenShift 3: אחסון מתקדם ב-OpenShift</h1>
 <div class="box note can">
@@ -12827,6 +12880,7 @@ oc get deploy -n dell-csi-operator -o yaml | grep -i -E "volume-name-prefix|VOL_
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#csi">OpenShift 4</a>: ה-CSI של PowerFlex. אחריו: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> אפליקציה ביקשה דיסק, ותוך רגע הוא קיים, ממופה ומחובר. אף אדם לא נגע. מי עשה כל צעד?</p>
 </div></section>
 <section class="ch" id="c-csi" data-id="csi" hidden><h1 class="ct">OpenShift 4: ה-CSI של PowerFlex</h1>
 <div class="box note can">
@@ -13292,6 +13346,7 @@ oc get nodes --show-labels | grep vxflexos
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#k8s">OpenShift 2</a>: המושגים. <a href="#powerflex-ops">PowerFlex 5</a>: ה-SDC מהצד של PowerFlex. <a href="#pfmp">PFMP</a>: ה-REST שה-CSI תלוי בו. <a href="#ocp-trouble">OpenShift 6</a>: כשזה נשבר. הבא: <a href="#trident">OpenShift 5</a>: Trident של NetApp.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ב-Trident אין WWPN ואין zoning. אז איפה כתוב שמותר לנוד הזה לגשת ל-volume?</p>
 </div></section>
 <section class="ch" id="c-trident" data-id="trident" hidden><h1 class="ct">OpenShift 5: Trident, ה-CSI של NetApp</h1>
 <div class="box note can">
@@ -13679,6 +13734,7 @@ vserver nvme show-interface -vserver svm1</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ocp-trouble">OpenShift 6</a>: תקלות אחסון, מהסימפטום לשורש.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> שני נודים נכשלים מול אותו מערך, באותו זמן. שתי תקלות או אחת? איך בודקים?</p>
 </div></section>
 <section class="ch" id="c-ocp-trouble" data-id="ocp-trouble" hidden><h1 class="ct">OpenShift 6: תקלות אחסון, מהסימפטום לשורש</h1>
 <div class="box note can">
@@ -13836,6 +13892,7 @@ oc logs -n dell-csi-operator &lt;controller-leader&gt; -c driver | grep -i -E &q
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#k8s">OpenShift 2</a> ו-<a href="#csi">CSI</a> הם הבסיס. <a href="#powerflex-ops">PowerFlex 5</a>: ה-scli וה-SDC. <a href="#cases">תיקי חקירה</a>: עוד תיקים משולבים. הבא: <a href="#ocp-lab">OpenShift 7</a>: CSI מעשי וניטור.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> עברת על התקלות בקריאה. באיזה סדר תבדוק כש-PVC לא נוצר, בלי לנחש?</p>
 </div></section>
 <section class="ch" id="c-ocp-lab" data-id="ocp-lab" hidden><h1 class="ct">OpenShift 7: CSI מעשי וניטור</h1>
 <div class="box note can">
@@ -14683,6 +14740,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#kafka">Kafka</a> הוא הפרק הבא. <a href="#ocp-storage">OpenShift 3</a> מסביר StatefulSets ו-PVCs. <a href="#vmware-ops">VMware 2</a> מסביר RDMs. <a href="#powerflex">PowerFlex 1</a> מסביר protection domains.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> Kafka שומר שלושה עותקים של כל דבר. למה latency של כתיבה במערך עדיין פוגע בו?</p>
 </div></section>
 <section class="ch" id="c-kafka" data-id="kafka" hidden><h1 class="ct">Kafka על VMs: brokers, partitions, ולמה בלי גיבוי</h1>
 <div class="box note can">
@@ -15018,6 +15076,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#sanset">SANset</a> קורא את ה-exports של קופה ראשית. <a href="#paas">PaaS</a> נותן ל-Claude גישה לאותו מלאי דרך ה-MCP. <a href="#processes">תהליכים</a> מסביר את הצעדים שכל פעולה כאן עושה.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> "ה-VM איטית", וזה כל מה שיש לך. איך מגיעים מהמשפט הזה לתחנה אחת בנתיב?</p>
 </div></section>
 <section class="ch" id="c-sanset" data-id="sanset" hidden><h1 class="ct">SANset: כל הנתיב של כל VM, במסך אחד</h1>
 <div class="box note can">
@@ -15205,6 +15264,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#kupa">קופה ראשית</a> הוא מקור המלאי של vCenter. <a href="#paas">PaaS</a> מחבר את Claude ל-SANset ולשאר המערכות. <a href="#journey">מסע הבלוק</a> הוא ההיגיון שעליו פסק הדין של SANset בנוי.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> Claude אומר ש-LUN מסוים לא בשימוש. מה צריך להיות מצורף לתשובה כדי שאפשר יהיה לסמוך עליה?</p>
 </div></section>
 <section class="ch" id="c-paas" data-id="paas" hidden><h1 class="ct">PaaS: Claude לכל הצוות, ברשת הסגורה</h1>
 <div class="box note can">
@@ -15705,6 +15765,7 @@ show port-monitor active</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#connect">הכל מתחבר</a>: איך משתמשים בכל הכלים יחד בחקירה. <a href="#congestion">MDS 4</a>: port-monitor. <a href="#ontap-ops">NetApp 2</a>: Harvest. התרגול המעשי של הכלים בפרקי ה-Lab: <a href="#mds-lab">MDS</a>, <a href="#vmware-lab">VMware</a>, <a href="#pmax-lab">PowerMax</a>, <a href="#ontap-lab">NetApp</a>, <a href="#pflex-lab">PowerFlex</a>, <a href="#ocp-lab">OpenShift</a>.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> למה restart, שבדרך כלל פותר את התקלה, הוא לפעמים הדבר שמוחק את הסיכוי להבין אותה?</p>
 </div></section>
 <section class="ch" id="c-processes" data-id="processes" hidden><h1 class="ct">תהליכים: הקצאה, הסרה, שינויים ותקלות</h1>
 <div class="box note can">
@@ -16137,6 +16198,7 @@ show port-monitor active</code></pre>
 <p class="boxh">שימו לב</p>
 <p>שימו לב לממוצעים: Unisphere מראה ממוצע של 5 דקות, גרף ה-real-time של vCenter נקודה כל 20 שניות, ו-vROps ממוצע של 5 דקות. ספייק של 20 שניות "נעלם" בממוצע של 5 דקות. לפני שמשווים מספרים בין מערכות, משווים את חלון הזמן שלהם.</p>
 </div>
+<figure class="lesson" id="lesson-io-journey"><figcaption><span><b>המחשה אינטראקטיבית:</b> המסע של I/O אחד, ואיפה הוא נתקע</span></figcaption><p class="lesson-d">עוברים עם I/O אחד תחנה אחרי תחנה, ואז מקבלים חמש תלונות עם מספרים ומוצאים איפה הזמן הולך.</p><iframe src="lessons/io-journey.html" title="המסע של I/O אחד, ואיפה הוא נתקע" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>איפה כל שכבה "משקרת"</h2>
 <p>כל שכבה באחסון היא שקר שימושי. כמעט כל תקלה היא רגע שבו שקר של שכבה מסוימת נחשף.</p>
 <div class="scroll"><table>
@@ -16216,6 +16278,7 @@ show port-monitor active</code></pre>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>את המעקב אחרי נתיב, מ-datastore דרך ה-MDS עד הפורט במערך, עשית ב-lab ב-<a href="#pmax-lab">PowerMax 6</a>. המשך: <a href="#connect">הכל מתחבר</a> לוקח את התמונה הזו לרמה מתקדמת: אבני רוזטה בין המערכות, פירוק latency ו-blast radius.</p>
+<p class="nextq"><b>שאלה לקחת לפרק הבא:</b> ה-core של fabric A נופל עכשיו. מה בדיוק נפגע, ומה ממשיך לעבוד כאילו כלום לא קרה?</p>
 </div></section>
 <section class="ch" id="c-connect" data-id="connect" hidden><h1 class="ct">הכל מתחבר</h1>
 <div class="box note can">
@@ -20427,6 +20490,8 @@ article details.sc>.scmark{display:flex;flex-wrap:wrap;align-items:center;gap:8p
 .scmark button{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer}
 .scmark button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /*progress-end*/
+/* the open question that leads to the next chapter */
+.nextq{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;color:var(--ink)}
 </style>
 <script>
 (function(){

@@ -1,0 +1,55 @@
+:root{--bg:#f5f5f6;--card:#fff;--ink:#17171a;--soft:#55555c;--line:#dcdcdf;--red:#c8102e;--redfill:#c8102e;--tint:#fdecec;--btn:#17171a;--btnink:#fff}
+html[data-theme=dark]{--bg:#121214;--card:#1b1b1e;--ink:#f0f0f2;--soft:#b0b0b7;--line:#38383d;--red:#ff7a80;--redfill:#dc1f28;--tint:#3a1517;--btn:#f0f0f2;--btnink:#17171a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Plex Heb","Plex Lat","Segoe UI",Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 336px;grid-template-areas:"top top" "stage side" "nav side"}
+#top{grid-area:top;display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+#top button{flex:none;border:1px solid transparent;background:none;border-radius:8px;padding:4px 11px;min-height:34px;font-weight:600;font-size:14px;color:var(--soft);cursor:pointer;white-space:nowrap}
+#top button:hover{background:var(--bg)}
+#top button[aria-current=step]{background:var(--btn);color:var(--btnink)}
+#top .sp{flex:1}
+#top .ic{border-color:var(--line);color:var(--ink)}
+#stage{grid-area:stage;position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#cv.drag{cursor:grabbing}
+#nav{grid-area:nav;display:flex;gap:8px;align-items:stretch;padding:8px 12px 12px;flex-wrap:wrap}
+.m{flex:1 1 96px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 11px;min-width:0}
+.m span{display:block;font-size:13px;line-height:1.35;color:var(--soft)}
+.m b{font:600 19px/1.35 "Plex Mono","Plex Heb",Consolas,monospace;unicode-bidi:isolate;white-space:nowrap}
+.m.bad{border-color:var(--red);box-shadow:inset 0 2px 0 var(--redfill)}
+.m.bad b{color:var(--red)}
+#side{grid-area:side;background:var(--card);border-inline-start:1px solid var(--line);padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#side h1{font-size:20px;line-height:1.35;font-weight:600;margin:0}
+#side p{margin:0 0 8px}#side p:last-child{margin:0}
+.q{border-top:1px solid var(--line);padding-top:12px}
+.q>b{display:block;font-weight:600;margin-bottom:8px}
+.q button{display:block;width:100%;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 12px;margin:0 0 7px;min-height:42px;cursor:pointer}
+.q button:not(:disabled):hover{border-color:var(--ink)}
+.q button:disabled{cursor:default;color:var(--soft)}
+.q button.ok{border:2px solid var(--ink);color:var(--ink);font-weight:600}
+.q button.ok::after{content:" ✓"}
+.q button.me:not(.ok){border-style:dashed;border-color:var(--ink);color:var(--ink)}
+.why{background:var(--bg);border-radius:9px;padding:10px 13px;border-inline-start:3px solid var(--ink)}
+.why:focus{outline:none}
+.ctl{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.ctl .row{display:flex;flex-wrap:wrap;gap:7px}
+.ctl button{border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;font-size:15px}
+.ctl button:hover{border-color:var(--ink)}
+.ctl button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.ctl label{display:block;font-size:15px}
+.ctl label i{font:600 15px "Plex Mono","Plex Heb",monospace;unicode-bidi:isolate}
+.ctl input{width:100%;accent-color:var(--redfill);height:28px;display:block;margin:0}
+.go{margin-top:auto;display:flex;gap:8px;padding-top:4px}
+.go button{border-radius:9px;min-height:42px;padding:6px 18px;cursor:pointer;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.go .nx{background:var(--redfill);border-color:var(--redfill);color:#fff;flex:1}
+.go button:disabled{opacity:.4;cursor:default}
+.note{font-size:13px;line-height:1.5;color:var(--soft)}
+bdi,code{unicode-bidi:isolate}code{font:400 .92em "Plex Mono",monospace;direction:ltr;display:inline-block}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:760px){
+html,body{height:auto}
+#app{height:auto;min-height:100%;grid-template:auto 300px auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "nav" "side"}
+#side{border:0;border-top:1px solid var(--line);overflow:visible}
+.m{flex-basis:88px;padding:5px 9px}.m b{font-size:16px;white-space:normal}
+}

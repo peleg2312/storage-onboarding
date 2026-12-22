@@ -20,7 +20,10 @@ async function login(user, pw) {
 async function open(cookie, label) {
   const errors = [];
   const vc = new VirtualConsole();
-  vc.on("jsdomError", (e) => errors.push("jsdom: " + (e.message || e)));
+  /* jsdom has no canvas and no ResizeObserver, which the lessons inside iframes use; the real-browser suites and
+     visual-lessons/src/sims/test.mjs run the lessons for real */
+  const noCanvas = /HTMLCanvasElement's getContext|ResizeObserver is not defined/;
+  vc.on("jsdomError", (e) => { if (!noCanvas.test(e.message || e)) errors.push("jsdom: " + (e.message || e)); });
   vc.on("error", (...a) => errors.push("console.error: " + a.join(" ")));
   const html = await (await fetch(BASE + "/")).text();
   const dom = new JSDOM(html, {

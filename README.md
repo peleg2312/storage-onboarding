@@ -33,7 +33,7 @@ The plugins need internet when you install them, so install them on a machine th
 | `system/` | the offline web system (Python stdlib + vanilla JS). Its own `README.md` is the Hebrew install guide for OpenShift |
 | `site/` | the course website (`index.html`, lessons, GameDay scripts). This is where course content is edited |
 | `content/` | structured export of the site (`export.py`), for review and other tools |
-| `visual-lessons/` | the 8 interactive 3D lessons, their sources and screenshots |
+| `visual-lessons/` | 8 interactive 3D lessons and 8 simulations, their sources and screenshots |
 | `demo/` | the browser-only demo of the system (fake backend over localStorage), a static page with no server |
 | `archive/` | the pages that were published on claude.ai under the previous account, incl. Peleg's task marks (`archive/README.md`) |
 | `docs/` | `STATE.md`: current state, known gaps, next steps. `HISTORY.md`: every request and decision since the start |

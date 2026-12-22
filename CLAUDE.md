@@ -18,7 +18,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 | `system/` | the web system. `app/onboarding/` is the Python package; `static/` the SPA; `seed/content.json` the built-in course; `static/lessons/` the 3D lessons; `deploy/openshift/` manifests; `Containerfile`; `tools/make_bundle.sh`; `tests/` |
 | `site/index.html` | the course website (a single big Hebrew HTML page). **Course content is authored here.** `site/lessons/` and `site/gameday/` go with it |
 | `content/` | structured export of the site by `content/export.py` (chapters, tasks, glossary, GameDay scenarios and bash scripts, `all-tasks.md`) |
-| `visual-lessons/` | the 8 interactive 3D lessons (`*.html`, self-contained), their sources in `src/`, screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
+| `visual-lessons/` | the 16 interactive lessons (`*.html`, self-contained): 8 3D lessons with sources in `src/`, and 8 simulations with sources in `src/sims/` (one small canvas engine, `engine.js` + one `*.sim.js` each; every step asks for a prediction, shows it, then explains), screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
 | `demo/` | the browser-only demo (fake backend in `src/backend.js` over localStorage), built by `demo/tools/build.py` from `system/` |
 | `archive/` | the pages that were published on claude.ai under Peleg's previous account (site, task list with his marks, questions doc, demo), frozen as of 2026-12-20. See `archive/README.md` |
 | `docs/` | `STATE.md` (where things stand, next steps) and `HISTORY.md` (every request and decision since 2026-12-17) |
@@ -51,10 +51,16 @@ node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 250 checks; 
 # real-browser flows (playwright-core + Chrome; CHROME_PATH, default /usr/bin/google-chrome). Reseed a fresh server before each
 node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 320 checks
 node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 302 checks
-# course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 100 checks
+# course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 102 checks
 
 # site HTML → seed (the seed must equal this)
 cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o app/onboarding/seed/content.json
+
+# simulations: build (writes visual-lessons/, site/lessons/ and system/.../static/lessons/) and test (needs playwright-core; run from a folder that has it)
+python3 visual-lessons/src/sims/build.py
+node <repo>/visual-lessons/src/sims/test.mjs   # 391 checks
+# structured export (the GameDay scripts folder must be a copy outside content/, never site/gameday: that wipes the exported scripts)
+git archive HEAD content/gameday/scripts | tar x -C /tmp/gd && python3 content/export.py site/index.html /tmp/gd/content/gameday/scripts
 
 # offline install package (source + manifests + README; checked with sha256sum -c)
 cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-system-1.2.3.tar.gz
@@ -62,7 +68,7 @@ cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-syst
 # browser-only demo (a static page, no server)
 cd demo && python3 tools/build.py && node tools/test_backend.js   # 597 checks; build -> demo/dist/
 # questions page (all tasks by topic, answers behind a button): python3 docs/questions/make.py   # after the seed
-# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 88 checks
+# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 96 checks
 ```
 
 Real-browser checks: the scripts above, plus screenshots at 1440 and 390 px, light and dark. Design direction and tokens: `system/DESIGN.md`. Palette: black, white, neutral greys and Block red as the only colour; no green, amber or blue (Peleg 12-20 15:20).
@@ -101,6 +107,7 @@ The repo is the only source of truth. The project started in a claude.ai channel
 - Task wording follows `docs/questions/task-style-2026-12-20.md` (one-line goal, short steps, 2–3 questions, plain words, no placeholders).
 - Peleg's environment answers (2026-12-20) are binding course facts: `docs/questions/decisions-2026-12-20.md`. In short: PowerMax only in Unisphere (no symcli for the team), no SRDF, SnapVX and data reduction off on most SGs; device-alias only for readable outputs; lab = 2 ESXi x 4 vmhbas, one lab MDS split VSAN 10/20 toward NetApp plus an MDS pair (A/B) toward PowerMax; NetApp AFF only, ALUA, one SVM, no SnapMirror for SAN; PowerFlex without fault sets, SDT or replication; CSI via Helm in `dell-csi-operator`; no OpenShift Virtualization, no PowerCLI for trainees, no MOP/change board, no Splunk for MDS. All 96 answers are in `docs/questions/answers-2026-12-20.json`; a question marked `round: 2` (or higher) in `assumptions.json` shows as new on the questions page.
 - "NAA" means only the LUN identifier (NetApp `naa.600a0980…`, PowerMax `naa.60000970…`). The first hex digit of a WWN is "סוג ה-WWN", never NAA.
+- Learning design (`docs/improve/learning-research-2026-12-22.md`): interest comes from open questions, predictions, visible cause and effect and real relevance. No streaks, points, badges, timers, or anything that misleads the trainee. Each "חיבורים" box ends with one open question (`p.nextq`) that a later chapter answers.
 - The UI must be professional and very readable for many hours a day.
 
 Peleg reviewed tasks with marks (relevant / half / not relevant, quality, note). His marks so far are in `archive/artifacts/task-list/marks.json`; all were acted on. For a new review round, give him a page or file to mark and store the result in the repo.

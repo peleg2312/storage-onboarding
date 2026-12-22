@@ -747,3 +747,7 @@ Way of working
 | **הכל מתחבר** | The end-to-end chapter (lab chains lesson and diagram). |
 | **Package / חבילת התקנה** | `onboarding-system-X.Y.Z.tar.gz` + `.sha256`, built by `tools/make_bundle.sh` in the system source. |
 | **Demo / הדגמה** | The in-browser demo of the system (`demo/`). |
+
+## 2026-12-22: learning research and simulations (1.11.0)
+
+Peleg (05:46): research how people learn and come to love a subject, apply it without the trainee noticing, stay professional and serious, keep the questions and the reading, and look for more demonstrations like the 3D lessons. Done: `docs/improve/learning-research-2026-12-22.md`, 8 simulations, an open question at the end of 55 chapters. No task text changed. Also fixed: the demo's story was incomplete when opened in the early morning.
