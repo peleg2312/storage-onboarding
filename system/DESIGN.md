@@ -1,5 +1,10 @@
 # Design of the onboarding system (2026-12 redesign, pass 2 + Block theme)
 
+**Simpler mentor side (Peleg, 2026-12-27: «יותר מדי מסובך ומסורבל ... יותר מדי טקסט») overrides the mentor dashboard, review, exam and trainee page below; layer `simple` at the end of screens-mentor.css, numbers in `docs/improve/mentor-simplify-2026-12-27.md`:**
+- Home "מה מחכה לך": the band (mark, title, date, "הוספת נחפף"), then one list of what waits, each row ending with its action; then the trainees (name, topic, approved/total, marks). No tiles, counts or filters. Recent activity closed.
+- Decisions act at once: review "לאשר" / "להחזיר לתיקון" are the submit buttons; exam "עבר" is one click, "לחזור על החומר" opens the list and its own send. Rare fields (score, file, private note, exam comment) sit under a closed "עוד".
+- Trainee page: one progress line, what waits, tasks by topic with skip; history, weeks and details closed. No explanation paragraphs or examples on mentor screens.
+
 **Block theme (Peleg, 2026-12-20: «תעשה את הסמל יותר גדול וכזה ויותר theme של בלוק», «ומסך בית יותר מרשים כמו בחפיפת צוות אחסון») overrides the accent and the header in pass 2 below; it matches the course site's `/*block-theme-start*/` layer:**
 - The team's colours: black, white, red `#e8202a`. The header (`--shell*`) is black `#0f0f10` in both themes with light text `#f5f5f5`, muted `#b5b5b8`, hairline `#2a2a2d`, and a 3px red line under it. The current nav item is white with a red underline; the search field is dark with light text; the avatar is red.
 - Bigger logo: the mark at 42px, "Block" bold 21px white, then the system name smaller and muted (`--top` 68px; phone 60px with the mark at 34px and "Block" only). Login: a black panel with the full logo large (260-400px wide), red bullets, a red edge; the form card has a red top line.

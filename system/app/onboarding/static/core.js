@@ -145,7 +145,7 @@ function confirmBox(title, text, okLabel, danger) {
 }
 function showSecret(title, text, secret) {
   var md = modal("<h2>" + esc(title) + "</h2><p class='muted'>" + esc(text) + "</p><div class='secret'><span>" + esc(secret) +
-    "</span><button type='button' class='btn sm' data-copy>העתקה</button></div><p class='small muted'>מעבירים לנחפף בעל פה או בהודעה פנימית. אם ירצה, יוכל להחליף אותה בעצמו מתפריט החשבון.</p><div class='acts'><button type='button' class='btn pri' data-close>סגירה</button></div>");
+    "</span><button type='button' class='btn sm' data-copy>העתקה</button></div><div class='acts'><button type='button' class='btn pri' data-close>סגירה</button></div>");
   md.el.querySelector("[data-copy]").addEventListener("click", function (e) { copyText(secret, e.target); });
 }
 function copyText(text, btn) {
@@ -380,7 +380,7 @@ function navItems() {
   var r = App.me.user.role, me = App.me;
   if (r === "trainee") return [["home", "#/", "הבית שלי"], ["course", "#/course", "תוכנית החפיפה"], ["review", "#/practice", "חזרה"], ["subs", "#/my", "ההגשות שלי", me.waiting]];
   /* the manager: one navigation (accounts live under ניהול) */
-  return [["home", "#/", "נחפפים"], ["reviews", "#/reviews", "לבדיקה", (me.pending || 0) + (me.replies || 0)], ["course", "#/course", "תוכן"], ["answers", "#/answers", "תשובות"], ["gameday", "#/gameday", "GameDay"], ["admin", "#/admin", "ניהול"]];
+  return [["home", "#/", "בית"], ["reviews", "#/reviews", "לבדיקה", (me.pending || 0) + (me.replies || 0)], ["course", "#/course", "תוכן"], ["answers", "#/answers", "תשובות"], ["gameday", "#/gameday", "GameDay"], ["admin", "#/admin", "ניהול"]];
 }
 /* the team's logo (Block), drawn in static/block-mark.svg and block-logo.svg; black parts follow the text colour */
 var BLOCK_MARK = '<svg viewBox="-100 -100 200 200" aria-hidden="true" focusable="false"><path fill="#e8202a" d="M0 -65.54L50.23 -36.54L0 -7.54L-50.23 -36.54Z"/><path fill="currentColor" d="M-56.76 -25.23L-6.53 3.77L-6.53 61.77L-56.76 32.77ZM6.53 3.77L56.76 -25.23L56.76 32.77L6.53 61.77ZM-28.58 -83.5L0 -100L77.94 -55L61.44 -45.47L0 -80.95L-12.08 -73.97ZM86.6 17L86.6 50L8.66 95L8.66 75.95L70.1 40.47L70.1 26.53ZM-58.02 66.5L-86.6 50L-86.6 -40L-70.1 -30.47L-70.1 40.47L-58.02 47.45Z"/></svg>';

@@ -319,16 +319,16 @@ async function click(ctx, sel, root) {
     check(ctx, "no mine/all filter in the queue", !qv.querySelector('[data-f="mine"]') && !!rv0);
     check(ctx, "exam screen: every part's guide, the optional part marked", rv0.querySelectorAll(".exguide").length >= 2 && /רשות/.test(rv0.textContent));
     check(ctx, "exam screen: the trainee's note", /נוח לי ביום ראשון/.test(rv0.querySelector(".exreq").textContent));
-    check(ctx, "exam screen: pass or back to the material", !!rv0.querySelector('#exd [data-d="passed"]') && !!rv0.querySelector('#exd [data-d="again"]'));
+    check(ctx, "exam screen: pass or back to the material", !!rv0.querySelector('#exd [data-d="passed"]') && !!rv0.querySelector('#exd #exagain'));
     const tp0 = await visit(ctx, "#/trainee/" + ids.noam, "מבחנים");
-    check(ctx, "trainee card: exam waiting", /ביקש מבחן/.test(tp0.textContent) && /נעולים לנחפף/.test(tp0.textContent) && !!tp0.querySelector('a[href="' + E.exam_href + '"]'));
+    check(ctx, "trainee card: exam waiting", /ביקש מבחן/.test(tp0.textContent) && !!tp0.querySelector('a[href="' + E.exam_href + '"]'));
     check(ctx, "trainee card: no mentor picker", !tp0.querySelector('[name="mentor_id"]'));
     await visit(ctx, "#/ch/" + E.locked_chapter + "?user=" + ids.noam, "הפרק עדיין נעול לנחפף");
     await visit(ctx, "#/ch/" + E.locked_chapter, "", 40);
     const cv = await visit(ctx, "#/course?user=" + ids.noam, "נעול לנחפף");
     check(ctx, "manager can open a chapter locked for the trainee", !!cv.querySelector('a.li.locked[href^="#/ch/' + E.locked_chapter + '"]'));
     const nav = Array.from(ctx.w.document.querySelectorAll("#mainnav a")).map((a) => a.textContent.replace(/\s*\d+.*$/, "").trim());
-    check(ctx, "one manager navigation", ["נחפפים", "לבדיקה", "תוכן", "תשובות", "GameDay", "ניהול"].every((x, i) => nav[i] === x) && nav.length === 6, nav.join(","));
+    check(ctx, "one manager navigation", ["בית", "לבדיקה", "תוכן", "תשובות", "GameDay", "ניהול"].every((x, i) => nav[i] === x) && nav.length === 6, nav.join(","));
   }
   {
     {
@@ -337,19 +337,16 @@ async function click(ctx, sel, root) {
       const late = await api(mck0, "/api/users", {method: "POST", body: JSON.stringify({username: "late.starter", display_name: "מאחר בדיקה", role: "trainee", password: "abc",
         start_date: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)})});
       const lv = await visit(ctx, "#/", "מאחר בדיקה");
-      lv.querySelector('.seg [data-f="attn"]').click(); await sleep(30);
       const lateCard = lv.querySelector('#tcards .tcard[href="#/trainee/' + late.id + '"]');
-      check(ctx, "late starter shown as behind and needing attention", lateCard && /מאחור/.test(lateCard.textContent) && /היה אמור להתחיל/.test(lateCard.textContent), lateCard ? lateCard.textContent.slice(0, 160) : JSON.stringify(late));
-      lv.querySelector('.seg [data-f="all"]').click();
+      const lateRow = lv.querySelector('.mwait a.li.isstuck[href="#/trainee/' + late.id + '"]');
+      check(ctx, "late starter shown as behind and waiting for the mentor", lateCard && /מאחור/.test(lateCard.textContent) && lateRow && /עוד לא התחיל/.test(lateRow.textContent), lateCard ? lateCard.textContent.slice(0, 160) : JSON.stringify(late));
     }
     const hv = await visit(ctx, "#/", "נועם");
-    // the attention tile and the attention filter use one rule, and the tile applies the filter
-    const tileBtn = hv.querySelector("button[data-attn]");
-    const n = tileBtn ? +tileBtn.querySelector(".v").textContent : -1;
-    if (tileBtn) { tileBtn.click(); await sleep(50); }
-    check(ctx, "attention tile filters the list", tileBtn && hv.querySelector('.seg [data-f="attn"]').getAttribute("aria-pressed") === "true" &&
-      hv.querySelectorAll("#tcards .tcard").length === n, n + " vs " + hv.querySelectorAll("#tcards .tcard").length);
-    hv.querySelector('.seg [data-f="all"]').click();
+    // one list of what waits: every queue item and reply is a row that opens its own screen
+    const hq = await api(await login(E.admin[0], E.admin[1]), "/api/manager/queue");
+    const want = hq.items.map((x) => x.href || "#/review/" + x.id).concat(hq.replies.map((x) => "#/review/" + x.id));
+    check(ctx, "home: what waits, each row a direct link", want.length > 0 && want.every((h) => !!hv.querySelector('.mwait a.li[href="' + h + '"]')), want.join(","));
+    check(ctx, "home: no counters or filters", !hv.querySelector(".duty,.seg,[data-attn]"));
     // moving between pages from the main menu puts focus on the new page's heading and names the tab after it
     const navLink = ctx.w.document.querySelector('#mainnav a[href="#/reviews"]');
     navLink.focus(); navLink.click(); ctx.w.location.hash = "#/reviews";
@@ -411,19 +408,17 @@ async function click(ctx, sel, root) {
       await sleep(500);
       const nl = await api(mck, "/api/notifications");
       check(ctx, "opening a submission clears its notification", !nl.items.some((n) => n.link === "#/review/" + pend.id && !n.read_at), JSON.stringify(nl.items.filter((n) => n.link === "#/review/" + pend.id)));
-      const form = rv2.querySelector("#rv"), sb = form && form.querySelector("[type=submit]");
-      check(ctx, "review form", !!form && sb.disabled);
+      const form = rv2.querySelector("#rv");
+      check(ctx, "review form: one box, two decisions, the rest closed", !!form && !!form.elements.comment && !!form.querySelector('[data-d="approved"]') && !!form.querySelector('[data-d="needs_work"]') &&
+        !!form.querySelector("details.rvmore:not([open]) [data-s]"));
       if (form) {
         // returning without a comment is refused in the UI
         form.querySelector('[data-d="needs_work"]').click();
-        form.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
         await sleep(400);
         check(ctx, "needs_work needs a comment", (await api(mck, "/api/submissions/" + pend.id)).status === "pending");
-        form.querySelector('[data-d="approved"]').click();
-        check(ctx, "decision enables submit", !sb.disabled && /אישור/.test(sb.textContent), sb.textContent);
         form.querySelector('[data-s="4"]').click();
         form.elements.comment.value = "עבודה טובה, ממשק";
-        form.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+        form.querySelector('[data-d="approved"]').click();
         await sleep(900); await settle(ctx.w);
         const after = await api(mck, "/api/submissions/" + pend.id);
         check(ctx, "approved through the form", after.status === "approved" && after.score === 4, after.status + " " + after.score);
@@ -439,17 +434,17 @@ async function click(ctx, sel, root) {
     // the exam: back to the material with a list (through the form), the trainee sees it and asks again, then passed
     const mck = await login(E.admin[0], E.admin[1]);
     const xv = await visit(ctx, E.exam_href, "המדריך לבחינה");
-    const xf = xv.querySelector("#exd"), xsb = xf.querySelector("[type=submit]");
-    xf.querySelector('[data-d="again"]').click();
-    check(ctx, "exam: back to the material shows the list", !xv.querySelector("#exitems").hidden && /לחזור על החומר/.test(xsb.textContent));
-    xf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+    const xf = xv.querySelector("#exd");
+    xf.querySelector("#exagain").click();
+    check(ctx, "exam: back to the material shows the list", !xv.querySelector("#exitems").hidden && !!xf.querySelector("#exsend"));
+    xf.querySelector("#exsend").click();
     await sleep(400);
     const ex0 = await api(mck, "/api/manager/exam/" + ids.noam + "/" + E.exam_chapter);
     check(ctx, "exam: back to the material needs a list", ex0.status === "waiting", ex0.status);
     const chip = xf.querySelector("[data-add]");
     if (chip) chip.click();
     xf.elements.items.value += "\nזונינג: לתרגל שוב מאפס";
-    xf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true}));
+    xf.querySelector("#exsend").click();
     await sleep(900); await settle(ctx.w);
     const ex1 = await api(mck, "/api/manager/exam/" + ids.noam + "/" + E.exam_chapter);
     check(ctx, "exam: back to the material is saved with the list", ex1.status === "again" && ex1.items.length === 2 && !!ex1.items[0].chapter_id, JSON.stringify(ex1.items));
@@ -581,7 +576,7 @@ async function click(ctx, sel, root) {
     check(ctx, "audit: no empty detail expander", loginRow && !loginRow.querySelector("details"));
   }
   await visit(ctx, "#/admin/audit?action=gameday");
-  await visit(ctx, "#/", "נחפפים");
+  await visit(ctx, "#/", "הנחפפים");
   {
     // a page read that returns after the user moved on is dropped, so it can't draw over the new page
     let settled = false;

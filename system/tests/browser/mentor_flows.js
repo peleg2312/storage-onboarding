@@ -81,6 +81,7 @@ async function layoutProblems(page) {
     document.querySelectorAll("#app button, #app a[href], #app summary, #app select, #app textarea, #app input:not([type=file]), .modal button, .modal input:not([type=file]), .modal select, .modal textarea, .hlpop button").forEach((el) => {
       const rc = el.getBoundingClientRect(); if (!rc.width || !rc.height) return;
       if (getComputedStyle(el).visibility === "hidden") return;
+      if (el.checkVisibility && !el.checkVisibility()) return; /* inside a closed <details> */
       if (document.querySelector(".modal") && !el.closest(".modal")) return; /* under an open dialog */
       const label = (el.textContent || el.getAttribute("aria-label") || el.name || "").trim().slice(0, 30);
       const scroller = el.closest(".tblwrap,.scroll,.tabs,.log,.results,pre,.versions");
@@ -168,23 +169,20 @@ async function desktop(browser) {
   lastPage = page;
   const T = SEED.ids;
   await login(page, SEED.admin[0], SEED.admin[1]);
-  check("login: the manager lands on the trainees page", /הנחפפים/.test(await page.textContent("#view h1")));
+  check("login: the manager lands on 'מה מחכה לך'", /מה מחכה לך/.test(await page.textContent("#view h1")));
 
   await step("dashboard", async () => {
     const cards = () => page.$$eval('#tcards a[href^="#/trainee/"]', (a) => a.length);
     const all = await cards();
     check("dashboard: a card per trainee", all === 3, all);
-    await page.getByRole("button", { name: "צריכים תשומת לב", exact: true }).click();
-    const attn = await cards();
-    check("dashboard: filter 'צריכים תשומת לב' is pressed and filters", await page.getAttribute('[data-f="attn"]', "aria-pressed") === "true" && attn <= all, attn);
-    await page.getByRole("button", { name: "כולם", exact: true }).click();
-    check("dashboard: filter 'כולם' shows everyone", await cards() === all);
-    const tileBtn = page.locator("button[data-attn]");
-    if (await tileBtn.count()) {
-      await tileBtn.click();
-      check("dashboard: the attention tile filters the list", await page.getAttribute('[data-f="attn"]', "aria-pressed") === "true");
-      await page.getByRole("button", { name: "כולם", exact: true }).click();
-    }
+    /* one list of what waits, each row opens its screen; no counters, tiles or filters to read first */
+    const waits = await page.$$eval(".mwait a.li", (a) => a.map((x) => x.getAttribute("href")));
+    check("dashboard: what waits is one list with direct links", waits.some((h) => h.indexOf("#/review/") === 0) && waits.indexOf(SEED.exam_href) >= 0, waits.join(","));
+    check("dashboard: no tiles or filters", await page.locator(".duty, .seg, [data-attn]").count() === 0);
+    await page.locator('.mwait a[href="' + SEED.exam_href + '"]').click();
+    await page.waitForSelector("#exd");
+    check("dashboard: an exam request opens the exam screen", true);
+    await go(page, "#/");
     await layoutOk(page, "dashboard");
     await page.locator('#tcards a[href="#/trainee/' + T.noam + '"]').click();
     await page.waitForFunction((h) => location.hash === h, "#/trainee/" + T.noam);
@@ -218,13 +216,16 @@ async function desktop(browser) {
   });
 
   await step("trainee card", async () => {
-    await go(page, "#/trainee/" + T.noam, "לפי שבוע");
-    for (const name of ["קריאה", "רמזים שנפתחו", "תרגילים", "הגשות"]) {
+    await go(page, "#/trainee/" + T.noam, "היסטוריה");
+    check("trainee card: progress in one line, no tiles", await page.locator(".thead .tline").count() === 1 && await page.locator(".thead .readout").count() === 0);
+    await page.locator("details.tmore > summary", { hasText: "היסטוריה" }).click();
+    for (const name of ["קריאה", "רמזים", "תרגילים", "לפי שבוע", "הגשות"]) {
       await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
       const shown = await page.evaluate(() => { const t = document.querySelector('[role=tab][aria-selected="true"]'); const p = document.getElementById(t.getAttribute("aria-controls")); return p && !p.hidden; });
       check("trainee card: tab " + name + " shows its pane", shown);
     }
     await layoutOk(page, "trainee card");
+    await page.locator("details.tmore > summary", { hasText: "הערות ופרטים" }).click();
     await page.getByRole("button", { name: "סיסמה חדשה" }).click();
     await page.waitForSelector("#rpf");
     await page.fill('#rpf [name="password"]', SEED.trainees[0][1]);
@@ -234,10 +235,10 @@ async function desktop(browser) {
     await page.locator(".modal").getByRole("button", { name: "סגירה" }).click();
     await page.fill('#tform [name="note"]', "חזק ב-MDS");
     await page.click('#tform [type="submit"]');
-    await page.waitForFunction(() => document.querySelector("#toasts").textContent.includes("נשמרו"));
+    await page.waitForFunction(() => document.querySelector("#toasts").textContent.includes("נשמר"));
     await page.waitForSelector("#tform");
     check("trainee card: details saved", await page.inputValue('#tform [name="note"]') === "חזק ב-MDS");
-    await page.getByRole("link", { name: "התוכנית של הנחפף" }).click();
+    await page.getByRole("link", { name: "התוכנית שלו" }).click();
     await page.waitForFunction(() => /^#\/course\?user=/.test(location.hash) && /ההתקדמות של/.test(document.querySelector("#view").textContent));
     check("trainee card: the trainee's plan opens", true);
     await noErrors(w, "trainee card");
@@ -250,7 +251,7 @@ async function desktop(browser) {
     const os2 = await api(om.page, "POST", "/api/submissions", { task_id: SEED.tasks[2], body: "התשובה של עומר: בדקתי את ה-zone ואת ה-fcalias." });
     check("a trainee can submit (setup)", os2.status === 200, JSON.stringify(os2));
     await om.ctx.close();
-    await go(page, "#/reviews", "ממתינות לבדיקה");
+    await go(page, "#/reviews", "מבחן");
     const queued = await page.$$eval('#ql a.li', (a) => a.map((x) => x.getAttribute("href")));
     check("reviews: pending items listed (answers and exam requests)", queued.length >= 3 && queued.some((h) => h.indexOf("#/exam/") === 0), queued.join(","));
     check("reviews: trainee replies listed", await page.locator('a[href="#/review/' + SEED.subs[1] + '"]').count() > 0);
@@ -306,22 +307,18 @@ async function desktop(browser) {
   await step("review: one flow, what the trainee reads and a note for the mentor alone", async () => {
     const rv = page.locator("#rv");
     check("review: one box for the trainee (no second form beside the answer)", await page.locator(".cform").count() === 0 && await rv.locator("textarea").count() === 2);
-    const labels = await rv.locator(".rvl").allTextContents();
-    check("review: the boxes say who reads them", labels.length === 2 && /מה הנחפף יקרא/.test(labels[0]) && /הערה לעצמך/.test(labels[1]) && /הנחפף לא רואה/.test(labels[1]), JSON.stringify(labels));
-    check("review: the private note has an example", /^למשל:/.test(await rv.locator('[name="private_note"]').getAttribute("placeholder")));
-    await rv.getByRole("button", { name: "להחזיר לתיקון" }).click();
-    const phFix = await rv.locator('[name="comment"]').getAttribute("placeholder"), hFix = await page.textContent("#rvh");
-    await rv.getByRole("button", { name: "לאשר" }).click();
-    const phOk = await rv.locator('[name="comment"]').getAttribute("placeholder");
-    check("review: the example follows the choice", /^למשל:/.test(phFix) && /^למשל:/.test(phOk) && phFix !== phOk && /חובה/.test(hFix), JSON.stringify([phFix, phOk, hFix]));
-    await rv.getByRole("button", { name: /רק לשאול או להעיר/ }).click();
-    check("review: a note without a decision hides the score", await rv.locator(".rvscore").isHidden() && /בלי החלטה/.test(await rv.locator('[type="submit"]').textContent()));
-    await layoutOk(page, "review with a note without a decision");
+    check("review: the box says the trainee reads it", /הערה לנחפף/.test(await rv.locator('[name="comment"]').getAttribute("placeholder")));
+    check("review: two buttons decide", await rv.getByRole("button", { name: "לאשר" }).isVisible() && await rv.getByRole("button", { name: "להחזיר לתיקון" }).isVisible());
+    check("review: score, file and the private note wait under 'עוד', closed", await rv.locator("details.rvmore:not([open])").count() === 1 && !(await rv.locator('[name="private_note"]').isVisible()) && !(await rv.locator(".rvscore").isVisible()));
+    await rv.locator("details.rvmore > summary").click();
+    const pl = await rv.locator(".rvpriv .rvl").textContent();
+    check("review: the private note says the trainee does not see it", /הערה לעצמך/.test(pl) && /הנחפף לא רואה/.test(pl), pl);
+    await layoutOk(page, "review with 'עוד' open");
     await rv.locator('[name="comment"]').fill("שאלה כללית");
     await rv.locator('input[type="file"]').setInputFiles(upload);
     await page.waitForFunction(() => document.querySelector("#rv [data-files]").textContent.includes("note-file.txt"));
     await rv.locator('[name="private_note"]').fill("לשאול בעל פה על rebuild");
-    await rv.locator('[type="submit"]').click();
+    await rv.getByRole("button", { name: /רק לשלוח את ההערה/ }).click();
     await page.waitForFunction(() => /שאלה כללית/.test((document.querySelector(".thread") || {}).textContent || ""));
     const st = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
     check("review: a note without a decision keeps the submission pending", st.status === "pending", st.status);
@@ -334,16 +331,15 @@ async function desktop(browser) {
   await step("review: return for work", async () => {
     await page.waitForSelector("#rv");
     const rv = page.locator("#rv");
+    check("review: 'עוד' stays open while the private note has text", await rv.locator("details.rvmore[open]").count() === 1);
     await rv.getByRole("button", { name: "להחזיר לתיקון" }).click();
-    check("review: choosing a decision enables submit", await rv.locator('[type="submit"]').isEnabled());
-    await rv.locator('[type="submit"]').click();
-    check("review: returning without feedback is refused", (await page.textContent("#toasts")).includes("כשמחזירים לתיקון"));
+    check("review: returning without feedback is refused", (await page.textContent("#toasts")).includes("מה לתקן") && (await api(page, "GET", "/api/submissions/" + pend.id)).data.status === "pending");
     await rv.locator('[name="comment"]').fill("לתקן את החלק הראשון");
     await rv.locator('input[type="file"]').setInputFiles(upload);
     await page.waitForFunction(() => document.querySelector("#rv [data-files]").textContent.includes("note-file.txt"));
     await rv.locator('[data-s="3"]').click();
     check("review: the score button is pressed", await rv.locator('[data-s="3"]').getAttribute("aria-pressed") === "true");
-    await rv.locator('[type="submit"]').click();
+    await rv.getByRole("button", { name: "להחזיר לתיקון" }).click();
     await page.waitForFunction((h) => location.hash !== h, "#/review/" + pend.id);
     const ret = (await api(page, "GET", "/api/submissions/" + pend.id)).data;
     check("review: returned for work with feedback, file and score", ret.status === "needs_work" && ret.score === 3 &&
@@ -386,16 +382,15 @@ async function desktop(browser) {
     const q2 = (await api(page, "GET", "/api/manager/queue")).data.items.filter((s) => s.kind !== "exam");
     check("queue still has an ordinary submission", q2.length > 0);
     await go(page, "#/review/" + q2[0].id, "ההחלטה");
-    const next = page.getByRole("link", { name: /להגשה הבאה/ });
-    check("review: 'להגשה הבאה' is shown while others wait", await next.count() === 1);
+    const next = page.getByRole("link", { name: /לפריט הבא/ });
+    check("review: 'לפריט הבא' is shown while others wait", await next.count() === 1);
     const href = await next.getAttribute("href");
     await next.click();
     await page.waitForFunction((h) => location.hash === h, href);
     await page.waitForSelector(href.indexOf("#/exam/") === 0 ? "#exd" : "#rv");
-    check("review: 'להגשה הבאה' opens the next one", true);
+    check("review: 'לפריט הבא' opens the next one", true);
     await go(page, "#/review/" + q2[0].id, "ההחלטה");
     await page.locator("#rv").getByRole("button", { name: "לאשר" }).click();
-    await page.locator('#rv [type="submit"]').click();
     await page.waitForFunction((h) => location.hash !== h, "#/review/" + q2[0].id);
     check("review: approve", (await api(page, "GET", "/api/submissions/" + q2[0].id)).data.status === "approved");
     await noErrors(w, "approve");
@@ -409,7 +404,7 @@ async function desktop(browser) {
     const locked = async () => Object.keys((await api(noam.page, "GET", "/api/outline")).data.locked || {});
     const exApi = "/api/manager/exam/" + T.noam + "/" + SEED.exam_chapter;
     const lockedBefore = await locked();
-    await go(page, "#/reviews", "ממתינות לבדיקה");
+    await go(page, "#/reviews", "מבחן");
     const item = page.locator('#ql a[href="' + SEED.exam_href + '"]');
     check("exam: the request is one item in the queue, marked as an exam", await item.count() === 1 && await item.locator(".gdk.exam").count() === 1);
     await item.click();
@@ -417,6 +412,9 @@ async function desktop(browser) {
     check("exam: the queue item opens the exam screen", (await page.evaluate(() => location.hash)) === SEED.exam_href);
     const guide = page.locator(".exguide");
     check("exam: the guide shows every part, questions and answers", await guide.count() >= 2 && await page.locator(".exguide .exgq").count() === await guide.count());
+    check("exam: each part of the guide is closed until opened", await page.locator("details.exguide[open]").count() === 0);
+    await guide.first().locator("summary").click();
+    check("exam: a part opens with its answers", await guide.first().locator(".exga").isVisible());
     check("exam: the optional part is marked", /רשות/.test(await page.locator(".rvmain").innerText()));
     check("exam: the trainee's note is shown", /נוח לי ביום ראשון/.test(await page.locator(".exreq").innerText()));
     const gw = await page.evaluate(() => [document.querySelector(".rvmain").getBoundingClientRect().width, document.querySelector(".rvside").getBoundingClientRect().width]);
@@ -424,17 +422,18 @@ async function desktop(browser) {
     await layoutOk(page, "exam screen");
     await shot(page, "exam-mentor-guide");
     const ed = page.locator("#exd");
-    check("exam: one decision, pass or back to the material", await ed.getByRole("button", { name: /עבר, לפתוח את הנושא הבא/ }).count() === 1 && await ed.getByRole("button", { name: "לחזור על החומר", exact: true }).count() === 1);
+    check("exam: one decision, pass or back to the material", await ed.getByRole("button", { name: "עבר", exact: true }).count() === 1 && await ed.getByRole("button", { name: "לחזור על החומר", exact: true }).count() === 1);
     await ed.getByRole("button", { name: "לחזור על החומר", exact: true }).click();
     check("exam: back to the material opens the list", await page.locator("#exitems").isVisible());
-    await ed.locator('[type="submit"]').click();
-    check("exam: the list is required", await toast(page, "כותבים לנחפף מה לחזור עליו") && (await api(page, "GET", exApi)).data.status === "waiting");
+    await ed.locator("#exsend").click();
+    check("exam: the list is required", await toast(page, "כותבים מה לחזור עליו") && (await api(page, "GET", exApi)).data.status === "waiting");
     await ed.locator("[data-add]").first().click();
     await ed.locator('[name="items"]').press("End");
     await ed.locator('[name="items"]').type("\nלתרגל zoning מאפס");
+    await ed.locator("details.rvmore > summary").click();
     await ed.locator('[name="comment"]').fill("כמעט. עוד סיבוב על ה-zoning.");
     await shot(page, "exam-mentor-again");
-    await ed.locator('[type="submit"]').click();
+    await ed.locator("#exsend").click();
     await page.waitForFunction((h) => location.hash !== h, SEED.exam_href);
     const ex1 = (await api(page, "GET", exApi)).data;
     check("exam: back to the material is saved with its list", ex1.status === "again" && ex1.items.length === 2 && !!ex1.items[0].chapter_id, JSON.stringify(ex1.items));
@@ -455,11 +454,10 @@ async function desktop(browser) {
     await noam.page.locator("#exam.st-waiting").waitFor({ timeout: 5000 });
     check("exam (trainee): asked again, waits for the mentor", true);
     await go(page, SEED.exam_href, "המדריך לבחינה");
-    check("exam: the history shows the earlier attempt", /חזר לחומר/.test(await page.locator(".exhistm").innerText()));
-    await ed.getByRole("button", { name: /עבר, לפתוח את הנושא הבא/ }).click();
-    check("exam: the submit button reads pass", /עבר/.test(await ed.locator('[type="submit"]').textContent()));
-    await ed.locator('[type="submit"]').click();
+    check("exam: the history shows the earlier attempt", /חזר לחומר/.test(await page.locator(".exhistm").textContent()));
+    await ed.getByRole("button", { name: "עבר", exact: true }).click();
     await page.waitForFunction((h) => location.hash !== h, SEED.exam_href);
+    check("exam: 'עבר' decides at once", (await api(page, "GET", exApi)).data.status === "passed");
     const lockedAfter = await locked();
     const opened = lockedBefore.filter((c) => lockedAfter.indexOf(c) < 0);
     check("exam: the chapters after the exam were locked", lockedBefore.length > 0, lockedBefore.length);
@@ -483,7 +481,7 @@ async function desktop(browser) {
     let native = 0;
     const onDialog = (d) => { native++; d.dismiss().catch(() => {}); };
     page.on("dialog", onDialog);
-    await go(page, "#/trainee/" + T.omer, "משימות ופטורים");
+    await go(page, "#/trainee/" + T.omer, "משימות");
     const plan = page.locator("#mplan");
     let topic = plan.locator("details.mptopic[open]").first();
     if (!(await topic.count())) { await plan.locator("details.mptopic > summary").first().click(); topic = plan.locator("details.mptopic[open]").first(); }
@@ -502,7 +500,7 @@ async function desktop(browser) {
     check("skip: the row offers 'בטל פטור'", await after.getByRole("button", { name: "בטל פטור" }).count() === 1);
     const st = (await api(page, "GET", "/api/manager/trainee/" + T.omer)).data;
     check("skip: the server has it", st.plan.some((c) => c.tasks.some((t) => t.id === tid && t.status === "skipped" && t.skip.note === "ראית את זה בעבודה")));
-    check("skip: the count shows it", /פטור/.test(await page.locator(".thead .readout").innerText()));
+    check("skip: the count shows it", /פטור/.test(await page.locator(".thead .tline").innerText()));
     /* undo */
     await after.getByRole("button", { name: "בטל פטור" }).click();
     await page.waitForFunction((id) => { const r = document.querySelector('#mplan li[data-task="' + id + '"]'); return r && !r.querySelector(".pill.skip"); }, tid);
@@ -510,9 +508,9 @@ async function desktop(browser) {
     /* a whole chapter */
     const ch = page.locator("#mplan details.mptopic[open] .mpch").first();
     const cid = await ch.getAttribute("data-ch"), n = await ch.locator("li[data-task]").count();
-    await ch.getByRole("button", { name: "פטור מכל המשימות בפרק" }).click();
+    await ch.getByRole("button", { name: "פטור לכל הפרק" }).click();
     await page.waitForSelector("#skf");
-    check("skip: the chapter confirm is the app's own dialog", (await page.textContent(".modal h2")) === "פטור מכל המשימות בפרק");
+    check("skip: the chapter confirm is the app's own dialog", /^פטור לכל ״/.test(await page.textContent(".modal h2")));
     await layoutOk(page, "skip dialog");
     await page.click('#skf [type="submit"]');
     await page.waitForFunction(([id, k]) => document.querySelectorAll('#mplan [data-ch="' + id + '"] li.skipped').length === k, [cid, n]);
@@ -827,15 +825,18 @@ async function answers(browser) {
   const row = page.locator("#ans-" + withAns.id);
   await row.locator("summary").click();
   check("answers: a task opens with its question and the answer, labelled", await row.locator(".aq").isVisible() && /תשובה \/ מה לבדוק/.test(await row.locator(".aa h4").textContent()) && (await row.locator(".aa").textContent()).length > 30);
+  await row.evaluate((d) => { d.open = false; });
   await page.fill("#aq", withAns.title);
   await page.waitForTimeout(300);
   const shown = await n();
   check("answers: the search filters", shown >= 1 && shown < all.length && !(await row.isHidden()), shown);
+  check("answers: a search that leaves a few tasks opens them", shown > 3 || await row.evaluate((d) => d.open), shown);
   await page.fill("#aq", "zzzz-nothing-matches-qq");
   await page.waitForTimeout(300);
   check("answers: no match says so", await n() === 0 && await page.locator("#anone").isVisible());
   await page.fill("#aq", "");
   const lab = all.filter((t) => t.kind === "task" && t.mode === "lab").length;
+  await page.locator("details.amore > summary").click();
   await page.selectOption("#atype", "lab");
   check("answers: the type filter", await n() === lab, (await n()) + " vs " + lab);
   await page.selectOption("#atype", "");
@@ -857,8 +858,8 @@ async function answers(browser) {
   await layoutOk(page, "answers");
   await go(page, "#/review/" + SEED.subs[0], "ההחלטה");
   const box = page.locator(".mnotes");
-  check("review: the answer box reads התשובה לשאלה and is open", /התשובה לשאלה/.test(await box.locator("summary").textContent()) && await box.evaluate((d) => d.open));
-  await box.getByRole("link", { name: "כל השאלות והתשובות" }).click();
+  check("review: the answer is shown, headed התשובה", /התשובה/.test(await box.locator("h2").textContent()) && await box.locator(".mentorbox").isVisible());
+  await box.getByRole("link", { name: "כל התשובות" }).click();
   await page.waitForFunction(() => /^#\/answers\?task=/.test(location.hash) && document.querySelector("details.ans[open]"));
   check("review: links to the task's answer", true);
   await noErrors(w, "answers");

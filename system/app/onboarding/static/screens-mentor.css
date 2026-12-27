@@ -437,3 +437,69 @@ details.ans:not([open]) .abody{display:none}
 .frun li.cur .fw{color:var(--ink)}
 .tc-stage .behind{color:var(--ink);text-decoration:underline;text-decoration-color:var(--sig);text-underline-offset:3px}
 /*block-calm-end*/
+
+/*simple-start: the simpler mentor side (Peleg, 2026-12-27: «הצד חופף יותר מדי מסובך ומסורבל ... יותר מדי טקסט»).
+  One list of what waits, rows that open their screen, decisions that act at once, the rare things closed. */
+.mband{padding:16px 22px}
+.mband .mbmark{width:44px;height:44px}
+/* "מה מחכה לך": each row ends with the action it opens */
+.mwait{padding:4px 8px;margin-bottom:24px;box-shadow:inset 0 3px 0 var(--sig)}
+.mwait .li{align-items:center}
+.mwait .li .old{color:var(--bad);font-weight:600}
+.mwait .li .go,.mtrainee .twait .li .go{font-weight:600;color:var(--accink);white-space:nowrap;padding-inline-start:6px}
+.mwait .li:hover .go{text-decoration:underline;text-underline-offset:3px}
+.mwait .empty{padding:22px 12px}
+.mroster h2{margin:0 0 12px;font-size:20px}
+/* the roster: name, topic, tasks approved, marks */
+.mdash .tcard{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id id" "stage stage" "run run" "marks marks"}
+.mdash .tcard .tc-run{align-items:center}
+.mdash .tcard .tc-run .bar{flex:1;margin:0}
+.mdash .tcard .tc-pct{min-width:7ch;padding:0;font-weight:500;color:var(--soft)}
+@media(min-width:1000px){
+  .mdash .tcards{--tcols:minmax(220px,1.2fr) minmax(160px,1fr) minmax(220px,1.4fr) minmax(200px,1.2fr)}
+  .mdash .tcard{grid-template-columns:var(--tcols);grid-template-areas:"id stage run marks";column-gap:24px;padding:14px 22px;min-height:68px;align-items:center}
+}
+.mfeed{padding:0}
+.mfeed>summary,.tmore>summary,.mexam details.card>summary{cursor:pointer;padding:14px 20px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+.mfeed>summary::-webkit-details-marker,.tmore>summary::-webkit-details-marker,.mexam details.card>summary::-webkit-details-marker,.rvmore>summary::-webkit-details-marker,.amore>summary::-webkit-details-marker{display:none}
+.mfeed>summary::before,.tmore>summary::before,.mexam details.card>summary::before,.rvmore>summary::before,.amore>summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--soft);border-width:0 0 2px 2px;transform:rotate(45deg);transition:transform .15s}
+.mfeed[open]>summary::before,.tmore[open]>summary::before,.mexam details.card[open]>summary::before,.rvmore[open]>summary::before,.amore[open]>summary::before{transform:rotate(-45deg)}
+.mfeed .list{padding:0 8px 8px}
+/* one trainee: one line of progress */
+.mtrainee .thead{padding-bottom:18px}
+.mtrainee .tline{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line2);font-variant-numeric:tabular-nums}
+.mtrainee .tline .bar{flex:1 1 200px;margin:0}
+.mtrainee .tline .tl-where b{font-size:17px}
+.mtrainee .tline .tl-n{color:var(--soft);white-space:nowrap}
+.mtrainee .tline .tl-n b{color:var(--ink)}
+.tmore{padding:0}
+.tmore>.tabs,.tmore>[data-pane],.tmore>.form{padding:0 20px 16px}
+.tmore>.tabs{padding-bottom:0}
+.tmore .trun{margin:8px 0 14px;border-top:0}
+/* review: two buttons that decide, the rest under "עוד" */
+#rv .rvdec,#exd .rvdec{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rv .rvdec .btn,#exd .rvdec .btn{min-height:46px;font-size:16px;gap:8px}
+#rv .rvdec svg,#exd .rvdec svg{width:18px;height:18px}
+#rv .rvq{margin-top:-4px}
+.rvmore>summary{cursor:pointer;color:var(--soft);font-size:14.5px;display:flex;align-items:center;gap:8px;padding:4px 0;list-style:none}
+.rvmore[open]>summary{margin-bottom:10px}
+.rvmore>*+*{margin-top:12px}
+.rvhints{white-space:nowrap}
+.mnotes .mnh{margin:0;padding:12px 18px 0;font-size:16px;color:var(--info)}
+/* exam: the decision on top, each part of the guide closed until opened */
+.mexam .exgt{margin:6px 0 0;font-size:17px;color:var(--soft);font-weight:600}
+.mexam details.exguide{padding:0}
+.mexam details.exguide>summary.exgh{margin:0;padding:16px 22px}
+.mexam details.exguide>.exgq,.mexam details.exguide>.exga{padding:0 24px 16px}
+.mexam details.card:not(.exguide){padding:0}
+.mexam details.card:not(.exguide)>:not(summary){margin:0 20px 16px}
+#exitems{display:flex;flex-direction:column;gap:10px}
+/* answers: search first, the rest under "עוד" */
+.amore{position:relative}
+.amore>summary{cursor:pointer;color:var(--soft);display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;list-style:none}
+.amore .amorein{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}
+.atools{flex-wrap:wrap}
+.atools #aq{flex:1 1 320px}
+.atools .amore{flex:1 1 100%}
+.atools .amore:not([open]){flex:0 0 auto}
+/*simple-end*/
