@@ -47,11 +47,12 @@ button,input{font:inherit;color:inherit}
 .note{font-size:13px;line-height:1.5;color:var(--soft)}
 bdi,code{unicode-bidi:isolate}code{font:400 .92em "Plex Mono",monospace;direction:ltr;display:inline-block}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.m.long b{font-size:12.5px;line-height:2.05}
 @media(max-width:760px){
 html,body{height:auto}
 #app{height:auto;min-height:100%;grid-template:auto 300px auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "nav" "side"}
 #side{border:0;border-top:1px solid var(--line);overflow:visible}
-.m{flex-basis:88px;padding:5px 9px}.m b{font-size:16px;white-space:normal}
+.m{flex-basis:88px;padding:5px 9px}.m b{font-size:16px;white-space:normal}.m.long b{font-size:12.5px;overflow-wrap:anywhere;line-height:1.5}
 }
 </style></head><body><div id="app"><div id="top" role="toolbar" aria-label="חלקי ההמחשה"></div><div id="stage"><canvas id="cv" role="img" aria-label="thin: ההבטחה, המקום האמיתי, ומה חוזר אחרי מחיקה"></canvas></div><div id="nav" aria-label="מדדים"></div><main id="side"></main></div><script>
 /* Small dependency-free 3D stage for the concept simulations (Canvas 2D, orthographic camera, painter's order).
@@ -220,7 +221,7 @@ function Sim(def) {
     while (box.children.length > m.length) box.lastChild.remove();
     m.forEach(([n, v, bad], i) => {
       const e = box.children[i] || box.appendChild(el("div", {}, el("span"), el("b")));
-      e.className = "m" + (bad ? " bad" : "");
+      e.className = "m" + (bad ? " bad" : "") + (String(v).length > 12 && !/ /.test(v) ? " long" : "");
       if (e.firstChild.textContent !== n) e.firstChild.textContent = n;
       if (e.lastChild.textContent !== String(v)) { e.lastChild.textContent = v; e.lastChild.dir = /[\u0590-\u05ff]/.test(v) ? "rtl" : "ltr"; }
     });

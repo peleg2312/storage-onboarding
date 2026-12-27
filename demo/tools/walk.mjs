@@ -280,7 +280,7 @@ check(/נועם כהן/.test(t), "drill history lists noam's drills");
 if (!QUICK) {
   await asRole("admin");
   const lchs = await page.evaluate(() => window.ONB_CONTENT.chapters.filter((c) => /lesson-frame/.test(c.html)).map((c) => c.id));
-  check(lchs.length === 16, "16 chapters carry a lesson or a simulation (" + lchs.length + ")");
+  check(lchs.length === 19, "19 chapters carry a lesson or a simulation (" + lchs.length + ")");
   for (const id of lchs) {
     await go("#/ch/" + id);
     const fr = page.locator("iframe.lesson-frame").first();

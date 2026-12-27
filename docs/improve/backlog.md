@@ -213,4 +213,4 @@ Smaller, not changed: the home's next step can jump from topic 5 to topic 12 ("×
 
 - Done: 8 simulations and 55 open questions between chapters. Sources and reasoning: `learning-research-2026-12-22.md`.
 - Fixed: the demo seeded only part of its story when opened in the morning (reviews were stamped before their submissions). It now seeds the same at any hour.
-- Next candidates for a simulation: snapshots and space (redirect-on-write), zoning and FLOGI step by step, PVC to volume in CSI.
+- Done 2026-12-27: three more simulations, `snapshots`, `fc-login`, `pvc-stuck`.

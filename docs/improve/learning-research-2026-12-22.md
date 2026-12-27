@@ -31,5 +31,10 @@ The trainee is not told "this is a motivation technique", but nothing misleads t
 | `fc-credits` | fc-flow | one slow host that hurts a healthy one |
 | `mirror-rebuild` | pflex-internals | why more nodes rebuild faster, and a second failure |
 | `io-journey` | journey | seven stations of one I/O, then five complaints to locate from the numbers |
+| `snapshots` | ontap-data | who still points to a block: overwrite, delete, which snapshot frees space, volume restore against clone |
+| `fc-login` | fc-login | four "the host sees no disk" faults to place by the tables, then one loose cable and the size of the zone |
+| `pvc-stuck` | k8s | three stuck pods to place by the event, a dead node with an RWO volume, reclaimPolicy |
+
+The last three (2026-12-27) don't repeat the 3D lessons `fc-basics`, `mds-zoning` and `csi`, which walk the normal order step by step. They start from a symptom and ask where it stopped.
 
 The numbers inside are illustrative and chosen to show the behaviour. They are not measurements from the team's systems.
