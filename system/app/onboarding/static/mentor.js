@@ -286,7 +286,7 @@
       var repHtml = rep.length ? '<section class="card mrep"><div class="hd"><h2>תגובות חדשות מנחפפים <span class="sigtag">' + rep.length + '</span></h2></div><div class="list">' + rep.map(function (r) {
           return '<a class="li" href="#/review/' + r.id + '">' + H.avatar(r.trainee, true) + '<span class="grow"><span class="t">' + esc(r.title || r.task_id) + '</span><span class="s">' + esc(r.trainee) + " · " + H.plural(r.unread, "תגובה חדשה", "תגובות חדשות") + "</span></span>" + H.subPillFor(r.status, r.kind === "exam") + "</a>";
         }).join("") + "</div></section>" : '<section class="card mrep none"><div class="hd"><h2>תגובות חדשות מנחפפים</h2></div>' + H.emptyState("אין תגובות שלא נקראו", "כשנחפף עונה על הערה, זה מופיע כאן.") + "</section>";
-      v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בכל הגשה רואים את המשימה, את התשובה לשאלה ואת מה שהנחפף ענה, ומסמנים קטעים בתשובה כדי להעיר עליהם.' +
+      v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1><p>הגשות שמחכות למשוב, מהישנה לחדשה. בהגשה מסמנים קטע בתשובה כדי להעיר עליו.' +
         (exams ? " בקשה למבחן היא פריט אחד לכל נחפף ונושא: בוחנים, ומסמנים \"עבר\" (הנושא הבא נפתח) או מה לחזור עליו." : "") + "</p></div></div>" +
         '<div class="mrvgrid"><div class="card" id="ql">' + (all.length ? '<div class="hd"><h2>ממתינות לבדיקה <span class="sigtag">' + all.length + '</span></h2><span class="small muted">מהישנה לחדשה</span></div><div class="list">' + all.map(queueItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "כשנחפף מגיש משימה, היא מופיעה כאן ומגיעה גם התראה.")) + "</div>" +
         repHtml + "</div></div>";

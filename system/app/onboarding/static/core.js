@@ -510,7 +510,7 @@ function renderLogin(msg) {
   var app = $("#app"); app.dataset.user = "";
   app.innerHTML = '<div class="login"><section class="art"><div><div class="logo" role="img" aria-label="Block">' + BLOCK_LOGO + '</div>' +
     "<h1>חפיפה לצוות האחסון</h1><p>תוכנית מחולקת לנושאים, מהיסודות ועד תקלות אמיתיות במעבדה. כל אחד בקצב שלו, עם חופף שרואה איפה הוא עומד.</p>" +
-    "<ul><li>פרקים לקריאה ומשימות בכל רמה</li><li>הגשות ומשוב מהחופף באותו מקום</li><li>תרגילי GameDay על המעבדה</li></ul></div>" +
+    "<ul><li>פרקים לקריאה ומשימות מעשיות</li><li>הגשות ומשוב מהחופף באותו מקום</li><li>תרגילי GameDay על המעבדה</li></ul></div>" +
     '<p class="small" style="opacity:.75;margin-top:30px">רץ ברשת הפנימית בלבד. בלי חיבור לאינטרנט.</p></section>' +
     '<section class="pane"><form class="form" id="loginf" autocomplete="on"><div><h2>כניסה</h2><p class="muted" style="margin:0">החשבון נפתח על ידי החופף.</p></div>' +
     (msg ? '<div class="alert info">' + esc(msg) + "</div>" : "") +

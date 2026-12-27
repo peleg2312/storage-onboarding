@@ -128,7 +128,7 @@
       var want = q.topic != null ? +String(q.topic).replace(/\D/g, "") : null, chs = d.chapters.filter(function (c) { return c.week; }).length;
       var html = '<div class="wrap tcourse"><div class="ph"><div><h1>' + (tr ? "ההתקדמות של " + esc(tr.user.display_name) : "תוכנית החפיפה") + "</h1><p>" +
         (tr ? "הפרקים שהנחפף סימן כנקראו, נושא אחרי נושא. בתוך פרק רואים ליד כל משימה את הסטטוס, ההגשות והרמזים שנפתחו." :
-          ts.length + " נושאים, " + chs + " פרקים, לפי הסדר. לוחצים על נושא כדי לראות את הפרקים שלו.") + "</p></div>" +
+          ts.length + " נושאים, " + chs + " פרקים, לפי הסדר.") + "</p></div>" +
         (tr ? '<a class="btn" href="#/trainee/' + tr.user.id + '">חזרה לכרטיס של ' + esc(tr.user.display_name) + "</a>" : "") + '</div><div class="tplan">';
       function chapterRows(g, lk) {
         return (lk && !tr ? '<p class="tlock">' + lockIcon() + "<span>" + esc(lockLine(lk)) + "</span></p>" : "") + '<div class="list">' + g.chapters.map(function (c) {
