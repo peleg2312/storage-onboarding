@@ -769,3 +769,6 @@ Peleg 15:43: «ותוסיף לחופף דרך להביא לנחפף לדלג ע�
 
 ## 2026-12-27: no daily debrief, cleanup (1.14.1)
 Peleg 16:16: «תוריד את התחקיר יומי עם החופף ותסדר דברים שלא יהיה רשום סתם». Daily debrief removed from the course (answers go in the submission; the mentor reviews there). GameDay debriefs and postmortems stay. Filler and leftovers removed on both sides; list in docs/improve/cleanup-2026-12-27.md. 149 tasks.
+
+## 2026-12-27: simpler mentor side
+Peleg: «הצד חופף יותר מדי מסובך ומסורבל ... וכל פעם למלא הכל ... יותר מדי טקסט לא אפשרי לעבוד עם זה». Home is one list "מה מחכה לך" with direct actions; review and exam decide in one click; rare fields closed under "עוד"; trainee page is one progress line, what waits and tasks by topic; add trainee has 3 fields; nav "בית". Words on screen down 60-95% per job. Before/after in docs/improve/mentor-simplify-2026-12-27.md. No API change. Tests: unit 223, ui_smoke 250, trainee_flows 338, mentor_flows 321, demo 643, demo walk 99.
