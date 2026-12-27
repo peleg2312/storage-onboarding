@@ -362,6 +362,7 @@ async function phoneSuite(browser, sandbox, scheme) {
     const a = f.locator('#drawer details[open] a').first();
     const href = await a.getAttribute('href');
     await a.click(T);
+    await shows(f, href.slice(1));
     const st = await f.evaluate(() => ({ open: document.querySelector('#drawer').classList.contains('open'), lock: document.body.classList.contains('lock') }));
     const vis = await visibleChapter(f);
     return ('#' + vis === href && !st.open && !st.lock) || JSON.stringify({ href, vis, ...st });

@@ -759,3 +759,10 @@ Peleg answered a105 to a109 and asked (15:36 to 15:40) to continue without field
 ## 2026-12-27: three more simulations (1.13.0)
 
 After "continue" (15:36) the next simulations from 1.11.0's list were built on 1.12.0: `snapshots` (NetApp 3), `fc-login` (Fibre Channel 3) and `pvc-stuck` (OpenShift 2). They start from a symptom, unlike the 3D lessons that walk the normal order. The `write-cache` step about a lost controller now says "some arrays" move to write-through. No task text changed.
+
+## 2026-12-27: mentor-only skip (1.14.0)
+Peleg 15:43: «ותוסיף לחופף דרך להביא לנחפף לדלג על שאלות ומבחנים וכזה ולנחפף שלא יהיה דרך».
+- Table `skips`; routes `POST /api/manager/trainee/:uid/skip` and `/unskip` (also `DELETE .../skip`), MANAGER only, trainee gets 403. Audit `skip.add/remove`, trainee notified.
+- A skipped task counts as done in progress, is never the next step, shows "פטור (החופף)" with the mentor's note. A skipped exam counts as passed and opens the next topic; a pending exam request leaves the queue. Reading the chapter is still required. An approved answer stays approved.
+- Mentor trainee page: card "משימות ופטורים" with skip/undo per task, exam part and chapter, own confirm dialog and optional note.
+- Demo backend mirrors it. Tests: unit 222, mentor_flows 316, trainee_flows 338, demo 643, site_clicks 102 (drawer check now waits for the route).
