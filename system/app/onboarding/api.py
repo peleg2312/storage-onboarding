@@ -209,6 +209,26 @@ def change_password(req):
     return {"ok": True}
 
 
+# ---------- skips: the mentor lets one trainee skip a task (an exam part, a whole chapter's tasks) ----------
+
+def skips_for(uid):
+    """{task_id: row} of the tasks the mentor let this trainee skip ("פטור"), with the mentor's note and name."""
+    return {r["task_id"]: r for r in db.q("""SELECT k.task_id, k.note, k.created_at, u.display_name AS by_name
+                                             FROM skips k LEFT JOIN users u ON u.id=k.by_user WHERE k.user_id=?""", (uid,))}
+
+
+def skip_out(r):
+    return {"note": r["note"] or "", "at": r["created_at"], "by": r["by_name"]} if r else None
+
+
+def shown_status(status, skipped):
+    """A task's status as people see it: a skipped task reads "skipped" unless the trainee's own answer waits for the
+    mentor or was approved (the trainee may still answer a skipped task; then the answer is what counts)."""
+    if skipped and status not in ("submitted", "approved"):
+        return "skipped"
+    return status
+
+
 # ---------- exams: a chapter after an exam stays locked until the manager approves the exam ----------
 
 def exams_for(uid):
@@ -220,9 +240,12 @@ def exams_for(uid):
         st = {r["task_id"]: r["status"] for r in db.q(
             "SELECT task_id,status FROM task_status WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(rows)),
             [uid] + [r["id"] for r in rows])}
+        sk = skips_for(uid)
         for r in rows:
             r["status"] = st.get(r["id"])
-            r["passed"] = r["status"] == "approved"
+            if r["id"] in sk and r["status"] != "approved":
+                r["status"] = "skipped"  # the mentor let the trainee skip this part: it opens the lock as a pass does
+            r["passed"] = r["status"] in ("approved", "skipped")
     return rows
 
 
@@ -323,12 +346,18 @@ def exam_state(uid, ex):
     ids = [t["id"] for t in ex["parts"]]
     st = {r["task_id"]: r["status"] for r in db.q(
         "SELECT task_id,status FROM task_status WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(ids)), [uid] + ids)}
+    sk = skips_for(uid)
+    for tid in ids:
+        if tid in sk and st.get(tid) != "approved":
+            st[tid] = "skipped"
     req = [t for t in ex["parts"] if t["kind"] == "exam"]
     reqs = [exam_request_row(r) for r in db.q("SELECT * FROM exam_requests WHERE user_id=? AND chapter_id=? ORDER BY id DESC",
                                               (uid, ex["id"]))]
     last = reqs[0] if reqs else None
     if all(st.get(t["id"]) == "approved" for t in req):
         status = "passed"
+    elif all(st.get(t["id"]) in ("approved", "skipped") for t in req):
+        status = "skipped"  # the mentor let the trainee skip the exam: the next topic opens, shown as "פטור"
     elif last and last["status"] == "pending" or any(st.get(t["id"]) == "submitted" for t in req):
         status = "waiting"
     elif last and last["status"] == "again" or any(st.get(t["id"]) == "needs_work" for t in req):
@@ -343,7 +372,8 @@ def exam_state(uid, ex):
     return {"chapter_id": ex["id"], "title": ex["title"], "topic": ex["part"], "status": status,
             "parts": [{"id": t["id"], "title": t["title"], "required": t["kind"] == "exam", "status": st.get(t["id"])}
                       for t in ex["parts"]],
-            "requests": reqs, "pending": bool(last and last["status"] == "pending"),
+            "requests": reqs, "pending": bool(last and last["status"] == "pending" and status != "skipped"),
+            "skip": skip_out(next((sk[t["id"]] for t in req if t["id"] in sk), None)) if status == "skipped" else None,
             "items": last["items"] if last and last["status"] == "again" and status == "again" else [],
             "review": review}
 
@@ -389,6 +419,7 @@ def exam_request(req, cid):
     state = exam_state(u["id"], ex)
     need(state["status"] != "passed", "כבר עברת את המבחן הזה")
     need(state["status"] != "waiting", "הבקשה כבר אצל החופף")
+    need(state["status"] != "skipped", "החופף פטר אותך מהמבחן הזה. אין צורך לבקש אותו.")
     with db.tx() as c:
         rid = c.execute("INSERT INTO exam_requests(user_id,chapter_id,note,status,created_at) VALUES(?,?,?,?,?)",
                         (u["id"], cid, note, "pending", time.time())).lastrowid
@@ -451,12 +482,23 @@ def manager_exam_decide(req, uid, cid):
 
 
 def exam_queue():
-    """Exam requests waiting for the mentor, as items of the review queue (one per trainee and topic)."""
+    """Exam requests waiting for the mentor, as items of the review queue (one per trainee and topic). An exam the
+    mentor let the trainee skip does not wait (the request comes back if the skip is undone)."""
     return [{"id": r["id"], "exam_request": r["id"], "user_id": r["user_id"], "chapter_id": r["chapter_id"], "task_id": None,
              "created_at": r["created_at"], "trainee": r["trainee"], "title": r["title"], "level": None, "kind": "exam",
              "files": 0, "note": r["note"], "href": "#/exam/%d/%s" % (r["user_id"], r["chapter_id"])}
             for r in db.q("""SELECT e.*, u.display_name trainee, c.title FROM exam_requests e JOIN users u ON u.id=e.user_id
-                             JOIN chapters c ON c.id=e.chapter_id WHERE e.status='pending' AND u.active=1 ORDER BY e.created_at""")]
+                             JOIN chapters c ON c.id=e.chapter_id WHERE e.status='pending' AND u.active=1 ORDER BY e.created_at""")
+            if not exam_skipped(r["user_id"], r["chapter_id"])]
+
+
+def exam_skipped(uid, cid):
+    """Every required part of this exam is skipped for this trainee."""
+    req = [r["id"] for r in db.q("SELECT id FROM tasks WHERE chapter_id=? AND kind='exam'", (cid,))]
+    if not req:
+        return False
+    sk = db.q("SELECT task_id FROM skips WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(req)), [uid] + req)
+    return len(sk) == len(req)
 
 
 def exam_topics(uid):
@@ -492,6 +534,14 @@ def outline(req):
             uid = int(req.query["user"])
         out["reads"] = [r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))]
         out["status"] = {r["task_id"]: r["status"] for r in db.q("SELECT task_id,status FROM task_status WHERE user_id=?", (uid,))}
+        sk = skips_for(uid)
+        for tid in sk:
+            out["status"][tid] = shown_status(out["status"].get(tid), True)
+        # skipped tasks per chapter (the mentor's "פטור"), for the chapter list
+        out["skipped"] = {}
+        for r in db.q("SELECT t.chapter_id, t.id, s.status FROM skips k JOIN tasks t ON t.id=k.task_id LEFT JOIN task_status s ON s.user_id=k.user_id AND s.task_id=k.task_id WHERE k.user_id=?", (uid,)):
+            if r["status"] != "approved":
+                out["skipped"][r["chapter_id"]] = out["skipped"].get(r["chapter_id"], 0) + 1
         # approved tasks per chapter, for the "done of total" count beside each chapter in the reader's list
         out["done"] = {r["chapter_id"]: r["n"] for r in db.q("""SELECT t.chapter_id, COUNT(*) AS n FROM task_status s JOIN tasks t ON t.id=s.task_id
                                                                 WHERE s.user_id=? AND s.status='approved' GROUP BY t.chapter_id""", (uid,))}
@@ -517,7 +567,10 @@ def task_view(t, user, for_uid=None):
     uid = for_uid or (user["id"] if not staff else None)
     if uid:
         st = db.q1("SELECT status FROM task_status WHERE user_id=? AND task_id=?", (uid, t["id"]))
-        v["status"] = st["status"] if st else None
+        sk = db.q1("""SELECT k.note, k.created_at, u.display_name AS by_name FROM skips k LEFT JOIN users u ON u.id=k.by_user
+                      WHERE k.user_id=? AND k.task_id=?""", (uid, t["id"]))
+        v["status"] = shown_status(st["status"] if st else None, bool(sk))
+        v["skip"] = skip_out(sk)
         v["hints_opened"] = [r["hint_no"] for r in db.q("SELECT hint_no FROM hint_opens WHERE user_id=? AND task_id=?", (uid, t["id"]))]
         v["submissions"] = db.q("""SELECT id,status,created_at,reviewed_at FROM submissions
                                    WHERE user_id=? AND task_id=? ORDER BY id DESC""", (uid, t["id"]))
@@ -724,7 +777,7 @@ def review_pool(uid):
     locks = chapter_locks(uid)
     reads = {r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))}
     marks = {(r["chapter_id"], r["qkey"]): r for r in db.q("SELECT * FROM self_marks WHERE user_id=?", (uid,))}
-    ids = sorted((reads | {k[0] for k in marks}) - set(locks))
+    ids = sorted((reads | {k[0] for k in marks}) - set(locks) - skipped_chapters(uid))
     out = []
     if not ids:
         return out
@@ -735,6 +788,13 @@ def review_pool(uid):
                 out.append({"chapter": c["id"], "title": c["title"], "part": c["part"] or "", "i": i, "q": x["q"], "a": x["a"],
                             "v": m["v"] if m else "", "at": m["at"] if m else 0})
     return out
+
+
+def skipped_chapters(uid):
+    """Chapters with tasks where the mentor let this trainee skip every one of them ("פטור מכל המשימות בפרק")."""
+    return {r["chapter_id"] for r in db.q("""SELECT t.chapter_id, COUNT(*) n, SUM(k.task_id IS NOT NULL) s FROM tasks t
+                                             LEFT JOIN skips k ON k.task_id=t.id AND k.user_id=? GROUP BY t.chapter_id""", (uid,))
+            if r["n"] and r["s"] == r["n"]}
 
 
 def review_round(pool, now, whole_topic=False):
@@ -1153,7 +1213,16 @@ def file_download(req, fid):
 
 # ---------- progress ----------
 
-def topic_progress(chapters, tasks, reads, st):
+def task_bucket(tid, st, skipped):
+    """Which count a task goes to: its status, or "skipped" when the mentor let the trainee skip it (an approved
+    answer still counts as approved)."""
+    status = st[tid]["status"] if tid in st else None
+    if tid in skipped and status != "approved":
+        return "skipped"
+    return status
+
+
+def topic_progress(chapters, tasks, reads, st, skipped=()):
     """Progress per topic (a chapter's `part`), topics in chapter order. What people see is topics; the weeks stay
     internal (exam gating and the manager's tracking). The current topic is the one of the first chapter, in the order
     the trainee sees (topic, then chapter), that still has something to read or to send. Library chapters (no week) are left out."""
@@ -1168,21 +1237,22 @@ def topic_progress(chapters, tasks, reads, st):
         if name not in idx:
             idx[name] = len(parts)
             parts.append({"part": name, "first": ch["id"], "chapters": 0, "read": 0, "tasks": 0,
-                          "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0})
+                          "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0, "skipped": 0})
         p = parts[idx[name]]
         p["chapters"] += 1
         p["read"] += 1 if ch["id"] in reads else 0
         for t in by_ch.get(ch["id"], []):
             p["tasks"] += 1
-            if t["id"] in st:
-                p[st[t["id"]]["status"]] += 1
+            b = task_bucket(t["id"], st, skipped)
+            if b:
+                p[b] += 1
     for p in parts:
         units = p["chapters"] + p["tasks"]
-        p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
-        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
+        p["pct"] = round(100 * (p["read"] + p["approved"] + p["skipped"]) / units) if units else 0
+        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"] + p["skipped"]) == p["tasks"]
     current = None
     for ch in topic_order(chapters):
-        sent = all(t["id"] in st and st[t["id"]]["status"] in ("submitted", "approved") for t in by_ch.get(ch["id"], []))
+        sent = all(task_bucket(t["id"], st, skipped) in ("submitted", "approved", "skipped") for t in by_ch.get(ch["id"], []))
         if ch["id"] not in reads or not sent:
             current = ch["part"] or ""
             break
@@ -1193,11 +1263,12 @@ def progress(uid, start_date=None):
     weeks, chapters = outline_data()
     reads = {r["chapter_id"]: r["read_at"] for r in db.q("SELECT chapter_id,read_at FROM chapter_reads WHERE user_id=?", (uid,))}
     st = {r["task_id"]: r for r in db.q("SELECT task_id,status,updated_at FROM task_status WHERE user_id=?", (uid,))}
+    skipped = set(skips_for(uid))
     # an optional exam part is up to the examiner, not something the trainee sends: it is left out of their plan
     tasks = db.q("""SELECT t.id,t.chapter_id,c.week FROM tasks t JOIN chapters c ON c.id=t.chapter_id
                     WHERE c.week IS NOT NULL AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam')""")
     per = {w["ord"]: {"week": w["ord"], "label": w["label"], "descr": w["descr"], "chapters": 0, "read": 0, "tasks": 0,
-                      "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0} for w in weeks}
+                      "approved": 0, "submitted": 0, "needs_work": 0, "in_progress": 0, "skipped": 0} for w in weeks}
     for ch in chapters:
         if ch["week"] in per:
             per[ch["week"]]["chapters"] += 1
@@ -1206,16 +1277,17 @@ def progress(uid, start_date=None):
         if t["week"] in per:
             p = per[t["week"]]
             p["tasks"] += 1
-            if t["id"] in st:
-                p[st[t["id"]]["status"]] += 1
+            b = task_bucket(t["id"], st, skipped)
+            if b:
+                p[b] += 1
     total = sum(p["chapters"] + p["tasks"] for p in per.values()) or 1
-    done = sum(p["read"] + p["approved"] for p in per.values())
+    done = sum(p["read"] + p["approved"] + p["skipped"] for p in per.values())
     for p in per.values():
         units = p["chapters"] + p["tasks"]
-        p["pct"] = round(100 * (p["read"] + p["approved"]) / units) if units else 0
-        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"]) == p["tasks"]
+        p["pct"] = round(100 * (p["read"] + p["approved"] + p["skipped"]) / units) if units else 0
+        p["complete"] = units > 0 and p["read"] == p["chapters"] and (p["approved"] + p["submitted"] + p["skipped"]) == p["tasks"]
     current = next((p["week"] for p in sorted(per.values(), key=lambda x: x["week"]) if not p["complete"]), None)
-    parts, current_part = topic_progress(chapters, tasks, reads, st)
+    parts, current_part = topic_progress(chapters, tasks, reads, st, skipped)
     expected = None
     if start_date:
         try:
@@ -1229,7 +1301,7 @@ def progress(uid, start_date=None):
     r = db.q1("SELECT MAX(opened_at) m FROM hint_opens WHERE user_id=?", (uid,))
     acts.append(r["m"] or 0)
     last = max(acts) or None
-    counts = {k: sum(p[k] for p in per.values()) for k in ("chapters", "read", "tasks", "approved", "submitted", "needs_work", "in_progress")}
+    counts = {k: sum(p[k] for p in per.values()) for k in ("chapters", "read", "tasks", "approved", "submitted", "needs_work", "in_progress", "skipped")}
     if current is None:
         flag = "done"
     elif not last:
@@ -1261,6 +1333,7 @@ def next_step(uid, locks):
     _, chapters = outline_data()
     reads = {r["chapter_id"] for r in db.q("SELECT chapter_id FROM chapter_reads WHERE user_id=?", (uid,))}
     sent = {r["task_id"] for r in db.q("SELECT task_id FROM task_status WHERE user_id=? AND status IN ('submitted','approved')", (uid,))}
+    sent |= set(skips_for(uid))  # a task the mentor let the trainee skip is never the next step
     tasks = {}
     for t in db.q("""SELECT t.id,t.title,t.chapter_id,t.kind,c.part FROM tasks t JOIN chapters c ON c.id=t.chapter_id
                      WHERE c.week IS NOT NULL AND NOT (t.kind='task' AND COALESCE(t.mode,'')='exam') ORDER BY t.ord"""):
@@ -1305,7 +1378,9 @@ def my_dashboard(req):
         if r:
             p["current_part"] = r["part"]
     fixes = db.q("""SELECT ts.task_id, t.title, t.chapter_id FROM task_status ts JOIN tasks t ON t.id=ts.task_id
-                    WHERE ts.user_id=? AND ts.status='needs_work' ORDER BY ts.updated_at DESC""", (u["id"],))
+                    WHERE ts.user_id=? AND ts.status='needs_work'
+                    AND NOT EXISTS (SELECT 1 FROM skips k WHERE k.user_id=ts.user_id AND k.task_id=ts.task_id)
+                    ORDER BY ts.updated_at DESC""", (u["id"],))
     feedback = db.q("""SELECT s.id, s.task_id, s.status, s.reviewed_at, t.title FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id
                        WHERE s.user_id=? AND s.reviewed_at IS NOT NULL ORDER BY s.reviewed_at DESC LIMIT 5""", (u["id"],))
     drills = db.q("SELECT id,task_id,state,started_at FROM drills WHERE trainee_id=? AND state IN ('live') ORDER BY id DESC", (u["id"],))
@@ -1401,6 +1476,7 @@ def inbox(req):
                     FROM submissions s LEFT JOIN tasks t ON t.id=s.task_id
                     WHERE s.user_id=? AND s.status='needs_work'
                     AND s.id=(SELECT MAX(id) FROM submissions s2 WHERE s2.user_id=s.user_id AND s2.task_id=s.task_id)
+                    AND NOT EXISTS (SELECT 1 FROM skips k WHERE k.user_id=s.user_id AND k.task_id=s.task_id)
                     ORDER BY s.reviewed_at DESC""", (u["id"],))
     fix_ids = {f["id"] for f in fixes}
     # an exam the mentor sent back to the material: the trainee goes over the list, then asks again
@@ -1450,7 +1526,93 @@ def manager_trainee(req, uid):
     for e in topics:  # how many chapters each exam still holds closed for this trainee
         e["locks"] = sum(1 for lk in locks.values() if lk["exam_chapter"] == e["chapter_id"])
     return {"user": public_user(t, True), "progress": p, "submissions": subs, "hints": hints,
-            "drills": drills, "reads": reads, "exams": ex, "exam_topics": topics, "locked_chapters": len(locks)}
+            "drills": drills, "reads": reads, "exams": ex, "exam_topics": topics, "locked_chapters": len(locks),
+            "plan": trainee_plan(t["id"])}
+
+
+def trainee_plan(uid):
+    """The plan's chapters that have tasks, in the order the trainee sees them, each task with this trainee's status and
+    skip: the mentor's list for "פטור" (skip) on a task, an exam part or a whole chapter."""
+    _, chapters = outline_data()
+    st = {r["task_id"]: r["status"] for r in db.q("SELECT task_id,status FROM task_status WHERE user_id=?", (uid,))}
+    sk = skips_for(uid)
+    by = {}
+    for t in db.q("SELECT id,chapter_id,title,kind,mode,level FROM tasks ORDER BY ord"):
+        by.setdefault(t["chapter_id"], []).append(t)
+    out = []
+    for c in topic_order(chapters):
+        ts = by.get(c["id"])
+        if not ts:
+            continue
+        out.append({"id": c["id"], "title": c["title"], "part": c["part"] or "", "tasks": [
+            {"id": t["id"], "title": t["title"], "kind": t["kind"], "level": t["level"], "exam": is_exam_task(t),
+             "status": shown_status(st.get(t["id"]), t["id"] in sk), "skip": skip_out(sk.get(t["id"]))} for t in ts]})
+    return out
+
+
+def skip_targets(b):
+    """The task ids of a skip request: `task_ids` (a list) and/or `chapter_id` (every task of that chapter). All must exist."""
+    ids = b.get("task_ids") or []
+    need(isinstance(ids, list) and all(isinstance(x, str) for x in ids), "task_ids צריך להיות רשימה של מזהי משימות")
+    need(len(ids) <= 300, "יותר מדי משימות בבקשה אחת")
+    ids = [x.strip() for x in ids if x.strip()]
+    cid = b.get("chapter_id")
+    if cid is not None:
+        need(isinstance(cid, str) and db.q1("SELECT 1 FROM chapters WHERE id=?", (cid,)), "אין פרק כזה", 404)
+        ids += [r["id"] for r in db.q("SELECT id FROM tasks WHERE chapter_id=? ORDER BY ord", (cid,))]
+    ids = list(dict.fromkeys(ids))
+    need(ids, "לא נבחרו משימות")
+    have = {r["id"]: r for r in db.q("SELECT id,title,chapter_id FROM tasks WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)}
+    missing = [x for x in ids if x not in have]
+    need(not missing, "אין משימה כזו: %s" % ", ".join(missing[:5]), 404)
+    return [have[x] for x in ids], cid
+
+
+def skip_what(rows, cid):
+    if cid:
+        return "כל המשימות בפרק \"%s\"" % db.q1("SELECT title FROM chapters WHERE id=?", (cid,))["title"]
+    return "\"%s\"" % rows[0]["title"] if len(rows) == 1 else "%d משימות" % len(rows)
+
+
+@route("POST", "/api/manager/trainee/:uid/skip", roles=MANAGER)
+def manager_skip(req, uid):
+    """The mentor lets this trainee skip tasks ("פטור"): `task_ids`, or `chapter_id` for a whole chapter, and an optional
+    note the trainee reads. A skipped task counts as done; a skipped exam opens the next topic. The trainee has no route
+    that adds or removes a skip."""
+    t = get_trainee(int_id(uid))
+    b = req.json()
+    rows, cid = skip_targets(b)
+    note = text_field(b.get("note"), "ההערה")
+    need(len(note) <= 1000, "ההערה ארוכה מדי (עד 1,000 תווים)")
+    u, now = req.user, time.time()
+    with db.tx() as c:
+        for r in rows:
+            c.execute("""INSERT INTO skips(user_id,task_id,by_user,note,created_at) VALUES(?,?,?,?,?)
+                         ON CONFLICT(user_id,task_id) DO UPDATE SET by_user=excluded.by_user, note=excluded.note,
+                         created_at=excluded.created_at""", (t["id"], r["id"], u["id"], note, now))
+        link = "#/ch/%s" % (cid or rows[0]["chapter_id"]) + ("" if cid or len(rows) > 1 else "?task=%s" % rows[0]["id"])
+        db.notify(c, t["id"], "skip", "החופף פטר אותך מ%s%s" % (skip_what(rows, cid), (": " + note) if note else ""), link)
+        db.audit(c, u, "skip.add", {"trainee": t["id"], "tasks": [r["id"] for r in rows], "chapter": cid, "note": bool(note)}, req.ip)
+    return {"ok": True, "skipped": [r["id"] for r in rows], "plan": trainee_plan(t["id"])}
+
+
+@route("DELETE", "/api/manager/trainee/:uid/skip", roles=MANAGER)
+def manager_unskip_delete(req, uid):
+    return manager_unskip(req, uid)
+
+
+@route("POST", "/api/manager/trainee/:uid/unskip", roles=MANAGER)
+def manager_unskip(req, uid):
+    """Undo a skip (same body as the skip): the tasks count again as the trainee's status says."""
+    t = get_trainee(int_id(uid))
+    rows, cid = skip_targets(req.json())
+    ids = [r["id"] for r in rows]
+    with db.tx() as c:
+        n = c.execute("DELETE FROM skips WHERE user_id=? AND task_id IN (%s)" % ",".join("?" * len(ids)), [t["id"]] + ids).rowcount
+        if n:
+            db.notify(c, t["id"], "skip", "החופף ביטל את הפטור מ%s" % skip_what(rows, cid), "#/ch/%s" % (cid or rows[0]["chapter_id"]))
+            db.audit(c, req.user, "skip.remove", {"trainee": t["id"], "tasks": ids, "chapter": cid}, req.ip)
+    return {"ok": True, "removed": n, "plan": trainee_plan(t["id"])}
 
 
 @route("PATCH", "/api/manager/trainee/:uid", roles=MANAGER)

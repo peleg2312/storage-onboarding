@@ -940,6 +940,92 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     eq((await as("admin", "GET", "/api/my/review")).status, 403, "not for the mentor");
   });
 
+  await section("skips: the mentor lets one trainee skip; the trainee can't", async function () {
+    var nid = userId("noam"), base = "/api/manager/trainee/" + nid;
+    // the trainee has no way to skip, for themselves or anyone
+    eq((await as("noam", "POST", base + "/skip", {task_ids: ["cases-1"]})).status, 403, "a trainee gets 403 on skip");
+    eq((await call("POST", base + "/unskip", {task_ids: ["cases-1"]})).status, 403, "a trainee gets 403 on unskip");
+    eq((await call("DELETE", base + "/skip", {task_ids: ["cases-1"]})).status, 403, "a trainee gets 403 on DELETE skip");
+    eq((await call("GET", base)).status, 403, "nor the mentor's trainee page");
+    eq(JSON.parse(store.getItem("onb-demo-state-v1")).skips, [], "nothing was saved");
+    // bad input
+    B.loginAs("admin");
+    eq((await call("POST", base + "/skip", {task_ids: ["no-such-task"]})).status, 404, "an unknown task");
+    eq((await call("POST", base + "/skip", {task_ids: []})).status, 400, "no tasks");
+    eq((await call("POST", base + "/skip", {task_ids: "cases-1"})).status, 400, "task_ids must be a list");
+    eq((await call("POST", base + "/skip", {chapter_id: "nope"})).status, 404, "an unknown chapter");
+    eq((await call("POST", base + "/skip", {task_ids: ["cases-1"], note: "x".repeat(1001)})).status, 400, "a long note");
+    eq((await call("POST", "/api/manager/trainee/" + userId("admin") + "/skip", {task_ids: ["cases-1"]})).status, 404, "only a trainee");
+    // one task: an open one noam has not touched
+    var ol = (await as("noam", "GET", "/api/outline")).json;
+    var ch = ol.chapters.filter(function (c) { return c.week && c.tasks && !ol.locked[c.id]; });
+    var tid = null;
+    ch.some(function (c) { return sh.content.tasks.some(function (t) { if (t.chapter_id === c.id && (t.kind || "task") === "task" && t.mode !== "exam" && !ol.status[t.id]) { tid = t.id; return true; } return false; }); });
+    ok(!!tid, "an open task to skip");
+    var before = (await call("GET", "/api/my")).json.progress;
+    var r = await as("admin", "POST", base + "/skip", {task_ids: [tid], note: "עשית את זה בעבודה הקודמת"});
+    eq([r.status, r.json.skipped], [200, [tid]], "the mentor skips one task");
+    var row = null;
+    r.json.plan.forEach(function (c) { c.tasks.forEach(function (t) { if (t.id === tid) row = t; }); });
+    eq([row.status, row.skip.note, row.skip.by], ["skipped", "עשית את זה בעבודה הקודמת", "דנה לוי"], "the plan shows it skipped, with the note");
+    var tv = (await as("noam", "GET", "/api/task/" + tid)).json;
+    eq([tv.status, tv.skip.note], ["skipped", "עשית את זה בעבודה הקודמת"], "the trainee opens it and reads it as skipped, with the note");
+    var my = (await call("GET", "/api/my")).json;
+    ok(!(my.next && my.next.task && my.next.task.id === tid), "not the next step");
+    eq(my.progress.counts.skipped, before.counts.skipped + 1, "counted as skipped");
+    ok(my.progress.pct >= before.pct, "progress does not go down");
+    var part = sh.content.chapters.filter(function (c) { return c.id === sh.content.tasks.filter(function (t) { return t.id === tid; })[0].chapter_id; })[0].part;
+    var pb = before.parts.filter(function (x) { return x.part === part; })[0], pa = my.progress.parts.filter(function (x) { return x.part === part; })[0];
+    eq(pa.skipped, pb.skipped + 1, "the topic counts it");
+    ok(pa.pct > pb.pct, "and its percent goes up");
+    ol = (await call("GET", "/api/outline")).json;
+    eq(ol.status[tid], "skipped", "the outline shows it");
+    ok(ol.skipped[tv.chapter_id] === 1, "the chapter list counts it");
+    var n = (await call("GET", "/api/notifications")).json.items[0];
+    eq(n.kind, "skip", "the trainee is told");
+    ok(n.text.indexOf("עשית את זה בעבודה הקודמת") >= 0, "with the note");
+    eq((await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.task_id === tid; }).length, 0, "nothing waits for review");
+    eq((await call("GET", "/api/admin/audit?action=skip.add")).json.items.length, 1, "audit log");
+    eq((await as("yael", "GET", "/api/task/" + tid)).json.skip, null, "per trainee: yael still has it");
+    // the trainee may still answer: then the answer counts
+    r = await as("noam", "POST", "/api/submissions", {task_id: tid, body: "בכל זאת"});
+    eq(r.status, 200, "the trainee may still submit");
+    eq((await call("GET", "/api/task/" + tid)).json.status, "submitted", "then it shows as submitted");
+    eq((await as("admin", "GET", "/api/manager/queue")).json.items.filter(function (x) { return x.task_id === tid; }).length, 1, "and waits for review");
+    // a skipped exam opens the next topic, shown as "פטור"
+    ol = (await as("noam", "GET", "/api/outline")).json;
+    ok(!!ol.locked["ontap-family"], "ontap-family is locked behind the PowerMax exam");
+    r = await as("admin", "POST", base + "/skip", {task_ids: ["pmax-exam-1", "pmax-exam-2"]});
+    eq(r.status, 200, "the mentor skips the PowerMax exam");
+    ol = (await as("noam", "GET", "/api/outline")).json;
+    ok(!ol.locked["ontap-family"], "the next topic opens");
+    eq((await call("GET", "/api/chapter/ontap-family")).status, 200, "the trainee can open it");
+    var ex = (await call("GET", "/api/chapter/pmax-exam")).json.exam;
+    eq([ex.status, ex.pending], ["skipped", false], "the exam reads skipped");
+    eq((await call("POST", "/api/my/exam/pmax-exam/request", {note: ""})).status, 400, "nothing to ask for");
+    var mt = (await as("admin", "GET", base)).json;
+    eq(mt.exam_topics.filter(function (e) { return e.chapter_id === "pmax-exam"; })[0].status, "skipped", "the mentor's exam list shows it");
+    // a whole chapter, then undo
+    r = await call("POST", base + "/skip", {chapter_id: "pmax-exam"});
+    eq(r.json.skipped.sort(), ["pmax-exam-1", "pmax-exam-2", "pmax-exam-3"], "the whole chapter, the optional part too");
+    r = await call("POST", base + "/unskip", {chapter_id: "pmax-exam"});
+    eq([r.status, r.json.removed], [200, 3], "undo the chapter");
+    ol = (await as("noam", "GET", "/api/outline")).json;
+    ok(!!ol.locked["ontap-family"], "the lock comes back");
+    eq((await call("GET", "/api/chapter/pmax-exam")).json.exam.status, "ready", "the exam reads ready again");
+    r = await as("admin", "DELETE", base + "/skip", {task_ids: [tid]});
+    eq([r.status, r.json.removed], [200, 1], "undo with DELETE");
+    eq((await call("GET", "/api/admin/audit?action=skip.remove")).json.items.length, 2, "undo is in the audit log");
+    eq(JSON.parse(store.getItem("onb-demo-state-v1")).skips, [], "nothing left");
+    // an older saved state (version 7, before skips) gains the list without a reseed
+    var old = sh.makeStorage(), st = JSON.parse(store.getItem("onb-demo-state-v1"));
+    delete st.skips; old.setItem("onb-demo-state-v1", JSON.stringify(st));
+    var B7 = sh.boot(old);
+    B7.loginAs("admin");
+    eq((await B7.handle("POST", base + "/skip", JSON.stringify({task_ids: [tid]}))).status, 200, "an older state can skip");
+    eq((await B7.handle("GET", base)).json.user.id, nid, "and keeps its users");
+  });
+
   await section("persistence across reload", async function () {
     B.loginAs("noam");
     var before = (await call("GET", "/api/my")).json.progress.counts;

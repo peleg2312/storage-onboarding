@@ -269,6 +269,18 @@ SELF_TABLE = """CREATE TABLE IF NOT EXISTS self_marks (
 );"""
 
 
+# The mentor lets one trainee skip a task (an exam part included): it counts as done for that trainee's progress, next
+# step and exam gating, and is shown as "פטור". Only the mentor adds or removes a row; the trainee may still answer.
+SKIP_TABLE = """CREATE TABLE IF NOT EXISTS skips (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  task_id TEXT NOT NULL,
+  by_user INTEGER REFERENCES users(id),
+  note TEXT NOT NULL DEFAULT '',
+  created_at REAL NOT NULL,
+  PRIMARY KEY (user_id, task_id)
+);"""
+
+
 def _migrate(con):
     for table, col, decl in ADDED_COLUMNS:
         have = {r[1] for r in con.execute("PRAGMA table_info(%s)" % table)}
@@ -277,6 +289,7 @@ def _migrate(con):
     con.executescript(SEEN_TABLE)
     con.executescript(EXAM_TABLE)
     con.executescript(SELF_TABLE)
+    con.executescript(SKIP_TABLE)
 
 
 def _connect():

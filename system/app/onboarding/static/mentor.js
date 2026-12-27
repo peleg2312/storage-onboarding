@@ -129,7 +129,7 @@
         '<div class="trun">' + fibre(pr, true) + '<div class="legend small muted"><span><i class="lg-cur"></i>איפה הנחפף עכשיו</span><span><i class="lg-exp"></i>השבוע לפי התוכנית</span><span class="pct">' + pr.pct + "% מהתוכנית</span></div></div>" +
         '<div class="grid g4 readout">' +
         App.stat(pr.current_week ? "שבוע " + pr.current_week : pr.flag === "done" ? "סיים" : "לא התחיל", "איפה עומד") + App.stat(pr.expected_week ? "שבוע " + pr.expected_week : "לא נקבע", "לפי התוכנית") +
-        App.stat(pr.counts.approved + "/" + pr.counts.tasks, "משימות אושרו") + App.stat(pr.counts.read + "/" + pr.counts.chapters, "פרקים נקראו") + "</div></section>" +
+        App.stat(pr.counts.approved + "/" + pr.counts.tasks, "משימות אושרו" + (pr.counts.skipped ? " · " + pr.counts.skipped + " פטור" : "")) + App.stat(pr.counts.read + "/" + pr.counts.chapters, "פרקים נקראו") + "</div></section>" +
         '<div class="grid side"><div class="stack">' +
         (waiting.length + exWait.length ? '<section class="card twait"><div class="hd"><h2>מחכה לבדיקה שלך <span class="sigtag">' + (waiting.length + exWait.length) + '</span></h2></div><div class="list">' +
           exWait.map(function (e) { return '<a class="li" href="#/exam/' + u.id + "/" + esc(e.chapter_id) + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">בקשה למבחן' + (e.last ? " · " + H.fmtDate(e.last.created_at) : "") + "</span></span>" + H.pill("warn", "ביקש מבחן") + "</a>"; }).join("") +
@@ -139,6 +139,7 @@
         '<div data-pane="reads" hidden>' + (d.reads.length ? '<div class="list">' + d.reads.map(function (x) { return '<a class="li" href="#/ch/' + esc(x.chapter_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title) + '</span></span><span class="when">' + H.ago(x.read_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("עוד לא סימן פרקים כנקראו", "")) + "</div>" +
         '<div data-pane="hints" hidden>' + (d.hints.length ? '<div class="list">' + d.hints.map(function (x) { return '<a class="li" href="#/task/' + esc(x.task_id) + "?user=" + u.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">רמז מספר ' + (x.hint_no + 1) + '</span></span><span class="when">' + H.ago(x.opened_at) + "</span></a>"; }).join("") + "</div>" : H.emptyState("לא נפתחו רמזים", "")) + "</div>" +
         '<div data-pane="drills" hidden>' + (d.drills.length ? '<div class="list">' + d.drills.map(function (x) { return '<a class="li" href="#/drill/' + x.id + '"><span class="grow"><span class="t">' + esc(x.title || x.task_id) + '</span><span class="s">' + H.fmtDate(x.created_at) + "</span></span>" + App.drillPill(x.state) + "</a>"; }).join("") + "</div>" : H.emptyState("עוד לא היו תרגילים", "")) + "</div></section>" +
+        planCard(d) +
         '<section class="card"><div class="hd"><h2>לפי שבוע</h2></div><div class="tblwrap" style="box-shadow:none"><table class="tbl wtbl"><thead><tr><th scope="col">שבוע</th><th scope="col">נושא</th><th scope="col" style="width:22%">התקדמות</th><th scope="col" class="num">פרקים</th><th scope="col" class="num">משימות</th></tr></thead><tbody>' +
         pr.weeks.map(function (w) {
           return "<tr" + (w.week === pr.current_week ? ' class="cur"' : "") + "><td><b>" + w.week + "</b>" + (w.week === pr.expected_week ? ' <span class="pill nodot planw">לפי התוכנית</span>' : "") + "</td><td>" + esc(w.descr) +
@@ -158,19 +159,103 @@
       });
       $("#reset").addEventListener("click", function () { App.resetPassword(u); });
       $("#mkdrill").addEventListener("click", function () { App.drillDialog(u.id); });
+      bindPlan(v, d);
     });
   }, {nav: "home", roles: STAFF});
+
+  /* ---------- skips ("פטור"): the mentor lets this trainee skip a task, an exam part or a whole chapter's tasks ----------
+     The plan's tasks by topic and chapter, each with its status and one quiet action. A skipped task counts as done for
+     the trainee, a skipped exam opens the next topic. Only the mentor has these actions; the server enforces it. */
+  var planOpen = {};  /* topics the mentor opened, per trainee, kept across a refresh */
+  function hasKey(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function skipTag(sk) { return '<span class="pill skip nodot"' + (sk && sk.note ? ' title="' + esc(sk.note) + '"' : "") + ">פטור</span>"; }
+  function planCard(d) {
+    var plan = d.plan || [];
+    if (!plan.length) return "";
+    var topics = [], open = planOpen[d.user.id] || {}, cur = d.progress.current_part, nSkip = 0;
+    plan.forEach(function (c) {
+      if (!topics.length || topics[topics.length - 1].part !== c.part) topics.push({part: c.part, chapters: []});
+      topics[topics.length - 1].chapters.push(c);
+      c.tasks.forEach(function (t) { if (t.skip) nSkip++; });
+    });
+    return '<section class="card mplan" id="mplan"><div class="hd"><h2>משימות ופטורים</h2><span class="small muted">' +
+      (nSkip ? H.plural(nSkip, "משימה אחת בפטור", "משימות בפטור") : "אפשר לפטור את הנחפף ממשימה, ממבחן או מכל המשימות בפרק") + "</span></div>" +
+      topics.map(function (T) {
+        var all = 0, sk = 0;
+        T.chapters.forEach(function (c) { c.tasks.forEach(function (t) { all++; if (t.skip) sk++; }); });
+        var isOpen = hasKey(open, T.part) ? open[T.part] : T.part === cur;
+        return '<details class="mptopic" data-part="' + esc(T.part) + '"' + (isOpen ? " open" : "") + '><summary><span class="grow">' + esc(T.part || "ללא נושא") + '</span><span class="small muted">' +
+          H.plural(all, "משימה אחת", "משימות") + (sk ? " · " + sk + " פטור" : "") + "</span></summary>" +
+          T.chapters.map(function (c) {
+            var allSk = c.tasks.every(function (t) { return t.skip || t.status === "approved"; }), anySk = c.tasks.some(function (t) { return t.skip; });
+            return '<div class="mpch" data-ch="' + esc(c.id) + '"><div class="mpchh"><a href="#/ch/' + esc(c.id) + "?user=" + d.user.id + '" class="grow">' + esc(c.title) + "</a>" +
+              (anySk ? '<button type="button" class="btn sm ghost" data-unskipch="' + esc(c.id) + '">בטל פטור לפרק</button>' : "") +
+              (allSk ? "" : '<button type="button" class="btn sm ghost" data-skipch="' + esc(c.id) + '">פטור מכל המשימות בפרק</button>') + "</div>" +
+              '<ul class="mptasks">' + c.tasks.map(function (t) {
+                return '<li data-task="' + esc(t.id) + '"' + (t.skip ? ' class="skipped"' : "") + ">" + (t.exam ? examPill() : H.lvl(t.level || 1)) +
+                  '<span class="grow"><span class="t">' + esc(t.title) + "</span>" + (t.skip && t.skip.note ? '<span class="s" dir="auto">' + esc(t.skip.note) + "</span>" : "") + "</span>" +
+                  (t.skip ? skipTag(t.skip) + (t.status !== "skipped" ? H.taskPill(t.status) : "") : H.taskPill(t.status)) +
+                  (t.skip ? '<button type="button" class="btn sm ghost" data-unskip="' + esc(t.id) + '">בטל פטור</button>'
+                    : t.status === "approved" ? "" : '<button type="button" class="btn sm ghost" data-skip="' + esc(t.id) + '">פטור</button>') + "</li>";
+              }).join("") + "</ul></div>";
+          }).join("") + "</details>";
+      }).join("") + "</section>";
+  }
+  function bindPlan(v, d) {
+    var card = $("#mplan", v); if (!card) return;
+    var uid = d.user.id, name = d.user.display_name, byId = {}, chs = {};
+    d.plan.forEach(function (c) { chs[c.id] = c; c.tasks.forEach(function (t) { byId[t.id] = t; }); });
+    $$("details.mptopic", card).forEach(function (x) {
+      x.addEventListener("toggle", function () { (planOpen[uid] = planOpen[uid] || {})[x.dataset.part] = x.open; });
+    });
+    card.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.skip) {
+        var t = byId[b.dataset.skip];
+        skipDialog(uid, name, {task_ids: [t.id]}, "פטור מ״" + t.title + "״", t.exam ?
+          "החלק הזה של המבחן ייחשב כעבר. כשכל החלקים החובה עברו או בפטור, הנושא הבא נפתח לנחפף." :
+          "המשימה תיחשב כגמורה בהתקדמות ולא תוצע לנחפף כצעד הבא. הוא עדיין יכול לפתוח ולהגיש אותה.", '[data-task="' + t.id + '"] button');
+      } else if (b.dataset.skipch) {
+        var c = chs[b.dataset.skipch], left = c.tasks.filter(function (x) { return !x.skip; }), ex = left.some(function (x) { return x.exam; });
+        skipDialog(uid, name, {chapter_id: c.id}, "פטור מכל המשימות בפרק", "״" + c.title + "״: " + H.plural(left.length, "משימה אחת תיחשב כגמורה", "משימות ייחשבו כגמורות") +
+          " אצל " + name + "." + (ex ? " יש בפרק מבחן: הוא ייחשב כעבר, והנושא הבא ייפתח." : ""), '[data-ch="' + c.id + '"] button');
+      } else if (b.dataset.unskip || b.dataset.unskipch) {
+        H.busy(b, true);
+        var body = b.dataset.unskip ? {task_ids: [b.dataset.unskip]} : {chapter_id: b.dataset.unskipch};
+        App.post("/api/manager/trainee/" + uid + "/unskip", body).then(function () {
+          H.toast("הפטור בוטל");
+          App.refresh(b.dataset.unskip ? '[data-task="' + b.dataset.unskip + '"] button' : '[data-ch="' + b.dataset.unskipch + '"] button');
+        }, function (x) { H.busy(b, false); H.fail(x); });
+      }
+    });
+  }
+  /* the confirm, in the app's own dialog, with an optional note the trainee reads */
+  function skipDialog(uid, name, body, title, text, focusSel) {
+    var md = H.modal("<h2>" + esc(title) + '</h2><p class="muted" style="margin-top:0">' + esc(text) + '</p><form class="form" id="skf">' +
+      '<label class="f">הערה לנחפף (לא חובה)<span class="h">' + esc(name) + ' יראה אותה ליד המשימה</span><textarea class="in" name="note" rows="2" maxlength="1000" dir="auto" placeholder="למשל: עשית את זה בעבודה הקודמת"></textarea></label>' +
+      '<div class="alert bad" id="skerr" hidden></div><div class="acts"><button type="button" class="btn" data-close>ביטול</button><button class="btn pri" type="submit">פטור</button></div></form>');
+    var f = md.el.querySelector("#skf");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var b = f.querySelector("[type=submit]"); H.busy(b, true);
+      body.note = f.elements.note.value;
+      App.post("/api/manager/trainee/" + uid + "/skip", body).then(function () {
+        md.close(); H.toast("נשמר: " + name + " פטור"); App.refresh(focusSel);
+      }, function (x) { H.busy(b, false); var er = md.el.querySelector("#skerr"); er.hidden = false; er.textContent = x.message || "השמירה נכשלה"; });
+    });
+  }
+
   /* the exams (בחנים) this trainee must pass; each one not yet approved keeps the chapters after it closed */
-  var EXAM_PILL = {passed: ["ok", "עבר"], waiting: ["warn", "ביקש מבחן"], again: ["bad", "חוזר על החומר"], ready: ["", "עוד לא ביקש"]};
+  var EXAM_PILL = {passed: ["ok", "עבר"], skipped: ["skip nodot", "פטור"], waiting: ["warn", "ביקש מבחן"], again: ["bad", "חוזר על החומר"], ready: ["", "עוד לא ביקש"]};
   function examsCard(d, u) {
     var ts = d.exam_topics || [];
     if (!ts.length) return "";
-    var passed = ts.filter(function (e) { return e.status === "passed"; }).length;
-    return '<section class="card mexams"><div class="hd"><h2>מבחנים</h2><span class="small muted">' + passed + " מתוך " + ts.length + " עברו" +
+    var passed = ts.filter(function (e) { return e.status === "passed"; }).length, skipped = ts.filter(function (e) { return e.status === "skipped"; }).length;
+    return '<section class="card mexams"><div class="hd"><h2>מבחנים</h2><span class="small muted">' + passed + " מתוך " + ts.length + " עברו" + (skipped ? " · " + skipped + " פטור" : "") +
       (d.locked_chapters ? " · " + d.locked_chapters + " פרקים עדיין נעולים לנחפף" : "") + '</span></div><div class="list">' + ts.map(function (e) {
         var x = EXAM_PILL[e.status] || EXAM_PILL.ready;
         return '<a class="li" href="#/exam/' + u.id + "/" + esc(e.chapter_id) + '">' + examPill() + '<span class="grow"><span class="t">' + esc(e.title) + '</span><span class="s">' + esc(e.topic || "") +
-          (e.attempts ? " · " + H.plural(e.attempts, "ניסיון אחד", "ניסיונות") : "") + (e.status !== "passed" && e.locks ? " · נועל " + (e.locks === 1 ? "פרק אחד" : e.locks + " פרקים") : "") + "</span></span>" + H.pill(x[0], x[1]) + "</a>";
+          (e.attempts ? " · " + H.plural(e.attempts, "ניסיון אחד", "ניסיונות") : "") + (e.status !== "passed" && e.status !== "skipped" && e.locks ? " · נועל " + (e.locks === 1 ? "פרק אחד" : e.locks + " פרקים") : "") + "</span></span>" + H.pill(x[0], x[1]) + "</a>";
       }).join("") + "</div></section>";
   }
   function tab(id, label, n, sel) { return '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + !!sel + '">' + label + '<span class="count">' + n + "</span></button>"; }
@@ -437,7 +522,8 @@
         "</div><aside class=\"rvside\">" +
         '<form class="card form" id="exd"><h2 id="exdt">ההחלטה</h2>' +
         (last && last.status !== "pending" ? '<div class="verdict ' + (last.status === "passed" ? "ok" : "warn") + '">' + (last.status === "passed" ? CK : BK) + "<span><b>" + (last.status === "passed" ? "עבר" : "חוזר על החומר") + '</b><span class="small">ההחלטה האחרונה, ' + H.fmtDate(last.decided_at) + ". החלטה חדשה תישמר כניסיון נוסף ותישלח לנחפף.</span></span></div>" : "") +
-        (!pend && ex.status !== "passed" ? '<p class="small muted rvp">' + esc(u.display_name) + " עוד לא ביקש מבחן" + (ex.status === "again" ? " שוב" : "") + ". אפשר לסמן החלטה גם בלי בקשה, למשל אחרי מבחן שנקבע בעל פה.</p>" : "") +
+        (ex.status === "skipped" ? '<p class="small muted rvp">' + esc(u.display_name) + ' פטור מהמבחן הזה, והנושא הבא פתוח לו. את הפטור מבטלים <a href="#/trainee/' + u.id + '">בכרטיס שלו</a>.</p>' : "") +
+        (!pend && ex.status !== "passed" && ex.status !== "skipped" ? '<p class="small muted rvp">' + esc(u.display_name) + " עוד לא ביקש מבחן" + (ex.status === "again" ? " שוב" : "") + ". אפשר לסמן החלטה גם בלי בקשה, למשל אחרי מבחן שנקבע בעל פה.</p>" : "") +
         '<div class="seg full dec" role="group" aria-labelledby="exdt"><button type="button" data-d="passed" aria-pressed="false">' + CK + "עבר, לפתוח את הנושא הבא</button>" +
         '<button type="button" data-d="again" aria-pressed="false" class="fail">' + BK + "לחזור על החומר</button></div>" +
         '<div id="exitems" hidden><label class="f">מה לחזור עליו<span class="h" id="exih">שורה לכל נושא. חובה. שם של פרק בשורה הופך לקישור אצל הנחפף.</span><textarea class="in" name="items" rows="6" dir="auto" placeholder="למשל: zoning ב-enhanced mode"></textarea></label>' +

@@ -725,6 +725,50 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
     await actx.close();
   });
 
+  /* ================= skips ("פטור"): the mentor lets the trainee skip; the trainee has no such control ================= */
+  await step("skip", async () => {
+    const [yu, ypw] = SEED.trainees[1];
+    const yApi = await apiLogin(yu, ypw);
+    const yid = SEED.ids[yu];
+    /* the trainee can't create or remove a skip, for themselves or anyone */
+    for (const p of ["/skip", "/unskip"]) {
+      const r = await yApi("POST", "/api/manager/trainee/" + yid + p, { task_ids: [SEED.tasks[2]] }).then(() => 200, (e) => +(e.message.match(/ (\d{3}) /) || [])[1]);
+      check("skip: a trainee gets 403 on " + p, r === 403, r);
+    }
+    /* the mentor skips one task with a note, and a whole chapter the trainee has not touched */
+    const t3 = SEED.tasks[2], t3ch = (await yApi("GET", "/api/task/" + t3)).chapter_id;
+    await admin("POST", "/api/manager/trainee/" + yid + "/skip", { task_ids: [t3], note: "עשית את זה בעבודה הקודמת" });
+    const ol = await yApi("GET", "/api/outline");
+    const whole = ol.chapters.find((c) => c.week && c.tasks >= 2 && !ol.locked[c.id] && c.id !== t3ch && !Object.keys(ol.status).some((k) => k.indexOf(c.id + "-") === 0));
+    await admin("POST", "/api/manager/trainee/" + yid + "/skip", { chapter_id: whole.id });
+    const sctx = await browser.newContext({ locale: "he-IL", viewport: DESKTOP });
+    const sp = await sctx.newPage(); const sw = watch(sp);
+    await login(sp, yu, ypw);
+    await go(sp, "#/ch/" + t3ch + "?task=" + t3);
+    const card = sp.locator("#task-" + t3);
+    await card.waitFor();
+    const ctext = await card.innerText();
+    check("skip: the task card shows the grey 'פטור (החופף)' tag", await card.locator(".pill.skip").first().innerText() === "פטור (החופף)", ctext.slice(0, 120));
+    check("skip: the task card shows the mentor's note", /עשית את זה בעבודה הקודמת/.test(ctext));
+    check("skip: the trainee can still read and answer it", await card.locator(".tb").count() === 1 && await card.locator("form.sub").count() === 1);
+    check("skip: the tag is grey, not a colour", await card.locator(".pill.skip").first().evaluate((e) => { const c = getComputedStyle(e).color.match(/\d+/g).map(Number); return Math.max(...c) - Math.min(...c) < 30; }));
+    const ctrl = await sp.evaluate(() => [...document.querySelectorAll("button, [role=button], input[type=submit]")].filter((b) => { const c = b.cloneNode(true); c.querySelectorAll(".pill").forEach((x) => x.remove()); return /פטור/.test(c.textContent) || b.matches("[data-skip],[data-skipch],[data-unskip],[data-unskipch]"); }).length);
+    check("skip: no skip control anywhere for the trainee", ctrl === 0, ctrl);
+    check("skip: the chapter list marks the whole skipped chapter", /פטור \(החופף\)/.test(await sp.locator('#toc a[href="#/ch/' + whole.id + '"]').innerText()));
+    await pageOk(sp, sw, "skipped task");
+    await go(sp, "#/ch/" + whole.id);
+    check("skip: the chapter's line says it is all skipped", /פטור מכל המשימות בפרק/.test(await sp.locator(".chpos").innerText()));
+    check("skip: every task of the skipped chapter shows the tag", await sp.locator("#chbody .task .pill.skip").count() === whole.tasks);
+    await go(sp, "#/course");
+    const row = sp.locator('.tplan a[href="#/ch/' + whole.id + '"]');
+    if (!(await row.isVisible())) await sp.locator(".tplan > section:has(a[href='#/ch/" + whole.id + "']) .thd").click();
+    check("skip: the plan's chapter list shows the tag", /פטור \(החופף\)/.test(await row.innerText()));
+    check("skip: no skip control on the plan", await sp.locator("button:has-text('פטור'), [data-skip], [data-skipch]").count() === 0);
+    await pageOk(sp, sw, "plan with a skipped chapter");
+    await admin("POST", "/api/manager/trainee/" + yid + "/unskip", { chapter_id: whole.id });
+    await sctx.close();
+  });
+
   /* ================= progress made visible (loop 5): a finished topic, self-check marks, the exact place ================= */
   await step("progress", async () => {
     const [ou, opw] = SEED.trainees[2];
