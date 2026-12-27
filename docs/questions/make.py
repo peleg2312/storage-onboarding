@@ -289,14 +289,14 @@ def main():
                                 "למה" if a.get("round", 1) >= 3 else "מה הנחתי", tx(a.get("assumed", "")), "משימות" if a.get("round", 1) >= 3 else "איפה זה משפיע", html.escape(a.get("where", "")), html.escape(a["id"])))
             parts.append("</ol>")
           return "".join(parts)
-        fresh = [a for a in A if a.get("round", 1) > 1]
-        done = [a for a in A if a.get("round", 1) == 1]
+        fresh = [a for a in A if a.get("round", 1) > 1 and not a.get("closed")]
+        done = [a for a in A if a not in fresh]
         if fresh:
             body = ('<p><b>%d שאלות חדשות</b>, שמחכות לך. "נכון" = כן, לעשות.</p>%s'
                     '<details class="old"><summary>%d השאלות הקודמות (כבר ענית, אפשר לשנות)</summary>%s</details>') % (len(fresh), render(fresh), len(done), render(done))
         else:
             body = '<details class="old"><summary>%d השאלות שכבר ענית (אפשר לשנות)</summary>%s</details>' % (len(A), render(A))
-        asks = ('<div class="asks" id="asks"><h2><bdi>השאלות על הסביבה שלכם</bdi></h2><p>%d דברים שהחומר, המשימות והתשובות מניחים על הסביבה שלכם, ולא אישרת. '
+        asks = ('<div class="asks" id="asks"><h2><bdi>השאלות על הסביבה שלכם</bdi></h2><p>%d דברים שהחומר, המשימות והתשובות מניחים על הסביבה שלכם. '
                 'מסמנים נכון / לא נכון / לא בטוח, ואם לא נכון כותבים מה כן. ענית על <b id="a-done">0</b>. <span id="ast" role="status"></span></p>%s</div>') % (len(A), body)
         nav.append('<a href="#asks">השאלות על הסביבה</a>')
     page = ('<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">'
@@ -306,7 +306,7 @@ def main():
             '<button id="ans" aria-pressed="false">הצגת תשובות</button><button id="th" aria-pressed="false" aria-label="מצב כהה">מצב כהה</button></div></div>'
             '<div class="bar2"><span>סומנו <b id="c-all">0</b> מתוך %d · רלוונטי <b id="c-ok">0</b> · ככה ככה <b id="c-half">0</b> · לא רלוונטי <b id="c-no">0</b></span><button id="unm" aria-pressed="false">רק מה שלא סומן</button><button id="copy">העתקת סיכום</button><span id="st" role="status"></span></div>'
             '<nav aria-label="נושאים">%s</nav></header><main><h1>השאלות בחפיפה</h1>'
-            '<p class="lead">כל %d המשימות בנוסח שהנחפף מקבל, לפי הנושאים ובסדר שבו לומדים. <b>סבב שני (אחרי העדכונים של 20.12): הסימונים מתחילים מאפס, והסימונים מהסבב הקודם נשמרו אצלי.</b> ליד כל משימה מסמנים רלוונטי, ככה ככה או לא רלוונטי, ואפשר להוסיף הערה. הסימונים נשמרים, ו-Claude קורא אותם. התשובות של החופף מוסתרות מאחורי "הצגת תשובות".</p>'
+            '<p class="lead">כל %d המשימות בנוסח שהנחפף מקבל, לפי הנושאים ובסדר שבו לומדים. <b>סבב שני (אחרי הקיצור של 27.12): הסימונים מתחילים מאפס, והסימונים מהסבב הקודם נשמרו אצלי.</b> ליד כל משימה מסמנים רלוונטי, ככה ככה או לא רלוונטי, ואפשר להוסיף הערה. הסימונים נשמרים, ו-Claude קורא אותם. התשובות של החופף מוסתרות מאחורי "הצגת תשובות".</p>'
             '<div id="out"><textarea id="outText" readonly aria-label="סיכום הסימונים"></textarea><p id="outNote"></p></div>%s</main><script>%s</script></body></html>\n') % (CSS, n, "".join(nav), n, asks + "".join(out), JS + MJS + AJS)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(page)

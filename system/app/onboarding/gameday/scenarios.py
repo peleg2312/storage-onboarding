@@ -237,8 +237,10 @@ class MdsZoneMember(Scenario):
 class MdsPortShut(Scenario):
     key, task_id, kind = "02-mds-port-shut", "gameday-2", "mds"
     title = "shutdown לפורט F ב-MDS"
-    what = "עושה shutdown לפורט F אחד של host. ה-zoning לא משתנה."
-    params = [P("interface", "Interface", IFACE, obj=True, example="fc1/5")]
+    what = "עושה shutdown לפורט F אחד: פורט של ה-NetApp ב-lab, או פורט של host אחד. ה-zoning לא משתנה."
+    params = [P("interface", "Interface", IFACE, obj=True, example="fc1/5"),
+              P("port_type", "מה מחובר לפורט", r"^[a-z]+$", required=False, example="array", choices=["array", "host"],
+                help="array: פורט של מערך ב-lab, עם ה-LIFs שלו. host: פורט של host אחד")]
     confirm = "interface"
 
     def plan(self, action, p):
@@ -247,9 +249,12 @@ class MdsPortShut(Scenario):
             return [("identity", "show switchname"), ("read", "show interface %s" % i),
                     ("guard", "עוצר אם הפורט לא במצב F (E, TE, NP), לא למעלה, או חבר ב-port-channel"),
                     ("read", "show flogi database interface %s" % i),
-                    ("guard", "עוצר אם על הפורט יש יותר מ-FLOGI אחד (uplink של NPV או NPIV: shutdown ינתק הרבה hosts)"),
-                    ("read", "show fcns database fcid <FCID> detail vsan <VSAN>"),
-                    ("guard", "עוצר אם המכשיר על הפורט אינו initiator (פורט של מערך משרת הרבה hosts)"),
+                    ("read", "show fcns database fcid <FCID> detail vsan <VSAN>")] + (
+                   [("guard", "עוצר אם אחד ה-logins על הפורט הוא initiator, או אם אף אחד מהם לא target (צריך פורט של מערך)"),
+                    ("guard", "כל ה-LIFs שעל הפורט נופלים יחד. בודקים קודם שלכל host יש עוד נתיב Active")]
+                   if p.get("port_type") == "array" else
+                   [("guard", "עוצר אם על הפורט יש יותר מ-FLOGI אחד (uplink של NPV או NPIV: shutdown ינתק הרבה hosts)"),
+                    ("guard", "עוצר אם המכשיר על הפורט אינו initiator (פורט של מערך משרת הרבה hosts)")]) + [
                     ("change", "conf t ; interface %s ; shutdown" % i), ("verify", "show interface %s brief" % i)]
         return [("identity", "show switchname"), ("read", "show interface %s" % i),
                 ("guard", "מדלג אם הפורט כבר לא administratively down (הנחפף כבר תיקן)"),
@@ -260,7 +265,7 @@ class MdsPortShut(Scenario):
         out = d.show("show interface %s" % i)
         log.read("show interface %s" % i, out)
         if re.search(r"port-channel", out, re.I) and re.search(r"[Bb]elongs to", out):
-            raise Refused("הפורט חבר ב-port-channel. התרחיש עובד רק על פורט F של host.")
+            raise Refused("הפורט חבר ב-port-channel. התרחיש עובד רק על פורט F בודד.")
         mode = re.search(r"Port mode is ([A-Za-z]+)", out)  # "Port mode is F, FCID is 0x..."
         if not mode or mode.group(1).upper() != "F":
             raise Refused("הפורט לא במצב F (נמצא: %s). התרחיש לא נוגע ב-E, TE או NP." % (mode.group(1) if mode else "לא ידוע"))
@@ -268,6 +273,34 @@ class MdsPortShut(Scenario):
             raise Refused("הפורט לא למעלה כרגע, אין מה לשבור")
         fl = d.show("show flogi database interface %s" % i)
         log.read("show flogi database interface %s" % i, fl)
+        if p.get("port_type") == "array":
+            self._array_port(d, i, fl, log)
+        else:
+            self._host_port(d, i, fl, log)
+        cmds = ["interface %s" % i, "shutdown"]
+        log.change(" ; ".join(cmds))
+        d.conf(cmds)
+        log.verify("show interface %s brief" % i, d.show("show interface %s brief" % i))
+        return {}
+
+    def _array_port(self, d, i, fl, log):
+        """A lab storage port: the physical port plus its LIFs (NPIV). Every login must be a non-initiator."""
+        rows = re.findall(r"^\s*%s\s+(\d+)\s+(0x[0-9A-Fa-f]+)\s" % re.escape(i), fl, re.M)
+        m = re.search(r"Total number of flogi\s*=\s*(\d+)", fl)
+        if not rows or (m and int(m.group(1)) != len(rows)):
+            raise Refused("לא הצלחתי לקרוא את כל ה-logins של הפורט מ-show flogi, אז אי אפשר לוודא שזה פורט של מערך.")
+        targets = 0
+        for vsan, fcid in rows:
+            cmd = "show fcns database fcid %s detail vsan %s" % (fcid, vsan)
+            ns = d.show(cmd)
+            log.read(cmd, ns)
+            if re.search(r":[^\s,]*(init|both)", ns, re.I):
+                raise Refused("על הפורט יש login של initiator, ולכן זה לא פורט של מערך בלבד. לא נוגעים בו.")
+            targets += 1 if re.search(r":[^\s,]*target", ns, re.I) else 0
+        if not targets:
+            raise Refused("אף login על הפורט לא רשום ב-name server כ-target, אז אי אפשר לוודא שזה פורט של מערך.")
+
+    def _host_port(self, d, i, fl, log):
         m = re.search(r"Total number of flogi\s*=\s*(\d+)", fl)
         n = int(m.group(1)) if m else len(re.findall(r"^\s*%s\s+\d+\s+0x" % re.escape(i), fl, re.M))
         if n != 1:
@@ -283,12 +316,7 @@ class MdsPortShut(Scenario):
         if re.search(r"(scsi-fcp|nvme)[^\s,]*:[^\s,]*target", ns, re.I) or not re.search(r":[^\s,]*init", ns, re.I):
             # a storage port is an F port too, and every host zoned to it would lose that path
             raise Refused("המכשיר על הפורט לא רשום ב-name server כ-initiator בלבד (אולי פורט של מערך). "
-                          "shutdown שלו יפגע בכל ה-hosts שעובדים מולו. התרחיש עובד רק על פורט של host.")
-        cmds = ["interface %s" % i, "shutdown"]
-        log.change(" ; ".join(cmds))
-        d.conf(cmds)
-        log.verify("show interface %s brief" % i, d.show("show interface %s brief" % i))
-        return {}
+                          "shutdown שלו יפגע בכל ה-hosts שעובדים מולו. אם זה פורט של ה-NetApp ב-lab, בוחרים array.")
 
     def run_restore(self, d, p, saved, log):
         i = p["interface"]

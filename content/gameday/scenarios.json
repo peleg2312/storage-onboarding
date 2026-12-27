@@ -133,30 +133,30 @@
       "task_id": "gameday-2",
       "chapter_id": "gameday",
       "level": 5,
-      "title": "הנתיבים דרך HBA אחד נעלמו",
+      "title": "הנתיבים ל-LIF אחד נעלמו",
       "environment": "Cisco MDS",
       "environment_short": "Cisco MDS",
       "object": "פורט F אחד",
       "object_detail": null,
       "object_detail_html": null,
       "what_breaks": "הפורט ב-shutdown",
-      "trainee_view_html": "<strong>מה רואים:</strong> צוות VMware: \"ב-host אחד של ה-lab נעלמו כל הנתיבים שעוברים דרך vmhba אחד. ה-vmhba השני עובד.\" ב-vCenter, בלשונית Paths, הנתיבים דרך ה-vmhba הזה Dead.",
+      "trainee_view_html": "<strong>מה רואים:</strong> צוות VMware: \"בשני ה-hosts של ה-lab נעלם אותו נתיב ל-datastore. שאר הנתיבים עובדים.\" ב-vCenter, בלשונית Paths, הנתיב ל-Target אחד Dead בשני ה-hosts.",
       "trainee_task_html": null,
       "hints": [
         {
           "label": "רמז 1",
-          "html": "<p>האם כל הנתיבים החסרים עוברים דרך אותו vmhba? אם כן, חפשו משהו שקרה לכבל או לפורט בקצה השני שלו.</p>"
+          "html": "<p>מה משותף לנתיבים החסרים בשני ה-hosts, ה-vmhba או ה-Target? חפשו משהו שקרה לפורט של מה שמשותף.</p>"
         },
         {
           "label": "רמז 2",
-          "html": "<p>מצאו לאיזה פורט ב-MDS ה-vmhba מחובר, לפי ה-WWPN שלו. מה הסטטוס של הפורט, ומה הסיבה שהסוויץ' נותן?</p>"
+          "html": "<p>ה-Target הוא LIF של ה-NetApp. הוא כבר לא ב-FLOGI, אז איך יודעים באיזה פורט הוא היה? השוו לפורטים של ה-NetApp ב-<code>show interface brief</code>, או למפה מ-<a href=\"#ontap-lab\">NetApp 7</a>. מה הסטטוס של הפורט, ומה הסיבה שהסוויץ' נותן?</p>"
         },
         {
           "label": "רמז 3",
           "html": "<p><code>show interface fc1/5 brief</code>, ואז <code>show logging log | include fc1/5</code> כדי לראות מתי ולמה הפורט ירד.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> מריץ <code>shutdown</code> על פורט F אחד, פורט שמחובר ל-host. החופף בוחר פורט של host ב-lab. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים שב-port-channel. ה-vmhba מאבד את הלינק, וה-host נשאר עם נתיבים רק דרך ה-vmhba השני.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend\n</code></pre></div>\n<p><strong>איך בודקים:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-vmhba. ב-vCenter, אחרי Rescan Storage, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>מה ההבדל בפלט בין Administratively down לבין לינק שנפל בגלל כבל?</li><li>איך מוצאים מי עשה shutdown ומתי?</li></ul>",
+      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> מריץ <code>shutdown</code> על פורט F אחד. החופף בוחר את הפורט של LIF אחד של ה-NetApp ב-lab. שני ה-hosts מאבדים את הנתיב ל-LIF הזה, ונשארים עם שאר הנתיבים. אם על אותו פורט פיזי יש עוד LIFs, גם הנתיבים אליהם נופלים, ולכן בודקים לפני כן ב-<code>show flogi database interface fc1/5</code>. הסקריפט מסרב לפורטים מסוג E, TE ו-NP ולפורטים שב-port-channel.</p>\n<p><strong>אפשר גם בצד ה-host:</strong> רק ה-ESX שלנו יושבים מאחורי ה-FI הזה, ולכן מותר לכבות ב-MDS את ה-port-channel של ה-FI ב-fabric אחד. עושים את זה ביד, כי הסקריפט מסרב ל-port-channel. הסימפטום אז אחר: בשני ה-hosts נופלים כל הנתיבים של ה-vmhbas ב-fabric הזה. לפני כן בודקים שה-fabric השני תקין, ובסוף מחזירים ב-<code>no shutdown</code>.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/break.sh --target lab-mds --interface fc1/5 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5\n./02-mds-port-shut/restore.sh --target lab-mds --interface fc1/5 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong></p>\n<div class=\"code\"><pre dir=\"ltr\"><code>show interface fc1/5 brief\nconf t\n interface fc1/5\n  no shutdown\nend\n</code></pre></div>\n<p><strong>איך בודקים:</strong> <code>show interface fc1/5 brief</code> מראה up במצב F, ו-<code>show flogi database interface fc1/5</code> מראה את ה-WWPN של ה-LIF. ב-vCenter, אחרי Rescan Storage, כל הנתיבים Active.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>מה ההבדל בפלט בין Administratively down לבין לינק שנפל בגלל כבל?</li><li>איך מוצאים מי עשה shutdown ומתי?</li></ul>",
       "what_the_script_changes": null,
       "commands": {
         "break_dry_run": [
@@ -785,7 +785,7 @@
       "object_detail": null,
       "object_detail_html": null,
       "what_breaks": "host I/O limit נמוך על ה-SG",
-      "trainee_view_html": "<strong>מה רואים:</strong> בעלי <code>gd-lab-app02</code>: \"האפליקציה איטית מאז הצהריים.\" ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency עלה פי כמה. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.",
+      "trainee_view_html": "<strong>מה רואים:</strong> בעלי <code>gd-lab-app02</code>: \"העתקת קבצים בתוך ה-VM נתקעת מאז הצהריים.\" ב-vCenter, בביצועים של ה-datastore <code>gd_lab_ds1</code>, ה-latency קופץ בכל פעם שה-VM עובד. datastores אחרים מאותו PowerMax, על אותם hosts, נראים רגילים. ב-vROps רק <code>gd_lab_ds1</code> בולט ב-latency. ב-Events אין שגיאות, וכל הנתיבים Active.",
       "trainee_task_html": null,
       "hints": [
         {
@@ -794,21 +794,21 @@
         },
         {
           "label": "רמז 2",
-          "html": "<p>בביצועים של ה-SG ב-Unisphere: ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>"
+          "html": "<p>בביצועים של ה-SG ב-Unisphere: יש נקודות שבהן ה-IOPS נעצר על מספר עגול? מה מראה Host IO Limit % Time Exceeded?</p>"
         },
         {
           "label": "רמז 3",
           "html": "<p>ב-Unisphere, Storage &gt; Storage Groups, פותחים את הפרטים של ה-SG ובודקים את ה-Host I/O Limits.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> מגדיר host I/O limit של N IOPS (תקרה לכל ה-SG) על SG אחד, דרך Unisphere REST. ה-SG ייעודי ל-GameDay של קלאסטר הבדיקות, ושמו מתאים לתבנית ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). החופף מכין SG כזה שמחזיק רק את ה-devices של datastore אחד של קלאסטר הבדיקות (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>שימו לב:</strong> ה-PowerMax הוא מערך ייצור, לא lab. הסקריפט עובד דרך Unisphere REST (בלי Solutions Enabler ו-symcli) ונוגע רק ב-SG הייעודי: לא ב-parent, בפורט, ב-director או במערך. ה-SID נלקח מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק שה-SG קיים במערך הזה. הוא מסרב ל-SG שלא מתאים לתבנית או שב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם; אם מישהו שם ערך אחר, הוא לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הכנה:</strong> בלי עומס אין סימפטום. על VM ב-<code>gd_lab_ds1</code> מריצים עומס I/O (למשל <code>fio</code>, כמו במשימה \"host I/O limit: IOPS מול MB/s\" בפרק PowerMax 6), מודדים כמה IOPS הוא מגיע, ובוחרים <code>--iops</code> של בערך חצי מזה, בכפולות של 100.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong> ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). רק על ה-SG הזה.</p>\n<p><strong>איך בודקים:</strong> בפרטי ה-SG אין Host I/O Limit, ה-Host IO Limit % Time Exceeded יורד ל-0, וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores תוך דקה או שתיים. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li><li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li></ul>",
+      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> מגדיר host I/O limit של N IOPS (תקרה לכל ה-SG) על SG אחד, דרך Unisphere REST. ה-SG ייעודי ל-GameDay של קלאסטר הבדיקות, ושמו מתאים לתבנית ב-<code>lab-targets.conf</code> (למשל מתחיל ב-<code>gd_lab_</code>). החופף מכין SG כזה שמחזיק רק את ה-devices של datastore אחד של קלאסטר הבדיקות (בדוגמה <code>gd_lab_sg1</code> מאחורי <code>gd_lab_ds1</code>), בלי host I/O limit קיים, ולא parent SG.</p>\n<p><strong>שימו לב:</strong> ה-PowerMax הוא מערך ייצור, לא lab. הסקריפט עובד דרך Unisphere REST (בלי Solutions Enabler ו-symcli) ונוגע רק ב-SG הייעודי: לא ב-parent, בפורט, ב-director או במערך. ה-SID נלקח מ-<code>lab-targets.conf</code>, ולפני <code>--apply</code> הסקריפט בודק שה-SG קיים במערך הזה. הוא מסרב ל-SG שלא מתאים לתבנית או שב-deny list, ל-SG שלא קיים, ל-SG שכבר יש עליו host I/O limit (IOPS או MB/s), ול-parent SG עם child SGs. ה-restore מחזיר NOLIMIT רק אם הערך עדיין מה שה-break שם; אם מישהו שם ערך אחר, הוא לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הכנה:</strong> לא מריצים fio או עומס אחר על ה-PowerMax. במקום זה בוחרים את המגבלה הנמוכה ביותר, 100 IOPS, כך שגם עבודה רגילה של VM אחת (הפעלה מחדש, או העתקה של תיקייה קטנה בתוך ה-guest) מגיעה אליה. אחרי ה-break מפעילים מחדש את ה-VM, כמה פעמים אם צריך, כדי שיהיו נקודות בגרף. אם ה-latency בקושי זז, מראים לנחפף רק את התלונה: ההוכחה היא ה-limit בפרטי ה-SG ו-Host IO Limit % Time Exceeded.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 100\n./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1\n./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1 --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong> ב-Unisphere: Storage &gt; Storage Groups, בוחרים את <code>gd_lab_sg1</code>, פותחים את Host I/O Limits (Set Host I/O Limits) ומבטלים את מגבלת ה-IOPS (NOLIMIT). רק על ה-SG הזה.</p>\n<p><strong>איך בודקים:</strong> בפרטי ה-SG אין Host I/O Limit, ה-Host IO Limit % Time Exceeded יורד ל-0, וה-IOPS כבר לא נעצר על המספר העגול. ב-vCenter ה-latency של <code>gd_lab_ds1</code> חוזר לרמה של שאר ה-datastores. <code>restore.sh</code> מדפיס שהמגבלה כבר הוסרה ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>למה ב-vCenter לא הייתה שום שגיאה, וכל הנתיבים נשארו Active?</li><li>באיזה מדד, בכל כלי, רואים שזו מגבלה על ה-SG ולא מערך עמוס?</li></ul>",
       "what_the_script_changes": null,
       "commands": {
         "break_dry_run": [
-          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300"
+          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 100"
         ],
         "break_apply": [
-          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 300 --apply"
+          "./11-pmax-sg-host-io-limit/break.sh --target lab-pmax --sg gd_lab_sg1 --iops 100 --apply"
         ],
         "restore_dry_run": [
           "./11-pmax-sg-host-io-limit/restore.sh --target lab-pmax --sg gd_lab_sg1"
@@ -1318,7 +1318,7 @@
       },
       {
         "scenario": "02-mds-port-shut",
-        "label": "02 הנתיבים דרך HBA אחד נעלמו",
+        "label": "02 הנתיבים ל-LIF אחד נעלמו",
         "cases": [
           "Case 44"
         ]

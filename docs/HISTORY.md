@@ -751,3 +751,7 @@ Way of working
 ## 2026-12-22: learning research and simulations (1.11.0)
 
 Peleg (05:46): research how people learn and come to love a subject, apply it without the trainee noticing, stay professional and serious, keep the questions and the reading, and look for more demonstrations like the 3D lessons. Done: `docs/improve/learning-research-2026-12-22.md`, 8 simulations, an open question at the end of 55 chapters. No task text changed. Also fixed: the demo's story was incomplete when opened in the early morning.
+
+## 2026-12-27: Peleg's answers, shorter tasks (1.12.0)
+
+Peleg answered a105 to a109 and asked (15:36 to 15:40) to continue without field stories, to cut long tasks to their main point, to say where Linux is used, and to create fewer datastores and other objects. Done: `docs/questions/decisions-2026-12-27.md`. No task was removed (still 149). The GameDay 02 scenario got `port_type` (`array` or `host`), because it used to refuse NetApp ports.

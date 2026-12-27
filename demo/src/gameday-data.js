@@ -178,7 +178,7 @@ window.ONB_GAMEDAY = {
      "pattern": "^([0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}$|^[A-Za-z0-9_.-]{1,64}$",
      "object": true,
      "required": true,
-     "example": "lab_esx02_hba1",
+     "example": "lab_host1_hba1",
      "help": "",
      "choices": null,
      "range": null
@@ -204,7 +204,7 @@ window.ONB_GAMEDAY = {
    "task_id": "gameday-2",
    "kind": "mds",
    "title": "shutdown לפורט F ב-MDS",
-   "what": "עושה shutdown לפורט F אחד של host. ה-zoning לא משתנה.",
+   "what": "עושה shutdown לפורט F אחד: פורט של ה-NetApp ב-lab, או פורט של host אחד. ה-zoning לא משתנה.",
    "params": [
     {
      "name": "interface",
@@ -215,6 +215,20 @@ window.ONB_GAMEDAY = {
      "example": "fc1/5",
      "help": "",
      "choices": null,
+     "range": null
+    },
+    {
+     "name": "port_type",
+     "label": "מה מחובר לפורט",
+     "pattern": "^[a-z]+$",
+     "object": false,
+     "required": false,
+     "example": "array",
+     "help": "array: פורט של מערך ב-lab, עם ה-LIFs שלו. host: פורט של host אחד",
+     "choices": [
+      "array",
+      "host"
+     ],
      "range": null
     }
    ],
@@ -912,12 +926,12 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:03\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:02\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n"
      },
      {
       "k": "read",
       "t": "show zoneset active vsan ⟦vsan⟧",
-      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 21:00:00:24:ff:4c:aa:03]\n  * fcid 0x0b0001 [pwwn 50:00:09:73:00:12:34:06]\n"
+      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0b0001 [pwwn 50:00:09:73:00:12:34:06]\n  zone name z_esx03_pmax vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 21:00:00:24:ff:4c:aa:03]\n  * fcid 0x0b0001 [pwwn 50:00:09:73:00:12:34:06]\n"
      },
      {
       "k": "info",
@@ -964,7 +978,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "show zoneset active vsan ⟦vsan⟧",
-      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name z_esx02_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [pwwn 21:00:00:24:ff:4c:aa:02]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 50:00:09:73:00:12:34:06]\n"
+      "d": "zoneset name ZS_FAB_B vsan ⟦vsan⟧\n  zone name z_esx01_pmax vsan ⟦vsan⟧\n  * fcid 0x0a0000 [device-alias esx01_hba1]\n  * fcid 0x0a0001 [device-alias pmax_1d4]\n  zone name ⟦zone⟧ vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 50:00:09:73:00:12:34:06]\n  zone name z_esx03_pmax vsan ⟦vsan⟧\n  * fcid 0x0b0000 [pwwn 21:00:00:24:ff:4c:aa:03]\n  * fcid 0x0b0001 [pwwn 50:00:09:73:00:12:34:06]\n"
      },
      {
       "k": "change",
@@ -973,7 +987,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "verify",
       "t": "show zone name ⟦zone⟧ vsan ⟦vsan⟧",
-      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:03\n"
+      "d": "zone name ⟦zone⟧ vsan ⟦vsan⟧\n  fcalias name lab_pmax_1d5 vsan ⟦vsan⟧ target\n    pwwn 50:00:09:73:00:12:34:06\n  fcalias name ⟦member⟧ vsan ⟦vsan⟧ init\n    pwwn 21:00:00:24:ff:4c:aa:02\n"
      },
      {
       "k": "info",
@@ -984,7 +998,8 @@ window.ONB_GAMEDAY = {
   },
   "02-mds-port-shut": {
    "defaults": {
-    "interface": "fc1/5"
+    "interface": "fc1/5",
+    "port_type": "array"
    },
    "plan": {
     "break": {
@@ -1006,12 +1021,12 @@ window.ONB_GAMEDAY = {
        "show flogi database interface ⟦interface⟧"
       ],
       [
-       "guard",
-       "עוצר אם על הפורט יש יותר מ-FLOGI אחד (uplink של NPV או NPIV: shutdown ינתק הרבה hosts)"
-      ],
-      [
        "read",
        "show fcns database fcid <FCID> detail vsan <VSAN>"
+      ],
+      [
+       "guard",
+       "עוצר אם על הפורט יש יותר מ-FLOGI אחד (uplink של NPV או NPIV: shutdown ינתק הרבה hosts)"
       ],
       [
        "guard",
@@ -1025,10 +1040,130 @@ window.ONB_GAMEDAY = {
        "verify",
        "show interface ⟦interface⟧ brief"
       ]
+     ],
+     "port_type|port_type=host": [
+      [
+       "identity",
+       "show switchname"
+      ],
+      [
+       "read",
+       "show interface ⟦interface⟧"
+      ],
+      [
+       "guard",
+       "עוצר אם הפורט לא במצב F (E, TE, NP), לא למעלה, או חבר ב-port-channel"
+      ],
+      [
+       "read",
+       "show flogi database interface ⟦interface⟧"
+      ],
+      [
+       "read",
+       "show fcns database fcid <FCID> detail vsan <VSAN>"
+      ],
+      [
+       "guard",
+       "עוצר אם על הפורט יש יותר מ-FLOGI אחד (uplink של NPV או NPIV: shutdown ינתק הרבה hosts)"
+      ],
+      [
+       "guard",
+       "עוצר אם המכשיר על הפורט אינו initiator (פורט של מערך משרת הרבה hosts)"
+      ],
+      [
+       "change",
+       "conf t ; interface ⟦interface⟧ ; shutdown"
+      ],
+      [
+       "verify",
+       "show interface ⟦interface⟧ brief"
+      ]
+     ],
+     "port_type": [
+      [
+       "identity",
+       "show switchname"
+      ],
+      [
+       "read",
+       "show interface ⟦interface⟧"
+      ],
+      [
+       "guard",
+       "עוצר אם הפורט לא במצב F (E, TE, NP), לא למעלה, או חבר ב-port-channel"
+      ],
+      [
+       "read",
+       "show flogi database interface ⟦interface⟧"
+      ],
+      [
+       "read",
+       "show fcns database fcid <FCID> detail vsan <VSAN>"
+      ],
+      [
+       "guard",
+       "עוצר אם אחד ה-logins על הפורט הוא initiator, או אם אף אחד מהם לא target (צריך פורט של מערך)"
+      ],
+      [
+       "guard",
+       "כל ה-LIFs שעל הפורט נופלים יחד. בודקים קודם שלכל host יש עוד נתיב Active"
+      ],
+      [
+       "change",
+       "conf t ; interface ⟦interface⟧ ; shutdown"
+      ],
+      [
+       "verify",
+       "show interface ⟦interface⟧ brief"
+      ]
      ]
     },
     "restore": {
      "": [
+      [
+       "identity",
+       "show switchname"
+      ],
+      [
+       "read",
+       "show interface ⟦interface⟧"
+      ],
+      [
+       "guard",
+       "מדלג אם הפורט כבר לא administratively down (הנחפף כבר תיקן)"
+      ],
+      [
+       "change",
+       "conf t ; interface ⟦interface⟧ ; no shutdown"
+      ],
+      [
+       "verify",
+       "show interface ⟦interface⟧ brief"
+      ]
+     ],
+     "port_type|port_type=host": [
+      [
+       "identity",
+       "show switchname"
+      ],
+      [
+       "read",
+       "show interface ⟦interface⟧"
+      ],
+      [
+       "guard",
+       "מדלג אם הפורט כבר לא administratively down (הנחפף כבר תיקן)"
+      ],
+      [
+       "change",
+       "conf t ; interface ⟦interface⟧ ; no shutdown"
+      ],
+      [
+       "verify",
+       "show interface ⟦interface⟧ brief"
+      ]
+     ],
+     "port_type": [
       [
        "identity",
        "show switchname"
@@ -1071,12 +1206,17 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "show flogi database interface ⟦interface⟧",
-      "d": "--------------------------------------------------------------------------------\nINTERFACE        VSAN    FCID           PORT NAME               NODE NAME\n--------------------------------------------------------------------------------\n⟦interface⟧            20    0x0a0000  21:00:00:24:ff:4c:aa:01 20:00:00:24:ff:4c:aa:01\n\nTotal number of flogi = 1.\n"
+      "d": "--------------------------------------------------------------------------------\nINTERFACE        VSAN    FCID           PORT NAME               NODE NAME\n--------------------------------------------------------------------------------\n⟦interface⟧            20    0x0a0000  21:00:00:24:ff:4c:aa:01 20:00:00:24:ff:4c:aa:01\n⟦interface⟧            20    0x0a0001  20:0a:00:a0:98:aa:bb:01 20:0a:00:a0:98:aa:bb:01\n\nTotal number of flogi = 2.\n"
      },
      {
       "k": "read",
       "t": "show fcns database fcid 0x0a0000 detail vsan 20",
-      "d": "------------------------\nVSAN:20     FCID:0x0a0000\n------------------------\nport-wwn (vendor)           :21:00:00:24:ff:4c:aa:01\nnode-wwn                    :20:00:00:24:ff:4c:aa:01\nclass                       :3\nfc4-types:fc4_features      :scsi-fcp:init\nsymbolic-port-name          :\nport-type                   :N\n"
+      "d": "------------------------\nVSAN:20     FCID:0x0a0000\n------------------------\nport-wwn (vendor)           :21:00:00:24:ff:4c:aa:01\nnode-wwn                    :20:00:00:24:ff:4c:aa:01\nclass                       :3\nfc4-types:fc4_features      :\nsymbolic-port-name          :\nport-type                   :N\n"
+     },
+     {
+      "k": "read",
+      "t": "show fcns database fcid 0x0a0001 detail vsan 20",
+      "d": "------------------------\nVSAN:20     FCID:0x0a0001\n------------------------\nport-wwn (vendor)           :20:0a:00:a0:98:aa:bb:01\nnode-wwn                    :20:0a:00:a0:98:aa:bb:01\nclass                       :3\nfc4-types:fc4_features      :scsi-fcp:target\nsymbolic-port-name          :\nport-type                   :N\n"
      },
      {
       "k": "change",
@@ -2417,6 +2557,10 @@ window.ONB_GAMEDAY = {
        "עוצר אם ה-SG לא קיים, אם הוא parent (יש לו child SGs), אם אין בו volumes, או אם כבר יש עליו host I/O limit"
       ],
       [
+       "guard",
+       "ה-PowerMax הוא מערך ייצור: עוצר אם ה-SG (יחד עם ה-parent שלו) לא נמצא בדיוק ב-masking view אחד, או אם שם ה-masking view או ה-parent לא תואם ל-allow list של storage_group"
+      ],
+      [
        "change",
        "PUT .../storagegroup/⟦storage_group⟧ setHostIOLimitsParam {io_sec: ⟦iops⟧, mb_sec: NOLIMIT}"
       ],
@@ -2465,7 +2609,11 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "GET storagegroup/⟦storage_group⟧",
-      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0\n}"
+      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"maskingview\": [\n  \"gd_lab_mv1\"\n ]\n}"
+     },
+     {
+      "k": "info",
+      "t": "⟦storage_group⟧ נראה רק דרך ה-masking view gd_lab_mv1"
      },
      {
       "k": "change",
@@ -2474,7 +2622,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "GET storagegroup/⟦storage_group⟧",
-      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"hostIOLimit\": {\n  \"host_io_limit_io_sec\": \"⟦iops⟧\",\n  \"host_io_limit_mb_sec\": \"NOLIMIT\",\n  \"dynamicDistribution\": \"Never\"\n }\n}"
+      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"maskingview\": [\n  \"gd_lab_mv1\"\n ],\n \"hostIOLimit\": {\n  \"host_io_limit_io_sec\": \"⟦iops⟧\",\n  \"host_io_limit_mb_sec\": \"NOLIMIT\",\n  \"dynamicDistribution\": \"Never\"\n }\n}"
      },
      {
       "k": "verify",
@@ -2499,7 +2647,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "GET storagegroup/⟦storage_group⟧",
-      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"hostIOLimit\": {\n  \"host_io_limit_io_sec\": \"⟦iops⟧\",\n  \"host_io_limit_mb_sec\": \"NOLIMIT\",\n  \"dynamicDistribution\": \"Never\"\n }\n}"
+      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"maskingview\": [\n  \"gd_lab_mv1\"\n ],\n \"hostIOLimit\": {\n  \"host_io_limit_io_sec\": \"⟦iops⟧\",\n  \"host_io_limit_mb_sec\": \"NOLIMIT\",\n  \"dynamicDistribution\": \"Never\"\n }\n}"
      },
      {
       "k": "change",
@@ -2508,7 +2656,7 @@ window.ONB_GAMEDAY = {
      {
       "k": "read",
       "t": "GET storagegroup/⟦storage_group⟧",
-      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0\n}"
+      "d": "{\n \"storageGroupId\": \"⟦storage_group⟧\",\n \"num_of_vols\": 2,\n \"num_of_child_sgs\": 0,\n \"maskingview\": [\n  \"gd_lab_mv1\"\n ]\n}"
      },
      {
       "k": "verify",

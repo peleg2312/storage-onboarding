@@ -1343,6 +1343,20 @@ class WideEffectTest(GameDayBase):
         self.lab.systems["lab-mds-a"].fc4["21:00:00:24:ff:4c:aa:01"] = "scsi-fcp:both"
         self.refused("02-mds-port-shut", "lab-mds-a", {"interface": "fc1/5"}, "fc1/5", "initiator")
 
+    def test_mds_array_port(self):
+        """port_type=array: a lab storage port with its LIFs is shut, anything with an initiator is not."""
+        mds = self.lab.systems["lab-mds-a"]
+        P = {"interface": "fc1/5", "port_type": "array"}
+        self.refused("02-mds-port-shut", "lab-mds-a", P, "fc1/5", "initiator")
+        mds.flogi["fc1/5"].append("20:0a:00:a0:98:aa:bb:01")
+        mds.fc4["21:00:00:24:ff:4c:aa:01"] = ""                      # the physical port: no FC4 feature
+        self.refused("02-mds-port-shut", "lab-mds-a", P, "fc1/5", "initiator")
+        mds.fc4["20:0a:00:a0:98:aa:bb:01"] = ""
+        self.refused("02-mds-port-shut", "lab-mds-a", P, "fc1/5", "target")
+        mds.fc4["20:0a:00:a0:98:aa:bb:01"] = "scsi-fcp:target"
+        self.go("02-mds-port-shut", "break", "lab-mds-a", P, "fc1/5")
+        self.assertTrue(mds.interfaces["fc1/5"]["admin_down"])
+
     def test_dot_segments_and_ranges_refused(self):
         for key, params in (("06-pflex-sdc-iops-limit", {"volume": "..", "sdc_ip": "10.0.0.41", "iops": "50"}),
                             ("06-pflex-sdc-iops-limit", {"volume": ".", "sdc_ip": "10.0.0.41", "iops": "50"}),

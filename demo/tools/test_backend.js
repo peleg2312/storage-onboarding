@@ -309,7 +309,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r = await call("POST", "/api/drills", {trainee_id: userId("omer"), task_id: "gameday-2", target_id: mds});
     var did = r.json.id;
     eq((await as("omer", "GET", "/api/task/gameday-2")).status, 403, "planned drill: still locked");
-    r = await as("admin", "POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: mds, action: "break", params: {interface: "fc1/9"}, drill_id: did});
+    r = await as("admin", "POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: mds, action: "break", params: {interface: "fc1/9", port_type: "array"}, drill_id: did});
     await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "fc1/9"});
     eq((await as("omer", "GET", "/api/task/gameday-2")).status, 200, "live drill opens its task");
     eq((await call("GET", "/api/chapter/gameday")).status, 200, "and its chapter");
@@ -879,7 +879,7 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r = await call("GET", "/api/drills/" + did);
     eq(r.json.state, "planned", "planned");
     eq((await call("POST", "/api/drills/" + did + "/state", {state: "live"})).status, 400, "scripted drill starts from a break");
-    r = await call("POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: 1, action: "break", params: {interface: "fc1/9"}, drill_id: did});
+    r = await call("POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: 1, action: "break", params: {interface: "fc1/9", port_type: "array"}, drill_id: did});
     eq(r.json.status, "ok", "drill plan");
     eq((await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "fc1/9"})).status, 200, "drill break");
     eq((await call("GET", "/api/drills/" + did)).json.state, "live", "drill live after break");

@@ -1871,7 +1871,9 @@
   function planLines(sc, action, t, params) {
     var g = gd(), tpl = g.templates[sc.key], vals = tplVals(sc, t, params);
     var present = sc.params.filter(function (x) { return !x.required && has(params, x.name) && params[x.name]; }).map(function (x) { return x.name; }).sort().join(",");
-    var lines = (tpl.plan[action][present] || tpl.plan[action][""]);
+    var byChoice = sc.params.filter(function (x) { return x.choices && has(params, x.name); })
+      .map(function (x) { return tpl.plan[action][present + "|" + x.name + "=" + params[x.name]]; }).filter(Boolean)[0];
+    var lines = (byChoice || tpl.plan[action][present] || tpl.plan[action][""]);
     return [["info", fillTpl(g.plan_head, vals)]].concat(lines.map(function (l) { return [l[0], fillTpl(l[1], vals)]; }))
       .concat([["info", fillTpl(g.plan_tail, vals)]]);
   }
@@ -1964,10 +1966,13 @@
   /* synthetic durations for the simulated log (the fake lab answers instantly) */
   var STEP = {info: 0.3, read: 0.9, guard: 0.2, change: 2.1, verify: 1.2, warn: 0.2, error: 0.2};
 
-  /* a scenario's own check on a value, made when it runs (scenarios.PmaxSgHostIo.run_break: IOPS in hundreds) */
+  /* a scenario's own check, made when it runs: PmaxSgHostIo.run_break (IOPS in hundreds), and MdsPortShut._host_port
+     (the storage port of the demo lab has the login of its LIF too) */
   function runtimeRefusal(sc, action, params) {
     if (sc.key === "11-pmax-sg-host-io-limit" && action === "break" && parseInt(params.iops, 10) % 100)
       return "ב-PowerMax מגבלת IOPS היא כפולה של 100. למשל 300.";
+    if (sc.key === "02-mds-port-shut" && action === "break" && params.port_type !== "array")
+      return "על הפורט יש 2 FLOGI (צריך בדיוק אחד). פורט עם כמה logins הוא uplink של NPV או NPIV, ו-shutdown שלו מנתק הרבה hosts. התרחיש עובד רק על פורט של host אחד.";
     return null;
   }
 
@@ -2184,7 +2189,7 @@
     "kupa-2": "esx07, vmhba2, PWWN 20:00:00:25:b5:0a:00:17.\nPWWN To ESX: esx07.prod.local, vcsa-prod01, fabric A.\nMDS A: show flogi database: port-channel 11, VSAN 10.\nמסך ESX Hosts: esx07 ב-CL-PROD-01, אותם WWPNs.\nשלושתם מסכימים. ההבדל היחיד: PWWN To ESX לא יודע על ה-port-channel, רק על ה-fabric.",
     "kupa-3": "esx-lab04: ה-WWPNs ב-show flogi database בשני ה-fabrics ולא ב-zone פעיל.\nצפי: fcalias חדש לכל vmhba (esx-lab04_vmhba2 ב-A, esx-lab04_vmhba3 ב-B), zone לכל פורט מערך עם שני fcaliases (init ו-target), כלומר שני zones לכל fabric, הוספה ל-ZS_LAB_A ו-ZS_LAB_B, activate ו-commit. במערך: initiator group חדש ו-masking view, בלי LUNs.\nהרצנו. אימות: show fcalias name, show zoneset active עם *, show zone status: session none. במערך: ה-IG וה-MV קיימים.\nמה היה שונה: הכלי קרא ל-fcaliases בשם בלי ה-vmhba (esx-lab04_a). ביקשתי מהחופף לבדוק אם זה לפי המוסכמה.",
     "paas-1": "ds-pmax-p1-11. Claude ענה: NAA 60000970000197900123533030303441, PowerMax 0123, device 0041A, ב-SG_ESX_PROD01. הכלים שהוא השתמש בהם: kupa datastores ו-pmax device lookup, והוא הראה את הפלט.\nאימות: vCenter, Device Backing: אותו NAA. Unisphere: device 0041A עם אותו WWN, ב-SG_ESX_PROD01. תואם.",
-    "gameday-2": "המסלול: ב-ESXi ראיתי שחצי מהנתיבים ל-datastore נפלו, כולם דרך vmhba1. ב-MDS A: show interface fc1/5 מראה down (Administratively down). show flogi database: אין login של ה-HBA. show logging: shutdown על fc1/5 מהבוקר.\nמסקנה: הפורט של ה-HBA הראשון של esx01 נסגר ידנית. התיקון: no shutdown על fc1/5, ואז לוודא FLOGI ושהנתיבים חזרו ב-vCenter."
+    "gameday-2": "המסלול: ב-vCenter, בשני ה-hosts, הנתיב ל-LIF אחד של ה-NetApp היה Dead, ושאר הנתיבים עבדו. לפי ה-WWPN של ה-Target והמפה של ה-lab זה פורט fc1/5 ב-MDS. show interface fc1/5 מראה down (Administratively down), וב-show logging יש shutdown על fc1/5 מהבוקר.\nמסקנה: הפורט של ה-NetApp נסגר ידנית. התיקון: no shutdown על fc1/5, לוודא FLOGI של ה-LIF, ו-Rescan. כל הנתיבים חזרו ל-Active בשני ה-hosts."
   };
   var ANS_B = {   // yael
     "performance-1": "400MB/s. כ-2,343 IOPS (לפי 1,000; לפי 1,024 יוצא כ-2,400).",
@@ -2503,7 +2508,7 @@
       var drill = {};
       ev(at(wd(7), 9, 40), function () { drill.a = as("admin", "POST", "/api/drills", {trainee_id: userByName("noam").id, task_id: "gameday-2", target_id: mds().id}).id; });
       ev(at(wd(6), 9, 25), function () {
-        var dr = as("admin", "POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", action: "break", target_id: mds().id, params: {interface: "fc1/5"}, drill_id: drill.a});
+        var dr = as("admin", "POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", action: "break", target_id: mds().id, params: {interface: "fc1/5", port_type: "array"}, drill_id: drill.a});
         CLOCK += 95;
         as("admin", "POST", "/api/gameday/apply", {dry_run_id: dr.id, confirm: "fc1/5"});
       });

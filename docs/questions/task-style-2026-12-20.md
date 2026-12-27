@@ -29,3 +29,10 @@ Peleg: «הנחפפים הם בני 20, אז להתאים את הלימוד וה
 14. No exclamation marks in prose, no emojis, no over-praise ("מעולה", "כל הכבוד", "מצוין" as a pat on the back), no cute or jokey lines, no "game" words for our own material (no "משחק", "לשחק", "ניקוד", "Boss fight"; say "תרגיל", "תרגיל שולחני", "תרגיל משולב", "מה נבדק בתחקיר"). Product names stay as they are (SANset "Game days", "My games").
 15. An analogy stays only if it is precise and adult (for example the latency time scale). Otherwise explain the mechanism directly. No letters, office buildings or "like a scientist".
 16. Feedback, also in UI strings and in demo data, says what was right or wrong and why ("נכון, והנימוק מחזיק", "חסר האימות ב-fabric B"), never a bare compliment.
+
+## Length and objects (Peleg, 2026-12-27)
+Quotes and answers: `decisions-2026-12-27.md`.
+17. One task, one main point. Cut every step that does not serve it. More than 7 or 8 steps is a sign to cut.
+18. Create as little as possible: one datastore, volume or PVC per chapter, and the following tasks work on it. A second object only when the task cannot be done without it.
+19. A task that needs Linux says so before the steps, and uses the Linux VM that already exists in the lab. No new VM.
+20. No load of any kind on the PowerMax.

@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T06:00:29Z",
+  "generated_at": "2026-12-27T15:48:57Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "54c37987d96a35204da807a32606e225a9f6212d16cb8212b00f8e2176b9ddc3",
-    "html_bytes": 2229045,
+    "html_sha256": "235837b35b470b275b7a16605ae448701c6c2a1626afafed182a7395a9db2043",
+    "html_bytes": 2215964,
     "scripts_folder": "scripts",
     "scripts_files": 32,
     "scripts_sha256": "2d2b1dd0e2cd71e7e85d591b8d44da1968abf89187addf3251588c5dc1825f0d"
@@ -30,8 +30,8 @@
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 48,
-      "read_only": 36,
+      "lab": 49,
+      "read_only": 35,
       "paper": 14,
       "unspecified": 36
     },
@@ -1192,13 +1192,13 @@
     "task ontap-exam-2: 2 mentor <details>; joined in mentor_html",
     "task ontap-exam-3: 2 mentor <details>; joined in mentor_html",
     "task powerflex-ops-5: <details> with unknown summary 'רמז' kept in mentor_extra",
-    "task pflex-perf-1: <details> with unknown summary 'רמז' kept in mentor_extra",
+    "task pflex-perf-1: <details> with unknown summary 'רמז: הסקריפט' kept in mentor_extra",
     "task pflex-lab-11: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task pflex-exam-1: 3 mentor <details>; joined in mentor_html",
     "task pflex-exam-2: 2 mentor <details>; joined in mentor_html",
     "task pflex-exam-3: 2 mentor <details>; joined in mentor_html",
     "task ocp-storage-4: <details> with unknown summary 'רמז: הפקודות' kept in mentor_extra",
-    "task csi-1: <details> with unknown summary 'רמז: images של כל container' kept in mentor_extra",
+    "task csi-1: <details> with unknown summary 'רמז: לבדוק מאיפה הגיע ה-image של כל container' kept in mentor_extra",
     "task trident-2: <details> with unknown summary 'רמז: הפקודות ב-ONTAP' kept in mentor_extra",
     "task ocp-platform-1: <details> with unknown summary 'רמז' kept in mentor_extra",
     "task ocp-trouble-6: <details> with unknown summary 'רמז: הפקודה' kept in mentor_extra",

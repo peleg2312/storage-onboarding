@@ -196,7 +196,7 @@ oc secrets link default onboarding-pull --for=pull
 לפני כל שבירה התרחיש בודק שההשפעה שלו נשארת על אובייקט אחד, ועוצר בלי לשנות כשלא:
 
 - **MDS 01:** עוצר אם ה-member הוא היחיד ב-zone. ה-restore עוצר אם בינתיים הופעל zoneset אחר ב-VSAN. ה-dry run מזכיר שהפעלת zoneset דוחפת את כל ה-zoning של ה-VSAN, כולל שינויים שאחרים עוד לא הפעילו, ושולחת הודעה לכל ה-hosts ב-VSAN.
-- **MDS 02:** עוצר אם בפורט יש יותר מ-login אחד (NPV או NPIV), או אם מה שמחובר אליו הוא לא initiator בלבד (למשל פורט של מערך).
+- **MDS 02:** המפעיל בוחר מה מחובר לפורט. `array` (פורט של ה-NetApp ב-lab, עם ה-LIFs שלו): עוצר אם יש על הפורט login של initiator, או אם אין עליו אף target. `host`: עוצר אם יש יותר מ-login אחד (NPV או NPIV), או אם מה שמחובר הוא לא initiator בלבד. פורט ב-port-channel נדחה תמיד.
 - **ONTAP 03-05:** פועל רק על רשומה שהשם שלה שווה בדיוק למה שהוקלד. ערכים עם `..` נדחים.
 - **ONTAP 04:** עוצר אם זה volume של root (`vol0` או שם שמתחיל ב-`root` או נגמר ב-`_root`), אם כבר יש ל-volume QoS policy, אם ל-LUN בתוך ה-volume יש policy משלו, או אם `gd_throttle` כבר קיים. ה-restore מחזיר את ה-volume ל-`none` רק אם הוא עדיין על `gd_throttle`, ואז מוחק את `gd_throttle`.
 - **ONTAP 05:** עוצר אם ה-NQN ה"שגוי" כבר מופיע ב-subsystem כלשהו, או אם ל-host מוגדרים DH-HMAC-CHAP או TLS.

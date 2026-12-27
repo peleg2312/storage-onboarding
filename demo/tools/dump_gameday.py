@@ -59,7 +59,7 @@ BY_KIND = {t["kind"]: t for t in TARGETS}
 # realistic values that work against the fake lab (same as tests/test_gameday.py)
 DEFAULTS = {
     "01-mds-zone-member": {"vsan": "20", "zone": "z_esx02_pmax", "member_type": "fcalias", "member": "lab_esx02_hba1"},
-    "02-mds-port-shut": {"interface": "fc1/5"},
+    "02-mds-port-shut": {"interface": "fc1/5", "port_type": "array"},
     "03-ontap-fc-lif-down": {"vserver": "lab_svm1", "lif": "lab_fc_lif1"},
     "04-ontap-qos-throttle": {"vserver": "lab_svm1", "volume": "lab_vol1", "iops": "100"},
     "05-ontap-nvme-hostnqn": {"vserver": "lab_svm1", "subsystem": "lab_sub1", "host_nqn": NQN},
@@ -86,6 +86,7 @@ ALT = {
 }
 # what the scenario puts in when an optional value is left empty (OcpPvc._body: size or "1Gi")
 FILL_DEFAULTS = {"07-ocp-pvc-wrong-sc": {"size": "1Gi"}, "08-ocp-pvc-access-mode": {"size": "1Gi"}}
+PLAN_CHOICES = {"port_type"}   # 02: an array port and a host port have different guards
 # values that a name is derived from: wrong_nqn(host_nqn) and misspell(storageclass)
 DERIVED = {"@wrong_nqn": ("host_nqn", scenarios.wrong_nqn), "@wrong_sc": ("storageclass", scenarios.misspell)}
 # a VM's files are named after it ("gd-lab-vm01/gd-lab-vm01_1.vmdk"): replace the name there too
@@ -162,10 +163,30 @@ def check(key, rec, head_tpl, tail_tpl, t, params, real):
             assert fill(x.get("d", ""), vals) == ln.get("d", ""), (key, action, params, fill(x.get("d", ""), vals), ln.get("d"))
 
 
+def plan_choices(sc, p):
+    """Values for the choices whose plan text depends on the value (a token would match no branch)."""
+    return {x["name"]: x["example"] for x in sc.params if x["name"] in PLAN_CHOICES and x["name"] in p}
+
+
+def choice_changes_plan(sc, p):
+    """The other values of those choices, each with a plan variant of its own."""
+    return [(x["name"], c) for x in sc.params if x["name"] in PLAN_CHOICES and x["name"] in p
+            for c in x["choices"] if c != x["example"]]
+
+
 def new_lab():
     lab = fakelab.Lab()
     for t in TARGETS:
         lab.add(t["name"], fakelab.FAKES[t["kind"]](t["identity"]))
+    # one more zone the team's way: two fcaliases, one init and one target
+    mds = lab.systems[BY_KIND["mds"]["name"]]
+    mds.fcaliases.update({"lab_esx02_hba1": ["21:00:00:24:ff:4c:aa:02"]})
+    mds.zones[("20", "z_esx02_pmax")] = [("fcalias", "lab_esx02_hba1", "init"), ("fcalias", "lab_pmax_1d5", "target")]
+    mds._activate("20")
+    # fc1/5 is a NetApp port in the demo's lab, as in the real one: the physical port and one LIF
+    mds.fc4[mds.flogi["fc1/5"][0]] = ""
+    mds.flogi["fc1/5"] = mds.flogi["fc1/5"] + ["20:0a:00:a0:98:aa:bb:01"]
+    mds.fc4["20:0a:00:a0:98:aa:bb:01"] = "scsi-fcp:target"
     runner.driver_factory = lab.factory
     return lab
 
@@ -216,6 +237,11 @@ def main():
                 for n in range(len(optional) + 1):
                     for present in itertools.combinations(optional, n):
                         p = {x["name"]: tok(x["name"]) for x in sc.params if x["required"] or x["name"] in present}
+                        for name in choice_changes_plan(sc, p):
+                            # port_type=host has its own plan text; the plain variant is the default choice's
+                            p2 = dict(p, **{name[0]: name[1]})
+                            variants[",".join(sorted(present)) + "|%s=%s" % name] = [[k, x] for k, x in sc.plan(action, p2)]
+                        p.update(plan_choices(sc, p))
                         lines = sc.plan(action, p)
                         # a name derived from a value (wrong_nqn, misspell) was computed from the token itself
                         for dk, (src, f) in DERIVED.items():
