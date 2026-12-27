@@ -18,7 +18,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 | `system/` | the web system. `app/onboarding/` is the Python package; `static/` the SPA; `seed/content.json` the built-in course; `static/lessons/` the 3D lessons; `deploy/openshift/` manifests; `Containerfile`; `tools/make_bundle.sh`; `tests/` |
 | `site/index.html` | the course website (a single big Hebrew HTML page). **Course content is authored here.** `site/lessons/` and `site/gameday/` go with it |
 | `content/` | structured export of the site by `content/export.py` (chapters, tasks, glossary, GameDay scenarios and bash scripts, `all-tasks.md`) |
-| `visual-lessons/` | the 16 interactive lessons (`*.html`, self-contained): 8 3D lessons with sources in `src/`, and 8 simulations with sources in `src/sims/` (one small canvas engine, `engine.js` + one `*.sim.js` each; every step asks for a prediction, shows it, then explains), screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
+| `visual-lessons/` | the 19 interactive lessons (`*.html`, self-contained): 8 3D lessons with sources in `src/`, and 11 simulations with sources in `src/sims/` (one small canvas engine, `engine.js` + one `*.sim.js` each; every step asks for a prediction, shows it, then explains), screenshots in `screens/`. Some tools in `src/` call an external generator repo that is not included |
 | `demo/` | the browser-only demo (fake backend in `src/backend.js` over localStorage), built by `demo/tools/build.py` from `system/` |
 | `archive/` | the pages that were published on claude.ai under Peleg's previous account (site, task list with his marks, questions doc, demo), frozen as of 2026-12-20. See `archive/README.md` |
 | `docs/` | `STATE.md` (where things stand, next steps) and `HISTORY.md` (every request and decision since 2026-12-17) |
@@ -58,7 +58,7 @@ cd system && PYTHONPATH=app python3 -m onboarding convert ../site/index.html -o 
 
 # simulations: build (writes visual-lessons/, site/lessons/ and system/.../static/lessons/) and test (needs playwright-core; run from a folder that has it)
 python3 visual-lessons/src/sims/build.py
-node <repo>/visual-lessons/src/sims/test.mjs   # 391 checks
+node <repo>/visual-lessons/src/sims/test.mjs   # 576 checks
 # structured export (the GameDay scripts folder must be a copy outside content/, never site/gameday: that wipes the exported scripts)
 git archive HEAD content/gameday/scripts | tar x -C /tmp/gd && python3 content/export.py site/index.html /tmp/gd/content/gameday/scripts
 
@@ -68,7 +68,7 @@ cd system && sh tools/make_bundle.sh 1.2.3      # -> system/dist/onboarding-syst
 # browser-only demo (a static page, no server)
 cd demo && python3 tools/build.py && node tools/test_backend.js   # 597 checks; build -> demo/dist/
 # questions page (all tasks by topic, answers behind a button): python3 docs/questions/make.py   # after the seed
-# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 96 checks
+# demo real-browser walk: serve demo/dist, then node tools/walk.mjs http://127.0.0.1:8095/ /tmp/shots   # 99 checks
 ```
 
 Real-browser checks: the scripts above, plus screenshots at 1440 and 390 px, light and dark. Design direction and tokens: `system/DESIGN.md`. Palette: black, white, neutral greys and Block red as the only colour; no green, amber or blue (Peleg 12-20 15:20).

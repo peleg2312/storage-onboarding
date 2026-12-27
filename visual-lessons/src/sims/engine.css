@@ -47,9 +47,10 @@ button,input{font:inherit;color:inherit}
 .note{font-size:13px;line-height:1.5;color:var(--soft)}
 bdi,code{unicode-bidi:isolate}code{font:400 .92em "Plex Mono",monospace;direction:ltr;display:inline-block}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.m.long b{font-size:12.5px;line-height:2.05}
 @media(max-width:760px){
 html,body{height:auto}
 #app{height:auto;min-height:100%;grid-template:auto 300px auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "nav" "side"}
 #side{border:0;border-top:1px solid var(--line);overflow:visible}
-.m{flex-basis:88px;padding:5px 9px}.m b{font-size:16px;white-space:normal}
+.m{flex-basis:88px;padding:5px 9px}.m b{font-size:16px;white-space:normal}.m.long b{font-size:12.5px;overflow-wrap:anywhere;line-height:1.5}
 }

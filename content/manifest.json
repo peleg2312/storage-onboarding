@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-27T15:48:57Z",
+  "generated_at": "2026-12-27T15:55:53Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "235837b35b470b275b7a16605ae448701c6c2a1626afafed182a7395a9db2043",
-    "html_bytes": 2215964,
+    "html_sha256": "3dea3104db6f0038b085c55accac8efa6b0537db8700648182d5f5b45f1d05e8",
+    "html_bytes": 2217522,
     "scripts_folder": "scripts",
     "scripts_files": 32,
     "scripts_sha256": "2d2b1dd0e2cd71e7e85d591b8d44da1968abf89187addf3251588c5dc1825f0d"

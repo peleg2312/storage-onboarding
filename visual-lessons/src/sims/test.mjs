@@ -52,6 +52,19 @@ const u = await run("thin-pool", () => { __sim.go(2); __sim.answer(1); const a =
 check("thin: only UNMAP frees the pool " + u, u[0] === 44 && u[1] === 34);
 const h = await run("multipath", () => { __sim.go(1); __sim.answer(1); __sim.advance(6); const s = __sim.state(); return [s.own, new Set(s.io.map((o) => o.p)).size]; });
 check("multipath: one path carries I/O after a fabric fails " + h, h[0] === 0 && h[1] === 1);
+const sn = await run("snapshots", () => {
+  const st = () => __sim.state(), held = () => usage(st()).filter((v) => v === 2).length * 10, btn = (t) => { [...document.querySelectorAll(".ctl button")].find((x) => x.textContent === t).click(); __sim.advance(4); };
+  __sim.go(0); __sim.answer(1); __sim.advance(2); const r = [held()];
+  __sim.go(1); __sim.answer(1); __sim.advance(4); r.push(held()); btn("לדרוס שוב את אותם בלוקים"); r.push(held()); btn("לדרוס בלוקים אחרים"); r.push(held());
+  __sim.go(3); r.push(held()); __sim.answer(1); __sim.advance(1); r.push(held());
+  __sim.go(4); const a = st().live.slice(0, 12).join(), b = st().live.slice(12).join(); __sim.answer(1); r.push(st().live.slice(0, 12).join() !== a && st().live.slice(12).join() !== b);
+  btn("מהתחלה"); btn("clone מה-snapshot"); r.push(st().live.slice(0, 12).join() === a && !!st().clone); return r;
+});
+check("snapshots: free at first, grows with new overwrites only, oldest frees 60 of 140, restore takes both LUNs, clone none " + sn, sn.join() === "0,80,80,120,140,80,true,true");
+const fl = await run("fc-login", () => { __sim.go(0); __sim.answer(1); __sim.advance(20); const a = __sim.state().at; document.querySelector(".ctl button").click(); __sim.advance(20); const z = __sim.state().at; __sim.go(5); __sim.answer(1); __sim.advance(10); const w = __sim.state().asks; document.querySelectorAll(".ctl button")[1].click(); __sim.advance(10); return [a, z, w > 30, __sim.state().asks < w / 4]; });
+check("fc login: without a zone it stops at the query, then completes; small zones cut the RSCN work " + fl, fl.join() === "3,6,true,true");
+const pv = await run("pvc-stuck", () => { __sim.go(0); __sim.advance(20); const a = __sim.state().at; __sim.answer(1); __sim.advance(20); const z = __sim.state().at; __sim.go(4); __sim.answer(1); __sim.advance(20); const m = __sim.state().multi; document.querySelector(".ctl button").click(); __sim.advance(20); return [a, z, m, __sim.state().node, __sim.state().at]; });
+check("pvc: no volume before a pod, then runs; a dead node holds the volume until it is released " + pv, pv.join() === "0,5,true,1,5");
 await b.close();
 console.log(`${ok} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

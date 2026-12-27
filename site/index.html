@@ -3336,6 +3336,7 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </ul>
 <h2>LOGO</h2>
 <p><strong>LOGO</strong> = התנתקות מסודרת. כשמכבים פורט בצורה מבוקרת, הוא שולח LOGO, והשכנים מעודכנים מיד. ניתוק כבל פתאומי לא שולח LOGO, והגילוי מתבסס על איבוד הלינק ועל RSCN.</p>
+<figure class="lesson" id="lesson-fc-login"><figcaption><span><b>המחשה אינטראקטיבית:</b> השרת לא רואה את הדיסק: באיזה שלב זה נעצר</span></figcaption><p class="lesson-d">ארבע תקלות שצריך למקם לפי מה שהטבלאות מראות, ואז כבל רופף אחד שמעסיק את כל ה-zone.</p><iframe src="lessons/fc-login.html" title="השרת לא רואה את הדיסק: באיזה שלב זה נעצר" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>איך פקודת SCSI נראית בתוך FC</h2>
 <p>ב-FCP (SCSI over FC) יש ארבעה סוגי הודעות:</p>
 <div class="scroll"><table>
@@ -9579,6 +9580,7 @@ volume snapshot create -vserver &lt;svm&gt; -volume vol_ds09 -snapshot pre_chang
 <li><strong>Tamperproof snapshots (SnapLock):</strong> אי אפשר למחוק לפני פקיעה, גם לא admin. הגנה מכופרה.</li>
 <li><strong>Autonomous Ransomware Protection (ARP):</strong> ONTAP מזהה דפוסי כתיבה חשודים ולוקח snapshot. בעיקר ל-NAS, ובגרסאות חדשות גם ל-SAN.</li>
 </ul>
+<figure class="lesson" id="lesson-snapshots"><figcaption><span><b>המחשה אינטראקטיבית:</b> snapshot: מי מחזיק את המקום</span></figcaption><p class="lesson-d">לוקחים snapshot, דורסים, מוחקים ומשחזרים, ורואים אילו בלוקים מתפנים ואילו נשארים תפוסים.</p><iframe src="lessons/snapshots.html" title="snapshot: מי מחזיק את המקום" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>FlexClone</h2>
 <ul>
 <li><strong>volume חדש</strong> שנוצר מ-snapshot של volume קיים, <strong>בלי להעתיק</strong>. חולק בלוקים עם המקור, וצורך מקום רק על שינויים.</li>
@@ -12701,6 +12703,7 @@ oc adm inspect ns/dell-csi-operator                 # איסוף של namespace 
 <li><strong>Non-graceful node shutdown:</strong> taint (סימון על נוד שמשנה מה מותר לרוץ עליו) <code>node.kubernetes.io/out-of-service</code> על נוד שבוודאות כבוי מאפשר ל-Kubernetes לנתק את ה-volumes מיד.</li>
 <li>ל-PowerFlex יש מודול של Dell בשם <strong>CSM Resiliency (podmon)</strong> שעושה את זה אוטומטית: מזהה נוד מת ומעביר פודים בצורה בטוחה. <strong>אצלנו הוא לא מותקן.</strong> מה הוא עושה ולמה הוא קיים: בפרק <a href="#csi">OpenShift 4</a>.</li>
 </ul>
+<figure class="lesson" id="lesson-pvc-stuck"><figcaption><span><b>המחשה אינטראקטיבית:</b> הפוד תקוע: באיזה שלב נעצר ה-volume</span></figcaption><p class="lesson-d">עוקבים אחרי volume מה-PVC עד הפוד, ואז ממקמים תקלות לפי ה-event: יצירה, מיפוי, mount, נוד שנפל ו-PVC שנמחק.</p><iframe src="lessons/pvc-stuck.html" title="הפוד תקוע: באיזה שלב נעצר ה-volume" loading="lazy" sandbox="allow-scripts"></iframe></figure>
 <h2>OpenShift: מה שונה</h2>
 <ul>
 <li><strong>SELinux relabel:</strong> בכל mount, OpenShift משנה את ה-context של הקבצים. volume עם מיליוני קבצים = mount של דקות. פתרונות: <code>seLinuxMount</code>/<code>spec.securityContext.seLinuxChangePolicy</code> לפי גרסה, או fsGroupChangePolicy <code>OnRootMismatch</code>.</li>

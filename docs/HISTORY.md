@@ -755,3 +755,7 @@ Peleg (05:46): research how people learn and come to love a subject, apply it wi
 ## 2026-12-27: Peleg's answers, shorter tasks (1.12.0)
 
 Peleg answered a105 to a109 and asked (15:36 to 15:40) to continue without field stories, to cut long tasks to their main point, to say where Linux is used, and to create fewer datastores and other objects. Done: `docs/questions/decisions-2026-12-27.md`. No task was removed (still 149). The GameDay 02 scenario got `port_type` (`array` or `host`), because it used to refuse NetApp ports.
+
+## 2026-12-27: three more simulations (1.13.0)
+
+After "continue" (15:36) the next simulations from 1.11.0's list were built on 1.12.0: `snapshots` (NetApp 3), `fc-login` (Fibre Channel 3) and `pvc-stuck` (OpenShift 2). They start from a symptom, unlike the 3D lessons that walk the normal order. The `write-cache` step about a lost controller now says "some arrays" move to write-through. No task text changed.

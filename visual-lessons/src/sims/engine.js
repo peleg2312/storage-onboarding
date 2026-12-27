@@ -164,7 +164,7 @@ function Sim(def) {
     while (box.children.length > m.length) box.lastChild.remove();
     m.forEach(([n, v, bad], i) => {
       const e = box.children[i] || box.appendChild(el("div", {}, el("span"), el("b")));
-      e.className = "m" + (bad ? " bad" : "");
+      e.className = "m" + (bad ? " bad" : "") + (String(v).length > 12 && !/ /.test(v) ? " long" : "");
       if (e.firstChild.textContent !== n) e.firstChild.textContent = n;
       if (e.lastChild.textContent !== String(v)) { e.lastChild.textContent = v; e.lastChild.dir = /[\u0590-\u05ff]/.test(v) ? "rtl" : "ltr"; }
     });
