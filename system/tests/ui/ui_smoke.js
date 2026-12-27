@@ -493,10 +493,17 @@ async function click(ctx, sel, root) {
   await visit(ctx, "#/run/" + E.plan, "dry run");
   {
     const dv = await visit(ctx, "#/drill/" + E.drill);
-    check(ctx, "planned lab drill on a dry-run-only server offers a manual start", /לשבור ידנית/.test(dv.textContent) && !!dv.querySelector('[data-st="live"]'));
-    const manual = dv.querySelector('[data-st="live"]');
-    const why = manual && ctx.w.document.getElementById(manual.getAttribute("aria-describedby") || "");
-    check(ctx, "manual start explains itself below the buttons", why && why.tagName === "P" && !why.closest(".row"), why ? why.outerHTML.slice(0, 80) : "none");
+    // a planned lab drill: the break form on the drill page itself, filled with the last values; dry run, then (on a
+    // dry-run-only server) a manual start, all on the same screen
+    const bf = dv.querySelector("#bf");
+    check(ctx, "planned lab drill: the break form is on the drill page", !!bf && /בדיקה \(dry run\)/.test(bf.textContent));
+    const filled = bf && Array.prototype.every.call(bf.querySelectorAll("input.in[required]"), (i) => i.value.trim());
+    check(ctx, "planned lab drill: the form is filled with the last values", !!filled);
+    if (bf) { bf.dispatchEvent(new ctx.w.Event("submit", {cancelable: true, bubbles: true})); await sleep(900); }
+    const out = dv.querySelector("#brk [data-out]");
+    check(ctx, "drill dry run: the plan shows under the form", out && out.querySelectorAll(".log .ln").length > 3, out && out.textContent.slice(0, 120));
+    const manual = dv.querySelector("[data-manual]");
+    check(ctx, "planned lab drill on a dry-run-only server offers a manual start after the dry run", !!manual && /ידנית/.test(manual.textContent) && ctx.w.location.hash === "#/drill/" + E.drill);
     // the content's own labels ("מה המתאמן רואה:", "נקודות למנחה") are not repeated under the app's headings
     const sym = dv.querySelector(".symptom");
     check(ctx, "drill symptom has no repeated label", sym && !/מה המתאמן רואה/.test(sym.textContent) && sym.textContent.length > 40, sym && sym.textContent.slice(0, 80));
@@ -512,6 +519,12 @@ async function click(ctx, sel, root) {
   // dialogs
   ctx.w.App.drillDialog(ids.omer); await sleep(700);
   check(ctx, "drill dialog", !!ctx.w.document.querySelector(".modal #df"));
+  {
+    const df = ctx.w.document.querySelector(".modal #df");
+    const opts = df ? Array.prototype.map.call(df.querySelectorAll('[name="task"] option'), (o) => o.value) : [];
+    check(ctx, "lab drill dialog: lab scenarios only, grouped by system", opts.length >= 5 && opts.every((x) => !/^gameday-1[1-4]$/.test(x)) && df.querySelectorAll('[name="task"] optgroup').length >= 2, opts.join(","));
+    check(ctx, "lab drill dialog: the trainee comes from the page, no other fields", df && df.elements.trainee.type === "hidden" && !df.querySelector("textarea") && df.querySelectorAll("select").length <= 2);
+  }
   const m = ctx.w.document.querySelector(".modal"); if (m) m.remove();
   ctx.w.App.userDialog(); await sleep(400);
   check(ctx, "user dialog", !!ctx.w.document.querySelector(".modal form"));

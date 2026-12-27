@@ -161,12 +161,12 @@
    "chapter_id": "ocp",
    "ord": 2,
    "level": 2,
-   "title": "תרגיל עיוני",
-   "kind": "gameday_theory",
-   "body_html": "<p>do it</p>",
+   "title": "תרגיל lab",
+   "kind": "gameday_hands",
+   "body_html": "<p class=\"gd-card\"><strong>מה רואים:</strong> a path is gone</p>",
    "hints": [],
    "mentor_html": "",
-   "scenario": null
+   "scenario": "02-mds-port-shut"
   }
  ]
 }

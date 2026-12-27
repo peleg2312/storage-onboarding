@@ -527,34 +527,15 @@ async function desktop(browser) {
   });
 
   await step("gameday", async () => {
-    await go(page, "#/gameday?scenario=" + SEED.scenario, "מסוף");
+    /* the page opens on the drills; the raw console sits under "מתקדם" */
+    await go(page, "#/gameday", "תרגילים");
     const g = (await api(page, "GET", "/api/gameday")).data;
     check("gameday: real runs are off on this server", g.apply_enabled === false);
-    const sc = g.scenarios.filter((s) => s.key === SEED.scenario)[0];
-    const other = g.scenarios.filter((s) => s.key !== SEED.scenario)[0];
-    await page.locator('[data-sc="' + other.key + '"]').click();
-    check("gameday: picking another scenario selects it", await page.getAttribute('[data-sc="' + other.key + '"]', "aria-pressed") === "true");
-    await page.locator('[data-sc="' + SEED.scenario + '"]').click();
-    check("gameday: the scenario is selected", await page.getAttribute('[data-sc="' + SEED.scenario + '"]', "aria-pressed") === "true");
-    await page.waitForSelector("#gdf");
-    for (const pa of sc.params) {
-      const el = page.locator('#gdf [name="p_' + pa.name + '"]');
-      if ((await el.evaluate((e) => e.tagName)) === "INPUT" && pa.example) await el.fill(pa.example);
-    }
-    if (await page.locator('#gdf [name="drill"]').count()) await page.selectOption('#gdf [name="drill"]', String(SEED.drill));
-    await page.getByRole("button", { name: "הרצת dry run" }).click();
-    await page.waitForSelector("#gdout .log");
-    check("gameday: the dry run output is shown", /dry run #\d+/.test(await page.textContent("#gdout")), await page.textContent("#gdout"));
-    check("gameday: with real runs off there is no apply form", await page.locator("#apf").count() === 0);
-    await layoutOk(page, "gameday console");
-    const objParam = sc.params.filter((p) => p.required && !p.choices)[0];
-    if (objParam) {
-      await page.fill('#gdf [name="p_' + objParam.name + '"]', "");
-      await page.getByRole("button", { name: "הרצת dry run" }).click();
-      check("gameday: an empty required field is flagged", await page.locator('[data-err="' + objParam.name + '"]').isVisible());
-    }
-    await page.getByRole("tab", { name: /תרגילים/ }).click();
+    check("gameday: the drills tab comes first and is open", await page.getAttribute('[role=tab][data-tab="drills"]', "aria-selected") === "true" &&
+      (await page.$$eval("[role=tab]", (t) => t.map((x) => x.dataset.tab))).join() === "drills,runs,console");
     check("gameday: the drills tab shows its table", await page.locator('[data-pane="drills"] a[href^="#/drill/"]').first().isVisible());
+    check("gameday: SANset practice needs no drill, and the page says so", /SANset/.test(await page.textContent('[data-pane="drills"]')));
+    check("gameday: the drill dialog offers lab drills only", g.tasks.length > 0 && g.tasks.every((t) => t.kind === "gameday_hands" && t.scenario));
     await page.getByRole("tab", { name: /היסטוריה/ }).click();
     const runLink = page.locator('[data-pane="runs"] a[href^="#/run/"]').first();
     const runHref = await runLink.getAttribute("href");
@@ -563,16 +544,69 @@ async function desktop(browser) {
     await page.waitForSelector("#view .log");
     check("gameday: a run opens from the history", /dry run/.test(await page.textContent("#view")));
     await layoutOk(page, "run page");
-    await go(page, "#/gameday", "מסוף");
-    await page.getByRole("button", { name: "תרגיל חדש לנחפף" }).click();
-    await page.waitForSelector("#df");
-    await layoutOk(page, "new drill dialog");
-    await page.selectOption('#df [name="trainee"]', String(T.yael));
-    await page.click('#df [type="submit"]');
-    await page.waitForFunction(() => !document.querySelector("#df") && /^#\/(gameday|drill)/.test(location.hash));
-    check("gameday: a new drill is created", true);
-    await go(page, "#/drill/" + SEED.drill, "תרגיל");
-    check("gameday: the drill page opens", (await page.textContent("#view h1")).length > 2);
+    /* the console, for the admin: any scenario on any target, no drill */
+    await go(page, "#/gameday?tab=console", "מתקדם");
+    const sc = g.scenarios.filter((s) => s.key === SEED.scenario)[0];
+    const other = g.scenarios.filter((s) => s.key !== SEED.scenario)[0];
+    await page.locator('[data-sc="' + other.key + '"]').click();
+    check("gameday console: picking another scenario selects it", await page.getAttribute('[data-sc="' + other.key + '"]', "aria-pressed") === "true");
+    await page.locator('[data-sc="' + SEED.scenario + '"]').click();
+    await page.waitForSelector("#gdf");
+    for (const pa of sc.params) {
+      const el = page.locator('#gdf [name="p_' + pa.name + '"]');
+      if ((await el.evaluate((e) => e.tagName)) === "INPUT" && pa.example) await el.fill(pa.example);
+    }
+    await page.getByRole("button", { name: "הרצת dry run" }).click();
+    await page.waitForSelector("#gdout .log");
+    check("gameday console: the dry run output is shown", /dry run #\d+/.test(await page.textContent("#gdout")), await page.textContent("#gdout"));
+    check("gameday console: with real runs off there is no apply form", await page.locator("#apf").count() === 0);
+    await layoutOk(page, "gameday console");
+    const objParam = sc.params.filter((p) => p.required && !p.choices)[0];
+    if (objParam) {
+      await page.fill('#gdf [name="p_' + objParam.name + '"]', "");
+      await page.getByRole("button", { name: "הרצת dry run" }).click();
+      check("gameday console: an empty required field is flagged", await page.locator('[data-err="' + objParam.name + '"]').isVisible());
+    }
+    /* a lab drill from the trainee's page: "תרגיל lab", the scenario is already picked, "המשך" */
+    let clicks = 0;
+    await go(page, "#/trainee/" + T.yael);
+    await page.getByRole("button", { name: "תרגיל lab" }).click(); clicks++;
+    await page.waitForSelector("#df optgroup", { state: "attached" });
+    await layoutOk(page, "lab drill dialog");
+    check("lab drill dialog: no trainee picker on the trainee's page", (await page.locator('#df select[name="trainee"]').count()) === 0);
+    check("lab drill dialog: a scenario that can run is preselected", !!(await page.inputValue('#df [name="task"]')) && !(await page.locator('#df [type="submit"]').isDisabled()));
+    check("lab drill dialog: with one target there is nothing to pick", (await page.locator('#df select[name="target"]').count()) === 0);
+    await page.click('#df [type="submit"]'); clicks++;
+    await page.waitForFunction(() => !document.querySelector("#df") && /^#\/drill\/\d+$/.test(location.hash));
+    const did = +(await page.evaluate(() => location.hash.split("/").pop()));
+    await page.waitForSelector("#bf");
+    check("lab drill: the break form is on the drill page", /בדיקה \(dry run\)/.test(await page.textContent("#brk")));
+    const d0 = (await api(page, "GET", "/api/drills/" + did)).data;
+    for (const pa of d0.sc.params) {
+      const el = page.locator('#bf [name="p_' + pa.name + '"]');
+      if ((await el.evaluate((e) => e.tagName)) === "INPUT" && !(await el.inputValue()) && pa.required) { await el.fill(pa.example); clicks++; }
+    }
+    await layoutOk(page, "lab drill: break form");
+    await page.getByRole("button", { name: "בדיקה (dry run)" }).click(); clicks++;
+    await page.waitForSelector("#brk [data-out] .log");
+    check("lab drill: the dry run shows under the form, same page", (await page.evaluate(() => location.hash)) === "#/drill/" + did);
+    await page.getByRole("button", { name: "שברתי ידנית, להתחיל" }).click(); clicks++;
+    await page.waitForSelector("[data-end]");
+    check("lab drill: started (dry-run-only server: broken by hand)", (await api(page, "GET", "/api/drills/" + did)).data.state === "live");
+    check("lab drill: the mentor starts it in a handful of clicks", clicks <= 6, clicks + " clicks");
+    await layoutOk(page, "lab drill: live");
+    await page.getByRole("button", { name: "לא נפתר" }).click();
+    await page.waitForFunction(() => /התרגיל נסגר/.test(document.querySelector("#view").textContent));
+    const d1 = (await api(page, "GET", "/api/drills/" + did)).data;
+    check("lab drill: one click ends it (nothing to restore here)", d1.state === "closed" && d1.result === "unsolved", JSON.stringify([d1.state, d1.result]));
+    /* the same dialog from the GameDay page also asks which trainee */
+    await go(page, "#/gameday", "תרגילים");
+    await page.getByRole("button", { name: "תרגיל lab" }).click();
+    await page.waitForSelector("#df optgroup", { state: "attached" });
+    check("lab drill dialog from GameDay: picks the trainee", (await page.locator('#df select[name="trainee"]').count()) === 1);
+    await page.keyboard.press("Escape");
+    await go(page, "#/drill/" + SEED.drill, "מה הנחפף רואה");
+    check("gameday: the seeded drill page opens", (await page.textContent("#view h1")).length > 2);
     await layoutOk(page, "drill page");
     await noErrors(w, "gameday");
   });

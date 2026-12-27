@@ -1349,7 +1349,8 @@ def next_step(uid, locks):
         c = next((c for c in chs if c["id"] not in reads), None)
         if c:
             return {"id": c["id"], "title": c["title"], "minutes": c["minutes"], "part": c["part"]}
-        t = next((t for c in chs for t in tasks.get(c["id"], []) if t["id"] not in sent), None)
+        # a lab drill (gameday_hands) starts only when the mentor breaks the lab: never the trainee's next step
+        t = next((t for c in chs for t in tasks.get(c["id"], []) if t["id"] not in sent and t["kind"] != "gameday_hands"), None)
         if t:
             return {"task": t}
     return None
@@ -2087,8 +2088,9 @@ def gameday(req):
         o["since"] = f["created_at"]
         faults.append(o)
     runs = [run_out(r) for r in db.q("SELECT * FROM gameday_runs ORDER BY id DESC LIMIT 30")]
+    # only lab drills are started by the mentor; SANset practice (gameday_theory) the trainee opens alone
     tasks = [dict(t) for t in db.q("""SELECT t.id,t.title,t.kind,t.scenario FROM tasks t JOIN chapters ch ON ch.id=t.chapter_id
-                                     WHERE t.kind IN ('gameday_hands','gameday_theory') ORDER BY ch.ord,t.ord""")]
+                                     WHERE t.kind='gameday_hands' AND t.scenario IS NOT NULL ORDER BY ch.ord,t.ord""")]
     return {"apply_enabled": gd_runner.apply_enabled(), "scenarios": scs, "targets": targets, "faults": faults, "runs": runs,
             "tasks": tasks}
 
@@ -2147,7 +2149,8 @@ def fault_dismiss(req, rid):
             cur = c.execute("DELETE FROM faults WHERE break_run_id=?", (f["break_run_id"],))
             need(cur.rowcount == 1, "התקלה כבר נסגרה", 404)
             if run and run["drill_id"]:
-                c.execute("UPDATE drills SET state='restored', ended_at=COALESCE(ended_at, ?) WHERE id=? AND state IN ('live','solved')",
+                c.execute("""UPDATE drills SET state=CASE WHEN state='solved' AND result IS NOT NULL THEN 'closed' ELSE 'restored' END,
+                             ended_at=COALESCE(ended_at, ?) WHERE id=? AND state IN ('live','solved')""",
                           (time.time(), run["drill_id"]))
             db.audit(c, req.user, "gameday.fault.dismiss", {"run": f["break_run_id"], "scenario": f["scenario"],
                                                             "target_id": f["target_id"], "note": note}, req.ip)
@@ -2191,6 +2194,16 @@ def drill_out(d, staff):
         o["target"] = tg and tg["name"]
         o["fault_open"] = bool(d["scenario"] and d["target_id"] and gd_runner.open_fault(d["scenario"], d["target_id"]))
         o["runs"] = [run_out(r) for r in db.q("SELECT * FROM gameday_runs WHERE drill_id=? ORDER BY id DESC", (d["id"],))]
+        o["result"] = d["result"]
+        sc = gd_scenarios.BY_KEY.get(d["scenario"] or "")
+        if sc:
+            # what the drill page needs to break and restore on one screen
+            o["sc"] = dict(gd_scenarios.public(sc), kind_label=gd_drivers.KIND_LABELS.get(sc.kind, sc.kind))
+            o["apply_enabled"] = gd_runner.apply_enabled()
+            # the values of the last break of this scenario on this target, so the mentor fills the form once
+            last = db.q1("""SELECT params FROM gameday_runs WHERE scenario=? AND target_id=? AND action='break' AND status='ok'
+                            ORDER BY id DESC LIMIT 1""", (d["scenario"], d["target_id"]))
+            o["last_params"] = json.loads(last["params"]) if last else {}
     sub = db.q1("SELECT id,status FROM submissions WHERE user_id=? AND task_id=? AND created_at>=? ORDER BY id DESC LIMIT 1",
                 (d["trainee_id"], d["task_id"], d["created_at"]))
     o["submission"] = sub
@@ -2221,6 +2234,7 @@ def drill_create(req):
     tr = get_trainee(int_id(b.get("trainee_id"), "נחפף"))
     t = db.q1("SELECT * FROM tasks WHERE id=?", (s(b.get("task_id"), 80),))
     need(t and t["kind"] in ("gameday_hands", "gameday_theory"), "צריך לבחור תרחיש GameDay מהתוכן")
+    need(t["kind"] == "gameday_hands" and t["scenario"], "תרגול SANset לא צריך הפעלה: הנחפף פותח אותו לבד בפרק GameDay.")
     target_id = b.get("target_id")
     if t["scenario"]:
         need(target_id, "התרחיש הזה שובר משהו במעבדה, צריך לבחור target")
@@ -2266,3 +2280,24 @@ def drill_state(req, did):
                       (tm, outcome, outcome, d["id"]))
         db.audit(c, req.user, "drill.state", {"id": d["id"], "from": d["state"], "to": new}, req.ip)
     return {"ok": True}
+
+
+@route("POST", "/api/drills/:did/end", roles=MANAGER)
+def drill_end(req, did):
+    """One click: the trainee solved it or not. With the lab already restored (or nothing to restore) the drill
+    closes; while the fault is still open it waits as ended (state solved), and a successful restore closes it."""
+    d = db.q1("SELECT * FROM drills WHERE id=?", (int_id(did, "תרגיל"),))
+    need(d, "אין תרגיל כזה", 404)
+    b = req.json()
+    result = b.get("result")
+    need(result in ("solved", "unsolved"), "בוחרים נפתר או לא נפתר")
+    need(d["state"] in ("live", "solved", "restored"), "התרגיל עוד לא התחיל או שכבר נסגר")
+    outcome = text_field(b.get("outcome"), "התוצאה")[:4000]
+    fault = bool(d["scenario"] and d["target_id"] and gd_runner.open_fault(d["scenario"], d["target_id"]))
+    new = "solved" if fault else "closed"
+    with db.tx() as c:
+        c.execute("""UPDATE drills SET state=?, result=?, ended_at=COALESCE(ended_at,?),
+                     outcome=CASE WHEN ?<>'' THEN ? ELSE outcome END WHERE id=?""",
+                  (new, result, time.time(), outcome, outcome, d["id"]))
+        db.audit(c, req.user, "drill.end", {"id": d["id"], "from": d["state"], "to": new, "result": result}, req.ip)
+    return {"ok": True, "state": new}

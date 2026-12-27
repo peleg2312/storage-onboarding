@@ -918,3 +918,12 @@ label.drop.small{padding:10px 12px;font-size:14px}
 .bar>i,.bar.mint>i,.trow.done .tbar .bar>i,.progress-top>i{background:var(--barfill)}
 .task.st-approved{--rail:var(--okfill)}
 /*block-calm-end*/
+/* GameDay: SANset practice says where to go; a lab drill on one page (break, end, restore) */
+.sanwhere{margin:0 0 12px;padding:8px 12px;border-inline-start:3px solid var(--ink);background:var(--bg2);border-radius:6px;font-weight:500}
+.task.labwait{padding-bottom:16px}
+.task.bare{padding-top:6px}
+.gdline{margin:0 0 14px}
+.gdnow h2{margin:0;font-size:18px}
+.gdconfirm{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:12px}
+.gdconfirm .f{flex:1 1 220px;max-width:360px;margin:0}
+.gdrill details.card summary{cursor:pointer;font-weight:600}

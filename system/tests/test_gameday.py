@@ -946,7 +946,10 @@ class GuardTest(GameDayBase):
                       t.post("/api/gameday/plan", {"scenario": self.KEY, "action": "break",
                                                     "target_id": self.tid["lab-mds-a"], "params": self.P}),
                       t.post("/api/gameday/apply", {"dry_run_id": dr["id"], "confirm": "fc1/5"}),
-                      t.get("/api/admin/targets"), t.post("/api/drills/1/state", {"state": "closed"})):
+                      t.get("/api/admin/targets"), t.post("/api/drills/1/state", {"state": "closed"}),
+                      t.post("/api/drills/1/end", {"result": "solved"}),
+                      t.post("/api/drills", {"trainee_id": t.uid if hasattr(t, "uid") else 1, "task_id": "gameday-2",
+                                             "target_id": self.tid["lab-mds-a"]})):
             self.assertEqual(st, 403, b)
         self.assertEqual(self.mds().changes, [])
 
@@ -1000,6 +1003,7 @@ class DrillTest(GameDayBase):
         super().setUpClass()
         cls.t1 = cls.user("drill.t1", "trainee")
         cls.t2 = cls.user("drill.t2", "trainee")
+        cls.t3 = cls.user("drill.t3", "trainee")  # for the one-click tests: the others count t1's and t2's drills
         st, u = cls.admin.get("/api/users")
         cls.uid = {x["username"]: x["id"] for x in u["items"]}
 
@@ -1014,7 +1018,9 @@ class DrillTest(GameDayBase):
         self.assertEqual(self.create("gameday-2", "lab-pflex")[0], 400, "target kind must match")
         self.assertEqual(self.create("performance-1")[0], 400, "not a game day task")
         self.assertEqual(self.m1.post("/api/drills", {"trainee_id": self.m2_id(), "task_id": "gameday-11"})[0], 404, "not a trainee")
-        self.assertEqual(self.create("gameday-11")[0], 200, "theory drill needs no target")
+        st, b = self.create("gameday-11")
+        self.assertEqual(st, 400, "SANset practice is never a drill: the trainee opens it alone")
+        self.assertIn("SANset", b["error"])
 
     def m2_id(self):
         return self.uid["admin"]
@@ -1104,26 +1110,79 @@ class DrillTest(GameDayBase):
         self.assertTrue(st == 400 or r["status"] == "refused", r)
         st, r = self.plan(self.KEY, "break", "lab-mds-b", self.P, drill=did)
         self.assertTrue(st == 400 or r["status"] == "refused", r)
-        st, th = self.create("gameday-11")
-        st, r = self.plan(self.KEY, "break", "lab-mds-a", self.P, drill=th["id"])
-        self.assertTrue(st == 400 or r["status"] == "refused", "a theory drill has no scripted break")
         self.assertEqual(self.m1.get("/api/drills/%d" % did)[1]["state"], "planned")
 
-    def test_theory_drill(self):
-        st, b = self.create("gameday-12", trainee="drill.t2")
+    def test_sanset_practice_needs_no_drill(self):
+        """gameday_theory tasks are ordinary tasks: the trainee opens, reads and submits them with no drill."""
+        self.assertEqual([t["id"] for t in self.m1.get("/api/gameday")[1]["tasks"] if t["kind"] != "gameday_hands"], [],
+                         "the drill dialog offers lab drills only")
+        st, t = self.t2.get("/api/task/gameday-12")
+        self.assertEqual(st, 200, t)
+        self.assertEqual((t["kind"], t["mode"]), ("gameday_theory", "sanset"))
+        self.assertTrue(t["body_html"])
+        st, sub = self.t2.post("/api/submissions", {"task_id": "gameday-12", "body": "Case 03: the cause was ..."})
+        self.assertEqual(st, 200, sub)
+        st, q = self.m1.get("/api/manager/queue")
+        self.assertTrue(any(x.get("task_id") == "gameday-12" for x in q["items"]), "the answer reaches the review queue")
+        self.assertEqual(self.t2.get("/api/drills")[1]["items"], [])
+        # the trainee still can't start anything
+        self.assertEqual(self.t2.post("/api/drills", {"trainee_id": self.uid["drill.t2"], "task_id": "gameday-12"})[0], 403)
+
+    def test_next_step_offers_sanset_practice_and_skips_lab_drills(self):
+        """With everything else done, the next step is the SANset practice, never a lab drill (the mentor starts those)."""
+        t = self.user("drill.next", "trainee")
+        uid = db.q1("SELECT id FROM users WHERE username='drill.next'")["id"]
+        now = time.time()
+        with db.tx() as c:
+            for r in db.q("SELECT id FROM chapters"):
+                c.execute("INSERT OR IGNORE INTO chapter_reads(user_id,chapter_id,read_at) VALUES(?,?,?)", (uid, r["id"], now))
+            for r in db.q("SELECT id FROM tasks WHERE kind NOT IN ('gameday_hands','gameday_theory')"):
+                c.execute("INSERT OR IGNORE INTO task_status(user_id,task_id,status,updated_at) VALUES(?,?,?,?)", (uid, r["id"], "approved", now))
+        st, my = t.get("/api/my")
+        self.assertEqual(st, 200)
+        self.assertEqual((my["next"]["task"]["id"], my["next"]["task"]["kind"]), ("gameday-11", "gameday_theory"))
+
+    def test_lab_drill_on_one_page_and_one_click_end(self):
+        """The drill page has what it needs to break (the scenario's fields, the last values), and ending is one click:
+        with the fault still open it waits for the restore, which then closes it."""
+        st, b = self.create("gameday-2", "lab-mds-a", trainee="drill.t3")
         did = b["id"]
-        self.assertEqual(self.m1.post("/api/drills/%d/state" % did, {"state": "live"})[0], 200)
-        st, n = self.t2.get("/api/notifications")
-        self.assertTrue(any(x["kind"] == "drill" and x["link"] == "#/drill/%d" % did for x in n["items"]))
-        st, d = self.t2.get("/api/drills/%d" % did)
-        self.assertEqual((st, d["state"]), (200, "live"))
-        self.assertEqual(d["title"], "תרגיל תקלה", "a live drill's title doesn't give away the cause")
-        self.assertNotEqual(self.m1.get("/api/drills/%d" % did)[1]["title"], "תרגיל תקלה")
-        self.assertEqual(self.m1.post("/api/drills/%d/state" % did, {"state": "solved"})[0], 200)
-        self.assertNotEqual(self.t2.get("/api/drills/%d" % did)[1]["title"], "תרגיל תקלה")
-        self.assertEqual(self.m1.post("/api/drills/%d/state" % did, {"state": "live"})[0], 200, "solved can reopen")
-        self.assertEqual(self.m1.post("/api/drills/%d/state" % did, {"state": "closed"})[0], 200)
-        self.assertEqual(self.m1.post("/api/drills/%d/state" % did, {"state": "live"})[0], 400)
+        st, d = self.m1.get("/api/drills/%d" % did)
+        self.assertEqual((d["sc"]["key"], d["apply_enabled"]), (self.KEY, True))
+        self.assertEqual([p["name"] for p in d["sc"]["params"]][:1], ["interface"])
+        self.assertIsInstance(d["last_params"], dict)  # the last break's values on this target, if any
+        self.assertEqual(self.m1.post("/api/drills/%d/end" % did, {"result": "solved"})[0], 400, "not started yet")
+        # dry run is still required before the break
+        st, r = self.m1.post("/api/gameday/apply", {"dry_run_id": 0, "confirm": "fc1/5"})
+        self.assertEqual(st, 400)
+        self.go(self.KEY, "break", "lab-mds-a", self.P, "fc1/5", drill=did)
+        st, d = self.m1.get("/api/drills/%d" % did)
+        self.assertEqual((d["state"], d["fault_open"], d["last_params"]["interface"]), ("live", True, "fc1/5"))
+        st, td = self.t3.get("/api/drills/%d" % did)
+        self.assertEqual(st, 200)
+        for k in ("last_params", "sc", "result", "apply_enabled"):
+            self.assertNotIn(k, td, "the trainee never gets the values or the scenario")
+        self.assertEqual(self.m1.post("/api/drills/%d/end" % did, {"result": "maybe"})[0], 400)
+        st, r = self.m1.post("/api/drills/%d/end" % did, {"result": "solved", "outcome": "fast"})
+        self.assertEqual((st, r["state"]), (200, "solved"), "the lab is still broken: the drill waits for the restore")
+        st, b2 = self.m1.post("/api/drills/%d/state" % did, {"state": "closed"})
+        self.assertEqual(st, 400, "still no closing with the fault open")
+        self.go(self.KEY, "restore", "lab-mds-a", None, "fc1/5", drill=did)
+        st, d = self.m1.get("/api/drills/%d" % did)
+        self.assertEqual((d["state"], d["result"], d["outcome"], d["fault_open"]), ("closed", "solved", "fast", False))
+        self.assertEqual(self.m1.post("/api/drills/%d/end" % did, {"result": "solved"})[0], 400, "already closed")
+        st, a = self.m1.get("/api/admin/audit?action=drill.")
+        self.assertTrue(any(x["action"] == "drill.end" for x in a["items"]))
+
+    def test_restored_drill_ends_and_closes_in_one_click(self):
+        st, b = self.create("gameday-2", "lab-mds-a", trainee="drill.t3")
+        did = b["id"]
+        self.go(self.KEY, "break", "lab-mds-a", self.P, "fc1/5", drill=did)
+        self.go(self.KEY, "restore", "lab-mds-a", None, "fc1/5", drill=did)
+        self.assertEqual(self.m1.get("/api/drills/%d" % did)[1]["state"], "restored")
+        st, r = self.m1.post("/api/drills/%d/end" % did, {"result": "unsolved"})
+        self.assertEqual((st, r["state"]), (200, "closed"))
+        self.assertEqual(self.m1.get("/api/drills/%d" % did)[1]["result"], "unsolved")
 
 
 class FaultDismissTest(GameDayBase):

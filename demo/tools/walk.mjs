@@ -276,6 +276,36 @@ await go("#/gameday?tab=drills");
 t = await text();
 check(/נועם כהן/.test(t), "drill history lists noam's drills");
 
+// ---------- a lab drill in a few clicks: dialog, dry run, break, end, restore, all on the drill page ----------
+await page.getByRole("button", { name: "תרגיל lab" }).click();
+await page.waitForSelector("#df optgroup", { state: "attached" });
+check(await page.locator("#df select").count() <= 3 && !(await page.locator("#df textarea").count()), "lab drill dialog: trainee and scenario, nothing else");
+await shot("12-lab-drill-dialog");
+await page.selectOption("#df [name=task]", "gameday-2");
+await page.click("#df [type=submit]");
+await page.waitForSelector("#bf");
+check(/^#\/drill\/\d+$/.test(await page.evaluate(() => location.hash)), "the dialog leads to the drill page");
+const ifc = page.locator("#bf input[name=p_interface]");
+if (!(await ifc.inputValue())) await ifc.fill("fc1/9");
+await page.getByRole("button", { name: "בדיקה (dry run)" }).click();
+await page.waitForSelector("#brk [data-apf]");
+check(/מדומה/.test(await page.locator("#brk [data-apf]").innerText()), "the confirm on the drill page says it is simulated");
+await page.locator("#brk [data-apf] input[name=confirm]").fill(await page.locator("#brk [data-apf] .mono").first().innerText());
+await shot("13-lab-drill-break");
+await page.locator("#brk [data-apf] [type=submit]").click();
+await page.waitForSelector("[data-end]", { timeout: 8000 });
+check(/תקלה פתוחה/.test(await text()), "broken: the drill is live and the fault is open");
+await page.getByRole("button", { name: "נפתר", exact: true }).click();
+await page.waitForFunction(() => !document.querySelector("[data-end]") && /נשאר לשחזר/.test(document.querySelector("#view").textContent), null, { timeout: 8000 }).catch(() => {});
+check(/נשאר לשחזר/.test(await text()) && !(await page.locator("[data-end]").count()), "ended with one click; the restore is what is left");
+await page.locator("#rst [data-go]").click();
+await page.waitForSelector("#rst [data-apf]");
+await page.locator("#rst [data-apf] input[name=confirm]").fill(await page.locator("#rst [data-apf] .mono").first().innerText());
+await page.locator("#rst [data-apf] [type=submit]").click();
+await page.waitForFunction(() => /התרגיל נסגר/.test(document.querySelector("#view").textContent), null, { timeout: 8000 });
+check(true, "the restore closes the drill");
+await shot("14-lab-drill-closed");
+
 // ---------- all lessons load, each from its own file ----------
 if (!QUICK) {
   await asRole("admin");

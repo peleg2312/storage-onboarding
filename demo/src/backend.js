@@ -1134,6 +1134,7 @@
       tp.chs.some(function (c) {
         return cc.byChapter[c.id].some(function (t) {
           if (optionalExamPart(t)) return false;
+          if (t.kind === "gameday_hands") return false;   // a lab drill starts only when the mentor breaks the lab
           var st = statusRow(uid, t.id);
           if (st && (st.status === "submitted" || st.status === "approved")) return false;
           if (skipRow(uid, t.id)) return false;   // a task the mentor let the trainee skip is never the next step
@@ -2016,7 +2017,8 @@
     var tasks = [];
     cc.chapters.forEach(function (c) {
       cc.byChapter[c.id].forEach(function (t) {
-        if (t.kind === "gameday_hands" || t.kind === "gameday_theory") tasks.push({id: t.id, title: t.title, kind: t.kind, scenario: t.scenario === undefined ? null : t.scenario});
+        // only lab drills are started by the mentor; SANset practice (gameday_theory) the trainee opens alone
+        if (t.kind === "gameday_hands" && t.scenario) tasks.push({id: t.id, title: t.title, kind: t.kind, scenario: t.scenario});
       });
     });
     return {apply_enabled: true, scenarios: scs, targets: targets, faults: faults, runs: runs, tasks: tasks};
@@ -2142,7 +2144,8 @@
         d.state = "live"; d.started_at = now();
         notify(d.trainee_id, "drill", "תרגיל GameDay התחיל: יש תקלה לחקור", "#/drill/" + d.id);
       }
-      if (d && dr.action === "restore" && (d.state === "live" || d.state === "solved")) { d.state = "restored"; d.ended_at = d.ended_at || now(); }
+      // the mentor already said how it ended (one click): the restore was the last thing left, so it closes
+      if (d && dr.action === "restore" && (d.state === "live" || d.state === "solved")) { d.state = d.state === "solved" && d.result ? "closed" : "restored"; d.ended_at = d.ended_at || now(); }
     }
     audit(user, "gameday.apply.end", {run: rid, status: "ok", scenario: sc.key, target: t.name});
     return rid;
@@ -2172,7 +2175,7 @@
     S.faults.splice(S.faults.indexOf(f), 1);
     if (run && run.drill_id) {
       var d = drillById(run.drill_id);
-      if (d && (d.state === "live" || d.state === "solved")) { d.state = "restored"; d.ended_at = d.ended_at || now(); }
+      if (d && (d.state === "live" || d.state === "solved")) { d.state = d.state === "solved" && d.result ? "closed" : "restored"; d.ended_at = d.ended_at || now(); }
     }
     audit(req.user, "gameday.fault.dismiss", {run: f.break_run_id, scenario: f.scenario, target_id: f.target_id, note: note});
     return {ok: true};
@@ -2204,6 +2207,18 @@
       o.target = d.target_id ? (tg ? tg.name : null) : d.target_id;
       o.fault_open = !!(d.scenario && d.target_id && openFault(d.scenario, d.target_id));
       o.runs = S.runs.filter(function (r) { return r.drill_id === d.id; }).sort(function (a, b) { return b.id - a.id; }).map(function (r) { return runOut(r); });
+      o.result = d.result || null;
+      var sc = d.scenario ? scenario(d.scenario) : null;
+      if (sc) {
+        // what the drill page needs to break and restore on one screen
+        o.sc = {key: sc.key, task_id: sc.task_id, kind: sc.kind, title: sc.title, what: sc.what, params: clone(sc.params),
+                confirm: sc.confirm, restore_params: sc.restore_params === undefined ? null : clone(sc.restore_params), kind_label: sc.kind_label};
+        o.apply_enabled = true;
+        // the values of the last break of this scenario on this target, so the mentor fills the form once
+        var last = S.runs.filter(function (r) { return r.scenario === d.scenario && r.target_id === d.target_id && r.action === "break" && r.status === "ok"; })
+          .sort(function (a, b) { return b.id - a.id; })[0];
+        o.last_params = last ? clone(last.params) : {};
+      }
     }
     var sub = S.subs.filter(function (x) { return x.user_id === d.trainee_id && x.task_id === d.task_id && x.created_at >= d.created_at; })
       .sort(function (a, b) { return b.id - a.id; })[0];
@@ -2232,6 +2247,7 @@
     var b = req.json(), tr = getTrainee(intId(get(b, "trainee_id"), "נחפף"));
     var t = content().task[s(get(b, "task_id"), 80)];
     need(t && (t.kind === "gameday_hands" || t.kind === "gameday_theory"), "צריך לבחור תרחיש GameDay מהתוכן");
+    need(t.kind === "gameday_hands" && t.scenario, "תרגול SANset לא צריך הפעלה: הנחפף פותח אותו לבד בפרק GameDay.");
     var targetId = get(b, "target_id"), sc = t.scenario || null;
     if (sc) {
       need(T(targetId), "התרחיש הזה שובר משהו במעבדה, צריך לבחור target");
@@ -2243,7 +2259,7 @@
     }
     var id = nextId("drills");
     S.drills.push({id: id, trainee_id: tr.id, mentor_id: req.user.id, task_id: t.id, scenario: sc, target_id: sc && T(targetId) ? pyInt(targetId) : null,
-                   params: {}, state: "planned", created_at: now(), started_at: null, ended_at: null, outcome: ""});
+                   params: {}, state: "planned", created_at: now(), started_at: null, ended_at: null, outcome: "", result: null});
     audit(req.user, "drill.create", {id: id, trainee: tr.username, task: t.id});
     return {id: id};
   }, {roles: MANAGER});
@@ -2265,6 +2281,21 @@
     else { d.state = "closed"; d.ended_at = d.ended_at || tm; if (outcome !== "") d.outcome = outcome; }
     audit(req.user, "drill.state", {id: d.id, from: from, to: nw});
     return {ok: true};
+  }, {roles: MANAGER});
+
+  /* api.drill_end: one click, solved or not. Closes, or waits as "solved" while the fault is open (the restore closes it). */
+  route("POST", "/api/drills/:did/end", function (req, p) {
+    var d = drillById(intId(p.did, "תרגיל"));
+    need(d, "אין תרגיל כזה", 404);
+    var b = req.json(), result = get(b, "result");
+    need(result === "solved" || result === "unsolved", "בוחרים נפתר או לא נפתר");
+    need(d.state === "live" || d.state === "solved" || d.state === "restored", "התרגיל עוד לא התחיל או שכבר נסגר");
+    var outcome = textField(get(b, "outcome"), "התוצאה").slice(0, 4000);
+    var fault = !!(d.scenario && d.target_id && openFault(d.scenario, d.target_id)), from = d.state, nw = fault ? "solved" : "closed";
+    d.state = nw; d.result = result; d.ended_at = d.ended_at || now();
+    if (outcome !== "") d.outcome = outcome;
+    audit(req.user, "drill.end", {id: d.id, from: from, to: nw, result: result});
+    return {ok: true, state: nw};
   }, {roles: MANAGER});
 
   /* ================================================================ seed: answers (short, about the real tasks) */

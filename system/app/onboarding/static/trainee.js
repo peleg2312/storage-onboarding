@@ -2,7 +2,7 @@
 "use strict";
 (function () {
   var H = App.h, esc = H.esc, $ = H.$, $$ = H.$$;
-  var KIND = {gameday_hands: '<span class="gdk hands">GameDay · מעשי</span>', gameday_theory: '<span class="gdk theory">GameDay · עיוני</span>', exam: '<span class="gdk exam">בוחן</span>'};
+  var KIND = {gameday_hands: '<span class="gdk hands">GameDay · תרגיל lab</span>', gameday_theory: '<span class="gdk theory">תרגול ב-SANset</span>', exam: '<span class="gdk exam">בוחן</span>'};
   /* a chapter the trainee can't open yet: which exam opens it */
   function lockLine(lk) {
     return "נפתח אחרי שעוברים עם החופף את " + (lk.exam_chapter_title || lk.exam_title);
@@ -644,17 +644,33 @@
   function typeTag(mode) { var m = MODE[mode]; return m ? '<span class="ttype ' + m[0] + '">' + m[1] + "</span>" : ""; }
   var MY_ST = {submitted: ["warn", "מחכה לבדיקה"], needs_work: ["bad", "צריך תיקון"], approved: ["ok", "אושר"], skipped: ["skip nodot", "פטור (החופף)"]};
   function myState(st) { var x = MY_ST[st] || ["", "עוד לא הגשת"]; return H.pill(x[0] + " mystate", x[1]); }
-  function taskCard(t, staff, user) {
+  var SANSET_WHERE = "פותחים את SANset › Game days › Simulated, ועובדים לבד. לא צריך את החופף.";
+  /* bare: only the hints and the answer box (the trainee's drill page shows its own symptom card above them) */
+  function taskCard(t, staff, user, bare) {
     var st = t.status || null;
+    /* a lab drill starts only when the mentor breaks the lab: until then the trainee sees one line, not the task */
+    if (!staff && !bare && t.kind === "gameday_hands" && !st) {
+      return '<section class="task st-none gd mine labwait" id="task-' + esc(t.id) + '" aria-labelledby="tt-' + esc(t.id) + '"><div class="th"><span class="gdk hands">תרגיל lab</span></div>' +
+        '<h3 class="tt" id="tt-' + esc(t.id) + '">' + esc(t.title) + '</h3><p class="small muted" style="margin:0">החופף מפעיל את התרגיל הזה ב-lab. כשהוא מתחיל, הוא מופיע בדף הבית.</p></section>';
+    }
+    if (bare) {
+      var b = '<section class="task st-' + (st || "none") + ' gd mine bare" id="task-' + esc(t.id) + '" aria-label="רמזים והגשה">';
+      t = Object.assign({}, t, {body_html: "", skip: null});
+      return b + taskInner(t, staff, user, st);
+    }
     var html = '<section class="task st-' + (st || "none") + (t.kind !== "task" ? " gd" : "") + (staff ? "" : " mine") + '" id="task-' + esc(t.id) + '" aria-labelledby="tt-' + esc(t.id) + '">' +
       '<div class="th">' + (KIND[t.kind] || typeTag(t.mode)) + (staff ? H.lvl(t.level) : "") + '<span class="grow"></span>' + (staff ? (user ? H.taskPill(st) : "") +
       '<span class="tiny muted mono" title="מזהה המשימה">' + esc(t.id) + "</span>" : (t.skip && st !== "skipped" ? skipTag() : "") + myState(st)) + "</div>" +
       '<h3 class="tt" id="tt-' + esc(t.id) + '">' + esc(t.title) + "</h3>" +
+      (!staff && t.kind === "gameday_theory" ? '<p class="sanwhere">' + esc(SANSET_WHERE) + "</p>" : "") +
       (t.skip ? '<div class="skipnote"><b>' + (staff ? "הנחפף פטור מהמשימה הזו" : "החופף פטר אותך מהמשימה הזו") + "</b><span>" +
         (staff ? "היא נספרת אצלו כגמורה." : "היא נספרת כגמורה בהתקדמות. אפשר עדיין לקרוא אותה, ואם רוצים גם להגיש.") + "</span>" +
         (t.skip.note ? '<q dir="auto">' + esc(t.skip.note) + "</q>" : "") + "</div>" : "") +
-      '<div class="tb">' + t.body_html + "</div>" +
-      (t.kind === "exam" ? '<div class="alert info"><div class="grow">' + (staff ? "זה בוחן. כשמאשרים את ההגשה, נפתחים לנחפף הפרקים שאחריו עד הבוחן הבא." : "זה בוחן שהחופף בודק. אחרי שהוא מאשר אותו, נפתחים הפרקים הבאים בתוכנית.") + "</div></div>" : "");
+      '<div class="tb">' + t.body_html + "</div>";
+    return html + taskInner(t, staff, user, st);
+  }
+  function taskInner(t, staff, user, st) {
+    var html = (t.kind === "exam" ? '<div class="alert info"><div class="grow">' + (staff ? "זה בוחן. כשמאשרים את ההגשה, נפתחים לנחפף הפרקים שאחריו עד הבוחן הבא." : "זה בוחן שהחופף בודק. אחרי שהוא מאשר אותו, נפתחים הפרקים הבאים בתוכנית.") + "</div></div>" : "");
     (t.hints || []).forEach(function (h, i) {
       var opened = (t.hints_opened || []).indexOf(i) >= 0;
       html += '<details class="hint" data-hint="' + i + '"><summary>' + esc(h.label) + (opened && (staff || user) ? ' <span class="pill warn nodot" style="margin-inline-start:8px">הנחפף פתח</span>' : "") + "</summary>" + (h.html == null ? '<div class="hbody muted small" data-hbody>הרמז נטען כשפותחים אותו</div>' : h.html) + "</details>";
@@ -756,7 +772,7 @@
         try { localStorage.removeItem(key); } catch (e2) {}
         H.toast("ההגשה נשלחה לחופף. בינתיים אפשר להמשיך לקרוא."); App.dropOutline(); App.refreshMe && App.refreshMe().catch(function () {});
         var back = "#/ch/" + t.chapter_id + "?task=" + encodeURIComponent(t.id);
-        if (location.hash === back) App.render(); else location.replace(back);
+        if (location.hash === back || card.classList.contains("bare")) App.render(); else location.replace(back);
       }, function (x) { H.busy(b, false); H.fail(x); });
     });
   }
@@ -778,6 +794,7 @@
       else if (next.task && next.task.kind === "exam") now = g && g.status === "needs_work" ?
         {k: "הצעד הבא: לחזור על החומר", t: g.chapter_title || next.task.title, s: "החופף כתב מה לחזור עליו. עוברים על הרשימה, ואז מבקשים מבחן שוב.", href: "#/ch/" + esc(next.task.chapter_id), b: "לרשימה"} :
         {k: "הצעד הבא: מבחן", t: (g && g.chapter_title) || next.task.title, s: "חוזרים על החומר של הנושא, וכשמרגישים מוכנים מבקשים מהחופף לבחון אותך.", href: "#/ch/" + esc(next.task.chapter_id), b: "למבחן"};
+      else if (next.task && next.task.kind === "gameday_theory") now = {k: "הצעד הבא: תרגול ב-SANset", t: next.task.title, s: SANSET_WHERE, href: "#/task/" + esc(next.task.id), b: "לתרגול"};
       else if (next.task) now = {k: "הצעד הבא: משימה", t: next.task.title, s: "כותבים תשובה ושולחים לחופף. הוא בודק ומחזיר משוב.", href: "#/task/" + esc(next.task.id), b: "למשימה הבאה"};
       else now = {k: fresh ? "הצעד הראשון: לקרוא" : "הצעד הבא: לקרוא", t: next.title, s: fresh ? "מתחילים מהפרק הראשון. בסוף הפרק מסמנים שסיימת, ועוברים לפרק הבא." : "בסוף הפרק מסמנים שסיימת, ועוברים לפרק הבא.", href: "#/ch/" + esc(next.id), b: fresh ? "להתחיל לקרוא" : "להמשיך לקרוא"};
       /* an answer sent back for a fix comes before new reading: it is the one next step */
@@ -786,7 +803,7 @@
       var lead = !next && !g ? "סיימת את כל התוכנית." : here ? "עכשיו בנושא " + here.label + ", " + here.pos + "." : "";
       /* a live GameDay drill: the symptom waits; no clock on the trainee side */
       var drills = d.drills.map(function (dr) {
-        return '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b><span class="small">החופף פתח תרגיל GameDay. לוחצים כדי לראות את התסמין.</span></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
+        return '<a class="fault tdrill" href="#/drill/' + dr.id + '"><span class="pill bad">תרגיל פעיל</span><span class="grow"><b>יש תקלה לחקור</b></span><span class="btn sm danger" aria-hidden="true">לתרגיל</span></a>';
       }).join("");
       /* where the trainee stopped reading last time (saved on the server, so on any PC): straight back to that section */
       var last = App.me.last, lq = [];
@@ -972,15 +989,16 @@
   App.route("/drill/:id", function (v, p) {
     if (H.isStaff()) return App.drillStaff(v, p);
     return App.get("/api/drills/" + p.id).then(function (d) {
-      var live = d.state === "live";
-      v.innerHTML = '<div class="wrap narrow tdrillp"><div class="ph"><div><h1>' + esc(d.title) + '</h1><p class="row">' +
-        (live ? H.pill("bad", "התקלה פעילה עכשיו") : H.pill("ok", "התרגיל הסתיים")) + '<span class="small muted">תרגיל GameDay</span></p></div></div>' +
-        '<section class="card symptom prose" aria-labelledby="sym-h"><h2 id="sym-h">מה רואים</h2>' + H.symptomHtml(d.body_html) + "</section>" +
-        '<section class="card how" aria-labelledby="how-h"><h2 id="how-h">איך עובדים</h2><ol class="howto"><li>חוקרים לפי הסדר: שכבה, מערכת, אובייקט.</li><li>מתעדים כל פקודה ומה ראית.</li>' +
-        "<li>לא משנים הגדרות במעבדה בלי לתאם עם החופף.</li><li>מגישים את הניתוח במשימה: מה הסיבה, מה הוכיח אותה ומה תיקנת.</li></ol>" +
-        '<div class="row"><a class="btn pri" href="#/task/' + esc(d.task_id) + '">להגשת הניתוח</a>' + (d.submission ? H.subPill(d.submission.status) : "") + "</div></section></div>";
-      H.enhanceContent(v);
-      App.readNotes("#/drill/" + d.id);
+      return App.get("/api/task/" + encodeURIComponent(d.task_id)).catch(function () { return null; }).then(function (t) {
+        var live = d.state === "live";
+        v.innerHTML = '<div class="wrap narrow tdrillp"><div class="ph"><div><h1>' + esc(d.title) + '</h1><p class="row">' +
+          (live ? H.pill("bad", "התקלה פעילה עכשיו") : H.pill("ok", "התרגיל הסתיים")) + "</p></div></div>" +
+          '<section class="card symptom prose" aria-labelledby="sym-h"><h2 id="sym-h">מה הנחפף רואה</h2>' + App.drillSymptom(d.body_html) + "</section>" +
+          (t ? taskCard(t, false, null, true) : "") + "</div>";
+        H.enhanceContent(v);
+        var card = $(".task.bare", v); if (card) bindTask(card, t, false, null);
+        App.readNotes("#/drill/" + d.id);
+      });
     });
   }, {nav: "home"});
 })();

@@ -372,7 +372,10 @@ def _drill_after(c, run, action, status):
         c.execute("UPDATE drills SET state='live', started_at=? WHERE id=?", (time.time(), dr["id"]))
         db.notify(c, dr["trainee_id"], "drill", "תרגיל GameDay התחיל: יש תקלה לחקור", "#/drill/%d" % dr["id"])
     if action == "restore" and status == "ok" and dr["state"] in ("live", "solved"):
-        c.execute("UPDATE drills SET state='restored', ended_at=COALESCE(ended_at, ?) WHERE id=?", (time.time(), dr["id"]))
+        # the mentor already said how it ended (one click): the restore was the last thing left, so it closes
+        done = dr["state"] == "solved" and dr["result"]
+        c.execute("UPDATE drills SET state=?, ended_at=COALESCE(ended_at, ?) WHERE id=?",
+                  ("closed" if done else "restored", time.time(), dr["id"]))
 
 
 def identity_probe(user, target_id, ip=None):

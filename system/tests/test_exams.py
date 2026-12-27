@@ -1,7 +1,7 @@
 """Exam gating: a chapter after an exam stays locked for a trainee until the manager approves that exam.
 
 Runs on its own course (fixtures/exam_course.json), loaded through the JSON import:
-  intro (w1) · mds (w1: mds-1, mds-exam) · pmax (w2: pmax-1, pmax-exam) · netapp (w2) · ocp (w3: ocp-1, gd-t) · glossary (library)
+  intro (w1) · mds (w1: mds-1, mds-exam) · pmax (w2: pmax-1, pmax-exam) · netapp (w2) · ocp (w3: ocp-1, gd-t a lab drill) · glossary (library)
 """
 import json
 import os
@@ -256,7 +256,11 @@ class ExamGatingTest(unittest.TestCase):
         self.assertEqual(self.admin.get("/api/task/mds-exam")[1]["mentor_html"], "<p>שאלות לבוחן</p>")
 
     def test_60_a_started_drill_opens_its_task(self):
-        st, d = self.admin.post("/api/drills", {"trainee_id": self.tid, "task_id": "gd-t"})
+        st, tg = self.admin.post("/api/admin/targets", {"name": "lab-mds-x", "kind": "mds", "base_url": "https://lab-mds-x.lab.local",
+                                                        "identity": "lab-mds-x", "secret_ref": "gd-x", "options": {},
+                                                        "allowed_objects": "interface=fc1/5"})
+        self.assertEqual(st, 200, tg)
+        st, d = self.admin.post("/api/drills", {"trainee_id": self.tid, "task_id": "gd-t", "target_id": tg["id"]})
         self.assertEqual(st, 200, d)
         self.assertEqual(self.t.get("/api/task/gd-t")[0], 403, "a planned drill opens nothing yet")
         self.assertEqual(self.admin.post("/api/drills/%d/state" % d["id"], {"state": "live"})[0], 200)

@@ -329,10 +329,18 @@ class MalformedInputTest(unittest.TestCase):
         self.assert400(self.t1.post("/api/me/password", {"current": "x", "new": ["a" * 12]}))
         self.assert400(self.manager.post("/api/drills", {"trainee_id": "abc", "task_id": "gameday-11"}))
         self.assert400(self.manager.post("/api/drills", {"trainee_id": True, "task_id": "gameday-11"}))
-        st, d = self.manager.post("/api/drills", {"trainee_id": self.t_id, "task_id": "gameday-11"})
+        # SANset practice is never a drill: the trainee opens it alone
+        self.assert400(self.manager.post("/api/drills", {"trainee_id": self.t_id, "task_id": "gameday-11"}))
+        st, tg = self.admin.post("/api/admin/targets", {"name": "lab-mds-h", "kind": "mds", "base_url": "https://lab-mds-h.lab.local",
+                                                        "identity": "lab-mds-h", "secret_ref": "gd-h", "options": {},
+                                                        "allowed_objects": "interface=fc1/5"})
+        self.assertEqual(st, 200, tg)
+        st, d = self.manager.post("/api/drills", {"trainee_id": self.t_id, "task_id": "gameday-2", "target_id": tg["id"]})
         self.assertEqual(st, 200, d)
         self.assert400(self.manager.post("/api/drills/%d/state" % d["id"], {"state": "live", "outcome": 5}))
         self.assert400(self.manager.post("/api/drills/%d/state" % d["id"], {"state": ["live"]}))
+        self.assert400(self.manager.post("/api/drills/%d/end" % d["id"], {"result": "solved"}), "a planned drill has not started")
+        self.assert400(self.manager.post("/api/drills/%d/end" % d["id"], {"result": ["solved"]}))
         self.assert400(self.manager.post("/api/gameday/plan", {"scenario": "02-mds-port-shut", "action": "break",
                                                               "target_id": 1, "params": ["x"]}))
         self.assert400(self.manager.post("/api/gameday/plan", {"scenario": "02-mds-port-shut", "action": "break",

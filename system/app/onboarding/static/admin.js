@@ -218,7 +218,7 @@
     "submission.create": "הגשה", "submission.comment": "תגובה בהגשה", "submission.review": "בדיקת הגשה",
     "gameday.dry_run": "dry run", "gameday.apply.start": "תחילת הרצה", "gameday.apply.end": "סוף הרצה", "gameday.apply.refused": "הרצה נחסמה",
     "gameday.apply.orphaned": "הרצה שנקטעה בהפעלה מחדש", "gameday.identity_probe": "בדיקת חיבור", "gameday.fault.dismiss": "תקלה סומנה כמשוחזרת",
-    "drill.create": "תרגיל חדש", "drill.state": "שינוי מצב תרגיל", "deny_list.update": "עדכון רשימת החסימה",
+    "drill.create": "תרגיל חדש", "drill.state": "שינוי מצב תרגיל", "drill.end": "סיום תרגיל", "deny_list.update": "עדכון רשימת החסימה",
     "target.create": "מערכת מעבדה חדשה", "target.update": "עדכון מערכת מעבדה", "target.disable": "השבתת מערכת מעבדה", "target.delete": "מחיקת מערכת מעבדה", "content.import": "החלפת התוכן"
   };
   function actName(a) { return ACT_NAMES[a] || ""; }

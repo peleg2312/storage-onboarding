@@ -609,10 +609,33 @@ const noTimes = /\d+\s*(דק׳|דקות|שעות|שעה)\b|שבוע \d/;
       await pageOk(dp, dw, "drill");
       const dtxt = await dp.locator("#view").innerText();
       check("drill: no clock or duration on the trainee side", !(await dp.locator("#timer, [role=timer]").count()) && !/\d\d:\d\d|מאז שהתקלה|התחיל לפני/.test(dtxt), dtxt.slice(0, 120));
-      await dp.getByRole("link", { name: "להגשת הניתוח" }).click(); await dp.waitForTimeout(900);
-      check("drill: the analysis link opens the task", /task=/.test(await dp.evaluate(() => location.hash)));
+      /* only the symptom, the hints and the answer box: no steps, no "how to work" text, nothing naming the cause */
+      check("drill: the symptom card is there, without its label repeated", await dp.locator(".symptom").isVisible() && !/מה רואים:/.test(await dp.locator(".symptom").innerText()));
+      check("drill: no extra text (no steps list, no how-to)", !(await dp.locator(".howto, .tdrillp ol").count()) && !/איך עובדים|מתקנים תקלה שהחופף/.test(dtxt), dtxt.slice(0, 200));
+      check("drill: the hints are on the page", (await dp.locator(".task.bare details.hint").count()) > 0);
+      const box = dp.locator(".task.bare form.sub textarea");
+      check("drill: the answer box is on the page", await box.isVisible());
+      await box.fill("ה-Target של fc1/5 נעלם בשני ה-hosts; הפורט היה shutdown.");
+      await dp.locator(".task.bare form.sub [type=submit]").click();
+      await dp.waitForFunction(() => /מחכה לבדיקה/.test(document.querySelector("#view").textContent));
+      check("drill: the answer goes from the drill page and the page stays", (await dp.evaluate(() => location.hash)) === "#/drill/" + SEED.drill);
     } else check("drill: the live drill shows on the home page", false);
     await dctx.close();
+  });
+
+  /* ================= SANset practice: an ordinary task, opened alone; a lab drill waits for the mentor ================= */
+  await step("sanset", async () => {
+    const sctx = await browser.newContext({ locale: "he-IL", viewport: DESKTOP });
+    const sp = await sctx.newPage(); const sw = watch(sp);
+    await login(sp, SEED.trainees[1][0], SEED.trainees[1][1]);
+    await go(sp, "#/task/gameday-11"); await sp.waitForSelector("#task-gameday-11");
+    const card = sp.locator("#task-gameday-11");
+    check("sanset: the card names it SANset practice and says where to click", /תרגול ב-SANset/.test(await card.locator(".th").innerText()) && /Game days › Simulated/.test(await card.locator(".sanwhere").innerText()));
+    check("sanset: the trainee can answer it with no drill", await card.locator("form.sub textarea").count() === 1);
+    const lab = sp.locator("#task-gameday-1");
+    check("sanset: a lab drill shows one line until the mentor starts it", await lab.count() === 1 && /החופף מפעיל/.test(await lab.innerText()) && !(await lab.locator("form.sub, details.hint, .gd-card").count()));
+    await pageOk(sp, sw, "sanset task");
+    await sctx.close();
   });
 
   /* ================= hints, as yael (every exam passed, so the chapters with hints are open) ================= */

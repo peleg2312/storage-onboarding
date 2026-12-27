@@ -124,7 +124,7 @@
         '<section class="card thead"><div class="row thid">' + H.avatar(u.display_name, true, true) +
         '<div class="grow"><h1>' + esc(u.display_name) + '</h1><div class="row small muted"><span class="mono">' + esc(u.username) + "</span>" +
         H.flagPill(H.progFlag(pr)) + "<span>כניסה אחרונה: " + H.ago(u.last_seen) + "</span><span>פעילות אחרונה: " + H.ago(pr.last_activity) + "</span></div></div>" +
-        '<div class="row tacts"><a class="btn" href="#/course?user=' + u.id + '">התוכנית של הנחפף</a><button type="button" class="btn" id="mkdrill">תרגיל GameDay חדש</button>' +
+        '<div class="row tacts"><a class="btn" href="#/course?user=' + u.id + '">התוכנית של הנחפף</a><button type="button" class="btn" id="mkdrill">תרגיל lab</button>' +
         '<button type="button" class="btn ghost" id="reset">סיסמה חדשה</button></div></div>' +
         '<div class="trun">' + fibre(pr, true) + '<div class="legend small muted"><span><i class="lg-cur"></i>איפה הנחפף עכשיו</span><span><i class="lg-exp"></i>השבוע לפי התוכנית</span><span class="pct">' + pr.pct + "% מהתוכנית</span></div></div>" +
         '<div class="grid g4 readout">' +

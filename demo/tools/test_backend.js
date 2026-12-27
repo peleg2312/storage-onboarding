@@ -889,6 +889,25 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r = await as("admin", "POST", "/api/drills/" + did + "/state", {state: "solved", outcome: "מצאה את הפורט"});
     eq(r.status, 200, "solved");
     eq((await call("POST", "/api/drills/" + did + "/state", {state: "closed"})).status, 400, "can't close with open fault");
+    // one click ends it; with the fault open it waits for the restore, and the restore closes it
+    r = await call("GET", "/api/drills/" + did);
+    eq([r.json.sc.key, r.json.apply_enabled, r.json.last_params.interface], ["02-mds-port-shut", true, "fc1/9"], "drill page has the scenario and the last values");
+    eq((await call("POST", "/api/drills/" + did + "/end", {result: "maybe"})).status, 400, "end: solved or unsolved only");
+    r = await call("POST", "/api/drills/" + did + "/end", {result: "solved", outcome: "מהר"});
+    eq([r.status, r.json.state], [200, "solved"], "end with the fault open: waits for the restore");
+    r = await call("POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: 1, action: "restore", params: {}, drill_id: did});
+    eq((await call("POST", "/api/gameday/apply", {dry_run_id: r.json.id, confirm: "fc1/9"})).status, 200, "drill restore");
+    r = await call("GET", "/api/drills/" + did);
+    eq([r.json.state, r.json.result, r.json.outcome], ["closed", "solved", "מהר"], "the restore closes an ended drill");
+    r = await as("yael", "GET", "/api/drills/" + did);
+    ok(!("sc" in r.json) && !("last_params" in r.json) && !("result" in r.json), "the trainee gets no scenario, values or result");
+    eq((await as("yael", "POST", "/api/drills/" + did + "/end", {result: "solved"})).status, 403, "trainee can't end a drill");
+    eq((await call("POST", "/api/drills", {trainee_id: userId("yael"), task_id: "gameday-2", target_id: 1})).status, 403, "trainee can't create a drill");
+    eq((await call("POST", "/api/gameday/plan", {scenario: "02-mds-port-shut", target_id: 1, action: "break", params: {interface: "fc1/9"}})).status, 403, "trainee can't dry run");
+    // SANset practice: no drill, the trainee opens and submits it alone
+    r = await as("admin", "POST", "/api/drills", {trainee_id: userId("yael"), task_id: "gameday-11"});
+    eq(r.status, 400, "SANset practice is never a drill");
+    ok((await call("GET", "/api/gameday")).json.tasks.every(function (t) { return t.kind === "gameday_hands" && t.scenario; }), "the drill dialog offers lab drills only");
     var seeded = (await call("GET", "/api/drills")).json.items.filter(function (d) { return d.state === "planned"; });
     ok(seeded.length >= 1, "seeded planned drill for noam");
   });
@@ -1024,6 +1043,16 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     B7.loginAs("admin");
     eq((await B7.handle("POST", base + "/skip", JSON.stringify({task_ids: [tid]}))).status, 200, "an older state can skip");
     eq((await B7.handle("GET", base)).json.user.id, nid, "and keeps its users");
+  });
+
+  await section("SANset practice: the trainee opens it alone, no drill", async function () {
+    // the GameDay chapter opens in plan order (the exams before it); once open, nothing else is needed
+    var exams = (await as("admin", "GET", "/api/admin/export")).json.tasks.filter(function (t) { return t.kind === "exam"; }).map(function (t) { return t.id; });
+    eq((await call("POST", "/api/manager/trainee/" + userId("omer") + "/skip", {task_ids: exams})).status, 200, "the exams before GameDay are out of the way");
+    eq((await as("omer", "GET", "/api/task/gameday-11")).status, 200, "trainee opens SANset practice with no drill");
+    eq((await call("POST", "/api/submissions", {task_id: "gameday-11", body: "Case 01: ..."})).status, 200, "trainee submits SANset practice");
+    eq((await call("GET", "/api/drills")).json.items.filter(function (d) { return d.task_id === "gameday-11"; }).length, 0, "no drill behind it");
+    eq((await as("admin", "POST", "/api/manager/trainee/" + userId("omer") + "/unskip", {task_ids: exams})).status, 200, "undo the skips");
   });
 
   await section("persistence across reload", async function () {

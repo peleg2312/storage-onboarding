@@ -229,6 +229,7 @@ ADDED_COLUMNS = [
     ("tasks", "mode", "TEXT"),                # readonly, lab, paper, exam, gameday, sanset: shown on the task card
     ("users", "last_place", "TEXT"),
     ("submissions", "private_note", "TEXT"),  # the mentor's own note on an answer: the trainee never sees it          # JSON {chapter, anchor, at}: where the user stopped reading, for "continue"
+    ("drills", "result", "TEXT"),             # how a lab drill ended: solved / unsolved (the mentor's one click)
 ]
 
 SEEN_TABLE = """CREATE TABLE IF NOT EXISTS sub_seen (
