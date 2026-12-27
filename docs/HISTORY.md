@@ -772,3 +772,10 @@ Peleg 16:16: «תוריד את התחקיר יומי עם החופף ותסדר 
 
 ## 2026-12-27: simpler mentor side
 Peleg: «הצד חופף יותר מדי מסובך ומסורבל ... וכל פעם למלא הכל ... יותר מדי טקסט לא אפשרי לעבוד עם זה». Home is one list "מה מחכה לך" with direct actions; review and exam decide in one click; rare fields closed under "עוד"; trainee page is one progress line, what waits and tasks by topic; add trainee has 3 fields; nav "בית". Words on screen down 60-95% per job. Before/after in docs/improve/mentor-simplify-2026-12-27.md. No API change. Tests: unit 223, ui_smoke 250, trainee_flows 338, mentor_flows 321, demo 643, demo walk 99.
+
+## 2026-12-27: simpler mentor side, SANset without activation (1.15.0)
+Peleg 16:29: «הצד חופף יותר מדי מסובך ומסורבל ולמה אני צריך להפעיל לו את sanset ... יותר מדי טקסט».
+- gameday_theory (SANset) tasks are ordinary tasks; `POST /api/drills` refuses them. The trainee sees "תרגול ב-SANset" with one line on where to click; it opens with the normal topic gating (GameDay chapter).
+- Lab drills (gameday_hands): "תרגיל lab" dialog (scenario only, target auto) → drill page with dry run and break on the same screen (typed confirmation kept) → one-click end "נפתר / לא נפתר" (`POST /api/drills/:id/end`, `drills.result`); restore closes the drill. Before a drill starts, the trainee sees only the lab task's title. GameDay tabs: תרגילים / היסטוריה / מתקדם.
+- Mentor screens simplified (docs/improve/mentor-simplify-2026-12-27.md).
+- Tests: unit 226, ui_smoke 254, trainee_flows 348, mentor_flows 333, demo 659, walk 105, site_clicks 102.
