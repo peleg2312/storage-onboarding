@@ -766,3 +766,6 @@ Peleg 15:43: «ותוסיף לחופף דרך להביא לנחפף לדלג ע�
 - A skipped task counts as done in progress, is never the next step, shows "פטור (החופף)" with the mentor's note. A skipped exam counts as passed and opens the next topic; a pending exam request leaves the queue. Reading the chapter is still required. An approved answer stays approved.
 - Mentor trainee page: card "משימות ופטורים" with skip/undo per task, exam part and chapter, own confirm dialog and optional note.
 - Demo backend mirrors it. Tests: unit 222, mentor_flows 316, trainee_flows 338, demo 643, site_clicks 102 (drawer check now waits for the route).
+
+## 2026-12-27: no daily debrief, cleanup (1.14.1)
+Peleg 16:16: «תוריד את התחקיר יומי עם החופף ותסדר דברים שלא יהיה רשום סתם». Daily debrief removed from the course (answers go in the submission; the mentor reviews there). GameDay debriefs and postmortems stay. Filler and leftovers removed on both sides; list in docs/improve/cleanup-2026-12-27.md. 149 tasks.
