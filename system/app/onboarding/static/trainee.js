@@ -77,7 +77,7 @@
   /* a topic on the home page: a card that opens the plan at that topic */
   function topicCard(x) {
     var p = x.p || {}, n = x.g.chapters.length;
-    var line = H.plural(n, "פרק אחד", "פרקים") + (p.tasks ? " · " + (p.approved || 0) + "/" + p.tasks + " משימות" : "");
+    var line = H.plural(n, "פרק אחד", "פרקים") + (p.tasks ? " · " + ((p.approved || 0) + (p.skipped || 0)) + "/" + p.tasks + " משימות" : "");
     return '<a class="trow tcard ' + x.cls + '" href="#/course?topic=' + x.i + '"' + (x.cls === "cur" ? ' aria-current="step"' : "") + ">" +
       '<span class="tno" aria-hidden="true">' + (x.i + 1) + "</span>" + topicMark(x) + '<span class="tn">' + esc(x.label) + "</span>" +
       '<span class="tsub">' + esc(line) + "</span>" +
@@ -100,11 +100,15 @@
           if (lk && !user) return '<span class="locked" title="' + esc(lockLine(lk)) + '">' + lockIcon() + "<span>" + esc(c.title) + '</span><span class="sr"> (נעול. ' + esc(lockLine(lk)) + ")</span></span>";
           return '<a href="#/ch/' + esc(c.id) + (user ? "?user=" + user : "") + '"' + (c.id === current ? ' aria-current="page"' : "") + ">" +
             (d.reads ? '<span class="ck' + (r ? " y" : "") + '" aria-hidden="true"></span>' + (r ? '<span class="sr">(נקרא) </span>' : "") : "") +
-            (lk ? lockIcon() + '<span class="sr">(נעול לנחפף) </span>' : "") + "<span>" + esc(c.title) + "</span>" + (c.tasks ? (d.done ? '<span class="tc n' + ((d.done[c.id] || 0) >= c.tasks ? " all" : "") + '" title="משימות שאושרו">' + (d.done[c.id] || 0) + "/" + c.tasks + '<span class="sr"> משימות אושרו</span></span>' : '<span class="tc">' + taskCount(c) + "</span>") : "") + "</a>";
+            (lk ? lockIcon() + '<span class="sr">(נעול לנחפף) </span>' : "") + "<span>" + esc(c.title) + "</span>" + (c.tasks ? (chSkipped(d, c) ? skipTag() : d.done ? '<span class="tc n' + (chDone(d, c) >= c.tasks ? " all" : "") + '" title="משימות שאושרו או שהחופף פטר">' + chDone(d, c) + "/" + c.tasks + '<span class="sr"> משימות הושלמו</span></span>' : '<span class="tc">' + taskCount(c) + "</span>") : "") + "</a>";
         }).join("") + "</div></div>";
     }).join("");
   }
   function taskCount(c) { return c.tasks === 1 ? "משימה אחת" : c.tasks + " משימות"; }
+  /* "פטור": the mentor let the trainee skip tasks (never the trainee's own choice: there is no such control for them) */
+  function skipTag() { return '<span class="pill skip nodot">פטור (החופף)</span>'; }
+  function chSkipped(d, c) { return !!(d.skipped && c.tasks && (d.skipped[c.id] || 0) >= c.tasks); }
+  function chDone(d, c) { return ((d.done && d.done[c.id]) || 0) + ((d.skipped && d.skipped[c.id]) || 0); }
   function bindToc(root) {
     $$(".wkh", root).forEach(function (b) {
       b.addEventListener("click", function () { var n = b.nextElementSibling; n.hidden = !n.hidden; b.setAttribute("aria-expanded", !n.hidden); });
@@ -130,7 +134,7 @@
         return (lk && !tr ? '<p class="tlock">' + lockIcon() + "<span>" + esc(lockLine(lk)) + "</span></p>" : "") + '<div class="list">' + g.chapters.map(function (c) {
           var rd = reads.indexOf(c.id) >= 0, clk = d.locked && d.locked[c.id];
           var sub = staff && c.week ? "שבוע " + c.week + (c.minutes ? " · " + c.minutes + " דק׳ קריאה" : "") : "";
-          var tw = c.tasks ? '<span class="tcw">' + taskCount(c) + "</span>" : "";
+          var tw = c.tasks ? (chSkipped(d, c) ? skipTag() : "") + '<span class="tcw">' + taskCount(c) + "</span>" : "";
           if (clk && !tr) return '<div class="li locked">' + lockIcon() + '<span class="grow"><span class="t">' + esc(c.title) + '<span class="sr"> (נעול)</span></span>' +
             (staff || !lk ? '<span class="s">' + esc(lockLine(clk)) + "</span>" : "") + "</span>" + tw + "</div>";
           return '<a class="li' + (clk ? " locked" : "") + '" href="#/ch/' + esc(c.id) + (tr ? "?user=" + tr.user.id : "") + '"' + (c.id === nextCh ? ' aria-current="step"' : "") + ">" +
@@ -180,6 +184,7 @@
       var at = tp ? tp.chapters.map(function (x) { return x.id; }).indexOf(ch.id) : -1, ofN = tp && !tp.lib ? tp.chapters.length : 0;
       var posTxt = ofN ? "פרק " + (at + 1) + " מתוך " + ofN : "";
       var nApproved = c.tasks.filter(function (t) { return t.status === "approved"; }).length;
+      var nSkipped = c.tasks.filter(function (t) { return t.status === "skipped"; }).length;
       var view = readerView();
       v.innerHTML = '<div class="reader' + (staff ? "" : " mine") + (view.rail ? " rail" : "") + (view.focus ? " focus" : "") + '"><nav class="toc" id="toc" aria-label="פרקים"><div class="tochd"><b>' + (staff ? "כל הפרקים" : "הפרקים") + '</b><button type="button" class="btn sm" id="tocx">סגירה</button></div>' +
         '<button type="button" class="tocopen" id="tocopen" title="הצגת רשימת הפרקים">' + H.icon("book") + '<span class="sr">הצגת רשימת הפרקים</span></button><div class="tocl">' + tocHtml(d, ch.id, user) + "</div></nav>" +
@@ -192,6 +197,7 @@
         '<h1 class="chtitle">' + esc(ch.title) + "</h1>" +
         (!staff ? '<div class="chpos">' + (posTxt ? '<span class="mp">' + esc(posTxt) + " בנושא</span>" : "") +
           (c.tasks.length ? '<span class="mp">' + (nApproved ? "אושרו <b>" + nApproved + "</b> מתוך " : "") + (c.tasks.length === 1 ? "משימה אחת" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
+          (nSkipped ? '<span class="mp">' + (nSkipped === c.tasks.length ? "פטור מכל המשימות בפרק" : "<b>" + nSkipped + "</b> בפטור") + "</span>" : "") +
           (c.read ? H.pill("ok", "נקרא") : "") + "</div>" : '<div class="chmeta">' + (ch.minutes && H.isStaff() ? "<span><b>" + ch.minutes + "</b> דק׳ קריאה</span>" : "") + (c.tasks.length ? "<span>" + (c.tasks.length === 1 ? "<b>משימה אחת</b>" : "<b>" + c.tasks.length + "</b> משימות") + "</span>" : "") +
         (wk && staff ? "<span>" + esc(wk.label) + " · " + esc(wk.descr) + "</span>" : "") + (c.read ? H.pill("ok", "נקרא") : "") + "</div>") +
         '<div class="body" id="chbody">' + ch.html + "</div>" + readBar(c, user) + pager(c, user) + "</article>" +
@@ -579,7 +585,7 @@
      No questions here: they are the mentor's. The trainee goes over the topic's chapters and asks the mentor to test
      them (one request for the whole exam). The mentor passes them (the next topic opens) or writes what to go back to. */
   function isExamTask(t) { return t.kind === "exam" || t.mode === "exam"; }
-  var EX_ST = {ready: ["", "עוד לא ביקשת"], waiting: ["warn", "מחכה לחופף"], again: ["bad", "לחזור על החומר"], passed: ["ok", "עבר"]};
+  var EX_ST = {ready: ["", "עוד לא ביקשת"], waiting: ["warn", "מחכה לחופף"], again: ["bad", "לחזור על החומר"], passed: ["ok", "עבר"], skipped: ["skip nodot", "פטור (החופף)"]};
   function examItems(items) {
     return '<ol class="exitems">' + items.map(function (it) {
       return "<li>" + (it.chapter_id ? '<a href="#/ch/' + esc(it.chapter_id) + '" dir="auto">' + esc(it.text) + "</a>" : '<span dir="auto">' + esc(it.text) + "</span>") + "</li>";
@@ -594,6 +600,10 @@
     if (ex.status === "passed") {
       html += '<div class="exstate ok">' + H.icon("check").replace("<svg", '<svg width="22" height="22"') + "<div><b>עברת את המבחן</b><span>הנושא הבא נפתח." + (last && last.decided_at ? " " + H.fmtDate(last.decided_at) : "") + "</span></div>" +
         (c.next ? '<a class="btn pri" href="#/ch/' + esc(c.next.id) + '">לנושא הבא: ' + esc(c.next.title) + "</a>" : "") + "</div>";
+    } else if (ex.status === "skipped") {
+      html += '<div class="exstate skip"><div><b>החופף פטר אותך מהמבחן</b><span>הנושא הבא נפתח.</span>' +
+        (ex.skip && ex.skip.note ? '<q class="exnote" dir="auto">' + esc(ex.skip.note) + "</q>" : "") + "</div>" +
+        (c.next ? '<a class="btn pri" href="#/ch/' + esc(c.next.id) + '">לנושא הבא: ' + esc(c.next.title) + "</a>" : "") + "</div>";
     } else if (ex.status === "waiting") {
       html += '<div class="exstate warn"><div><b>הבקשה אצל החופף</b><span>הוא יקבע איתך מועד ויבחן אותך. בינתיים אפשר להמשיך לחזור על החומר.' + (last ? " ביקשת " + H.fmtDate(last.created_at) + "." : "") + "</span>" +
         (last && last.note ? '<q class="exnote" dir="auto">' + esc(last.note) + "</q>" : "") + "</div></div>";
@@ -603,7 +613,7 @@
     }
     if (ex.review.length) html += '<div class="exrev"><h3>החומר של הנושא</h3><ol class="exch">' + ex.review.map(function (x) {
       return '<li><a href="#/ch/' + esc(x.id) + '">' + esc(x.title) + "</a>" + (x.read ? H.pill("ok", "נקרא") : "") + "</li>"; }).join("") + "</ol>" +
-      (ex.status !== "passed" ? '<p class="exprac"><a class="btn" href="#/practice?part=' + encodeURIComponent(c.chapter.part || "") + '">לתרגל את שאלות הנושא</a></p>' : "") + "</div>";
+      (ex.status !== "passed" && ex.status !== "skipped" ? '<p class="exprac"><a class="btn" href="#/practice?part=' + encodeURIComponent(c.chapter.part || "") + '">לתרגל את שאלות הנושא</a></p>' : "") + "</div>";
     if (ex.status === "ready" || ex.status === "again") {
       html += '<form class="form exask"><label class="f">הודעה לחופף (לא חובה)<span class="h">למשל מתי נוח לך, או על מה חזרת</span><textarea class="in" name="note" rows="2" dir="auto"></textarea></label>' +
         '<div><button class="btn pri" type="submit">' + (ex.status === "again" ? "לבקש מבחן שוב" : "אני מוכן, לבקש מבחן") + "</button></div></form>";
@@ -632,14 +642,17 @@
   /* what kind of work the task is: read and explain, hands-on in the lab, or written on paper */
   var MODE = {readonly: ["read", "קריאה והסבר"], lab: ["lab", "עבודה במעבדה"], paper: ["paper", "עבודה כתובה"], exam: ["exam", "בוחן, חלק רשות"], gameday: ["gd", "GameDay"], sanset: ["gd", "GameDay · SANset"]};
   function typeTag(mode) { var m = MODE[mode]; return m ? '<span class="ttype ' + m[0] + '">' + m[1] + "</span>" : ""; }
-  var MY_ST = {submitted: ["warn", "מחכה לבדיקה"], needs_work: ["bad", "צריך תיקון"], approved: ["ok", "אושר"]};
+  var MY_ST = {submitted: ["warn", "מחכה לבדיקה"], needs_work: ["bad", "צריך תיקון"], approved: ["ok", "אושר"], skipped: ["skip nodot", "פטור (החופף)"]};
   function myState(st) { var x = MY_ST[st] || ["", "עוד לא הגשת"]; return H.pill(x[0] + " mystate", x[1]); }
   function taskCard(t, staff, user) {
     var st = t.status || null;
     var html = '<section class="task st-' + (st || "none") + (t.kind !== "task" ? " gd" : "") + (staff ? "" : " mine") + '" id="task-' + esc(t.id) + '" aria-labelledby="tt-' + esc(t.id) + '">' +
       '<div class="th">' + (KIND[t.kind] || typeTag(t.mode)) + (staff ? H.lvl(t.level) : "") + '<span class="grow"></span>' + (staff ? (user ? H.taskPill(st) : "") +
-      '<span class="tiny muted mono" title="מזהה המשימה">' + esc(t.id) + "</span>" : myState(st)) + "</div>" +
+      '<span class="tiny muted mono" title="מזהה המשימה">' + esc(t.id) + "</span>" : (t.skip && st !== "skipped" ? skipTag() : "") + myState(st)) + "</div>" +
       '<h3 class="tt" id="tt-' + esc(t.id) + '">' + esc(t.title) + "</h3>" +
+      (t.skip ? '<div class="skipnote"><b>' + (staff ? "הנחפף פטור מהמשימה הזו" : "החופף פטר אותך מהמשימה הזו") + "</b><span>" +
+        (staff ? "היא נספרת אצלו כגמורה." : "היא נספרת כגמורה בהתקדמות. אפשר עדיין לקרוא אותה, ואם רוצים גם להגיש.") + "</span>" +
+        (t.skip.note ? '<q dir="auto">' + esc(t.skip.note) + "</q>" : "") + "</div>" : "") +
       '<div class="tb">' + t.body_html + "</div>" +
       (t.kind === "exam" ? '<div class="alert info"><div class="grow">' + (staff ? "זה בוחן. כשמאשרים את ההגשה, נפתחים לנחפף הפרקים שאחריו עד הבוחן הבא." : "זה בוחן שהחופף בודק. אחרי שהוא מאשר אותו, נפתחים הפרקים הבאים בתוכנית.") + "</div></div>" : "");
     (t.hints || []).forEach(function (h, i) {

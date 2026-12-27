@@ -246,7 +246,7 @@
 
   function emptyState() {
     return {v: STATE_VERSION, seeded_at: now(), seq: {}, users: [], reads: [], status: [], hints: [], subs: [], files: [],
-            comments: [], seen: [], notifs: [], examreqs: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
+            comments: [], seen: [], notifs: [], examreqs: [], skips: [], audit: [], targets: [], runs: [], faults: [], drills: [], settings: {}};
   }
   function nextId(table) { S.seq[table] = (S.seq[table] || 0) + 1; return S.seq[table]; }
   function commit() {
@@ -259,7 +259,10 @@
     if (raw) {
       try {
         var st = JSON.parse(raw);
-        if (st && st.v === STATE_VERSION && Array.isArray(st.users)) { S = st; savedJson = raw; return true; }
+        if (st && st.v === STATE_VERSION && Array.isArray(st.users)) {
+          if (!Array.isArray(st.skips)) st.skips = [];   // skips came later in version 7: an older saved state gains the list
+          S = st; savedJson = raw; return true;
+        }
       } catch (e) { /* reseed */ }
     }
     return false;
@@ -293,6 +296,16 @@
   function drillById(id) { for (var i = 0; i < S.drills.length; i++) if (S.drills[i].id === id) return S.drills[i]; return null; }
   function statusRow(uid, tid) { for (var i = 0; i < S.status.length; i++) { var r = S.status[i]; if (r.user_id === uid && r.task_id === tid) return r; } return null; }
   function isManager(u) { return u.role === "admin"; }
+  /* skips (api.skips_for / skip_out / shown_status): the tasks the mentor let one trainee skip ("פטור") */
+  function skipRow(uid, tid) { for (var i = 0; i < S.skips.length; i++) { var r = S.skips[i]; if (r.user_id === uid && r.task_id === tid) return r; } return null; }
+  function skipsFor(uid) { var o = {}; S.skips.forEach(function (r) { if (r.user_id === uid) o[r.task_id] = r; }); return o; }
+  function skipOut(r) { if (!r) return null; var b = r.by_user ? userById(r.by_user) : null; return {note: r.note || "", at: r.created_at, by: b ? b.display_name : null}; }
+  function shownStatus(status, skipped) { return skipped && status !== "submitted" && status !== "approved" ? "skipped" : status; }
+  /* api.task_bucket: which count a task goes to (an approved answer still counts as approved) */
+  function taskBucket(tid, st, skipped) {
+    var status = has(st, tid) ? st[tid].status : null;
+    return has(skipped, tid) && status !== "approved" ? "skipped" : status;
+  }
   /* who hears about a trainee's work: the manager (every active admin account, normally one) */
   function managerIds() { return S.users.filter(function (u) { return u.role === "admin" && u.active; }).map(function (u) { return u.id; }); }
   function publicUser(u, manager) {
@@ -418,9 +431,10 @@
     cc.chapters.forEach(function (c) {
       cc.byChapter[c.id].forEach(function (t) {
         if ((t.kind || "task") !== "exam") return;
-        var st = statusRow(uid, t.id);
+        var st = statusRow(uid, t.id), status = st ? st.status : null;
+        if (skipRow(uid, t.id) && status !== "approved") status = "skipped";
         rows.push({id: t.id, title: t.title, chapter_id: c.id, chapter_ord: c.ord, chapter_week: c.week === undefined ? null : c.week,
-                   chapter_title: c.title, status: st ? st.status : null, passed: !!st && st.status === "approved", _tord: t.ord});
+                   chapter_title: c.title, status: status, passed: status === "approved" || status === "skipped", _tord: t.ord});
       });
     });
     rows.sort(function (a, b) {
@@ -505,11 +519,15 @@
   }
   function examState(uid, ex) {
     var st = {};
-    ex.parts.forEach(function (t) { var r = statusRow(uid, t.id); st[t.id] = r ? r.status : null; });
+    ex.parts.forEach(function (t) {
+      var r = statusRow(uid, t.id); st[t.id] = r ? r.status : null;
+      if (skipRow(uid, t.id) && st[t.id] !== "approved") st[t.id] = "skipped";
+    });
     var req = ex.parts.filter(function (t) { return (t.kind || "task") === "exam"; });
     var reqs = S.examreqs.filter(function (r) { return r.user_id === uid && r.chapter_id === ex.id; }).sort(function (a, b) { return b.id - a.id; }).map(examReqRow);
     var last = reqs[0] || null, status;
     if (req.every(function (t) { return st[t.id] === "approved"; })) status = "passed";
+    else if (req.every(function (t) { return st[t.id] === "approved" || st[t.id] === "skipped"; })) status = "skipped";
     else if ((last && last.status === "pending") || req.some(function (t) { return st[t.id] === "submitted"; })) status = "waiting";
     else if ((last && last.status === "again") || req.some(function (t) { return st[t.id] === "needs_work"; })) status = "again";
     else status = "ready";
@@ -520,7 +538,8 @@
       .map(function (c) { return {id: c.id, title: c.title, read: !!reads[c.id]}; });
     return {chapter_id: ex.id, title: ex.title, topic: ex.part, status: status,
             parts: ex.parts.map(function (t) { return {id: t.id, title: t.title, required: (t.kind || "task") === "exam", status: st[t.id]}; }),
-            requests: reqs, pending: !!(last && last.status === "pending"),
+            requests: reqs, pending: !!(last && last.status === "pending" && status !== "skipped"),
+            skip: status === "skipped" ? skipOut(req.map(function (t) { return skipRow(uid, t.id); }).filter(Boolean)[0] || null) : null,
             items: last && last.status === "again" && status === "again" ? clone(last.items) : [], review: review};
   }
   function examItems(raw) {
@@ -560,9 +579,14 @@
       return {chapter_id: e.chapter_id, title: e.title, items: e.items.length, decided_at: e.last ? e.last.decided_at : null};
     });
   }
+  /* api.exam_skipped: every required part of this exam is skipped for this trainee */
+  function examSkipped(uid, cid) {
+    var req = (content().byChapter[cid] || []).filter(function (t) { return (t.kind || "task") === "exam"; });
+    return req.length > 0 && req.every(function (t) { return !!skipRow(uid, t.id); });
+  }
   function examQueue() {
     var cc = content();
-    return S.examreqs.filter(function (r) { var u = userById(r.user_id); return r.status === "pending" && u && u.active && cc.ch[r.chapter_id]; })
+    return S.examreqs.filter(function (r) { var u = userById(r.user_id); return r.status === "pending" && u && u.active && cc.ch[r.chapter_id] && !examSkipped(r.user_id, r.chapter_id); })
       .sort(function (a, b) { return a.created_at - b.created_at; })
       .map(function (r) {
         return {id: r.id, exam_request: r.id, user_id: r.user_id, chapter_id: r.chapter_id, task_id: null, created_at: r.created_at,
@@ -596,6 +620,14 @@
         var t = content().task[r.task_id];
         if (t && r.status === "approved") out.done[t.chapter_id] = (out.done[t.chapter_id] || 0) + 1;
       });
+      /* skipped tasks per chapter (the mentor's "פטור"), for the chapter list */
+      out.skipped = {};
+      S.skips.forEach(function (k) {
+        var t = content().task[k.task_id];
+        if (k.user_id !== uid || !t) return;
+        out.status[k.task_id] = shownStatus(has(out.status, k.task_id) ? out.status[k.task_id] : null, true);
+        if (out.status[k.task_id] !== "approved") out.skipped[t.chapter_id] = (out.skipped[t.chapter_id] || 0) + 1;
+      });
       var exams = examsFor(uid);
       out.locked = chapterLocks(uid, exams);
       /* the topic shown as "now" is the one of the next step, as on the home page */
@@ -613,8 +645,9 @@
     if (staff) { v.mentor_html = t.mentor_html || ""; v.scenario = t.scenario === undefined ? null : t.scenario; }
     var uid = forUid || (!staff ? user.id : null);
     if (uid) {
-      var st = statusRow(uid, t.id);
-      v.status = st ? st.status : null;
+      var st = statusRow(uid, t.id), sk = skipRow(uid, t.id);
+      v.status = shownStatus(st ? st.status : null, !!sk);
+      v.skip = skipOut(sk);
       v.hints_opened = S.hints.filter(function (h) { return h.user_id === uid && h.task_id === t.id; })
         .map(function (h) { return h.hint_no; }).sort(function (a, b) { return a - b; });
       v.submissions = S.subs.filter(function (x) { return x.user_id === uid && x.task_id === t.id; })
@@ -762,10 +795,12 @@
     return {ok: true, saved: saved};
   }, {roles: ["trainee"]});
   function reviewPool(uid) {
-    var locks = chapterLocks(uid), reads = {}, out = [];
+    var locks = chapterLocks(uid), reads = {}, out = [], cc = content();
     readsOf(uid).forEach(function (r) { reads[r.chapter_id] = 1; });
-    content().chapters.slice().sort(function (a, b) { return a.ord - b.ord; }).forEach(function (c) {
+    cc.chapters.slice().sort(function (a, b) { return a.ord - b.ord; }).forEach(function (c) {
       if (has(locks, c.id)) return;
+      var ts = cc.byChapter[c.id] || [];
+      if (ts.length && ts.every(function (t) { return !!skipRow(uid, t.id); })) return;   // api.skipped_chapters
       if (!has(reads, c.id) && !selfMarks().some(function (m) { return m.user_id === uid && m.chapter_id === c.id; })) return;
       selfQuestions(c.html).forEach(function (x, i) {
         var m = markOf(uid, c.id, x.key);
@@ -1101,6 +1136,7 @@
           if (optionalExamPart(t)) return false;
           var st = statusRow(uid, t.id);
           if (st && (st.status === "submitted" || st.status === "approved")) return false;
+          if (skipRow(uid, t.id)) return false;   // a task the mentor let the trainee skip is never the next step
           nxt = {task: {id: t.id, title: t.title, chapter_id: t.chapter_id, kind: t.kind || "task", part: c.part}}; return true;
         });
       });
@@ -1109,27 +1145,27 @@
     return nxt;
   }
 
-  function topicProgress(o, reads, st) {
+  function topicProgress(o, reads, st, skipped) {
     var cc = content(), parts = [], idx = {};
     var chs = o.chapters.filter(function (c) { return c.week !== null; }).sort(function (a, b) { return a.ord - b.ord; });
     chs.forEach(function (ch) {
       var name = ch.part || "";
       if (!has(idx, name)) {
         idx[name] = parts.length;
-        parts.push({part: name, first: ch.id, chapters: 0, read: 0, tasks: 0, approved: 0, submitted: 0, needs_work: 0, in_progress: 0});
+        parts.push({part: name, first: ch.id, chapters: 0, read: 0, tasks: 0, approved: 0, submitted: 0, needs_work: 0, in_progress: 0, skipped: 0});
       }
       var p = parts[idx[name]];
       p.chapters += 1; p.read += has(reads, ch.id) ? 1 : 0;
-      cc.byChapter[ch.id].forEach(function (t) { if (optionalExamPart(t)) return; p.tasks += 1; if (has(st, t.id)) p[st[t.id].status] += 1; });
+      cc.byChapter[ch.id].forEach(function (t) { if (optionalExamPart(t)) return; p.tasks += 1; var b = taskBucket(t.id, st, skipped); if (b) p[b] += 1; });
     });
     parts.forEach(function (p) {
       var units = p.chapters + p.tasks;
-      p.pct = units ? pyRound(100 * (p.read + p.approved) / units) : 0;
-      p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted) === p.tasks;
+      p.pct = units ? pyRound(100 * (p.read + p.approved + p.skipped) / units) : 0;
+      p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted + p.skipped) === p.tasks;
     });
     var current = null;
     topicOrder(chs).some(function (ch) {
-      var sent = cc.byChapter[ch.id].every(function (t) { return optionalExamPart(t) || has(st, t.id) && (st[t.id].status === "submitted" || st[t.id].status === "approved"); });
+      var sent = cc.byChapter[ch.id].every(function (t) { var b = taskBucket(t.id, st, skipped); return optionalExamPart(t) || b === "submitted" || b === "approved" || b === "skipped"; });
       if (!has(reads, ch.id) || !sent) { current = ch.part || ""; return true; }
       return false;
     });
@@ -1141,9 +1177,10 @@
     var reads = {}, st = {};
     readsOf(uid).forEach(function (r) { reads[r.chapter_id] = r.read_at; });
     S.status.forEach(function (r) { if (r.user_id === uid) st[r.task_id] = r; });
+    var skipped = skipsFor(uid);
     var per = {}, order = [];
     o.weeks.forEach(function (w) {
-      per[w.ord] = {week: w.ord, label: w.label, descr: w.descr, chapters: 0, read: 0, tasks: 0, approved: 0, submitted: 0, needs_work: 0, in_progress: 0};
+      per[w.ord] = {week: w.ord, label: w.label, descr: w.descr, chapters: 0, read: 0, tasks: 0, approved: 0, submitted: 0, needs_work: 0, in_progress: 0, skipped: 0};
       order.push(w.ord);
     });
     order.sort(function (a, b) { return a - b; });
@@ -1154,15 +1191,16 @@
       var w = taskWeek(t);
       if (w === null || w === undefined || !has(per, w) || optionalExamPart(t)) return;   // an optional exam part is up to the examiner
       per[w].tasks += 1;
-      if (has(st, t.id)) per[w][st[t.id].status] += 1;
+      var b = taskBucket(t.id, st, skipped);
+      if (b) per[w][b] += 1;
     });
     var total = 0, done = 0;
-    order.forEach(function (k) { var p = per[k]; total += p.chapters + p.tasks; done += p.read + p.approved; });
+    order.forEach(function (k) { var p = per[k]; total += p.chapters + p.tasks; done += p.read + p.approved + p.skipped; });
     total = total || 1;
     order.forEach(function (k) {
       var p = per[k], units = p.chapters + p.tasks;
-      p.pct = units ? pyRound(100 * (p.read + p.approved) / units) : 0;
-      p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted) === p.tasks;
+      p.pct = units ? pyRound(100 * (p.read + p.approved + p.skipped) / units) : 0;
+      p.complete = units > 0 && p.read === p.chapters && (p.approved + p.submitted + p.skipped) === p.tasks;
     });
     var current = null;
     for (var i = 0; i < order.length; i++) if (!per[order[i]].complete) { current = order[i]; break; }
@@ -1175,7 +1213,7 @@
     var hintMax = maxOf(S.hints.filter(function (x) { return x.user_id === uid; }), function (x) { return x.opened_at; });
     var last = Math.max(maxOf(Object.keys(reads), function (k) { return reads[k]; }), maxOf(Object.keys(st), function (k) { return st[k].updated_at; }), subsMax, hintMax) || null;
     var counts = {};
-    ["chapters", "read", "tasks", "approved", "submitted", "needs_work", "in_progress"].forEach(function (k) {
+    ["chapters", "read", "tasks", "approved", "submitted", "needs_work", "in_progress", "skipped"].forEach(function (k) {
       counts[k] = 0; order.forEach(function (w) { counts[k] += per[w][k]; });
     });
     var flag;
@@ -1184,7 +1222,7 @@
     else if (expected && current < expected) flag = "behind";
     else if (now() - last > 3 * 86400) flag = "idle";
     else flag = "on_track";
-    var tp = topicProgress(o, reads, st);
+    var tp = topicProgress(o, reads, st, skipped);
     return {pct: pyRound(100 * done / total), weeks: order.map(function (k) { return per[k]; }), current_week: current,
             parts: tp.parts, current_part: tp.current, expected_week: expected, last_activity: last, flag: flag, counts: counts};
   }
@@ -1206,7 +1244,7 @@
         nxt = {task: {id: g.exam_id, title: g.exam_title, chapter_id: g.exam_chapter, kind: "exam"}};
     }
     if (nxt) { var nch = cc.ch[nxt.task ? nxt.task.chapter_id : nxt.id]; if (nch) p.current_part = nch.part; }
-    var fixes = S.status.filter(function (r) { return r.user_id === u.id && r.status === "needs_work" && cc.task[r.task_id]; })
+    var fixes = S.status.filter(function (r) { return r.user_id === u.id && r.status === "needs_work" && cc.task[r.task_id] && !skipRow(u.id, r.task_id); })
       .sort(function (a, b) { return b.updated_at - a.updated_at; })
       .map(function (r) { var t = cc.task[r.task_id]; return {task_id: r.task_id, title: t.title, chapter_id: t.chapter_id}; });
     var feedback = S.subs.filter(function (x) { return x.user_id === u.id && x.reviewed_at !== null; })
@@ -1282,7 +1320,7 @@
   /* api.inbox for a trainee: the latest attempts returned for a fix, newest decision first, with their open notes */
   function traineeFixes(u) {
     var latest = latestIds();
-    return S.subs.filter(function (x) { return x.user_id === u.id && x.status === "needs_work" && latest[x.user_id + "|" + x.task_id] === x.id; })
+    return S.subs.filter(function (x) { return x.user_id === u.id && x.status === "needs_work" && latest[x.user_id + "|" + x.task_id] === x.id && !skipRow(u.id, x.task_id); })
       .sort(function (a, b) { return (b.reviewed_at || 0) - (a.reviewed_at || 0); })
       .map(function (x) {
         var t = content().task[x.task_id];
@@ -1300,6 +1338,7 @@
     var u = req.user, state = examState(u.id, ex);
     need(state.status !== "passed", "כבר עברת את המבחן הזה");
     need(state.status !== "waiting", "הבקשה כבר אצל החופף");
+    need(state.status !== "skipped", "החופף פטר אותך מהמבחן הזה. אין צורך לבקש אותו.");
     var rid = nextId("examreqs");
     S.examreqs.push({id: rid, user_id: u.id, chapter_id: ex.id, note: note, status: "pending", items: [], comment: "", created_at: now(), decided_at: null, decided_by: null});
     ex.parts.forEach(function (t) { if ((t.kind || "task") === "exam") setStatus(u.id, t.id, "submitted"); });
@@ -1407,8 +1446,75 @@
     var topics = examTopics(t.id);
     topics.forEach(function (e) { e.locks = Object.keys(locks).filter(function (k) { return locks[k].exam_chapter === e.chapter_id; }).length; });
     return {user: publicUser(t, true), progress: pr, submissions: subs, hints: hints,
-            drills: drills, reads: reads, exams: ex, exam_topics: topics, locked_chapters: Object.keys(locks).length};
+            drills: drills, reads: reads, exams: ex, exam_topics: topics, locked_chapters: Object.keys(locks).length,
+            plan: traineePlan(t.id)};
   }, {roles: MANAGER});
+
+  /* ---------- skips ("פטור"): the mentor lets one trainee skip a task, an exam part or a whole chapter's tasks ---------- */
+  /* api.trainee_plan: the plan's chapters with tasks, in the order the trainee sees them, each task with status and skip */
+  function traineePlan(uid) {
+    var cc = content(), out = [];
+    topicOrder(outlineData().chapters).forEach(function (c) {
+      var ts = cc.byChapter[c.id] || [];
+      if (!ts.length) return;
+      out.push({id: c.id, title: c.title, part: c.part || "", tasks: ts.map(function (t) {
+        var st = statusRow(uid, t.id), sk = skipRow(uid, t.id);
+        return {id: t.id, title: t.title, kind: t.kind || "task", level: t.level, exam: isExamTask(t),
+                status: shownStatus(st ? st.status : null, !!sk), skip: skipOut(sk)};
+      })});
+    });
+    return out;
+  }
+  /* api.skip_targets: `task_ids` and/or `chapter_id` (every task of that chapter); all must exist */
+  function skipTargets(b) {
+    var cc = content(), ids = get(b, "task_ids") || [];
+    need(Array.isArray(ids) && ids.every(isStr), "task_ids צריך להיות רשימה של מזהי משימות");
+    need(ids.length <= 300, "יותר מדי משימות בבקשה אחת");
+    ids = ids.map(function (x) { return x.trim(); }).filter(Boolean);
+    var cid = get(b, "chapter_id");
+    if (cid !== null) {
+      need(isStr(cid) && has(cc.ch, cid), "אין פרק כזה", 404);
+      ids = ids.concat(cc.byChapter[cid].map(function (t) { return t.id; }));
+    }
+    ids = ids.filter(function (x, i) { return ids.indexOf(x) === i; });
+    need(ids.length, "לא נבחרו משימות");
+    var missing = ids.filter(function (x) { return !has(cc.task, x); });
+    need(!missing.length, "אין משימה כזו: " + missing.slice(0, 5).join(", "), 404);
+    return {rows: ids.map(function (x) { return cc.task[x]; }), cid: cid};
+  }
+  function skipWhat(rows, cid) {
+    if (cid) return "כל המשימות בפרק \"" + content().ch[cid].title + "\"";
+    return rows.length === 1 ? "\"" + rows[0].title + "\"" : rows.length + " משימות";
+  }
+  route("POST", "/api/manager/trainee/:uid/skip", function (req, p) {
+    var t = getTrainee(intId(p.uid)), b = req.json(), tg = skipTargets(b), rows = tg.rows, cid = tg.cid;
+    var note = textField(get(b, "note"), "ההערה");
+    need(note.length <= 1000, "ההערה ארוכה מדי (עד 1,000 תווים)");
+    var u = req.user, at = now();
+    rows.forEach(function (r) {
+      var k = skipRow(t.id, r.id);
+      if (k) { k.by_user = u.id; k.note = note; k.created_at = at; }
+      else S.skips.push({user_id: t.id, task_id: r.id, by_user: u.id, note: note, created_at: at});
+    });
+    var link = "#/ch/" + (cid || rows[0].chapter_id) + (cid || rows.length > 1 ? "" : "?task=" + rows[0].id);
+    notify(t.id, "skip", "החופף פטר אותך מ" + skipWhat(rows, cid) + (note ? ": " + note : ""), link);
+    audit(u, "skip.add", {trainee: t.id, tasks: rows.map(function (r) { return r.id; }), chapter: cid, note: !!note});
+    return {ok: true, skipped: rows.map(function (r) { return r.id; }), plan: traineePlan(t.id)};
+  }, {roles: MANAGER});
+  function unskip(req, p) {
+    var t = getTrainee(intId(p.uid)), tg = skipTargets(req.json()), ids = tg.rows.map(function (r) { return r.id; });
+    var before = S.skips.length;
+    S.skips = S.skips.filter(function (k) { return !(k.user_id === t.id && ids.indexOf(k.task_id) >= 0); });
+    var n = before - S.skips.length;
+    if (n) {
+      notify(t.id, "skip", "החופף ביטל את הפטור מ" + skipWhat(tg.rows, tg.cid), "#/ch/" + (tg.cid || tg.rows[0].chapter_id));
+      audit(req.user, "skip.remove", {trainee: t.id, tasks: ids, chapter: tg.cid});
+    }
+    return {ok: true, removed: n, plan: traineePlan(t.id)};
+  }
+  route("POST", "/api/manager/trainee/:uid/unskip", unskip, {roles: MANAGER});
+  route("DELETE", "/api/manager/trainee/:uid/skip", unskip, {roles: MANAGER});
+
 
   route("PATCH", "/api/manager/trainee/:uid", function (req, p) {
     var t = getTrainee(pyInt(p.uid)), b = req.json(), upd = {};

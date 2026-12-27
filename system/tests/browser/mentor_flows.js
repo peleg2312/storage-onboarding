@@ -478,6 +478,54 @@ async function desktop(browser) {
     await noErrors(w, "exam");
   });
 
+  await step("skip", async () => {
+    /* the mentor lets omer skip one task, then a whole chapter, in the app's own dialog (never window.confirm) */
+    let native = 0;
+    const onDialog = (d) => { native++; d.dismiss().catch(() => {}); };
+    page.on("dialog", onDialog);
+    await go(page, "#/trainee/" + T.omer, "משימות ופטורים");
+    const plan = page.locator("#mplan");
+    let topic = plan.locator("details.mptopic[open]").first();
+    if (!(await topic.count())) { await plan.locator("details.mptopic > summary").first().click(); topic = plan.locator("details.mptopic[open]").first(); }
+    const row = topic.locator("li[data-task]").first();
+    const tid = await row.getAttribute("data-task");
+    await row.getByRole("button", { name: "פטור", exact: true }).click();
+    await page.waitForSelector("#skf");
+    check("skip: the confirm is the app's own dialog", /^פטור מ/.test(await page.textContent(".modal h2")));
+    await page.fill('#skf [name="note"]', "ראית את זה בעבודה");
+    await page.click('#skf [type="submit"]');
+    await page.waitForFunction(() => /פטור/.test(document.querySelector("#toasts").textContent));
+    const after = page.locator('#mplan li[data-task="' + tid + '"]');
+    await after.waitFor();
+    check("skip: the row shows the grey 'פטור' tag", (await after.locator(".pill.skip").innerText()) === "פטור");
+    check("skip: the row shows the note", /ראית את זה בעבודה/.test(await after.innerText()));
+    check("skip: the row offers 'בטל פטור'", await after.getByRole("button", { name: "בטל פטור" }).count() === 1);
+    const st = (await api(page, "GET", "/api/manager/trainee/" + T.omer)).data;
+    check("skip: the server has it", st.plan.some((c) => c.tasks.some((t) => t.id === tid && t.status === "skipped" && t.skip.note === "ראית את זה בעבודה")));
+    check("skip: the count shows it", /פטור/.test(await page.locator(".thead .readout").innerText()));
+    /* undo */
+    await after.getByRole("button", { name: "בטל פטור" }).click();
+    await page.waitForFunction((id) => { const r = document.querySelector('#mplan li[data-task="' + id + '"]'); return r && !r.querySelector(".pill.skip"); }, tid);
+    check("skip: 'בטל פטור' removes it", await page.locator('#mplan li[data-task="' + tid + '"] [data-skip]').count() === 1);
+    /* a whole chapter */
+    const ch = page.locator("#mplan details.mptopic[open] .mpch").first();
+    const cid = await ch.getAttribute("data-ch"), n = await ch.locator("li[data-task]").count();
+    await ch.getByRole("button", { name: "פטור מכל המשימות בפרק" }).click();
+    await page.waitForSelector("#skf");
+    check("skip: the chapter confirm is the app's own dialog", (await page.textContent(".modal h2")) === "פטור מכל המשימות בפרק");
+    await layoutOk(page, "skip dialog");
+    await page.click('#skf [type="submit"]');
+    await page.waitForFunction(([id, k]) => document.querySelectorAll('#mplan [data-ch="' + id + '"] li.skipped').length === k, [cid, n]);
+    check("skip: every task of the chapter is skipped", await page.locator('#mplan [data-ch="' + cid + '"] .pill.skip').count() === n);
+    check("skip: no window.confirm was used", native === 0, native);
+    await layoutOk(page, "trainee card with skips");
+    await page.locator('#mplan [data-ch="' + cid + '"]').getByRole("button", { name: "בטל פטור לפרק" }).click();
+    await page.waitForFunction((id) => document.querySelectorAll('#mplan [data-ch="' + id + '"] li.skipped').length === 0, cid);
+    check("skip: 'בטל פטור לפרק' undoes the chapter", true);
+    page.off("dialog", onDialog);
+    await noErrors(w, "skip");
+  });
+
   await step("gameday", async () => {
     await go(page, "#/gameday?scenario=" + SEED.scenario, "מסוף");
     const g = (await api(page, "GET", "/api/gameday")).data;

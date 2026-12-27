@@ -167,7 +167,7 @@ function copyText(text, btn) {
 function pill(cls, text) { return '<span class="pill ' + cls + '">' + esc(text) + "</span>"; }
 var TASK_ST = {
   null: ["", "לא התחיל"], in_progress: ["info", "בעבודה"], submitted: ["warn", "ממתין לבדיקה"],
-  needs_work: ["bad", "לתיקון"], approved: ["ok", "אושר"]
+  needs_work: ["bad", "לתיקון"], approved: ["ok", "אושר"], skipped: ["skip nodot", "פטור"]
 };
 function taskPill(st) { var x = TASK_ST[st || null] || TASK_ST[null]; return pill(x[0], x[1]); }
 var SUB_ST = {pending: ["warn", "ממתין לבדיקה"], approved: ["ok", "אושר"], needs_work: ["bad", "הוחזר לתיקון"]};

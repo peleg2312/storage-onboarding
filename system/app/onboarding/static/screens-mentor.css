@@ -115,6 +115,28 @@
 .mtrainee>.grid.side{grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
 @media(max-width:1000px){.mtrainee>.grid.side{grid-template-columns:minmax(0,1fr)}}
 .mexams .hd{flex-direction:column;align-items:flex-start;gap:2px}
+/* tasks and skips ("פטור"): topics open to chapters, each task with its status and one quiet action */
+.mplan .hd{flex-direction:column;align-items:flex-start;gap:2px}
+.mptopic{border-top:1px solid var(--line2)}
+.mptopic>summary{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer;font-weight:600;list-style:none}
+.mptopic>summary::-webkit-details-marker{display:none}
+.mptopic>summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--soft);border-width:0 0 2px 2px;transform:rotate(45deg);margin-inline:2px 4px;transition:transform .15s}
+.mptopic[open]>summary::before{transform:rotate(-45deg)}
+.mptopic>summary .grow{flex:1}
+.mptopic>summary .muted{font-weight:400}
+.mpch{margin:0 0 14px;padding:0 2px}
+.mpchh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line2)}
+.mpchh a{font-weight:500;color:var(--ink);text-decoration:none}
+.mpchh a:hover{text-decoration:underline}
+.mptasks{list-style:none;margin:0;padding:0}
+.mptasks li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.mptasks li:last-child{border-bottom:0}
+.mptasks .grow{flex:1;min-width:0}
+.mptasks .t{display:block;line-height:1.4}
+.mptasks .s{display:block;font-size:13.5px;color:var(--soft);margin-top:2px}
+.mptasks li.skipped .t{color:var(--soft)}
+.mptasks .btn.sm,.mpchh .btn.sm{min-height:30px;padding:0 10px;font-size:13.5px}
+@media(max-width:600px){.mptasks li{flex-wrap:wrap}.mptasks .grow{flex-basis:100%}}
 .mexams .li .t{font-size:15px}
 .wtbl tr.cur td{background:var(--acctint)}
 .wtbl .planw{background:var(--ink);color:var(--raise);font-weight:600}
