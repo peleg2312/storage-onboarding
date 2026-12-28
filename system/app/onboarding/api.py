@@ -1528,7 +1528,16 @@ def manager_trainee(req, uid):
         e["locks"] = sum(1 for lk in locks.values() if lk["exam_chapter"] == e["chapter_id"])
     return {"user": public_user(t, True), "progress": p, "submissions": subs, "hints": hints,
             "drills": drills, "reads": reads, "exams": ex, "exam_topics": topics, "locked_chapters": len(locks),
-            "plan": trainee_plan(t["id"])}
+            "plan": trainee_plan(t["id"]), "topic_dates": topic_dates(t)}
+
+
+def topic_dates(u):
+    """The mentor's target date per topic for this trainee: {topic: "YYYY-MM-DD"}. Never sent to the trainee."""
+    try:
+        d = json.loads(u["topic_dates"] or "{}")
+    except ValueError:
+        d = {}
+    return d if isinstance(d, dict) else {}
 
 
 def trainee_plan(uid):
@@ -1627,10 +1636,24 @@ def manager_trainee_update(req, uid):
     if "note" in b:
         sets.append("note=?")
         args.append(s(b["note"], 4000))
+    if "topic_dates" in b:  # only the topics sent change; an empty date removes one
+        new = b["topic_dates"]
+        need(isinstance(new, dict), "topic_dates צריך להיות אובייקט")
+        parts = {c["part"] or "" for c in outline_data()[1] if c["week"] is not None}
+        dates = topic_dates(t)
+        for part, day in new.items():
+            need(part in parts, "אין נושא כזה", 404)
+            day = parse_date(day)
+            if day:
+                dates[part] = day
+            else:
+                dates.pop(part, None)
+        sets.append("topic_dates=?")
+        args.append(json.dumps(dates, ensure_ascii=False))
     need(sets, "אין מה לעדכן")
     with db.tx() as c:
         c.execute("UPDATE users SET %s WHERE id=?" % ",".join(sets), args + [t["id"]])
-        db.audit(c, req.user, "trainee.update", {"id": t["id"], "fields": [k for k in b if k in ("start_date", "note")]}, req.ip)
+        db.audit(c, req.user, "trainee.update", {"id": t["id"], "fields": [k for k in b if k in ("start_date", "note", "topic_dates")]}, req.ip)
     return {"ok": True}
 
 

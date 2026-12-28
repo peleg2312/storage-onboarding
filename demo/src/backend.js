@@ -1448,7 +1448,7 @@
     topics.forEach(function (e) { e.locks = Object.keys(locks).filter(function (k) { return locks[k].exam_chapter === e.chapter_id; }).length; });
     return {user: publicUser(t, true), progress: pr, submissions: subs, hints: hints,
             drills: drills, reads: reads, exams: ex, exam_topics: topics, locked_chapters: Object.keys(locks).length,
-            plan: traineePlan(t.id)};
+            plan: traineePlan(t.id), topic_dates: clone(t.topic_dates || {})};
   }, {roles: MANAGER});
 
   /* ---------- skips ("פטור"): the mentor lets one trainee skip a task, an exam part or a whole chapter's tasks ---------- */
@@ -1521,9 +1521,20 @@
     var t = getTrainee(pyInt(p.uid)), b = req.json(), upd = {};
     if (has(b, "start_date")) upd.start_date = parseDate(b.start_date);
     if (has(b, "note")) upd.note = s(b.note, 4000);
+    if (has(b, "topic_dates")) {
+      var nd = b.topic_dates, dates = clone(t.topic_dates || {}), parts = {};
+      need(nd && typeof nd === "object" && !Array.isArray(nd), "topic_dates צריך להיות אובייקט");
+      outlineData().chapters.forEach(function (c) { if (c.week !== null) parts[c.part || ""] = 1; });
+      Object.keys(nd).forEach(function (k) {
+        need(has(parts, k), "אין נושא כזה", 404);
+        var day = parseDate(nd[k]);
+        if (day) dates[k] = day; else delete dates[k];
+      });
+      upd.topic_dates = dates;
+    }
     need(Object.keys(upd).length, "אין מה לעדכן");
     Object.keys(upd).forEach(function (k) { t[k] = upd[k]; });
-    audit(req.user, "trainee.update", {id: t.id, fields: Object.keys(b).filter(function (k) { return k === "start_date" || k === "note"; })});
+    audit(req.user, "trainee.update", {id: t.id, fields: Object.keys(b).filter(function (k) { return k === "start_date" || k === "note" || k === "topic_dates"; })});
     return {ok: true};
   }, {roles: MANAGER});
 
@@ -2309,6 +2320,8 @@
     "k8s-basics-1": "6 nodes: 3 masters ו-3 workers, OpenShift 4.14. ב-namespace lab-db יש StatefulSet בשם pg עם 3 פודים, על worker-1, worker-2, worker-3. ב-describe ראיתי את ה-PVC, את ה-image ואת ה-events: Scheduled, Pulled, Started.",
     "k8s-basics-5": "הפוד תקוע ב-Terminating כי יש לו finalizer שאף controller לא מטפל בו. ב-oc get pod -o yaml רואים את metadata.finalizers. הסרתי עם oc patch pod stuck-pod --type=merge -p '{\"metadata\":{\"finalizers\":null}}' והוא נמחק מיד. בפרודקשן לא עושים את זה בלי להבין קודם מי היה אמור לטפל ב-finalizer.",
     "mds-intro-4": "edge ב-NPV לא מקבל domain ID ולא משתתף ב-fabric services: הוא מעביר את ה-FLOGI של השרתים ל-core כ-FDISC (NPIV). מרוויחים: פחות domains, zoning במקום אחד בלבד, ואין interop בין יצרנים (ה-FI של Cisco UCS לא צריך לדבר FSPF עם ה-core). מפסידים: ה-edge תלוי ב-core, ותנועה בין שני שרתים באותו edge עוברת דרך ה-core. אם כל MDS קטן היה סוויץ' מלא, כל אחד היה מחזיק עותק של ה-zoneset, כל activate היה מופץ לכולם, והסיכוי ל-merge שנכשל היה גדל.",
+    "mds-19": "core-a1: MDS 9710, NX-OS 9.4. 10 slots: 2 supervisors (active, ha-standby), 5 line cards של 48 פורטים, 3 slots פנויים.\nedge-a3: MDS 9148T, 48 פורטים של 32G.\nshow topology: אין ISLs. ה-edge ב-NPV, והכבל שלו ל-core הוא NP מול F, ולכן הוא לא חלק מה-fabric ולא מופיע שם.\nfc1/1: FEC corrected 0, uncorrected 0.",
+    "mds-lab-19": "fc1/5 צבר שגיאות. בין שתי קריאות בהפרש של 5 דקות: invalid transmission words עלה מ-1,204 ל-1,391, CRC מ-12 ל-15.\nRx בסוויץ' −10.8dBm, Tx בצד ה-NetApp −2.3dBm. ה-SFP שלו משדר תקין, והאור נחלש בדרך: הסיב או המחברים.\nהחלפתי רק את הכבל. Rx עלה ל-−3.1. אחרי clear counters ו-15 דקות: הכל 0.",
     "mds-1": "fabric A: 2 VSANs (10, 4094 ריק), 412 zones פעילים מתוך 418 מוגדרים, 236 FLOGIs, 4 port-channels מול FIs, כולם עם 4 members up, NX-OS 9.3(9) בכל הסוויצ'ים, domain 0x0a.\nfabric B: אותו דבר, עם 409 zones פעילים ו-domain 0x14.\nההבדל: 3 zones שקיימים ב-A ולא ב-B (שרתים שנחשפו רק בצד אחד). צירפתי את הרשימה.",
     "mds-4": "עשיתי write erase ו-reload, ואז setup dialog. ב-core: feature npiv ו-feature fport-channel-trunk. ב-edge: feature npv (עושה reload), port-channel 20 מ-fc1/1 ו-fc1/2 במצב NP, trunk עם VSAN 10.\nshow npv status ב-edge: ה-uplink up, external interface port-channel 20, VSAN 10.\nshow flogi database interface port-channel 20 ב-core: ה-NP port ועוד FDISC אחד של ה-host שחיברנו.",
     "mds-5": "ב-VSAN 10: 6 zones עם member בלי * (4 שרתים שהוחזרו, 2 פורטים של מערך ישן), 2 zones עם יותר מ-initiator אחד (משנים קודמות), 4 zones ישנים עם member pwwn ישיר במקום fcalias, 11 fcaliases שלא בשום zone, ו-3 hosts עם zones רק ב-fabric A.\nבטבלה: לכל ממצא למה זה בעיה ומה הסיכון בתיקון. העיקר: ב-zones בלי *, member יכול להיות שרת שכבוי לתחזוקה ולא שרת שהוחזר. לפני הסרה בודקים מול CMDB ומול הבעלים.\nתוכנית לחריג אחד (zone עם שני initiators): בונים שני zones חדשים, כל אחד עם fcalias של initiator אחד ו-fcalias של ה-target, activate ו-commit, מוודאים * ונתיבים בשני ה-hosts, ורק אז מוציאים את ה-zone הישן מה-zoneset.",
@@ -2340,6 +2353,8 @@
     "k8s-basics-1": "6 nodes (3 masters, 3 workers), OpenShift 4.14. StatefulSet pg ב-lab-db, 3 פודים על שלושת ה-workers. events: Scheduled, Pulled, Started.",
     "k8s-basics-5": "יש לו finalizer שאף controller לא מטפל בו. oc patch עם finalizers: null והוא נמחק. בפרודקשן קודם מבינים של מי ה-finalizer.",
     "mds-intro-4": "NPV: ה-edge לא מקבל domain ומעביר את ה-logins ל-core. מרוויחים zoning במקום אחד, פחות domains ובלי interop עם ה-FIs. מפסידים תלות ב-core. בלי NPV כל סוויץ' היה מחזיק zoneset, וכל activate היה מופץ לכולם.",
+    "mds-19": "core: 9710, 10 slots, 2 מהם supervisors. edge: 9148T, 48 פורטים. אין ISLs: ה-edge ב-NPV ולכן לא מופיע ב-show topology. FEC בלי שגיאות.",
+    "mds-lab-19": "fc1/5: CRC ו-invalid words עולים בין שתי קריאות. Rx נמוך בסוויץ' ו-Tx תקין בצד השני, כלומר הכבל. החלפתי כבל, איפסתי מונים, ונשארו 0.",
     "mds-1": "A: 412 zones פעילים מתוך 418, 236 FLOGIs, 4 port-channels תקינים, NX-OS 9.3(9), domain 0x0a. B: 409 zones, domain 0x14. 3 zones רק ב-A.",
     "mds-4": "feature npiv ו-fport-channel-trunk ב-core, feature npv ב-edge, port-channel 20 במצב NP עם VSAN 10. show npv status תקין, וב-core רואים את ה-FDISC של ה-host.",
     "mds-5": "ב-VSAN 10: 6 zones עם member בלי *, 2 zones עם שני initiators, 4 zones עם pwwn ישיר, 11 fcaliases לא בשימוש, 3 hosts רק ב-A. לפני הסרה בודקים מול הבעלים: member בלי * יכול להיות שרת כבוי."

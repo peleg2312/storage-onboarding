@@ -2878,6 +2878,13 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </tbody>
 </table></div>
 <p><strong>איך זה נראה בעבודה:</strong> שגיאות CRC שעולות לאט על פורט אחד הן סימן מוקדם. השרת רואה timeouts ו-retries לסירוגין, ואף אחד לא מבין למה. <strong>תמיד בודקים שני צדי הלינק</strong>: שגיאות שנספרות בצד המקבל מצביעות על הכיוון שבו האות נפגע.</p>
+<h3>FEC: תיקון שגיאות בדרך</h3>
+<p><strong>FEC</strong> (Forward Error Correction): השולח מוסיף לדאטה ביטים של בדיקה, והמקבל משתמש בהם כדי <strong>לתקן</strong> ביטים שהתקלקלו בדרך, בלי לבקש שידור חוזר. CRC רק מגלה שה-frame פגום, וה-frame נזרק. FEC מתקן לפני שזה קורה.</p>
+<ul>
+<li>ב-32G על MDS ה-FEC פעיל כברירת מחדל. ב-16G הוא אופציונלי, ועובד רק אם הוא מוגדר <strong>בשני הצדדים</strong> והמהירות קבועה על 16G.</li>
+<li>שני מונים: <strong>corrected</strong> (תוקן, הדאטה הגיע תקין) ו-<strong>uncorrected</strong> (לא ניתן לתיקון, הדאטה אבד).</li>
+<li>corrected שעולה מהר הוא סימן מוקדם: האות נחלש, ועדיין אף שרת לא מרגיש.</li>
+</ul>
 <h2>טופולוגיות</h2>
 <div class="scroll"><table>
 <thead>
@@ -2925,6 +2932,9 @@ size=500G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
 </details>
 <details class="sc"><summary>3. כבל OM3 עבד בלי שגיאות ב-8G. אחרי מעבר ל-32G הוא מראה CRC. למה?</summary>
 <p><b>תשובה:</b> ככל שהמהירות עולה, המרחק המותר על סיב multimode יורד: ב-OM3 בערך 100 מטר ב-16G ובערך 70 ב-32G. כבל שהיה בטווח במהירות נמוכה יכול להיות ארוך מדי. גם כל patch panel בדרך מוריד אור.</p>
+</details>
+<details class="sc"><summary>4. בפורט 32G מונה ה-corrected של FEC עולה כל הזמן. uncorrected ו-CRC עומדים על 0, ואין תלונות. עושים משהו?</summary>
+<p><b>תשובה:</b> כן, אבל לא בדחיפות. הדאטה מגיע תקין כי FEC מתקן אותו, ולכן השרתים לא מרגישים. האות בדרך חלש. בודקים את ערכי האור, ומתכננים ניקוי או החלפה של כבל או SFP לפני שיתחילו שגיאות שאי אפשר לתקן.</p>
 </details>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-fc-phys-2" data-mode="paper">
@@ -4624,6 +4634,7 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 <li><strong>console:</strong> כבל סריאלי לגישה ישירה, כשאין רשת (בהתקנה, או כשמשהו נשבר).</li>
 </ul>
 <h2>משפחות ודגמים</h2>
+<p><strong>MDS</strong> = Multilayer Director Switch. <strong>Director</strong> הוא סוויץ' גדול ומודולרי שבנוי להמשיך לעבוד כשרכיב בו נופל. <strong>Multilayer</strong> אומר שהוא עושה יותר מהעברת frames: zoning, VSANs ושירותים נוספים באותה קופסה. השם נשאר גם לדגמים הקטנים, שהם לא directors.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -4645,6 +4656,16 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 </tr>
 </tbody>
 </table></div>
+<p><strong>מה המספרים אומרים:</strong> ב-directors, 97 הוא הסדרה ושתי הספרות האחרונות הן מספר ה-slots בשלדה. שני slots תמיד שמורים ל-supervisors, והשאר ל-line cards של 48 פורטים:</p>
+<div class="scroll"><table>
+<thead><tr><th>דגם</th><th>slots</th><th>line cards</th><th>פורטים, עד</th></tr></thead>
+<tbody>
+<tr><td>9706</td><td>6</td><td>4</td><td>192</td></tr>
+<tr><td>9710</td><td>10</td><td>8</td><td>384</td></tr>
+<tr><td>9718</td><td>18</td><td>16</td><td>768</td></tr>
+</tbody>
+</table></div>
+<p>בסוויצ'ים הקטנים הספרות האחרונות הן מספר הפורטים, והאות היא דור המהירות: 9148<strong>T</strong> הוא 48 פורטים של 32G, 9396T הוא 96 פורטים של 32G, ו-9124<strong>V</strong> הוא 24 פורטים של 64G.</p>
 <p><strong>דורות של מהירות:</strong> אצלנו הפורטים הם 16G ו-32G (קיים גם דור של 64G). כל דור של סוויצ'ים מביא גם יכולות חדשות בשבבים (למשל מדידות מתקדמות לכל flow), ולא רק מהירות.</p>
 <div class="box note">
 <p class="boxh">הערה</p>
@@ -4793,6 +4814,9 @@ oc debug node/&lt;node&gt;                       # shell על ה-node; אחרי�
 </details>
 <details class="sc"><summary>3. בבוקר רואים שסוויץ' עשה reload בלילה, ו-show logging מתחיל רק מאחרי האתחול. איפה מחפשים מה קרה לפני?</summary>
 <p><b>תשובה:</b> ב-OBFL: הוא שומר שגיאות ואירועים בזיכרון ששורד אתחול. אם החשד הוא שמישהו שינה משהו לפני ה-reload, ה-accounting log מראה מי הריץ איזו פקודה ומתי.</p>
+</details>
+<details class="sc"><summary>4. ב-9710 כל ה-slots של ה-line cards מלאים, וצריך עוד 100 פורטים באותו fabric. מה המספר בשם אומר לך?</summary>
+<p><b>תשובה:</b> 10 slots: 2 ל-supervisors ו-8 ל-line cards, כלומר עד 384 פורטים. אין לאן להוסיף כרטיס. האפשרויות הן שלדה גדולה יותר (9718), או עוד סוויץ' שמתחבר ל-core.</p>
 </details>
 <h2>משימות</h2>
 
@@ -5434,6 +5458,26 @@ show version module 1 epld                              ! גרסאות EPLD (fir
 <li>הבדל משמעותי בין A ל-B = hosts שמחוברים רק ב-fabric אחד, או zoning לא סימטרי.</li>
 </ul>
 </details>
+</div>
+<div class="ex" data-h="0.5" data-lv="1" id="ex-mds-19" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="mds-19" id="cb-mds-19"> בוצע</label></div>
+<p class="ext">איזה MDS יש לנו</p>
+<p>קוראים את הדגם והחומרה של הסוויצ'ים שלנו, ובודקים אם יש חיבורים בין סוויצ'ים. בייצור, בקריאה בלבד.</p>
+<ol>
+<li>על core אחד ועל סוויץ' edge אחד: <code>show module</code>. רשום דגם, גרסה, וכמה slots תפוסים ופנויים.</li>
+<li>על ה-core: <code>show topology</code>. יש ISL (כבל בין שני סוויצ'ים מלאים, <a href="#fc-flow">FC 4</a>)?</li>
+<li>על פורט 32G אחד: <code>show interface fc1/1 counters detailed</code>. מצא את המונים של FEC.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>מה הספרות בשם הדגם אומרות (<a href="#mds-intro">MDS 1</a>), והאם זה מתאים למה שראית ב-<code>show module</code>?</li>
+<li>למה סוויץ' במצב NPV לא מופיע ב-<code>show topology</code>, למרות שיש כבל בינו לבין ה-core?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>ב-director: מספר ה-slots הוא שתי הספרות האחרונות, 2 מהם ל-supervisors (active ו-standby). בסוויץ' קטן: מספר הפורטים.</li>
+<li>NPV: הסוויץ' לא מצטרף ל-fabric ואין לו domain. הכבל הוא NP מול F, לא E מול E, ולכן זה לא ISL. רואים אותו ב-<code>show npv status</code> בצד שלו וב-<code>show fcns database npv</code> ב-core.</li>
+<li>אם אין אצלכם ISLs, זו התשובה הנכונה: core אחד בכל fabric, וכל השאר ב-NPV.</li>
+<li>FEC: השמות המדויקים של המונים והפלט משתנים בין דגמים ובין 8.2 ל-9.4. corrected ליד 0 ו-uncorrected שהוא 0 = לינק תקין.</li>
+</ul></details>
 </div>
 
 
@@ -6164,6 +6208,29 @@ port-monitor activate lab-pm-test
 <li>מה קרה בפורט, במשפט אחד?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>CLI: עמודה לכל שעה ב-72 השעות, לכל דקה ב-60 הדקות, לכל שנייה ב-60 השניות. זה המקור הסמכותי.</li><li>SANset: דגימה כל 5 דקות, ממוצע. פרץ קצר נמרח ונראה נמוך יותר. NDFC: לפי מרווח האיסוף שהוגדר, גם הוא ממוצע.</li><li>PMON: אירוע רק כשה-delta בחלון ה-poll עבר את הסף. TxWait ממושך מתחת לסף לא מייצר אירוע, ופרץ אחד חזק כן.</li><li>שעון: הסוויץ', SANset ו-NDFC יכולים להציג אזורי זמן שונים. נחפף טוב מיישר את הזמנים לפני שהוא משווה.</li><li>מה שצריך להסכים בין הכלים הוא הדפוס (אותה שעה, אותו פורט), לא המספר המדויק. ערך מעל 100% בכלי כלשהו = שגיאה בכלי.</li></ul></details>
+</div>
+<div class="ex" data-h="1" data-lv="5" id="ex-mds-lab-19" data-mode="lab">
+<div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="mds-lab-19" id="cb-mds-lab-19"> בוצע</label></div>
+<p class="ext">פורט עם שגיאות</p>
+<p>מוצאים פורט שהוא למעלה אבל מקלקל frames, ומוכיחים איזה צד של הלינק אשם. תקלה כזו קשה יותר מפורט שנפל, כי שום דבר לא אדום.</p>
+<ol>
+<li>ב-MDS של ה-lab: <code>show logging onboard error-stats</code>. איזה פורט צבר שגיאות לאחרונה?</li>
+<li>על הפורט (כאן fc1/5), פעמיים בהפרש של כמה דקות: <code>show interface fc1/5 counters detailed</code>. ופעם אחת: <code>show interface fc1/5 transceiver details</code>. רשום אילו מונים עולים, ואת ה-Tx וה-Rx.</li>
+<li>כתוב השערה: איזה כיוון נפגע, ומה החלק שתחליף ראשון. רק אז תקן, חלק אחד בכל פעם.</li>
+<li>הוכח שתוקן: אפס את המונים של הפורט (<code>clear counters interface fc1/5</code>), חכה, ובדוק שהם נשארים 0.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>למה מריצים פעמיים, ולא מסתפקים במספר אחד?</li>
+<li>איך תדע אם הבעיה בצד של הסוויץ' או בצד השני?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><b>הכנה, ביד (אין סקריפט):</b> על פורט אחד של ה-NetApp ב-lab, מחליפים את הכבל או את ה-SFP בחלק שידוע שהוא פגום, או מכופפים את הסיב בעדינות עד ש-Rx יורד. שומרים את החלק התקין, ומחזירים אותו בסוף. בודקים קודם ששאר הנתיבים למעלה.</li>
+<li>אין חלק פגום? נותנים לנחפף פלט של פורט אמיתי מהייצור שיש עליו שגיאות, והוא עונה עליו בלי לתקן.</li>
+<li>מונים שעולים: invalid transmission words, CRC, ובפורט 32G גם FEC. הם נספרים בצד שמקבל, ולכן שגיאות בסוויץ' = הכיוון מהמערך לסוויץ'.</li>
+<li>שאלה 1: המונה מצטבר. מספר גדול שלא זז הוא היסטוריה, ומספר שעולה הוא תקלה עכשיו.</li>
+<li>שאלה 2: Rx נמוך בסוויץ' עם Tx תקין בצד השני = הסיב או המחברים. Tx נמוך בצד השני = ה-SFP שלו. לכן צריך את ערכי האור משני הצדדים.</li>
+<li>סדר תיקון סביר: ניקוי מחברים, החלפת כבל, החלפת SFP. מי שהחליף הכל ביחד לא יודע מה היה התקול.</li>
+</ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="2" id="ex-mds-lab-11" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="mds-lab-11" id="cb-mds-lab-11"> בוצע</label></div>
@@ -7178,6 +7245,15 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li><strong>DAE</strong> (Disk Array Enclosure): מגירת דיסקים NVMe. דיסקים שייכים ל-brick שלהם.</li>
 <li><strong>Cache ב-mirror:</strong> כל כתיבה נשמרת ב-cache של שני directors. במערכת עם engine אחד, בשני ה-directors שלו. במערכת עם כמה engines, בין directors של engines <strong>שונים</strong>, ליתירות גבוהה יותר.</li>
 </ul>
+<h3>איך הדיסקים מחוברים ל-directors</h3>
+<p>לכל דיסק יש <strong>שתי כניסות</strong> (dual-ported). ב-8000 כל כניסה מגיעה ל-director אחר של אותו engine, ולכן director אחד שנופל לא מנתק אף דיסק. director מ-engine אחר מגיע לדיסקים האלה דרך החיבור הפנימי בין ה-engines, לא בכבל ישיר. ב-8500 המגירות (DME) יושבות על ה-Dynamic Fabric, וכל node מגיע לכל דיסק באותה דרך.</p>
+<h3>SCM ו-NAND</h3>
+<p>שני סוגי דיסקים שאפשר לפגוש ב-8000:</p>
+<ul>
+<li><strong>NAND flash:</strong> הדיסקים הרגילים, 1.92TB עד 15.36TB.</li>
+<li><strong>SCM</strong> (Storage Class Memory, Intel Optane): מהירים יותר, במיוחד בקריאה, וקטנים בהרבה: 750GB או 1.5TB. מיועדים לדאטה הכי רגיש ל-latency. לא מערבבים SCM ו-NAND באותה קבוצת RAID.</li>
+</ul>
+<p>ב-8500 יש רק NVMe flash, בלי SCM. ב-Unisphere רואים את סוג הדיסקים בפרטי ה-SRP וברשימת הדיסקים בחומרה. שם המסך משתנה בין גרסאות.</p>
 <h2>דור 2: PowerMax 8500 (PowerMaxOS 10)</h2>
 <figure class="dg"><figcaption>PowerMax 8500: מחשוב ואחסון נפרדים</figcaption><div class="ly"><div class="dband" data-layer="array"><p class="bh">מחשוב <span>nodes</span></p><div class="bn"><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair (3U)</b></div><div class="nd"><b>Node pair …</b></div></div></div><div class="cn both" aria-hidden="true"></div><div class="dband hi" data-layer="fabric"><p class="bh">Dynamic Fabric <span>NVMe over RDMA, 100Gb: כל node מגיע לכל דיסק</span></p><div class="bn"></div></div><div class="cn both" aria-hidden="true"></div><div class="dband" data-layer="array"><p class="bh">אחסון</p><div class="bn"><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME</b><span>48 דיסקים</span></div><div class="nd"><b>DME …</b></div></div></div></div></figure>
 
@@ -7284,6 +7360,8 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </tbody>
 </table></div>
 <ul>
+<li><strong>איפה Unisphere רץ:</strong> או <strong>בתוך המערך</strong> (embedded), או על <strong>שרת או VM נפרדים</strong>, ואז בדרך כלל הוא מנהל כמה מערכים. נכנסים בדפדפן, בדרך כלל ב-<code>https://&lt;כתובת&gt;:8443/univmax</code>. את הכתובות מקבלים מהחופף.</li>
+<li><strong>מה עושים שם:</strong> הקצאה (volumes, SGs, hosts, port groups, masking views), ביצועים, התראות, מצב החומרה ו-Audit Log. Unisphere לא נמצא בנתיב הדאטה: אם הוא למטה, ה-I/O ממשיך, ורק הניהול והניטור נעצרים.</li>
 <li><strong>מופע Unisphere אחד יכול לנהל כמה מערכים.</strong> אצלנו יש כ-10 מופעים, כל אחד מנהל כמה מערכים, בגרסאות 10.x שונות. כשמחפשים מערך, צריך לדעת איזה Unisphere מנהל אותו.</li>
 <li><strong>SID (Symmetrix ID):</strong> המספר הסידורי של המערך, 12 ספרות (למשל <code>000197600786</code>). בשיחה משתמשים ב-4 האחרונות ("0786"). ב-Unisphere בוחרים מערך לפי ה-SID שלו.</li>
 </ul>
@@ -7313,6 +7391,30 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <details class="sc"><summary>3. מסמך הנחיות ישן מדבר על "הוספת engine". אתה עובד על 8500. המסמך מתאים?</summary>
 <p><b>תשובה:</b> לא כמו שהוא. engine הוא מונח של דור 1 (8000 ו-VMAX). ב-8500 המקביל הוא node pair, והמבנה שונה: מחשוב ואחסון נפרדים. לוקחים מהמסמך את הרעיון, ובודקים את הצעדים מול התיעוד של 8500.</p>
 </details>
+<details class="sc"><summary>4. Unisphere של שלושה מערכים לא עולה בדפדפן, והטלפון מצלצל: "ה-PowerMax נפל". מה בודקים ומה עונים?</summary>
+<p><b>תשובה:</b> Unisphere הוא כלי ניהול, מחוץ לנתיב הדאטה. בודקים ב-vCenter שהנתיבים ל-datastores של המערכים האלה Active (I/O) ושאין קפיצת latency. אם הכל תקין, השרתים לא נפגעו, והתקלה היא במופע של Unisphere או בשרת שהוא רץ עליו.</p>
+</details>
+<h2>משימות</h2>
+<div class="ex" data-h="0.75" data-lv="2" id="ex-pmax-family-9" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="pmax-family-9" id="cb-pmax-family-9"> בוצע</label></div>
+<p class="ext">הדיסקים וה-Unisphere של מערך אמיתי</p>
+<p>מכירים שני מערכים מבפנים, 8000 ו-8500, דרך Unisphere. בקריאה בלבד.</p>
+<ol>
+<li>לכל מערך רשום: SID, כתובת ה-Unisphere שמנהל אותו, והאם הוא embedded או על שרת נפרד.</li>
+<li>מצא את סוג הדיסקים (SCM או NAND flash), הגודל והכמות.</li>
+<li>ב-System &gt; Hardware, מצא את ה-directors (או nodes) ואת מגירות הדיסקים.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>director אחד נופל. מה קורה לגישה לדיסקים ב-8000, ומה ב-8500?</li>
+<li>אם יש אצלנו SCM: מי משתמש בו? אם אין: לאיזה עומס הוא היה מתאים?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>8000: לכל דיסק שתי כניסות, אחת לכל director ב-engine, ולכן ה-director השני ממשיך. 8500: כל node מגיע לכל דיסק דרך ה-Dynamic Fabric.</li>
+<li>8500: רק NVMe flash. SCM יכול להופיע רק ב-8000. אם אין SCM באף מערך, זו תשובה נכונה.</li>
+<li>SCM מתאים לעומס קטן עם הרבה קריאות שרגיש מאוד ל-latency, ושלא נענה מה-cache. קריאה שנמצאת ב-cache לא מרוויחה ממנו.</li>
+<li>embedded: הכתובת היא של המערך עצמו. חיצוני: כתובת של שרת, ובדרך כלל כמה SIDs באותו מסך.</li>
+</ul></details>
+</div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#powermax">PowerMax 1</a>: ארכיטקטורה לוגית: cache, SRP, devices, storage groups ו-masking views.</p>
@@ -7399,7 +7501,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <h2>SRP ו-TDEVs: איך המקום מנוהל</h2>
 <ul>
 <li><strong>SRP</strong> (Storage Resource Pool) = מאגר אחד של כל הדיסקים, עם RAID. בדרך כלל SRP אחד למערך. כל ה-devices נמשכים ממנו.</li>
-<li><strong>TDEV</strong> (thin device) = ה-volume שמוצג ל-host. thin תמיד. המקום מוקצה ב-<strong>tracks</strong> (128KB) רק כשנכתבים.</li>
+<li><strong>TDEV</strong> (thin device) = ה-volume שמוצג ל-host. thin תמיד. <strong>TDEV מול volume:</strong> זה אותו אובייקט. TDEV הוא השם הטכני, ו-volume הוא השם ב-Unisphere. "device" ו-"LUN" בשיחה הם בדרך כלל גם הוא. המקום מוקצה ב-<strong>tracks</strong> (128KB) רק כשנכתבים.</li>
 <li><strong>Data reduction</strong> (compression + dedup) ברמת ה-SRP וה-SG (storage group, מוסבר בהמשך הפרק), בחומרה ייעודית. היחס נקרא DRR (Data Reduction Ratio: פי כמה הדאטה הצטמצם), ומוצג ברמת מערך ו-SG. אצלנו הוא כבוי ברוב ה-SGs.</li>
 <li><strong>Subscription:</strong> סכום הגדלים של כל ה-TDEVs (מה שהבטחנו ל-hosts) מול הקיבולת שיש באמת. Unisphere מתריע לפי ספים.</li>
 <li><strong>מזהה device:</strong> מספר hex של 5 ספרות (<code>001FD</code>). יחד עם ה-SID (12 ספרות) הוא מזהה ייחודי. ה-NAA מכיל את שניהם (פענוח מלא ב-<a href="#powermax-ops">PowerMax 2</a>).</li>
@@ -7422,7 +7524,8 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ul>
 <h3>Devices מיוחדים</h3>
 <ul>
-<li><strong>Gatekeepers:</strong> devices קטנים מאוד (כמה MB) שממופים לשרת ניהול. דרכם הוא שולח פקודות ניהול למערך. נראים "לא בשימוש", אבל <strong>אסור למחוק אותם</strong>.</li>
+<li><strong>TDEV רגיל:</strong> מחזיק דאטה של host (datastore או RDM). כמעט כל ה-devices.</li>
+<li><strong>Gatekeepers:</strong> גם הם TDEVs, אבל קטנים מאוד (כמה MB) ובלי דאטה. הם ממופים לשרת ניהול, ודרכם הוא שולח פקודות ניהול למערך, בתוך ה-SAN. נראים "לא בשימוש", אבל <strong>אסור למחוק אותם</strong>: שרת הניהול יאבד את הקשר למערך.</li>
 <li><strong>Targets של snapshots:</strong> devices שמקבלים עותק. נראים כמו devices רגילים, אבל יש להם תפקיד (פרק <a href="#pmax-data">PowerMax 3</a>).</li>
 </ul>
 <h3>NAA: לזהות device בלי לחפש</h3>
@@ -7484,7 +7587,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <ul>
 <li><strong>Unisphere for PowerMax</strong> (UI + REST API, <code>/univmax/restapi/&lt;version&gt;/...</code>). אצלנו כ-10 מופעים, כל אחד מנהל כמה SIDs, בגרסאות 10.x שונות.</li>
 <li><strong>Embedded management:</strong> Unisphere יכול לרוץ על המערך עצמו (EM emulation).</li>
-<li><strong>Solutions Enabler (symcli):</strong> ה-CLI של PowerMax. אצלנו לא עובדים איתו: הכל ב-Unisphere.</li>
+<li><strong>Solutions Enabler (symcli):</strong> ה-CLI של PowerMax. אצלנו לא עובדים איתו: הכל ב-Unisphere. מספיק לדעת מה הוא יכול, כי הפקודות מופיעות במסמכים של Dell ובקריאות תמיכה. אפשר לעשות בו כמעט כל מה שעושים ב-Unisphere, וגם סקריפטים: <code>symcfg</code> (המערך והחומרה), <code>symdev</code> (devices), <code>symsg</code> (storage groups), <code>symaccess</code> (masking views), <code>symsnapvx</code> (snapshots). כמעט כל פקודה מקבלת <code>-sid</code>, כדי לבחור מערך.</li>
 <li><strong>ה-MCP שלנו</strong> עובד מול ה-REST, קריאה בלבד, עם משתמש Monitor, ויודע לנתב NAA ל-Unisphere הנכון לפי ה-SID.</li>
 </ul>
 <div class="box note recap">
@@ -7506,6 +7609,9 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </details>
 <details class="sc"><summary>3. ב-Port Group יש 4 פורטים, ול-host יש שני HBAs, אחד בכל fabric. כמה נתיבים יראה ה-host לכל device?</summary>
 <p><b>תשובה:</b> לפי החשבון עד 8 (4 כפול 2). בפועל zoning מגביל: כל HBA רואה רק את הפורטים שב-fabric שלו וב-zone שלו. אם בכל fabric יש 2 פורטים, יהיו 4 נתיבים.</p>
+</details>
+<details class="sc"><summary>4. Dell מבקשת בקריאה פלט של <code>symaccess -sid 0786 list view</code>. אצלנו עובדים רק ב-Unisphere. מה הם רוצים לראות, ואיפה זה אצלך?</summary>
+<p><b>תשובה:</b> את רשימת ה-masking views של המערך שה-SID שלו נגמר ב-0786. ב-Unisphere בוחרים את המערך הזה, ונכנסים ל-Hosts &gt; Masking Views. שולחים משם את אותו מידע, ואומרים לתמיכה שאין אצלנו symcli.</p>
 </details>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-powermax-2" data-mode="readonly">
@@ -7538,6 +7644,25 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li>מה ההבדל בין הדורות במה שראית?</li>
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>דור 1: FA (ו-FN אם יש FC-NVMe), SE ל-iSCSI, DN ל-back end, ועוד emulations פנימיות (ED, IM, EM). אין RF/RE, כי אין אצלנו SRDF. דור 2: OR במקום FA/FN/SE, ו-DN.</li><li>פורט מזוהה ב-director:port (למשל 1D:4). WWPN של פורט front end מתחיל ב-5000097.</li><li>שאלה 1: PG שכל הפורטים שלו ב-fabric אחד או על director אחד הוא ממצא. נפילה של אותו director או fabric מורידה את כל הנתיבים.</li><li>director שהפורטים שלו בהרבה PGs הוא מועמד לעומס (קשור לאיזון הפורטים ב-PowerMax 4).</li><li>מצב פורט (Online/Offline) ומהירות שנקבעה מול המהירות של מודול ה-I/O.</li></ul></details>
+</div>
+<div class="ex" data-h="0.5" data-lv="1" id="ex-powermax-19" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powermax-19" id="cb-powermax-19"> בוצע</label></div>
+<p class="ext">TDEV, volume ו-gatekeeper</p>
+<p>מזהים ב-Unisphere אילו devices מחזיקים דאטה, ואילו משמשים לניהול. טעות כאן מוחקת device שמישהו צריך.</p>
+<ol>
+<li>ב-Storage &gt; Volumes של מערך אחד, מיין לפי גודל. רשום את הקטן ביותר ואת הגדול ביותר: device ID, סוג, גודל, SG.</li>
+<li>חפש devices של כמה MB. לאיזה SG או host הם שייכים?</li>
+<li>קח device אחד של datastore, ומצא את אותו device ב-vCenter לפי ה-NAA.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>מה ההבדל בין volume ל-TDEV במסך הזה?</li>
+<li>איך תבדיל בין gatekeeper לבין device קטן שמישהו שכח? מה תעשה אם אתה לא בטוח?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>volume ו-TDEV הם אותו אובייקט. בעמודת הסוג כתוב TDEV, והמסך נקרא Volumes.</li>
+<li>gatekeeper: כמה MB, ממופה לשרת ניהול, בלי דאטה. ייתכן שאין כאלה במערך שמנוהל רק מ-Unisphere פנימי.</li>
+<li>לא בטוח = לא נוגעים. בודקים לאיזה host הוא ממופה, ושואלים את החופף. בלי בעלים לא מוחקים.</li>
+</ul></details>
 </div>
 <div class="ex" data-h="1.25" data-lv="4" id="ex-powermax-7" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="powermax-7" id="cb-powermax-7"> בוצע</label></div>
@@ -7808,6 +7933,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </ul>
 <p><strong>Link:</strong> snapshot לבד לא נגיש לשום שרת. כדי לקרוא ממנו מקשרים (link) אותו ל-SG של devices אחרים באותו גודל, שנקראים <strong>targets</strong>, וממפים את ה-targets לשרת ב-masking view רגיל. <strong>Restore</strong> מחזיר את המקור עצמו למצב של ה-snapshot, ודורס את המצב הנוכחי.</p>
 <p><strong>מה חשוב לנו:</strong> <strong>devices שהם targets נראים "לא ממופים" או "לא בשימוש".</strong> לפני מחיקה של device בודקים שהוא לא target של SnapVX.</p>
+<p><strong>Snapshot policy:</strong> כלל שלוקח snapshots לבד, במקום שמישהו יזכור. קובעים בו <strong>כל כמה זמן</strong> (מינימום 10 דקות), <strong>כמה לשמור</strong>, והאם הם <strong>secure</strong>. מחברים אותו ל-storage group, עד 4 policies לכל SG. כשמגיעים לכמות שהוגדרה, הישן ביותר נמחק. בכל מערך יש שלושה מוכנים: HourlyDefault, DailyDefault ו-WeeklyDefault. ב-Unisphere רואים גם <strong>compliance</strong>: האם ל-SG יש באמת את ה-snapshots שה-policy הבטיח. אצלנו SnapVX לא בשימוש בדרך כלל, ולכן policy שמחובר ל-SG הוא משהו שכדאי לשאול עליו.</p>
 <h2>SRDF</h2>
 <p><strong>SRDF</strong> הוא הרפליקציה של PowerMax למערך אחר. <strong>אצלנו אין SRDF.</strong> אם תראה הגדרות שלו במסכים, הן לא רלוונטיות.</p>
 <h2>הגירה והעברת דאטה</h2>
@@ -7837,6 +7963,9 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </details>
 <details class="sc"><summary>3. רוצים למחוק device שלא ממופה לשום host. מה בודקים לפני?</summary>
 <p><b>תשובה:</b> "לא ממופה" לא אומר "לא בשימוש". בודקים שהוא לא target של snapshot ושהוא לא בתוך SG שבשימוש. אצלנו SnapVX כמעט לא בשימוש, אבל בודקים ולא מניחים.</p>
+</details>
+<details class="sc"><summary>4. ל-SG יש policy שלוקח snapshot כל שעה ושומר 24. מישהו משנה את הכמות ל-6. מה קורה, ולמה זה מסוכן?</summary>
+<p><b>תשובה:</b> המערך מוחק את ה-snapshots הישנים שמעל הכמות החדשה, ונשארים רק 6 השעות האחרונות. מי שצריך לחזור לאתמול כבר לא יכול. לפני שמקטינים כמות, בודקים עם הבעלים של ה-SG.</p>
 </details>
 <h2>משימות</h2>
 <div class="ex" data-h="0.5" data-lv="3" id="ex-powermax-ops-3" data-mode="paper">
@@ -8124,6 +8253,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <li><strong>מה רואים ב-vCenter:</strong> ב-Storage Devices &gt; לשונית Paths של device של PowerMax, כל הנתיבים התקינים הם <strong>Active (I/O)</strong>, כלומר I/O מתפזר על כולם.</li>
 <li>הגדרות ה-host מול PowerMax (פיזור ה-I/O בין הנתיבים, הגדרות ה-HBA) קובע צוות VMware לפי ה-<strong>Host Connectivity Guide for VMware ESXi</strong> של Dell, שמשתנה בין גרסאות. גם ה-flags של ה-IG (הגדרות של initiator group במערך) מופיעים שם. אנחנו בודקים את התוצאה: אם ב-host אחד רק חלק מהנתיבים Active (I/O), וב-hosts אחרים כולם, ההגדרות של אותו host שונות. מעבירים לצוות VMware צילום של לשונית Paths משני ה-hosts.</li>
 </ul>
+<p><strong>PowerPath/VE:</strong> תוכנת multipath של Dell שמותקנת על ה-ESXi, ברישיון נפרד, במקום המנגנון המובנה. שניהם מנצלים את זה ש-PowerMax הוא active/active ושולחים I/O בכל הנתיבים. ההבדל: המנגנון המובנה מחליף נתיב לפי סדר קבוע, ו-PowerPath בוחר נתיב לפי העומס עליו. ב-vCenter, ב-Storage Devices, עמודת Owner מראה מי מנהל את הנתיבים: NMP הוא המנגנון המובנה, PowerPath הוא של Dell. ההתקנה וההגדרה הן של צוות VMware.</p>
 <h2>נתיבים: חשבון</h2>
 <ul>
 <li>host עם 2 vmhbas (fabric A ו-B), PG (port group: הפורטים של המערך שה-device מוצג דרכם) עם 4 פורטים (2 ב-A ו-2 ב-B), zone לכל vmhba מול כל פורט ב-fabric שלו → <strong>4 נתיבים</strong> לכל device. ב-vCenter: מספר השורות בלשונית Paths.</li>
@@ -8202,6 +8332,9 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 </details>
 <details class="sc"><summary>3. צוות VMware מבקש datastore אחד של 40TB במקום עשרה של 4TB, "כי קל יותר לנהל". מה תסביר?</summary>
 <p><b>תשובה:</b> datastore אחד הוא device אחד: תור אחד בכל host ותקרת WP אחת במערך. כל ה-VMs יחלקו אותם, ו-VM עמוסה אחת תאט את כולן. עשרה datastores מפזרים את התורים ואת התקרות. אפשר לקבץ אותם ב-datastore cluster כדי שיהיה קל לנהל.</p>
+</details>
+<details class="sc"><summary>4. לשני hosts באותו קלאסטר אותם 4 נתיבים ל-device של PowerMax. ב-host אחד ה-I/O מתחלק שווה בין הנתיבים, ובשני נתיב אחד מקבל פחות. בעמודת Owner כתוב NMP בראשון ו-PowerPath בשני. זו תקלה?</summary>
+<p><b>תשובה:</b> לא בהכרח. PowerPath שולח פחות I/O לנתיב עמוס, וזה התפקיד שלו. מה שכן שווה להעביר לצוות VMware: שני hosts באותו קלאסטר עם multipath שונה. כך קשה להשוות ביניהם בחקירה. ונתיב שמקבל פחות כל הזמן הוא רמז לבדוק את הפורט שלו.</p>
 </details>
 <h2>משימות</h2>
 <div class="ex" data-h="1" data-lv="4" id="ex-pmax-vmware-4" data-mode="readonly">
@@ -9166,6 +9299,24 @@ lun mapping add-reporting-nodes -vserver ... -path ... -igroup ... -destination-
 <li>QoS על LUN של datastore חל על <strong>כל ה-VMs שעליו ביחד</strong>. זה לא per-VM.</li>
 <li><code>qos statistics volume latency show</code> מפרק latency לפי רכיב: Network, Cluster (cluster interconnect), Data (WAFL), Disk, QoS Max (עיכוב בגלל תקרת QoS), NVRAM. <strong>הכלי הכי טוב לחקירת latency ב-ONTAP</strong> (<a href="#ontap-perf">NetApp 4</a>).</li>
 </ul>
+<h2>NetApp גם מגיש קבצים: namespace, junction path ו-qtree</h2>
+<p>אותו ONTAP מגיש LUNs ל-ESXi וגם תיקיות ברשת (NAS). העבודה שלנו היא בעיקר בבלוק, אבל המונחים האלה מופיעים בכל cluster ובקופה ראשית.</p>
+<ul>
+<li><strong>Namespace של SVM:</strong> עץ תיקיות אחד שמתחיל ב-<code>/</code>, וה-volumes מחוברים אליו. לא להתבלבל עם <strong>namespace ב-NVMe</strong>, שהוא המקביל ל-LUN (<a href="#ontap-nvme">NetApp 6</a>). אותה מילה, שני דברים שונים.</li>
+<li><strong>Junction path:</strong> המקום בעץ שבו ה-volume מחובר, למשל <code>/eng/home</code>. הוא לא חייב להיות זהה לשם ה-volume. volume בלי junction path לא נגיש כתיקייה, גם אם יש בו דאטה. ל-volume של LUNs לא צריך junction path: ה-host מגיע ל-LUN דרך igroup ומיפוי.</li>
+<li><strong>Qtree:</strong> חלוקה של volume אחד לחלקים. לכל qtree אפשר לתת <strong>quota</strong> (תקרת מקום) והרשאות משלו.</li>
+</ul>
+<p><strong>למה qtree ולא עוד volume?</strong> כשיש הרבה צוותים או תיקיות קטנות, qtree נותן לכל אחד תקרה והרשאות, בלי לנהל מאות volumes. מספר ה-volumes לכל node מוגבל, ומקום פנוי ב-volume אחד משותף לכולם. בוחרים <strong>volume נפרד</strong> כשצריך להפריד באמת: snapshots, שחזור או העברה ל-aggregate אחר נעשים על ה-volume כולו, עם כל ה-qtrees שבו.</p>
+<h3>הרשאות: NFS מול CIFS</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>NFS</th><th>CIFS (SMB)</th></tr></thead>
+<tbody>
+<tr><td>מי משתמש</td><td>בדרך כלל Linux</td><td>בדרך כלל Windows</td></tr>
+<tr><td>מי בכלל נכנס</td><td><strong>export policy</strong>: לפי כתובת ה-IP של השרת</td><td><strong>share</strong>: לפי משתמש או קבוצה, בדרך כלל מ-Active Directory</td></tr>
+<tr><td>הרשאות על הקובץ</td><td>UNIX: owner, group ו-mode (<code>rwx</code>), או ACL של NFSv4</td><td>ACL של NTFS, לפי משתמש וקבוצה</td></tr>
+</tbody>
+</table></div>
+<p><strong>Security style</strong> של ה-volume או ה-qtree קובע איזה סוג הרשאות שולט: <code>unix</code>, <code>ntfs</code> או <code>mixed</code>. ב-<code>mixed</code> הקובע הוא הצד האחרון ששינה הרשאות, ולכן קשה לחקור אותו. qtree יורש את ה-style מה-volume, אלא אם שינו לו.</p>
 <h2>רפליקציה</h2>
 <p>ל-ONTAP יש רפליקציה בשם <strong>SnapMirror</strong>: העתקת volume ל-cluster אחר. <strong>אצלנו לא משתמשים בה ל-volumes של SAN.</strong> מספיק לדעת שהיא קיימת.</p>
 <div class="box note recap">
@@ -9187,6 +9338,12 @@ lun mapping add-reporting-nodes -vserver ... -path ... -igroup ... -destination-
 </details>
 <details class="sc"><summary>3. LUN thin בתוך volume thin, וה-aggregate התמלא. מה קורה?</summary>
 <p><b>תשובה:</b> אין לאן לכתוב, וכתיבות נכשלות. LUN עם space-allocation disabled עובר ל-offline כדי להגן על הדאטה. LUN עם space-allocation enabled נשאר online אבל מדווח ל-host שנגמר המקום, ו-ESXi עוצר את ה-VMs שכותבים אליו.</p>
+</details>
+<details class="sc"><summary>4. יצרו volume חדש לתיקייה משותפת. הוא online ויש בו מקום, אבל אף שרת לא מצליח לעשות אליו mount. ל-volume של LUNs באותו SVM אין שום בעיה. מה חסר כנראה?</summary>
+<p><b>תשובה:</b> junction path. בלעדיו ה-volume לא מחובר לעץ של ה-SVM, ואין נתיב לעשות אליו mount. ל-volume של LUNs זה לא מפריע, כי ה-host מגיע ל-LUN דרך igroup ומיפוי. בודקים ב-<code>volume show -junction</code>, ואחר כך את ה-export policy.</p>
+</details>
+<details class="sc"><summary>5. צוות מבקש לשחזר מ-snapshot רק את ה-qtree שלו, אבל ב-volume יש עוד 30 qtrees של צוותים אחרים. למה לא עושים volume snapshot restore?</summary>
+<p><b>תשובה:</b> ה-snapshot וה-restore הם של ה-volume כולו. restore יחזיר אחורה גם את 30 הצוותים האחרים. מעתיקים מתוך ה-snapshot רק את הקבצים של ה-qtree הזה. צוות שצריך שחזור עצמאי לעתים קרובות מתאים ל-volume משלו.</p>
 </details>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-ontap-1" data-mode="readonly">
@@ -9218,6 +9375,26 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <li>node עודף ברשימה (שארית מ-vol move שלא נוקתה ב-<code>remove-reporting-nodes</code>): יותר נתיבים, כולם non-optimized, ויותר נתיבים לכל device ב-host. לא דחוף, מנקים בחלון.</li>
 <li>חסר ה-node הבעלים (vol move בלי <code>add-reporting-nodes</code>): ה-host ניגש רק דרך nodes אחרים, ו-qos statistics מראה latency ב-Cluster.</li>
 <li>חסר השותף: ב-takeover של הבעלים ה-LIFs שלו יורדים, ול-host לא נשאר נתיב ל-LUN. הפסקת שירות.</li>
+</ul></details>
+</div>
+<div class="ex" data-h="0.75" data-lv="2" id="ex-ontap-nas-1" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-nas-1" id="cb-ontap-nas-1"> בוצע</label></div>
+<p class="ext">qtree, junction path והרשאות על SVM אמיתי</p>
+<p>מוצאים qtree אמיתי אצלנו, ומסבירים למה בחרו בו ולא ב-volume. בקריאה בלבד, על cluster שבו מוגשים קבצים. החופף אומר איזה SVM.</p>
+<ol>
+<li>הצג volumes עם המקום שלהם בעץ: <code>volume show -vserver &lt;svm&gt; -fields junction-path,security-style</code>.</li>
+<li>הצג qtrees ותקרות: <code>volume qtree show -vserver &lt;svm&gt; -fields security-style,export-policy</code> ו-<code>volume quota report -vserver &lt;svm&gt;</code>.</li>
+<li>ל-volume אחד של NFS הצג מי רשאי: <code>vserver export-policy rule show -vserver &lt;svm&gt; -policyname &lt;policy&gt;</code>. ל-share אחד של CIFS: <code>vserver cifs share show -vserver &lt;svm&gt;</code>.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>בחר volume עם כמה qtrees. למה לא volume לכל אחד? מה מפסידים?</li>
+<li>משתמש Windows ומשתמש Linux לא מצליחים להיכנס לאותו דאטה. מה תבדוק אצל כל אחד?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>סיבות ל-qtree: quota לכל צוות, הרשאות נפרדות, מקום פנוי משותף, ופחות volumes לנהל. מפסידים: snapshot, restore והעברה נפרדים.</li>
+<li>volume עם junction path ריק (<code>-</code>) הוא בדרך כלל volume של LUNs, וזה תקין.</li>
+<li>Linux (NFS): export policy מתיר את ה-IP? אחר כך owner, group ו-mode. Windows (CIFS): הרשאות ה-share, ואז ה-ACL של NTFS. ובשניהם ה-security style: הוא קובע איזה סוג הרשאות שולט.</li>
+<li>אין אצלכם SVM של קבצים? מראים qtrees דרך עמוד QTREE בקופה ראשית, ושואלים את השאלות בעל פה.</li>
 </ul></details>
 </div>
 <div class="box link">
@@ -10448,6 +10625,26 @@ lun show -fields qos-policy-group
 <details class="hint"><summary>רמז 1</summary><p>ב-MDS: <code>show interface fc1/1 counters detailed</code> ו-<code>show interface fc1/1 txwait-history</code>.</p></details>
 <p><strong>שאלות</strong></p><ol><li>מה מסביר את הפערים, כולל בשיא?</li><li>Physical device command latency גבוה במילישניות מ-ONTAP: איפה הבעיה, ואיך תבדוק?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>vCenter מודד מה-host: Physical device command latency (DAVG) כולל את ה-fabric ואת המערך. ONTAP מודד מהרגע שה-I/O הגיע ל-LIF, ומפרק לרכיבים (Network, Cluster, Data, Disk ועוד). פער של עשיריות מילישנייה צפוי; פער של מילישניות שלמות מכוון ל-fabric או ל-host.</li><li>vCenter Real-time: נקודה כל 20 שניות, שעה אחורה. Past day: ממוצע של 5 דקות. לכן ספייק קצר של אתמול נראה ב-vCenter נמוך יותר מאשר ב-Grafana.</li><li>Harvest: ממוצע לדקה, והמדד עצמו במיקרו-שניות (הדשבורד ממיר). בטווח של 7 ימים Grafana מציג נקודה כל כמה דקות, ושיא קצר יכול לא להופיע.</li><li><code>qos statistics</code> מראה רק את ההווה, בלי היסטוריה: טוב לבדיקה עכשיו, לא לחקירה של אתמול.</li><li>latency של volume הוא ממוצע על כל ה-I/O שלו מכל ה-hosts; latency ב-vCenter הוא של host אחד. host אחר על אותו datastore יכול לראות מספר אחר.</li><li>ממוצע של read ו-write יחד מסתיר: הרבה קריאות מהירות מעל כתיבות איטיות נראות תקינות. משווים read ו-write בנפרד.</li><li>פער בין Physical device command latency (DAVG) ל-latency של המערך יושב בין ה-HBA למערך: TxWait ו-credits על ה-port-channel של ה-FI או על ISL (גם בלי אף CRC או discard), או תור מלא בפורט של המערך. או שהכלים מודדים דברים שונים (ממוצע מול ערך רגעי, כל ה-hosts מול host אחד).</li></ul></details>
+</div>
+<div class="ex" data-h="1.5" data-lv="4" id="ex-ontap-lab-19" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-lab-19" id="cb-ontap-lab-19"> בוצע</label></div>
+<p class="ext">למה האחסון הזה, ולמה שם</p>
+<p>אחרי שהכרת את PowerMax ואת NetApp, חוקרים למה הצוות משתמש בכל אחד מהם ובאילו סביבות. זו השאלה שתישאל בכל בקשה להקצאה חדשה.</p>
+<ol>
+<li>ב-vCenter של הייצור, בחר שני קלאסטרים שונים. לכל אחד: על איזה מערך ה-datastores שלו, מה הגודל שלהם, ואיזה סוג VMs רץ שם.</li>
+<li>לכל מערך בדוק על שבוע: latency ו-IOPS בשעת עומס, וכמה מקום נשאר.</li>
+<li>כתוב לכל מערך שלוש שורות: למה משתמשים בו, באיזו סביבה, ומה היה קורה אם היו מחליפים ביניהם. הצג לחופף.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>איזו החלטה מוסברת בביצועים, איזו בגודל, ואיזו רק בהיסטוריה?</li>
+<li>מגיעה בקשה לקלאסטר חדש של DB עם 20TB. איפה תשים אותו, ואילו שני מספרים תבדוק קודם?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>אין תשובה אחת. בודקים שכל טענה נשענת על מספר או על מסך, ולא על "PowerMax מהיר יותר".</li>
+<li>החופף מוסיף את מה שלא רואים במסכים: החלטות עבר, רישוי, חוזי תמיכה, ולמי שמור כל מערך.</li>
+<li>ביצועים: latency בשעת עומס, גודל I/O, ו-limits או QoS. גודל: מקום פנוי וקצב גידול. זמינות: מספר הנתיבים, ומה קורה בנפילת director או node.</li>
+<li>שאלה 2: לפחות מקום פנוי אחרי הגידול הצפוי, ועומס בשעת השיא (FE ו-WP ב-PowerMax, performance capacity של ה-node ב-NetApp).</li>
+</ul></details>
 </div>
 <div class="box link"><p class="boxh">חיבורים</p><p>הבא: <a href="#ontap-exam">מבחן NetApp</a>. החקירות כאן ממשיכות את <a href="#ontap-perf">NetApp 4</a> ואת פרק <a href="#monitoring">ניטור</a>. התקלות המעשיות של NetApp ב-lab נמצאות בפרק <a href="#gameday">GameDay</a>.</p></div></section>
 <section class="ch" id="c-ontap-exam" data-id="ontap-exam" hidden><h1 class="ct">מבחן NetApp</h1>
@@ -12093,6 +12290,28 @@ scli --query_all_sdc          # consumers, connected or not
 </ol>
 <p><strong>שאלות</strong></p><ol><li>מה ישאיר את 3 ה-MVMs על hosts שונים גם אחרי ש-DRS מזיז VMs, ולמה זה חשוב (<a href="#pfmp">PowerFlex 4</a>)?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>4 VMs דולקים, שמות וכתובות כמו בגיליון.</li><li>NTP מאותו מקור בכולם. בלי זה לא מתקינים PFMP.</li><li>DNS בשני הכיוונים, כולל לשם של ה-UI.</li><li>כלל VM/Host ב-vCenter מסוג "Separate Virtual Machines" על 3 ה-MVMs (anti-affinity). בלעדיו DRS יכול לשים שניים על host אחד, ונפילת ה-host מפילה את etcd (צריך 2 מתוך 3): UI, REST ו-provisioning נופלים, ה-I/O לא.</li></ul></details>
+</div>
+<div class="ex" data-h="1" data-lv="5" id="ex-pflex-lab-19" data-mode="lab">
+<div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-19" id="cb-pflex-lab-19"> בוצע</label></div>
+<p class="ext">תקלת DNS לפני ההתקנה</p>
+<p>לפני שמתקינים, החופף מכניס תקלת DNS אחת. מוצאים אותה עכשיו, בכמה דקות. באמצע ההתקנה אותה תקלה נראית כמו כשל של PFMP, ועולה שעות.</p>
+<p><strong>Linux:</strong> עובדים על ה-VMs של ההתקנה מהמשימה הקודמת. לא יוצרים VM חדשה.</p>
+<ol>
+<li>החופף אומר רק: "ה-DNS לא תקין". מכל אחת מ-4 ה-VMs, בדוק כל שם וכל כתובת בגיליון: <code>dig +short &lt;שם&gt;</code> ו-<code>dig +short -x &lt;כתובת&gt;</code>.</li>
+<li>רשום טבלה: VM, מה שאלת, מה חזר, מה היה צריך לחזור.</li>
+<li>מצא את התקלה, אמור איפה מתקנים אותה, תקן או בקש תיקון, והרץ את כל הבדיקות שוב.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>התקלה ברשומה ב-DNS או בהגדרות של VM אחת? איזו שורה בטבלה הוכיחה את זה?</li>
+<li>למה בודקים מכל ה-VMs, ולא רק מאחת?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li><b>הכנה, תקלה אחת, ביד:</b> (א) מחיקת ה-PTR של MVM אחד. (ב) רשומת A של שם ה-UI שמצביעה על כתובת ישנה. (ג) שרת DNS שגוי בהגדרות הרשת של MVM אחד. רושמים מה שונה, ומחזירים בסוף.</li>
+<li>רק ברשומות של ה-lab. לא נוגעים ב-DNS שמשרת גם סביבות אחרות.</li>
+<li>(א) ו-(ב): אותה תשובה שגויה מכל ה-VMs, כלומר הרשומה. (ג): רק VM אחת נכשלת, כלומר ההגדרה שלה.</li>
+<li>אחרי תיקון רשומה, תשובה ישנה יכולה להישאר ב-cache עד שה-TTL נגמר. זו לא הוכחה שהתיקון נכשל.</li>
+<li>לא ממשיכים להתקנה לפני שכל הטבלה תקינה.</li>
+</ul></details>
 </div>
 <div class="ex" data-h="3.5" data-lv="5" id="ex-pflex-lab-4" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pflex-lab-4" id="cb-pflex-lab-4"> בוצע</label></div>
@@ -18737,6 +18956,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td><a href="#fc-login">FC 3</a></td>
 </tr>
 <tr>
+<td>FEC</td>
+<td>תיקון ביטים פגומים בלינק FC, בלי שידור חוזר</td>
+<td><a href="#fc-phys">FC 1</a></td>
+</tr>
+<tr>
 <td>FI</td>
 <td>Fabric Interconnect של UCS</td>
 <td><a href="#ucs">UCS</a></td>
@@ -18765,6 +18989,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td>GameDay</td>
 <td>סקריפטים שמכניסים תקלה מבוקרת ל-lab ומחזירים אותה, לתרגול חקירה</td>
 <td><a href="#gameday">GameDay</a></td>
+</tr>
+<tr>
+<td>Gatekeeper</td>
+<td>device קטן ב-PowerMax שדרכו שולחים פקודות ניהול</td>
+<td><a href="#powermax">PowerMax 1</a></td>
 </tr>
 <tr>
 <td>Gen1 / Gen2</td>
@@ -18835,6 +19064,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td>ISR</td>
 <td>העותקים המעודכנים של partition ב-Kafka</td>
 <td><a href="#kafka">Kafka</a></td>
+</tr>
+<tr>
+<td>Junction path</td>
+<td>המקום של volume בעץ התיקיות של SVM</td>
+<td><a href="#ontap">NetApp 1</a></td>
 </tr>
 <tr>
 <td>KubeVirt / OpenShift Virtualization</td>
@@ -19007,6 +19241,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td><a href="#k8s-basics">Kubernetes ו-OpenShift מאפס</a></td>
 </tr>
 <tr>
+<td>Qtree</td>
+<td>חלק של volume ב-NetApp, עם quota והרשאות משלו</td>
+<td><a href="#ontap">NetApp 1</a></td>
+</tr>
+<tr>
 <td>Queue depth</td>
 <td>כמה פקודות I/O יכולות להיות בדרך בו בזמן, לכל LUN או לכל HBA</td>
 <td><a href="#performance">ביצועים</a></td>
@@ -19057,6 +19296,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td><a href="#powerflex-ops">PowerFlex 5</a></td>
 </tr>
 <tr>
+<td>SCM</td>
+<td>דיסקים מהירים וקטנים יותר מ-NAND, ב-PowerMax 8000</td>
+<td><a href="#pmax-family">PowerMax 0</a></td>
+</tr>
+<tr>
 <td>SDC / SDS / SDT / SDR</td>
 <td>Client / Server / NVMe Target / Replicator ב-PowerFlex. SDT ו-SDR לא בשימוש אצלנו</td>
 <td><a href="#powerflex">PowerFlex 1</a></td>
@@ -19090,6 +19334,11 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 <td>SnapMirror</td>
 <td>רפליקציה של ONTAP בין volumes. אצלנו לא בשימוש ל-volumes של SAN</td>
 <td><a href="#ontap-data">NetApp 3</a></td>
+</tr>
+<tr>
+<td>Snapshot policy</td>
+<td>כלל שלוקח ומוחק snapshots לבד, לפי זמן וכמות</td>
+<td><a href="#pmax-data">PowerMax 3</a></td>
 </tr>
 <tr>
 <td>SnapVX</td>
@@ -19266,7 +19515,7 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 
 <script>
 {
-const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 2, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 7}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 8}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 0, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 3, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 1, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 2, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, clones, efficiency ו-QoS", "p": "NetApp ONTAP", "n": 1, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 12}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 17}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 2, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 1, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 13}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים: הקצאה, הסרה, שינויים ותקלות", "p": "תפעול", "n": 0, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 0, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
+const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 3, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 8}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 8}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 1, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 4, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 1, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 3, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, clones, efficiency ו-QoS", "p": "NetApp ONTAP", "n": 1, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 13}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 18}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 2, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 1, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 13}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים: הקצאה, הסרה, שינויים ותקלות", "p": "תפעול", "n": 0, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 0, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
 const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ותרגיל משולב, פרויקט סיום, כוננות צל"]];
 const KEY="san-handover-v1";
 let done={};

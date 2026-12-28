@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "chapter_id": "glossary",
-  "count": 140,
+  "count": 146,
   "terms": [
     {
       "term": "Access modes (RWO / RWX / RWOP)",
@@ -292,6 +292,14 @@
       "chapter_label": "FC 3"
     },
     {
+      "term": "FEC",
+      "term_html": "FEC",
+      "explanation_html": "תיקון ביטים פגומים בלינק FC, בלי שידור חוזר",
+      "explanation": "תיקון ביטים פגומים בלינק FC, בלי שידור חוזר",
+      "chapter_id": "fc-phys",
+      "chapter_label": "FC 1"
+    },
+    {
       "term": "FI",
       "term_html": "FI",
       "explanation_html": "Fabric Interconnect של UCS",
@@ -338,6 +346,14 @@
       "explanation": "סקריפטים שמכניסים תקלה מבוקרת ל-lab ומחזירים אותה, לתרגול חקירה",
       "chapter_id": "gameday",
       "chapter_label": "GameDay"
+    },
+    {
+      "term": "Gatekeeper",
+      "term_html": "Gatekeeper",
+      "explanation_html": "device קטן ב-PowerMax שדרכו שולחים פקודות ניהול",
+      "explanation": "device קטן ב-PowerMax שדרכו שולחים פקודות ניהול",
+      "chapter_id": "powermax",
+      "chapter_label": "PowerMax 1"
     },
     {
       "term": "Gen1 / Gen2",
@@ -450,6 +466,14 @@
       "explanation": "העותקים המעודכנים של partition ב-Kafka",
       "chapter_id": "kafka",
       "chapter_label": "Kafka"
+    },
+    {
+      "term": "Junction path",
+      "term_html": "Junction path",
+      "explanation_html": "המקום של volume בעץ התיקיות של SVM",
+      "explanation": "המקום של volume בעץ התיקיות של SVM",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
     },
     {
       "term": "KubeVirt / OpenShift Virtualization",
@@ -724,6 +748,14 @@
       "chapter_label": "Kubernetes ו-OpenShift מאפס"
     },
     {
+      "term": "Qtree",
+      "term_html": "Qtree",
+      "explanation_html": "חלק של volume ב-NetApp, עם quota והרשאות משלו",
+      "explanation": "חלק של volume ב-NetApp, עם quota והרשאות משלו",
+      "chapter_id": "ontap",
+      "chapter_label": "NetApp 1"
+    },
+    {
       "term": "Queue depth",
       "term_html": "Queue depth",
       "explanation_html": "כמה פקודות I/O יכולות להיות בדרך בו בזמן, לכל LUN או לכל HBA",
@@ -804,6 +836,14 @@
       "chapter_label": "PowerFlex 5"
     },
     {
+      "term": "SCM",
+      "term_html": "SCM",
+      "explanation_html": "דיסקים מהירים וקטנים יותר מ-NAND, ב-PowerMax 8000",
+      "explanation": "דיסקים מהירים וקטנים יותר מ-NAND, ב-PowerMax 8000",
+      "chapter_id": "pmax-family",
+      "chapter_label": "PowerMax 0"
+    },
+    {
       "term": "SDC / SDS / SDT / SDR",
       "term_html": "SDC / SDS / SDT / SDR",
       "explanation_html": "Client / Server / NVMe Target / Replicator ב-PowerFlex. SDT ו-SDR לא בשימוש אצלנו",
@@ -858,6 +898,14 @@
       "explanation": "רפליקציה של ONTAP בין volumes. אצלנו לא בשימוש ל-volumes של SAN",
       "chapter_id": "ontap-data",
       "chapter_label": "NetApp 3"
+    },
+    {
+      "term": "Snapshot policy",
+      "term_html": "Snapshot policy",
+      "explanation_html": "כלל שלוקח ומוחק snapshots לבד, לפי זמן וכמות",
+      "explanation": "כלל שלוקח ומוחק snapshots לבד, לפי זמן וכמות",
+      "chapter_id": "pmax-data",
+      "chapter_label": "PowerMax 3"
     },
     {
       "term": "SnapVX",

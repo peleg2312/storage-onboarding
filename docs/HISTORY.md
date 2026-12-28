@@ -779,3 +779,9 @@ Peleg 16:29: «הצד חופף יותר מדי מסובך ומסורבל ולמ�
 - Lab drills (gameday_hands): "תרגיל lab" dialog (scenario only, target auto) → drill page with dry run and break on the same screen (typed confirmation kept) → one-click end "נפתר / לא נפתר" (`POST /api/drills/:id/end`, `drills.result`); restore closes the drill. Before a drill starts, the trainee sees only the lab task's title. GameDay tabs: תרגילים / היסטוריה / מתקדם.
 - Mentor screens simplified (docs/improve/mentor-simplify-2026-12-27.md).
 - Tests: unit 226, ui_smoke 254, trainee_flows 348, mentor_flows 333, demo 659, walk 105, site_clicks 102.
+
+## 2026-12-28: the checklist photo (1.16.0)
+Peleg sent a photo of two pages (improvements to the onboarding, and a BLOCK topics checklist) and asked «יש לך כל מה שרשום פה כשאלות וחומר?», then «אז תכניס ותעשה מה שצריך אחרי זה תגיד לי מה צריך ממני». Line by line in docs/questions/checklist-photo-2026-12-28.md.
+- 7 new tasks (156): ontap-nas-1, ontap-lab-19, pmax-family-9, powermax-19, mds-19, mds-lab-19, pflex-lab-19. 9 new self-check questions.
+- System: a target date per topic for each trainee, seen by the mentor only.
+- Tests: unit 227, ui_smoke 254, trainee_flows 348, mentor_flows 333, demo 659, walk 105, site_clicks 102.

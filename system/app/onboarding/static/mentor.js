@@ -141,7 +141,8 @@
   function planCard(d) {
     var plan = d.plan || [];
     if (!plan.length) return "";
-    var topics = [], open = planOpen[d.user.id] || {}, cur = d.progress.current_part, nSkip = 0;
+    var topics = [], open = planOpen[d.user.id] || {}, cur = d.progress.current_part, nSkip = 0, dates = d.topic_dates || {}, today = H.isoDate();
+    var full = {}; (d.progress.parts || []).forEach(function (p) { full[p.part] = p.complete; });
     plan.forEach(function (c) {
       if (!topics.length || topics[topics.length - 1].part !== c.part) topics.push({part: c.part, chapters: []});
       topics[topics.length - 1].chapters.push(c);
@@ -152,8 +153,11 @@
         var all = 0, sk = 0, ok = 0;
         T.chapters.forEach(function (c) { c.tasks.forEach(function (t) { all++; if (t.skip) sk++; else if (t.status === "approved") ok++; }); });
         var isOpen = hasKey(open, T.part) ? open[T.part] : T.part === cur;
+        var due = dates[T.part] || "", late = due && due < today && !full[T.part];
         return '<details class="mptopic" data-part="' + esc(T.part) + '"' + (isOpen ? " open" : "") + '><summary><span class="grow">' + esc(T.part || "ללא נושא") + '</span><span class="small muted">' +
+          (due ? '<span class="mpdue' + (late ? " late" : "") + '">' + (late ? "עבר היעד " : "עד ") + H.fmtDate(Date.parse(due + "T12:00:00") / 1000, false) + "</span> · " : "") +
           ok + "/" + all + (sk ? " · " + sk + " פטור" : "") + "</span></summary>" +
+          '<label class="mpdate">לסיים את הנושא עד<input class="in" type="date" data-due="' + esc(T.part) + '" value="' + esc(due) + '"><span class="small muted">רק אתה רואה</span></label>' +
           T.chapters.map(function (c) {
             var allSk = c.tasks.every(function (t) { return t.skip || t.status === "approved"; }), anySk = c.tasks.some(function (t) { return t.skip; });
             return '<div class="mpch" data-ch="' + esc(c.id) + '"><div class="mpchh"><a href="#/ch/' + esc(c.id) + "?user=" + d.user.id + '" class="grow">' + esc(c.title) + "</a>" +
@@ -176,6 +180,15 @@
     $$("details.mptopic", card).forEach(function (x) {
       x.addEventListener("toggle", function () { (planOpen[uid] = planOpen[uid] || {})[x.dataset.part] = x.open; });
     });
+    /* the target date of a topic: a typed date fires "change" on every part of it, so wait for a pause and a real year */
+    var saveDue = H.debounce(function (x) {
+      if (x.value && x.value < "2000") return;
+      var td = {}; td[x.dataset.due] = x.value || null;
+      App.patch("/api/manager/trainee/" + uid, {topic_dates: td}).then(function () {
+        H.toast(x.value ? "היעד נשמר" : "היעד הוסר"); App.refresh('[data-due="' + x.dataset.due + '"]');
+      }, H.fail);
+    }, 700);
+    card.addEventListener("change", function (e) { if (e.target.matches("input[data-due]")) saveDue(e.target); });
     card.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.dataset.skip) {

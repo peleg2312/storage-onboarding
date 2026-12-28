@@ -124,6 +124,9 @@
 .mptopic[open]>summary::before{transform:rotate(-45deg)}
 .mptopic>summary .grow{flex:1}
 .mptopic>summary .muted{font-weight:400}
+.mpdate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px;font-size:14px}
+.mpdate .in{width:auto}
+.mpdue.late{color:var(--sig);font-weight:600}
 .mpch{margin:0 0 14px;padding:0 2px}
 .mpchh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line2)}
 .mpchh a{font-weight:500;color:var(--ink);text-decoration:none}

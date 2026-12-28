@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-27T16:20:07Z",
+  "generated_at": "2026-12-28T12:48:00Z",
   "generator": "export.py",
   "source": {
     "html_file": "index.html",
-    "html_sha256": "e742fc496dab44209c802a8076412e2b9324dc26d1c8b42b03d581d13e90b8ca",
-    "html_bytes": 2215182,
+    "html_sha256": "acf94b508a6037001b6107a19fc80f29fe1fdc8c4ed8a4c1b3565825e46d5cdc",
+    "html_bytes": 2245918,
     "scripts_folder": "scripts",
     "scripts_files": 32,
     "scripts_sha256": "2d2b1dd0e2cd71e7e85d591b8d44da1968abf89187addf3251588c5dc1825f0d"
@@ -18,38 +18,38 @@
   "counts": {
     "parts": 15,
     "chapters": 78,
-    "tasks": 149,
-    "tasks_site_ch_total": 149,
+    "tasks": 156,
+    "tasks_site_ch_total": 156,
     "tasks_by_level": {
-      "1": 17,
-      "2": 31,
+      "1": 19,
+      "2": 33,
       "3": 14,
-      "4": 41,
-      "5": 46
+      "4": 42,
+      "5": 48
     },
     "tasks_by_kind": {
       "hands_on_gameday": 11,
       "sanset_gameday": 4,
-      "lab": 49,
-      "read_only": 35,
+      "lab": 51,
+      "read_only": 39,
       "paper": 14,
-      "unspecified": 36
+      "unspecified": 37
     },
     "tasks_by_mode": {
-      "lab": 50,
-      "readonly": 52,
+      "lab": 52,
+      "readonly": 57,
       "paper": 17,
       "gameday": 11,
       "sanset": 4,
       "exam": 15,
       "unspecified": 0
     },
-    "tasks_mode_from_site": 149,
+    "tasks_mode_from_site": 156,
     "gameday_hands_on_scenarios": 11,
     "sanset_cases_in_plan": 34,
-    "glossary_terms": 140,
+    "glossary_terms": 146,
     "reading_minutes_total": 3065,
-    "task_minutes_total_estimate": 11475
+    "task_minutes_total_estimate": 11835
   },
   "estimated_minutes_by_level": {
     "1": 20,
@@ -206,8 +206,8 @@
   "time_estimate": {
     "source": "computed: chapter reading minutes + task data-h",
     "reading_hours_approx": 51,
-    "tasks_hours_approx": 191,
-    "total_hours_approx": 242,
+    "tasks_hours_approx": 197,
+    "total_hours_approx": 248,
     "hours_per_week": 40,
     "weeks": 7
   },
@@ -410,7 +410,7 @@
           "order": 21,
           "title": "MDS 3: העבודה בפועל",
           "minutes": 105,
-          "task_count": 2,
+          "task_count": 3,
           "file": "chapters/21-mds.json"
         },
         {
@@ -434,7 +434,7 @@
           "order": 24,
           "title": "MDS 5: עבודה מעשית וניטור",
           "minutes": 25,
-          "task_count": 7,
+          "task_count": 8,
           "file": "chapters/24-mds-lab.json"
         },
         {
@@ -488,7 +488,7 @@
           "order": 29,
           "title": "PowerMax 0: משפחה, דגמים וחומרה",
           "minutes": 30,
-          "task_count": 0,
+          "task_count": 1,
           "file": "chapters/29-pmax-family.json"
         },
         {
@@ -496,7 +496,7 @@
           "order": 30,
           "title": "PowerMax 1: הארכיטקטורה הלוגית",
           "minutes": 55,
-          "task_count": 3,
+          "task_count": 4,
           "file": "chapters/30-powermax.json"
         },
         {
@@ -567,7 +567,7 @@
           "order": 38,
           "title": "NetApp 1: הארכיטקטורה הלוגית ו-SAN",
           "minutes": 50,
-          "task_count": 2,
+          "task_count": 3,
           "file": "chapters/38-ontap.json"
         },
         {
@@ -615,7 +615,7 @@
           "order": 44,
           "title": "NetApp 7: עבודה מעשית וניטור",
           "minutes": 25,
-          "task_count": 12,
+          "task_count": 13,
           "file": "chapters/44-ontap-lab.json"
         },
         {
@@ -694,7 +694,7 @@
           "order": 53,
           "title": "PowerFlex 7: התקנה, עבודה מעשית וניטור",
           "minutes": 30,
-          "task_count": 17,
+          "task_count": 18,
           "file": "chapters/53-pflex-lab.json"
         },
         {
