@@ -423,7 +423,8 @@ svg[role=img] text{font-family:var(--bd)}
 <h2>מה עושים ביום הראשון</h2>
 <ol>
 <li>קוראים את הפרק הזה, כולל ארבעת החלקים המקופלים שבהמשך.</li>
-<li>מבקשים מהחופף את הגישות ל-lab ולמערכות הייצור בקריאה בלבד. עד שגישה נפתחת עובר זמן, ולכן מבקשים כבר ביום הראשון.</li>
+<li>מבקשים ב-<strong>Groupy</strong> וב-<strong>Pandora</strong> את ההרשאות לדברים של הצוות: הניטור, המייל והמכונות.</li>
+<li>מבקשים מהחופף את הגישות ל-lab ולמערכות הייצור בקריאה בלבד. עד שגישה או הרשאה נפתחת עובר זמן, ולכן מבקשים הכל כבר ביום הראשון.</li>
 <li>מתחילים את הפרק <a href="#disks">מה זה אחסון: ביטים, בלוקים ודיסקים</a>.</li>
 </ol>
 <h2>איך מתקדמים</h2>
@@ -5835,6 +5836,29 @@ show port-monitor status
 <details class="sc"><summary>3. צוות המחשוב מעביר את פרופיל השרת של host ל-blade בשלדה אחרת. מה צריך לעדכן ב-zoning?</summary>
 <p><b>תשובה:</b> כלום, כל עוד הפרופיל עובר. ה-WWPNs שייכים לפרופיל ועוברים איתו. אחרי המעבר בודקים שה-vmhbas עשו FLOGI ב-MDS ושב-vCenter יש את כל הנתיבים. אם יוצרים פרופיל חדש במקום להעביר, יהיו WWPNs חדשים, וצריך zoning והרשאות חדשים.</p>
 </details>
+<h2>משימות</h2>
+<div class="ex" data-h="1.5" data-lv="1" id="ex-ucs-19" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ucs-19" id="cb-ucs-19"> בוצע</label></div>
+<p class="ext">ביקור ב-DC: איך הציוד שלנו נראה באמת</p>
+<p>יורדים עם החופף ל-DC ורואים את השרתים הפיזיים שלנו ואת מה שהם מחוברים אליו. עד עכשיו ראית את כל זה רק בציורים ובמסכים. רק מסתכלים: לא נוגעים בכבלים, בפורטים ובכפתורים.</p>
+<ol>
+<li>מצא שלדה של UCS, blade אחד שלנו בתוכה, ואת שני ה-FIs.</li>
+<li>עקוב אחרי הדרך מהשלדה ל-FI, ל-MDS ולמערך. איפה רואים שיש שני fabrics?</li>
+<li>מצא את ה-MDS, ה-NetApp וה-PowerMax. בכל אחד: איפה הבקרים, הדיסקים, ופורטי ה-FC.</li>
+<li>אחרי הביקור, צייר מהזיכרון איזה ציוד יושב באיזה ארון, ומה מחובר למה.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>ארון אחד מאבד חשמל. מה נופל, ומה ממשיך לעבוד?</li>
+<li>מה נראה אחרת ממה שציפית?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul>
+<li>לפני: לתאם כניסה ל-DC, ולבחור מראש blade אחד ומסלול כבלים אחד שקל לעקוב אחריו.</li>
+<li>הציור: שלדה, שני FIs, שני fabrics נפרדים, ומערך שמחובר לשניהם. לא חייב להיות מדויק בפרטים, חייב להיות נכון בחיבורים.</li>
+<li>חשמל בארון: תלוי מה יושב בו. תשובה טובה מחפשת failure domain: האם שני ה-FIs, או שני ה-MDS, באותו ארון? האם לציוד יש שני ספקי כוח משני מקורות?</li>
+<li>אין אצלכם אחד מהמערכים באותו DC? מדלגים עליו.</li>
+</ul></details>
+</div>
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p><a href="#fc-flow">FC 4</a> מסביר NPV ו-NPIV. <a href="#mds">MDS</a> מראה את הצד של ה-core. <a href="#congestion">Congestion</a>: ה-port-channel של ה-FI הוא המקום שבו רואים congestion מצטבר. <a href="#vmware">VMware</a> ממשיך מה-vmhba (השם ש-ESXi נותן ל-HBA) פנימה. הבא: <a href="#mds-lab">MDS 5</a>, עבודה מעשית וניטור, ואחריו <a href="#mds-exam">מבחן MDS</a>.</p>
@@ -6619,7 +6643,7 @@ port-monitor activate lab-pm-test
 <li><strong>תור של ה-HBA לכל LUN:</strong> פרמטר של ה-driver של הכרטיס (למשל nfnic, ה-driver של כרטיסי UCS).</li>
 <li><strong>תור של device משותף:</strong> כשכמה VMs חולקות device, ESXi מגביל כמה פקודות כל אחת שולחת (ההגדרה נקראת DSNRO).</li>
 <li>שתיהן הגדרות של ה-host, וצוות VMware מנהל אותן. <strong>מגדילים רק עם סיבה:</strong> queue depth גדול על מאות hosts = הרבה פקודות בבת אחת על אותם פורטים במערך (fan-in).</li>
-<li><strong>SIOC</strong> (Storage I/O Control): מגביל VMs רועשות כשה-latency של datastore עובר סף. מופעל ב-vCenter, לכל datastore בנפרד (Datastore &gt; Configure &gt; General).</li>
+<li><strong>SIOC</strong> (Storage I/O Control): מגביל VMs רועשות כשה-latency של datastore עובר סף. מופעל ב-vCenter, לכל datastore בנפרד (Datastore &gt; Configure &gt; General). מ-vSphere 8.0 U3 הוא deprecated: עוד עובד, אבל VMware מתכננת להסיר אותו.</li>
 </ul>
 <h2>איפה רואים שגיאות</h2>
 <p>את הלוגים של ה-host אנחנו לא קוראים. מה שכן מגיע אלינו:</p>
@@ -6824,10 +6848,10 @@ port-monitor activate lab-pm-test
 <li><strong>אצלנו datastore clusters, SDRS ו-SIOC (<a href="#vmware">VMware 1</a>) בשימוש</strong>, ולכן בודקים אותם לפני כל הסרה של datastore.</li>
 </ul>
 <h2>QoS ברמת VM על SAN</h2>
-<p>נושא שעלה אצלנו: רצינו QoS (הגבלת ביצועים) <strong>לכל VM</strong>, על datastores של VMFS מעל FC.</p>
+<p>זו בעיה פתוחה אצלנו. datastore בסביבה רגילה הוא <strong>10TB</strong>, ובחלק מהמקומות <strong>2TB</strong>, ויושבות עליו הרבה VMs יחד. כש-VM אחת מציפה אותו ב-I/O, כל השאר נפגעות (<strong>noisy neighbor</strong>). היום אנחנו לא עושים QoS (הגבלת ביצועים) ב-SAN, והשאלה היא אם לעשות, ואיך. לפתרון שלך יש משימה ב-<a href="#ontap-lab">NetApp 7</a>.</p>
 <ul>
 <li>המערך רואה LUN, לא VM. QoS במערך חל על LUN (או על קבוצת LUNs), כלומר על כל ה-VMs שעליו יחד.</li>
-<li><strong>IOPS limit ב-vSphere הוא לכל VMDK</strong>, לא לכל VM. VM עם 3 דיסקים ו-limit של 1000 על כל אחד = עד 3000. רואים ומשנים אותו ב-VM &gt; Edit Settings &gt; Hard disk &gt; Limit - IOPs.</li>
+<li><strong>IOPS limit ב-vSphere הוא לכל VMDK</strong>, לא לכל VM. VM עם 3 דיסקים ו-limit של 1000 על כל אחד = עד 3000. רואים ומשנים אותו ב-VM &gt; Edit Settings &gt; Hard disk &gt; Limit - IOPs. זה ב-vSphere 7. <strong>ב-vSphere 8 השדה הוסר מהמסך</strong>, ומגבילים דרך VM Storage Policy.</li>
 <li>פתרון אפשרי: אוטומציה מול vCenter שקוראת תקציב IOPS מ-custom attribute של ה-VM ומחלקת אותו בין הדיסקים שלה, ורצה בתזמון כדי לתפוס דיסקים חדשים. למשל workflow ב-vRO (כלי האוטומציה של VMware) שמופעל כשמשנים הגדרות של VM.</li>
 <li><strong>vVols</strong> היו פותרים את זה (כל VMDK הוא אובייקט במערך), אבל Broadcom מוציאים את vVols מהשימוש ב-VCF 9, ולכן הוחלט להישאר על VMFS.</li>
 <li>הגבלה כזו שנשכחה על דיסק נראית כמו "VM איטית". תרגול: תרחיש 09 בפרק <a href="#gameday">GameDay</a>.</li>
@@ -7103,7 +7127,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <p>מפרקים את ה-latency של דיסק אחד לשכבות, כדי לדעת אם הבעיה אצלנו או אצל צוות VMware.</p>
 <p><strong>מאיפה מתחילים:</strong> בחר VM עם עומס קבוע על ה-datastore מהמשימה הקודמת.</p>
 <ol>
-<li>ב-Edit Settings, בלי לשמור: datastore, בקר SCSI, Limit - IOPs, snapshots.</li>
+<li>ב-Edit Settings, בלי לשמור: datastore, בקר SCSI, Limit - IOPs (ב-vSphere 8: ה-VM Storage Policy במקומו), snapshots.</li>
 <li>ב-host שלה, Real-time, Disk של ה-NAA: Command, Kernel, Queue ו-Physical device command latency.</li>
 <li>באותו חלון: latency של ה-Virtual disk ושל כל vmhba (Storage adapter).</li>
 <li>צייר את השכבות (VM, תור ב-host, fabric, מערך) עם המספר בכל אחת.</li>
@@ -7540,7 +7564,7 @@ fio --name=lab --filename=/mnt/labds/fio.dat --size=8g --direct=1 --ioengine=lib
 <ul>
 <li><strong>Storage Group (SG)</strong> = קבוצת devices. היחידה של: masking, host I/O limits, service level, snapshots, ניטור ביצועים.</li>
 <li><strong>Cascaded SG:</strong> parent עם children. ה-parent ב-masking view, ה-children מאפשרים service level / limits שונים לסוגי דיסקים (DB, logs).</li>
-<li><strong>Host I/O limits</strong> על SG (IOPS ו/או MB/s). זה ה-QoS של PowerMax, ואצלנו הוא בשימוש בייצור.</li>
+<li><strong>Host I/O limits</strong> על SG (IOPS ו/או MB/s). זה ה-QoS של PowerMax. הוא מגביל את כל ה-SG יחד, לא VM אחת. היום אנחנו לא עושים QoS ב-SAN, אז אם אתה מוצא limit על SG בייצור, שאל מי שם אותו ולמה.</li>
 <li><strong>Service level</strong> (רמת שירות, למשל Diamond): בגרסאות החדשות משפיע על <strong>עדיפות</strong> I/O בתוך המערך, לא על מיקום הדאטה (הכל NVMe).</li>
 </ul>
 <h2>Masking view: הלב של ההקצאה</h2>
@@ -8736,14 +8760,14 @@ Connections, host IG_LAB_DK_ESX01
 <div class="ex" data-h="2" data-lv="5" id="ex-pmax-lab-3" data-mode="lab">
 <div class="exh"><span class="lv">רמה 5 · Lab</span><span class="tmode tm-lab" title="עובדים בסביבת ה-lab, שם מותר לשנות ולשבור">ב-lab</span><label class="done"><input type="checkbox" data-ex="pmax-lab-3" id="cb-pmax-lab-3"> בוצע</label></div>
 <p class="ext">host I/O limit: IOPS מול MB/s</p>
-<p>מגדירים limit על ה-SG שלך, מחשבים מה כל סוג של limit עושה לעומס, ומזהים limit אמיתי בייצור. "איטיות בלי תקלה" היא לפעמים limit.</p>
+<p>מגדירים limit על ה-SG שלך, מחשבים מה כל סוג של limit עושה לעומס, ובודקים מה היה קורה ב-SG אמיתי. "איטיות בלי תקלה" היא לפעמים limit.</p>
 <p><strong>מאיפה מתחילים:</strong> ה-SG וה-datastore מהמשימות הקודמות. <strong>לא מריצים fio או עומס אחר על ה-PowerMax:</strong> הוא משרת גם ייצור. את ההשפעה מחשבים, ואז רואים אותה ב-SG אמיתי.</p>
 <ol>
 <li>ב-Set Host I/O Limits על ה-SG שלך, הגדר 5,000 IOPS. מצא את ה-limit בפרטי ה-SG, ואז הסר אותו.</li>
 <li>חשב לכל אחד משני העומסים, כמה IOPS וכמה MB/s הוא יקבל עם limit של 5,000 IOPS, ואז עם limit של 100MB/s במקומו:
 <ul><li>עומס A: 10,000 IOPS בבלוקים של 4KB, עם 32 פקודות בדרך.</li><li>עומס B: 800 IOPS בבלוקים של 256KB.</li></ul></li>
 <li>חשב את ה-latency של עומס A לפני ה-limit של 5,000 IOPS ואחריו, לפי חוק Little (<a href="#performance">ביצועים</a>).</li>
-<li>בייצור, בקריאה בלבד: מצא עם החופף SG שיש לו host I/O limit. ב-Performance &gt; Charts, על שבוע, בדוק IOPS, MB/s ו-Host IO Limit % Time Exceeded. הוא מגיע ל-limit?</li>
+<li>בייצור, בקריאה בלבד: בחר עם החופף SG עמוס. ב-Performance &gt; Charts, על שבוע, בדוק IOPS ו-MB/s. איזה limit היית שם לו, וכמה מהזמן הוא היה נוגע בו? אם כבר מוגדר עליו limit, בדוק גם Host IO Limit % Time Exceeded.</li>
 </ol>
 <p><strong>שאלות</strong></p>
 <ol>
@@ -9216,6 +9240,14 @@ Connections, host IG_LAB_DK_ESX01
 network fcp adapter show                       ! פורטי FC פיזיים בכל node (-instance לפרטים: מצב ומהירות)
 vserver fcp initiator show -vserver &lt;svm&gt;  ! אילו initiators מחוברים לאילו LIFs
 </code></pre></div>
+<h3>למה לא port-channel (PC) בין ה-NetApp ל-MDS</h3>
+<p>אם מחברים כמה כבלים מה-NetApp ל-MDS, למה לא לאחד אותם ללינק אחד, כמו שעושים מול ה-FI?</p>
+<ul>
+<li><strong>אי אפשר ב-FC.</strong> port-channel על פורטי F עובד מול סוויץ' במצב NPV, כמו ה-FI. ה-NetApp הוא target ולא סוויץ': כל פורט FC שלו עושה login משלו, וכל LIF הוא WWPN נפרד. גם ב-ONTAP מאחדים (<strong>interface group</strong>) רק פורטי Ethernet.</li>
+<li><strong>וגם לא צריך.</strong> את היתירות ואת חלוקת העומס עושה ה-multipath ב-host. הוא רואה כל LIF כנתיב נפרד, מחלק I/O בין הנתיבים ה-optimized, ועובר לאחרים כשנתיב נופל.</li>
+<li><strong>נתיבים נפרדים מגינים יותר.</strong> port-channel מחבר בין שני מכשירים בלבד, ולכן כולו בתוך fabric אחד ו-node אחד. הנתיבים שלנו מפוזרים על שני fabrics ושני nodes. גם קל יותר לחקור: רואים איזה נתיב נפל ומה ה-latency בכל LIF.</li>
+</ul>
+<p>איפה כן: ב-Ethernet, בעיקר ל-NAS (NFS ו-CIFS). שם ה-client עובד מול כתובת IP אחת, וה-interface group (בדרך כלל עם LACP) מחזיק אותה למעלה כשכבל נופל. ובין סוויצ'ים, או בין FI ל-MDS, port-channel הוא הבחירה הנכונה.</p>
 <h2>igroups, portsets ו-Selective LUN Map</h2>
 <ul>
 <li><strong>igroup</strong> = רשימת WWPNs של initiators, עם <code>-ostype vmware</code> ו-protocol fcp. אצלנו igroup אחד לכל קלאסטר ESXi. מיפוי LUN ל-igroup עם LUN ID.</li>
@@ -9345,6 +9377,9 @@ lun mapping add-reporting-nodes -vserver ... -path ... -igroup ... -destination-
 <details class="sc"><summary>5. צוות מבקש לשחזר מ-snapshot רק את ה-qtree שלו, אבל ב-volume יש עוד 30 qtrees של צוותים אחרים. למה לא עושים volume snapshot restore?</summary>
 <p><b>תשובה:</b> ה-snapshot וה-restore הם של ה-volume כולו. restore יחזיר אחורה גם את 30 הצוותים האחרים. מעתיקים מתוך ה-snapshot רק את הקבצים של ה-qtree הזה. צוות שצריך שחזור עצמאי לעתים קרובות מתאים ל-volume משלו.</p>
 </details>
+<details class="sc"><summary>6. ל-node יש שני פורטי FC באותו fabric. מישהו מציע לאחד אותם ב-MDS ל-port-channel, "כמו מול ה-FI". מה תענה לו?</summary>
+<p><b>תשובה:</b> זה לא יעבוד: ה-FI הוא סוויץ' ב-NPV, וה-NetApp הוא target שכל פורט שלו עושה login לבד. וזה גם מיותר: כל LIF הוא נתיב, וה-multipath ב-host כבר מחלק ביניהם את העומס ומתגבר על נפילה.</p>
+</details>
 <h2>משימות</h2>
 <div class="ex" data-h="0.25" data-lv="1" id="ex-ontap-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 1 · בסיס</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-1" id="cb-ontap-1"> בוצע</label></div>
@@ -9369,13 +9404,13 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 <p>בודקים שכל LUN מפורסם דרך ה-node שלו והשותף (reporting nodes). אחרת הוא מאבד נתיבים ב-takeover.</p>
 <ol><li>הצג את המיפויים: <code>lun mapping show -vserver svm_san01 -fields path,igroup,reporting-nodes</code>.</li><li>מצא לכל volume את ה-node שלו (<code>volume show -fields aggregate</code>, <code>storage aggregate show -fields node</code>) ואת השותף (<code>storage failover show</code>).</li><li>סמן כל LUN שהרשימה שלו שונה מה-node והשותף.</li><li>ל-LUN אחד, השווה את לשונית Paths ב-vCenter (נתיבים, Target) ל-<code>network interface show -data-protocol fcp -fields home-node,wwpn</code>.</li></ol>
 <p>לא מתקנים. ממצאים לחופף.</p>
-<p><strong>שאלות</strong></p><ol><li>מה יקרה ב-takeover ל-LUN שחסר לו השותף ברשימה?</li><li>מה המשמעות של node עודף ברשימה?</li></ol>
+<p><strong>שאלות</strong></p><ol><li>מה יקרה ב-takeover ל-LUN שחסר לו השותף ברשימה?</li><li>מה המשמעות של node עודף ברשימה?</li><li>הנתיבים שראית הם לינקים נפרדים, לא port-channel. מי מחלק ביניהם את העומס, ומי מגיב כשאחד נופל?</li></ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul>
 <li>תקין: reporting-nodes הם ה-node הבעלים והשותף שלו. host עם שני HBAs ו-LIF אחד לכל node בכל fabric רואה 4 נתיבים; ב-ALUA שניים מהם Active (I/O), אלה שעוברים דרך LIFs של ה-node הבעלים.</li>
 <li>node עודף ברשימה (שארית מ-vol move שלא נוקתה ב-<code>remove-reporting-nodes</code>): יותר נתיבים, כולם non-optimized, ויותר נתיבים לכל device ב-host. לא דחוף, מנקים בחלון.</li>
 <li>חסר ה-node הבעלים (vol move בלי <code>add-reporting-nodes</code>): ה-host ניגש רק דרך nodes אחרים, ו-qos statistics מראה latency ב-Cluster.</li>
 <li>חסר השותף: ב-takeover של הבעלים ה-LIFs שלו יורדים, ול-host לא נשאר נתיב ל-LUN. הפסקת שירות.</li>
-</ul></details>
+<li>port-channel: ה-multipath ב-host עושה את שני הדברים. מול NetApp ב-FC אין port-channel: כל LIF הוא login ונתיב נפרד.</li></ul></details>
 </div>
 <div class="ex" data-h="0.75" data-lv="2" id="ex-ontap-nas-1" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 2 · מתקדם</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-nas-1" id="cb-ontap-nas-1"> בוצע</label></div>
@@ -10100,6 +10135,7 @@ lun modify -vserver &lt;svm&gt; -path /vol/vol_ds09/lun1 -space-allocation enabl
 <li><strong>RDMs אצלנו:</strong> volume לכל סוג (<code>data</code>, <code>rec</code>, <code>arch</code>), ובכל אחד הרבה LUNs. כל LUN ממופה ל-igroup של הקלאסטר ומוצג ל-VM כ-RDM.</li>
 <li><strong>Selective LUN Map:</strong> LUN מפורסם רק דרך ה-HA pair שמחזיק אותו. vol move ל-HA pair אחר מחייב reporting nodes (<a href="#ontap-ops">NetApp 2</a>).</li>
 <li><strong>QoS על LUN של datastore</strong> חל על כל ה-VMs עליו יחד.</li>
+<li><strong>גודל:</strong> בסביבות רגילות datastore הוא 10TB, ובחלק מהמקומות 2TB. datastore גדול = פחות אובייקטים לנהל, אבל יותר VMs שנפגעות יחד.</li>
 </ul>
 <h2>Snapshots של datastore ושחזור</h2>
 <ul>
@@ -10260,6 +10296,21 @@ nvme list                                  # namespaces שה-host רואה
 nvme list-subsys                           # subsystems, נתיבים ומצב ANA
 </code></pre></div>
 <p>ב-Linux, NVMe משתמש ב-<strong>native NVMe multipath</strong> של הקרנל (ולא ב-dm-multipath שלמדת ב-<a href="#multipath">multipath</a>), בדרך כלל.</p>
+<h2>NVMe/TCP: מה משתנה אם מכניסים אותו</h2>
+<p>אותו NVMe ואותם אובייקטים ב-ONTAP (subsystem, namespace, host NQN, ANA), אבל הדרך היא רשת IP במקום ה-fabric. אצלנו בודקים להכניס אותו מול ESXi. את הבסיס למדת ב-<a href="#ip-storage">אחסון על IP</a>.</p>
+<div class="scroll"><table>
+<thead><tr><th></th><th>NVMe/FC</th><th>NVMe/TCP</th></tr></thead>
+<tbody>
+<tr><td>הדרך</td><td>vmhba, FI, MDS</td><td>כרטיס רשת, סוויצ'ים של Ethernet</td></tr>
+<tr><td>LIF ב-ONTAP</td><td><code>fc-nvme</code>, עם WWPN</td><td>LIF עם כתובת IP, שה-service policy שלו מתיר <code>nvme-tcp</code></td></tr>
+<tr><td>מי מגביל גישה</td><td>zoning, ואז ה-NQN ב-subsystem</td><td>VLAN וניתוב, ואז ה-NQN ב-subsystem. אין zoning</td></tr>
+<tr><td>בצד ESXi</td><td>adapter של NVMe over Fibre Channel</td><td>VMkernel port עם שירות NVMe over TCP, ו-adapter תוכנה לכל כרטיס רשת</td></tr>
+<tr><td>שני מסלולים</td><td>fabric A ו-B</td><td>שתי רשתות נפרדות, כל אחת עם uplink אחד. ה-multipath מחלק, לא איחוד כרטיסים</td></tr>
+<tr><td>מה חוקרים באיטיות</td><td>credits, TxWait</td><td>MTU, חבילות שאבדו, retransmits</td></tr>
+<tr><td>מי הבעלים של הרשת</td><td>אנחנו</td><td>צוות התקשורת</td></tr>
+</tbody>
+</table></div>
+<p>נתמך ב-ONTAP מגרסה 9.10.1. גם כאן RDM לא נתמך.</p>
 <h2>מתי NVMe ומתי SCSI</h2>
 <div class="scroll"><table>
 <thead>
@@ -10330,6 +10381,30 @@ nvme list-subsys                           # subsystems, נתיבים ומצב A
 </ol>
 <details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>שאלה 1: ה-LIF של fc-nvme הוא target נפרד עם WWPN משלו, ו-zoning הוא לפי WWPN. zone ל-LIF של fcp לא נותן גישה ל-namespace. ה-device מופיע ב-vCenter בשם <code>eui.</code>, כי זה namespace של NVMe ולא LUN של SCSI.</li><li>4 נתיבים: LIF אחד לכל node בכל fabric. לפי ANA, 2 נתיבים דרך ה-node שמחזיק את ה-volume הם Active (I/O), ו-2 דרך השותף הם Active.</li><li>ה-host NQN ב-subsystem זהה תו בתו ל-NQN של ה-host. טעות של תו אחד = ה-device לא מופיע, בלי שום שגיאה ב-vCenter.</li><li>הסדר בניקוי: קודם ה-host משחרר (Detach), רק אחר כך המערך וה-fabric. הפוך = APD ב-host.</li></ul></details>
 </div>
+<div class="ex" data-h="1.5" data-lv="4" id="ex-ontap-nvme-19" data-mode="paper">
+<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-paper" title="חשיבה וכתיבה, בלי לגעת במערכת">על הנייר</span><label class="done"><input type="checkbox" data-ex="ontap-nvme-19" id="cb-ontap-nvme-19"> בוצע</label></div>
+<p class="ext">טכנולוגיה חדשה אצלנו: איך היית מכניס NVMe/TCP</p>
+<p>הצוות רוצה להכניס NVMe/TCP ולראות איך הוא עובד. תכנן את הניסוי הראשון ב-lab: host אחד, namespace אחד. זה תכנון בלבד. אם החופף מאשר ויש רשת מתאימה, מריצים אותו יחד.</p>
+<ol>
+<li>צייר את הדרך מה-VM עד ה-namespace, עם שני מסלולים. סמן כל רכיב שלא קיים בדרך של FC, ומי הבעלים שלו.</li>
+<li>כתוב את רשימת ההכנה לפי שכבה: ONTAP, רשת, ESXi. מה כל צוות צריך לתת לך לפני שמתחילים?</li>
+<li>קבע שלושה מדדים להשוואה מול NVMe/FC, ובדיקה אחת של נפילה. כתוב איזו תוצאה תשכנע אותך להמשיך, ואיזו לעצור.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>מה הצוות מרוויח, ואיזו שליטה הוא מאבד?</li>
+<li>ה-host לא רואה את ה-namespace. מה סדר הבדיקות, ובמה הוא שונה מ-FC?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul>
+<li>ONTAP: שירות NVMe ב-SVM, LIF של nvme-tcp בכל node ובכל רשת, subsystem עם ה-host NQN, ו-namespace עם block size של 512B.</li>
+<li>רשת: שני VLANs נפרדים, אותו MTU לכל הדרך, ופורטים 4420 ו-8009 פתוחים. ESXi: לכל רשת VMkernel port עם שירות NVMe over TCP, uplink אחד פעיל, adapter של NVMe over TCP, וחיבור ל-controllers.</li>
+<li>מדדים טובים: latency באותו עומס, IOPS או throughput מקסימלי, CPU של ה-host, retransmits. בדיקת נפילה: להוריד רשת אחת ולוודא שה-I/O ממשיך בשנייה.</li>
+<li>שאלה 1: מרוויחים Ethernet רגיל ופחות תלות בציוד FC. מאבדים: הרשת לא שלנו, אין zoning, ואין credits שמונעים אובדן חבילות.</li>
+<li>שאלה 2: ping בין ה-VMkernel port ל-LIF (גם בגודל של ה-MTU), אחר כך חיבור ל-controllers, ורק אז NQN, map ו-Rescan. ב-FC מתחילים מ-FLOGI ו-zoning.</li>
+<li>אצלנו NVMe/TCP כבר עובד בייצור במקום אחד: Trident ב-OpenShift מול ONTAP. תגיע לזה בפרק Trident, ושם רואים את אותם אובייקטים חיים.</li>
+</ul></details>
+</div>
+
 <div class="box link">
 <p class="boxh">חיבורים</p>
 <p>הבא: <a href="#ontap-lab">NetApp 7</a>: עבודה מעשית ב-lab וחקירה בכלי הניטור, ואחריו <a href="#ontap-exam">מבחן NetApp</a>. את <strong>Trident</strong>, ה-CSI של NetApp ל-OpenShift, תלמד בחלק OpenShift, אחרי שתכיר שם את המושגים (PVC, CSI).</p>
@@ -10599,7 +10674,7 @@ volume show -fields qos-policy-group,qos-adaptive-policy-group,size
 lun show -fields qos-policy-group
 </code></pre></div></li><li>השווה ב-Grafana את ה-IOPS של השבוע לתקרה. לקרוב ביותר, בשעת עומס: <code>qos statistics volume latency show -vserver svm_san01 -volume vol_esx_ds07 -iterations 10</code>. QoS Max מעל אפס?</li><li>רשום טבלה: אובייקט, policy, רגילה או adaptive, תקרה, שיא שבועי, נחנק או לא. לא משנים כלום.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>מה מגביל בפועל, ומה ההשפעה על ה-VMs?</li><li>מה משתנה כש-policy משותפת לכמה volumes?</li></ol>
-<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>throttling נראה כ-IOPS שטוחים על אותו ערך לאורך זמן, יחד עם QoS Max גדול מאפס בפירוק. בלי QoS Max, תקרה גבוהה שלא נוגעים בה לא מגבילה כלום.</li><li>policy group רגילה עם is-shared true: התקרה <strong>משותפת</strong> לכל ה-workloads שבה. 5 volumes על policy משותפת של 10,000 IOPS מקבלים 10,000 ביחד, לא כל אחד.</li><li>adaptive QoS: התקרה מחושבת לפי גודל ה-volume (IOPS לכל TB), לפי allocated או used space לפי הגדרת ה-policy. volume קטן עם adaptive policy יכול לקבל תקרה נמוכה בלי שאיש התכוון.</li><li>QoS על LUN של datastore חל על כל ה-VMs עליו יחד. min-throughput הוא רצפה ולא תקרה.</li><li>ממצא שמגביל בייצור עובר לחופף עם המספרים. לא משנים policy.</li></ul></details>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul><li>throttling נראה כ-IOPS שטוחים על אותו ערך לאורך זמן, יחד עם QoS Max גדול מאפס בפירוק. בלי QoS Max, תקרה גבוהה שלא נוגעים בה לא מגבילה כלום.</li><li>policy group רגילה עם is-shared true: התקרה <strong>משותפת</strong> לכל ה-workloads שבה. 5 volumes על policy משותפת של 10,000 IOPS מקבלים 10,000 ביחד, לא כל אחד.</li><li>adaptive QoS: התקרה מחושבת לפי גודל ה-volume (IOPS לכל TB), לפי allocated או used space לפי הגדרת ה-policy. volume קטן עם adaptive policy יכול לקבל תקרה נמוכה בלי שאיש התכוון.</li><li>QoS על LUN של datastore חל על כל ה-VMs עליו יחד. min-throughput הוא רצפה ולא תקרה.</li><li>ממצא שמגביל בייצור עובר לחופף עם המספרים. לא משנים policy.</li><li>לא נמצאה שום תקרה? זה ממצא תקין: היום אנחנו לא עושים QoS ב-SAN. אז הנחפף בוחר volume עמוס אחד, רושם שיא שבועי, ואומר איזו תקרה הייתה מגבילה אותו ואיזו לא. policy שנמצאה בכל זאת: מי שם אותה, ולמה.</li></ul></details>
 </div>
 <div class="ex" data-h="1" data-lv="4" id="ex-ontap-lab-9" data-mode="readonly">
 <div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-lab-9" id="cb-ontap-lab-9"> בוצע</label></div>
@@ -10644,6 +10719,30 @@ lun show -fields qos-policy-group
 <li>החופף מוסיף את מה שלא רואים במסכים: החלטות עבר, רישוי, חוזי תמיכה, ולמי שמור כל מערך.</li>
 <li>ביצועים: latency בשעת עומס, גודל I/O, ו-limits או QoS. גודל: מקום פנוי וקצב גידול. זמינות: מספר הנתיבים, ומה קורה בנפילת director או node.</li>
 <li>שאלה 2: לפחות מקום פנוי אחרי הגידול הצפוי, ועומס בשעת השיא (FE ו-WP ב-PowerMax, performance capacity של ה-node ב-NetApp).</li>
+</ul></details>
+</div>
+<div class="ex" data-h="2" data-lv="4" id="ex-ontap-lab-20" data-mode="readonly">
+<div class="exh"><span class="lv">רמה 4 · חקירה</span><span class="tmode tm-readonly" title="על מערכות אמיתיות: רק מסתכלים, לא משנים כלום">קריאה בלבד</span><label class="done"><input type="checkbox" data-ex="ontap-lab-20" id="cb-ontap-lab-20"> בוצע</label></div>
+<p class="ext">בעיה פתוחה שלנו: VM אחת מציפה datastore משותף</p>
+<p>datastore אצלנו הוא 10TB, הרבה VMs יושבות עליו, ו-VM אחת עמוסה פוגעת בכולן. היום אין QoS ב-SAN. זו בעיה אמיתית שעוד לא נסגרה: חקור אותה והצע פתרון. לא משנים כלום.</p>
+<ol>
+<li>ב-vROps או ב-vCenter, מצא datastore אחד עם הרבה VMs. על שבוע: כמה IOPS ו-MB/s עושה כל VM בשעת השיא, ואיזה חלק מהעומס מגיע מה-VM הכבדה ביותר?</li>
+<li>באותו חלון, בדוק אם ה-latency של VMs אחרות עלה יחד איתה. זו ההוכחה שיש פגיעה.</li>
+<li>השווה ארבע אפשרויות: limit לדיסק ב-VMware, QoS ב-NetApp או host I/O limit ב-PowerMax, העברת ה-VM ל-datastore משלה, ולהשאיר כמו שזה עם התראה. לכל אחת: על מה היא חלה, מה היא פותרת, ומה המחיר.</li>
+<li>כתוב המלצה בחצי עמוד, עם מספר: איזו תקרה, על מה, ואיך תדע אחרי שבוע שזה עבד. הצג לחופף.</li>
+</ol>
+<p><strong>שאלות</strong></p>
+<ol>
+<li>שמים QoS של 10,000 IOPS על ה-LUN של ה-datastore. ל-VMs השקטות שעליו יהיה טוב יותר?</li>
+<li>במה עוזר datastore של 2TB במקום 10TB, ומה הוא לא פותר?</li>
+</ol>
+<details><summary>לחופף: מה צריך להופיע בתשובה טובה</summary><ul>
+<li>אין תשובה אחת, וההצעה יכולה לשמש את הצוות. בודקים שהיא נשענת על המדידה מצעדים 1 ו-2.</li>
+<li>שאלה 1: לא, ואולי יותר גרוע. התקרה משותפת לכל ה-VMs, וה-VM הכבדה ממשיכה לתפוס את רובה. QoS במערך מגן על <strong>datastores אחרים</strong>, לא על השכנות באותו datastore.</li>
+<li>limit לדיסק הוא היחיד מהארבע שמגביל בדיוק את ה-VM הבעייתית בלי להזיז אותה. ב-vSphere 8 עושים אותו ב-VM Storage Policy. המחיר: צריך לנהל אותו לכל דיסק, ו-limit שנשכח נראה כמו "VM איטית".</li>
+<li>datastore נפרד ל-VM הכבדה מאפשר לתת לה QoS במערך בלי לפגוע באחרות. המחיר: עוד LUN לנהל. הוא לא עוזר אם צוואר הבקבוק הוא ה-node, ה-director או הפורט.</li>
+<li>שאלה 2: פחות VMs נפגעות יחד, ופחות VMs חולקות תור אחד ל-LUN. הוא לא מגביל אף VM, ויש פי חמישה datastores לנהל.</li>
+<li>SIOC מחלק את התור לפי shares רק כשה-latency עובר סף. VMware הכריזה עליו deprecated ב-vSphere 8.0 U3, ולכן לא בונים עליו פתרון חדש. limits ב-Storage Policy נשארים.</li>
 </ul></details>
 </div>
 <div class="box link"><p class="boxh">חיבורים</p><p>הבא: <a href="#ontap-exam">מבחן NetApp</a>. החקירות כאן ממשיכות את <a href="#ontap-perf">NetApp 4</a> ואת פרק <a href="#monitoring">ניטור</a>. התקלות המעשיות של NetApp ב-lab נמצאות בפרק <a href="#gameday">GameDay</a>.</p></div></section>
@@ -17742,7 +17841,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 <p>מערך רגוע ו-VM שלא עובר מספר קבוע של IOPS: חפשו הגדרה על ה-VM עצמו.</p>
 </details>
 <details class="hint"><summary>רמז 2</summary>
-<p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs.</p>
+<p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs. ב-vSphere 8 השדה לא מופיע: בודקים איזו VM Storage Policy יש לדיסק, ואם הגרף עומד על מספר עגול.</p>
 </details>
 <details>
 <summary>לחופף: מה נשבר, איך מריצים ואיך בודקים</summary>
@@ -17755,6 +17854,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 ./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk "Hard disk 2" --apply
 </code></pre></div>
 <p><strong>תיקון נכון ביד:</strong> ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>
+<p><strong>אם ה-vCenter הוא גרסה 8:</strong> השדה Limit - IOPs הוסר מהמסך, ולכן הנחפף לא יכול לראות או לתקן אותו ב-Edit Settings. מה שכן רואים הוא הקו הישר בגרף. הנחפף מסביר מה הסיבה ואיך הוא יודע שהיא לא במערך, והחופף מתקן עם <code>restore.sh</code>.</p>
 <p><strong>איך בודקים:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>
 <p><strong>שאלות לתחקיר:</strong></p>
 <ul><li>למה המערך לא ראה שום בעיה?</li><li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li></ul>
@@ -18326,6 +18426,12 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </ul>
 <p><strong>System Management Guide:</strong> OBFL, logging, NTP, SNMP, checkpoint/rollback. <strong>NX-API Reference:</strong> מה ה-MCP שלנו יכול לקרוא ובאיזה פורמט. <strong>Configuration Limits:</strong> zones, aliases, FLOGIs לסוויץ'.</p>
 <h2>Dell PowerMax</h2>
+<p>לא קוראים מסמך שלם. לפי מה שאתה צריך עכשיו:</p>
+<ul>
+<li><strong>להבין איך המערך בנוי:</strong> <strong>Dell PowerMax: Reliability, Availability, and Serviceability</strong> (white paper, H17064). רק הפרקים על engines ו-directors, על ה-NVMe back end ועל החשמל. משלים את <a href="#pmax-family">PowerMax 0</a>.</li>
+<li><strong>לעשות פעולה:</strong> Unisphere Online Help, רק הדף של הפעולה.</li>
+<li><strong>לבדוק חיבור של ESXi:</strong> Host Connectivity Guide, רק הפרק של ESXi.</li>
+</ul>
 <p><strong>PowerMax Family Product Guide</strong></p>
 <ul>
 <li>מה יש: ארכיטקטורה (engines, directors, emulations), cache, SRP, data reduction, service levels, SnapVX, SRDF, ממשקי ניהול. אצלנו SRDF ו-SnapVX לא בשימוש, ו-data reduction לא בשימוש ברוב ה-SGs.</li>
@@ -18456,7 +18562,7 @@ oc -n gd-lab create -f gd-shared-data.yaml
 </tr>
 <tr>
 <td><strong>Dell PowerMax</strong></td>
-<td>Product Guide (8000 ו-8500), Host Connectivity Guide ל-ESXi ול-Linux, Using PowerMax with vSphere, Unisphere Online Help, Unisphere REST API</td>
+<td>Product Guide (8000 ו-8500), RAS white paper (H17064), Host Connectivity Guide ל-ESXi ול-Linux, Using PowerMax with vSphere, Unisphere Online Help, Unisphere REST API</td>
 </tr>
 <tr>
 <td><strong>NetApp</strong></td>
@@ -18562,7 +18668,7 @@ show fpm congested-device database local               (8.5+, if FPIN is enabled
 </tr>
 <tr>
 <td>הגבלת IOPS על דיסק</td>
-<td>VM &gt; Edit Settings &gt; Hard disk &gt; Limit - IOPs</td>
+<td>VM &gt; Edit Settings &gt; Hard disk &gt; Limit - IOPs. ב-vSphere 8 השדה הוסר: בודקים את ה-VM Storage Policy</td>
 </tr>
 <tr>
 <td>RDM של VM</td>
@@ -19515,7 +19621,7 @@ vserver nvme subsystem map show -vserver &lt;svm&gt;            # ONTAP: namespa
 
 <script>
 {
-const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 3, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 8}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 8}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 1, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 4, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 1, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 3, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, clones, efficiency ו-QoS", "p": "NetApp ONTAP", "n": 1, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 13}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 18}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 2, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 1, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 13}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים: הקצאה, הסרה, שינויים ותקלות", "p": "תפעול", "n": 0, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 0, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
+const CH=[{"id": "start", "t": "איך עובדים עם החפיפה", "p": "פתיחה", "n": 0, "min": 40}, {"id": "disks", "t": "מה זה אחסון: ביטים, בלוקים ודיסקים", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "storage-types", "t": "בלוק, קובץ ואובייקט; DAS, NAS, SAN", "p": "יסודות אחסון", "n": 0, "min": 35}, {"id": "array", "t": "מה זה מערך אחסון", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "scsi", "t": "SCSI ו-NVMe", "p": "יסודות אחסון", "n": 0, "min": 50}, {"id": "performance", "t": "ביצועים: IOPS, latency ותורים", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "protection", "t": "הגנה: RAID, EC, snapshots, רפליקציה", "p": "יסודות אחסון", "n": 0, "min": 40}, {"id": "capacity", "t": "קיבולת: thin, דחיסה, UNMAP", "p": "יסודות אחסון", "n": 2, "min": 30}, {"id": "multipath", "t": "Multipathing ו-ALUA", "p": "יסודות אחסון", "n": 1, "min": 40}, {"id": "fc-phys", "t": "FC 1: מה זה, כבלים ואור", "p": "Fibre Channel", "n": 1, "min": 30}, {"id": "fc-names", "t": "FC 2: שמות, כתובות ו-frames", "p": "Fibre Channel", "n": 0, "min": 35}, {"id": "fc-login", "t": "FC 3: התחברות ו-I/O", "p": "Fibre Channel", "n": 0, "min": 40}, {"id": "fc-flow", "t": "FC 4: credits, פורטים ו-NPIV", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "fc-design", "t": "FC 5: zoning, VSAN ו-dual fabric", "p": "Fibre Channel", "n": 0, "min": 50}, {"id": "ip-storage", "t": "אחסון על IP", "p": "Fibre Channel", "n": 0, "min": 30}, {"id": "linux", "t": "Linux לאנשי אחסון", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 50}, {"id": "virt", "t": "וירטואליזציה מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 35}, {"id": "k8s-basics", "t": "Kubernetes ו-OpenShift מאפס", "p": "Linux, וירטואליזציה ו-K8s", "n": 0, "min": 40}, {"id": "mds-intro", "t": "MDS 1: מה זה סוויץ' SAN", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 50}, {"id": "mds-concepts", "t": "MDS 2: VSAN, zoning ו-aliases בפנים", "p": "Cisco MDS ו-Fabric", "n": 0, "min": 55}, {"id": "mds", "t": "MDS 3: העבודה בפועל", "p": "Cisco MDS ו-Fabric", "n": 3, "min": 105}, {"id": "congestion", "t": "MDS 4: Congestion ו-DIRL", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 45}, {"id": "ucs", "t": "UCS ו-Fabric Interconnect", "p": "Cisco MDS ו-Fabric", "n": 1, "min": 40}, {"id": "mds-lab", "t": "MDS 5: עבודה מעשית וניטור", "p": "Cisco MDS ו-Fabric", "min": 25, "n": 8}, {"id": "mds-exam", "t": "מבחן MDS", "p": "Cisco MDS ו-Fabric", "min": 5, "n": 3}, {"id": "vmware", "t": "VMware 1: ה-storage stack", "p": "VMware", "n": 2, "min": 75}, {"id": "vmware-ops", "t": "VMware 2: datastores ו-RDM", "p": "VMware", "n": 0, "min": 65}, {"id": "vmware-lab", "t": "VMware 3: עבודה מעשית וניטור", "p": "VMware", "min": 30, "n": 8}, {"id": "pmax-family", "t": "PowerMax 0: משפחה, דגמים וחומרה", "p": "PowerMax", "n": 1, "min": 30}, {"id": "powermax", "t": "PowerMax 1: הארכיטקטורה הלוגית", "p": "PowerMax", "n": 4, "min": 55}, {"id": "powermax-ops", "t": "PowerMax 2: עבודה יומיומית ותקלות", "p": "PowerMax", "n": 1, "min": 45}, {"id": "pmax-data", "t": "PowerMax 3: SnapVX, הגירה והצפנה", "p": "PowerMax", "n": 1, "min": 40}, {"id": "pmax-perf", "t": "PowerMax 4: ביצועים לעומק", "p": "PowerMax", "n": 2, "min": 35}, {"id": "pmax-vmware", "t": "PowerMax 5: מול VMware", "p": "PowerMax", "n": 1, "min": 30}, {"id": "pmax-lab", "t": "PowerMax 6: עבודה מעשית וניטור", "p": "PowerMax", "min": 30, "n": 7}, {"id": "pmax-exam", "t": "מבחן PowerMax", "p": "PowerMax", "min": 5, "n": 3}, {"id": "ontap-family", "t": "NetApp 0: משפחה, דגמים וחומרה", "p": "NetApp ONTAP", "n": 1, "min": 35}, {"id": "ontap", "t": "NetApp 1: הארכיטקטורה הלוגית ו-SAN", "p": "NetApp ONTAP", "n": 3, "min": 50}, {"id": "ontap-ops", "t": "NetApp 2: עבודה יומיומית ותקלות", "p": "NetApp ONTAP", "n": 1, "min": 50}, {"id": "ontap-data", "t": "NetApp 3: snapshots, clones, efficiency ו-QoS", "p": "NetApp ONTAP", "n": 1, "min": 40}, {"id": "ontap-perf", "t": "NetApp 4: ביצועים לעומק", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-vmware", "t": "NetApp 5: מול VMware", "p": "NetApp ONTAP", "n": 1, "min": 30}, {"id": "ontap-nvme", "t": "NetApp 6: NVMe ב-ONTAP", "p": "NetApp ONTAP", "n": 2, "min": 30}, {"id": "ontap-lab", "t": "NetApp 7: עבודה מעשית וניטור", "p": "NetApp ONTAP", "min": 25, "n": 14}, {"id": "ontap-exam", "t": "מבחן NetApp", "p": "NetApp ONTAP", "min": 5, "n": 3}, {"id": "pflex-family", "t": "PowerFlex 0: מה זה ואיך זה נמכר", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "powerflex", "t": "PowerFlex 1: ארכיטקטורה, Gen1 ו-Gen2", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-internals", "t": "PowerFlex 2: מה קורה בפנים", "p": "PowerFlex", "n": 1, "min": 50}, {"id": "pflex-services", "t": "PowerFlex 3: שירותי דאטה", "p": "PowerFlex", "n": 0, "min": 40}, {"id": "pfmp", "t": "PowerFlex 4: PFMP וגרסאות", "p": "PowerFlex", "n": 1, "min": 40}, {"id": "powerflex-ops", "t": "PowerFlex 5: תפעול, scli ו-SDC", "p": "PowerFlex", "n": 2, "min": 40}, {"id": "pflex-perf", "t": "PowerFlex 6: רשת, ביצועים וחקירה", "p": "PowerFlex", "n": 0, "min": 30}, {"id": "pflex-lab", "t": "PowerFlex 7: התקנה, עבודה מעשית וניטור", "p": "PowerFlex", "min": 30, "n": 18}, {"id": "pflex-exam", "t": "מבחן PowerFlex", "p": "PowerFlex", "min": 5, "n": 3}, {"id": "ocp-platform", "t": "OpenShift 1: הפלטפורמה", "p": "OpenShift", "n": 0, "min": 40}, {"id": "k8s", "t": "OpenShift 2: אחסון ב-K8s", "p": "OpenShift", "n": 2, "min": 35}, {"id": "ocp-storage", "t": "OpenShift 3: אחסון מתקדם", "p": "OpenShift", "n": 1, "min": 30}, {"id": "csi", "t": "OpenShift 4: CSI PowerFlex", "p": "OpenShift", "n": 1, "min": 80}, {"id": "trident", "t": "OpenShift 5: Trident", "p": "OpenShift", "n": 3, "min": 35}, {"id": "ocp-trouble", "t": "OpenShift 6: תקלות", "p": "OpenShift", "n": 1, "min": 40}, {"id": "ocp-lab", "t": "OpenShift 7: CSI מעשי וניטור", "p": "OpenShift", "min": 30, "n": 13}, {"id": "ocp-exam", "t": "מבחן OpenShift", "p": "OpenShift", "min": 5, "n": 3}, {"id": "databases", "t": "מסדי נתונים: Oracle, Postgres, Mongo, Elastic", "p": "האפליקציות שעל האחסון", "n": 0, "min": 40}, {"id": "kafka", "t": "Kafka על VMs", "p": "האפליקציות שעל האחסון", "n": 0, "min": 30}, {"id": "kupa", "t": "קופה ראשית: הפורטל של הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "sanset", "t": "SANset: הנתיב של כל VM", "p": "הכלים של הצוות", "n": 0, "min": 55}, {"id": "paas", "t": "PaaS: Claude לכל הצוות", "p": "הכלים של הצוות", "n": 1, "min": 30}, {"id": "monitoring", "t": "ניטור ולוגים", "p": "תפעול", "n": 2, "min": 40}, {"id": "processes", "t": "תהליכים: הקצאה, הסרה, שינויים ותקלות", "p": "תפעול", "n": 0, "min": 40}, {"id": "journey", "t": "מסע הבלוק", "p": "חיבור ותרגול", "n": 0, "min": 50}, {"id": "connect", "t": "הכל מתחבר", "p": "חיבור ותרגול", "n": 1, "min": 30}, {"id": "cases", "t": "תיקי חקירה", "p": "חיבור ותרגול", "n": 9, "min": 20}, {"id": "lab", "t": "Lab", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "gameday", "t": "GameDay: תקלות לתרגול", "p": "חיבור ותרגול", "n": 15, "min": 135}, {"id": "capstone", "t": "פרויקט סיום", "p": "חיבור ותרגול", "n": 0, "min": 15}, {"id": "docs", "t": "מסמכי ונדור וספריית ידע", "p": "ספרייה", "n": 0, "min": 60}, {"id": "cheats", "t": "דפי שליפה", "p": "ספרייה", "n": 0, "min": 40}, {"id": "glossary", "t": "מילון מונחים", "p": "ספרייה", "n": 0, "min": 50}];
 const WEEKS=[["שלב 1", "פתיחה ויסודות אחסון (8 פרקים), Fibre Channel (6 פרקים)"], ["שלב 2", "Linux, וירטואליזציה ו-Kubernetes, Cisco MDS (4 פרקים), UCS, קופה ראשית, SANset, PaaS"], ["שלב 3", "MDS: עבודה מעשית ומבחן, VMware (2 פרקים) ועבודה מעשית ב-vCenter"], ["שלב 4", "ניטור ותהליכים, PowerMax (6 פרקים), SANset GameDay סט 1"], ["שלב 5", "PowerMax: עבודה מעשית ומבחן, NetApp ONTAP (5 פרקים), SANset GameDay סט 2"], ["שלב 6", "NetApp ONTAP (2 פרקים), עבודה מעשית ומבחן, PowerFlex (4 פרקים), SANset GameDay סט 3"], ["שלב 7", "PowerFlex (3 פרקים), התקנה עם PFMP ועבודה מעשית"], ["שלב 8", "מבחן PowerFlex, OpenShift (6 פרקים), מסדי נתונים ו-Kafka (קריאה בלבד), CSI מעשי"], ["שלב 9", "מבחן OpenShift, מסע הבלוק, הכל מתחבר, תיקי חקירה 1–14, SANset GameDay סט 4"], ["שלב 10", "GameDay מעשי (11 תרחישים) ותרגיל משולב, פרויקט סיום, כוננות צל"]];
 const KEY="san-handover-v1";
 let done={};

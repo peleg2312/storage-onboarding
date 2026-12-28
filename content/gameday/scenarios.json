@@ -650,10 +650,10 @@
         },
         {
           "label": "רמז 2",
-          "html": "<p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs.</p>"
+          "html": "<p>VM &gt; Edit Settings, פותחים את Hard disk 2 ומסתכלים על Limit - IOPs. ב-vSphere 8 השדה לא מופיע: בודקים איזו VM Storage Policy יש לדיסק, ואם הגרף עומד על מספר עגול.</p>"
         }
       ],
-      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> שם מגבלת IOPS (Limit - IOPs) על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100\n./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\"\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong> ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>\n<p><strong>איך בודקים:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>למה המערך לא ראה שום בעיה?</li><li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li></ul>",
+      "mentor_view_html": "<p><strong>מה הסקריפט שובר:</strong> שם מגבלת IOPS (Limit - IOPs) על דיסק וירטואלי אחד של VM אחד. הסקריפט מסרב ל-RDM ולדיסק שכבר יש עליו מגבלה. הוא שומר ב-state את ה-id של ה-VM, את ה-device key של הדיסק, את הערך הישן ואת הערך שהוא שם. אם מישהו שם ערך שלישי, ה-restore לא נוגע ומשאיר את ה-state פתוח.</p>\n<p><strong>הרצה</strong> מתוך <code>gameday</code>: dry run, ואז אותה שורה עם <code>--apply</code>. את restore מריצים בסוף תמיד, גם אם הנחפף כבר תיקן, כדי לסגור את ה-state:</p>\n<div class=\"code\"><pre dir=\"ltr\"><code>./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100\n./09-vc-vm-disk-iops-limit/break.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --iops 100 --apply\n# at the end, also when the trainee already fixed it (closes the saved state):\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\"\n./09-vc-vm-disk-iops-limit/restore.sh --target lab-vc --vm gd-lab-app01 --disk \"Hard disk 2\" --apply\n</code></pre></div>\n<p><strong>תיקון נכון ביד:</strong> ב-vSphere Client: VM &gt; Edit Settings &gt; Hard disk 2 &gt; Limit - IOPs &gt; Unlimited &gt; OK.</p>\n<p><strong>אם ה-vCenter הוא גרסה 8:</strong> השדה Limit - IOPs הוסר מהמסך, ולכן הנחפף לא יכול לראות או לתקן אותו ב-Edit Settings. מה שכן רואים הוא הקו הישר בגרף. הנחפף מסביר מה הסיבה ואיך הוא יודע שהיא לא במערך, והחופף מתקן עם <code>restore.sh</code>.</p>\n<p><strong>איך בודקים:</strong> ב-Edit Settings הדיסק מראה Unlimited, וב-Monitor &gt; Performance ה-IOPS של הדיסק כבר לא תקוע על קו. <code>restore.sh</code> מדפיס שהערך כבר חזר ולא שולח שינוי.</p>\n<p><strong>שאלות לתחקיר:</strong></p>\n<ul><li>למה המערך לא ראה שום בעיה?</li><li>איך מוצאים ב-vCenter את כל ה-VMs שיש להם מגבלת IOPS?</li></ul>",
       "what_the_script_changes": null,
       "commands": {
         "break_dry_run": [
@@ -670,7 +670,9 @@
         ]
       },
       "manual_fix_commands": [],
-      "manual_fix_notes": [],
+      "manual_fix_notes": [
+        "אם ה-vCenter הוא גרסה 8: השדה Limit - IOPs הוסר מהמסך, ולכן הנחפף לא יכול לראות או לתקן אותו ב-Edit Settings. מה שכן רואים הוא הקו הישר בגרף. הנחפף מסביר מה הסיבה ואיך הוא יודע שהיא לא במערך, והחופף מתקן עם restore.sh."
+      ],
       "verify_fix": null,
       "debrief_questions": [
         "למה המערך לא ראה שום בעיה?",

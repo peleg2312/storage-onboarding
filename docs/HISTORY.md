@@ -785,3 +785,9 @@ Peleg sent a photo of two pages (improvements to the onboarding, and a BLOCK top
 - 7 new tasks (156): ontap-nas-1, ontap-lab-19, pmax-family-9, powermax-19, mds-19, mds-lab-19, pflex-lab-19. 9 new self-check questions.
 - System: a target date per topic for each trainee, seen by the mentor only.
 - Tests: unit 227, ui_smoke 254, trainee_flows 348, mentor_flows 333, demo 659, walk 105, site_clicks 102.
+
+## 2026-12-28: Peleg's answers to the open items (1.17.0)
+- Added: why no port-channel to NetApp (NetApp 1, self-check, ontap-6 question 3), the DC visit (ucs-19), permissions in Groupy and Pandora (first day), NVMe/TCP against NVMe/FC (NetApp 6, ontap-nvme-19), one VM that floods a shared datastore (ontap-lab-20), datastore sizes 10TB and 2TB, a focused PowerMax reading list. 159 tasks.
+- Corrected: the course said Host I/O limits are used in production (a36). Peleg now says there is no QoS in the SAN today, so pmax-lab-3 and ontap-lab-8 work with or without an existing limit.
+- Corrected: vSphere 8 removed "Limit - IOPs" from Edit Settings (Broadcom KB 414103). The course says so wherever the field appears, GameDay 09 included: on vSphere 8 the trainee can't see or fix it in the UI. The lab's vCenter version is not known.
+- Tests: the same counts as 1.16.0, all pass.
