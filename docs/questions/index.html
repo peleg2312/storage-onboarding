@@ -74,7 +74,7 @@ body.only-unmarked section.marked{display:none}
 </ol><details class="ans"><summary>תשובה ונקודות לחופף</summary><div><h4>נקודות לחופף</h4>
 
 <ol>
-<li>400MB/s (≈391MiB/s): 25,000 × 16KB. מקבלים גם 390 עד 400, כל עוד היחידות עקביות.</li>
+<li>400MB/s: 25,000 × 16KB. עם בלוק של 16KiB יוצא כ-410MB/s, שהם כ-391MiB/s. מקבלים את כל אלה, כל עוד היחידות עקביות.</li>
 <li>כ-2,343 IOPS (1200/0.512). אם הנחפף חישב ב-1024 ויצא לו כ-2,400, זה תקין, בתנאי שהוא אומר באיזו יחידה עבד.</li>
 </ol>
 <ul>
@@ -790,7 +790,7 @@ storage aggregate show -aggregate aggr1_node03 -fields size,usedsize,percent-use
 </code></pre></div></li><li>רשום טבלה: שכבה, גודל, נצרך, הגדרות thin.</li></ol>
 <p><strong>שאלות</strong></p><ol><li>למה "נצרך" שונה בין השכבות?</li><li>מה יקרה ל-LUN אם ה-aggregate יתמלא?</li></ol><details class="ans"><summary>תשובה ונקודות לחופף</summary><div><h4>לחופף: מה צריך להופיע בתשובה טובה</h4><ul>
 <li>vCenter רואה מה ש-VMFS מקצה. size-used של ה-LUN הוא מה שנכתב אי פעם ולא שוחרר: אם UNMAP לא עובר (space-allocation disabled), הוא גבוה מה-used ב-vCenter.</li>
-<li>used של ה-volume הוא אחרי efficiency (dedupe, compression) וכולל snapshots; logical-used הוא לפני efficiency. ב-volume של datastore יש 4 LUNs, ולכן volume יכול להיות קטן מסכום ה-LUNs שבו.</li>
+<li>used של ה-volume הוא אחרי efficiency (dedupe, compression) וכולל snapshots; logical-used הוא לפני efficiency. ב-volume של datastore יש 4 LUNs. הם thin, ולכן ה-used של ה-volume יכול להיות קטן מסכום הגדלים שלהם. הגודל של ה-volume עצמו גדול מהסכום, לפי הפריסה אצלנו.</li>
 <li>volume show-space מפרק את ה-volume: User Data, Snapshot Reserve / Snapshot Spill, Deduplication, Performance Metadata וכו'. מקום של snapshots מחושב בבתים, לא באחוז מה-reserve.</li>
 <li>space-guarantee none + space-reserve disabled = thin on thin. במילוי aggregate: LUN עם space-allocation disabled עובר ל-offline; עם enabled נשאר online ומחזיר out of space על כתיבות.</li>
 </ul></div></details><div class="mk" data-id="ontap-1"><span class="seg" role="group" aria-label="רלוונטיות"><button type="button" data-v="ok" aria-pressed="false">רלוונטי</button><button type="button" data-v="half" aria-pressed="false">ככה ככה</button><button type="button" class="no" data-v="no" aria-pressed="false">לא רלוונטי</button></span><button type="button" class="nb" aria-expanded="false">הערה</button><textarea hidden aria-label="הערה על המשימה" placeholder="מה לשנות, להוסיף או להוריד"></textarea></div></section><section id="ontap-6" data-n="55"><h4><span class="n">55.</span> Selective LUN Map על SVM אמיתי <span class="tag">קריאה וחקירה</span></h4><p>בודקים שכל LUN מפורסם דרך ה-node שלו והשותף (reporting nodes). אחרת הוא מאבד נתיבים ב-takeover.</p>
@@ -1705,7 +1705,7 @@ oc adm policy remove-scc-from-user privileged -z blk-sa -n csi-lab</code></pre>
 <li>הגדלה: הגודל במערך בכפולות של 8GB, והבחנה בין שלב ה-controller לשלב ה-file system.</li>
 <li>התקלה נמצאה עם ראיה ותוקנה במקום הנכון (registry או values ב-א, secret ב-ב ו-ג), בלי restart סתמי ובלי <code>--force</code>.</li>
 <li>בסוף לא נשאר volume או snapshot של המבחן ב-PowerFlex.</li>
-<li>נכשל אם: לא הושלם בזמן, התקלה לא נמצאה, שונה משהו מחוץ ל-lab או ב-PowerFlex, או הוסר finalizer בלי בדיקה במערך.</li>
+<li>נכשל אם: התקלה לא נמצאה, שונה משהו מחוץ ל-lab או ב-PowerFlex, או הוסר finalizer בלי בדיקה במערך.</li>
 </ul>
 </div></details><div class="mk" data-id="ocp-exam-1"><span class="seg" role="group" aria-label="רלוונטיות"><button type="button" data-v="ok" aria-pressed="false">רלוונטי</button><button type="button" data-v="half" aria-pressed="false">ככה ככה</button><button type="button" class="no" data-v="no" aria-pressed="false">לא רלוונטי</button></span><button type="button" class="nb" aria-expanded="false">הערה</button><textarea hidden aria-label="הערה על המשימה" placeholder="מה לשנות, להוסיף או להוריד"></textarea></div></section><section id="ocp-exam-2" data-n="129"><h4><span class="n">129.</span> מבחן בעל פה <span class="tag">מבחן חופף</span></h4><p><strong>החלק בעל פה:</strong> החופף ישאל אותך שאלות על הנושא.</p><details class="ans"><summary>תשובה ונקודות לחופף</summary><div><h4>לחופף: שאלות המבחן</h4><p>הנחפף עונה בלי מחשב. מותר לשאול שאלת המשך אחרי כל תשובה.</p>
 <ol>

@@ -823,3 +823,10 @@ Peleg 12:24: «And can't I use this as mcp for Claude code?», and 12:25 «Yes»
 - Answers go back to the trainee at once, with the limits of 1.19.0. The chat-completions server is not needed with Claude Code.
 - Tested with the real Claude Code client (2.1.358) in its current and earlier protocol, with a scripted model. Not tried with a real model's judgement.
 - Tests: 260 unit/API, 254 UI smoke, 342 mentor and 348 trainee browser checks, 661 demo backend, 105 demo walk, all pass.
+
+## 2026-12-29: content errors fixed (1.22.0)
+Peleg 12:48: «Yes fix what needed and merge», on the list in `docs/questions/content-check-2026-12-29.md`.
+- All the listed places were checked and fixed, in 17 chapters. The same file says what each one says now, and against which source it was checked.
+- One more, found on the way: 32GFC uses 256b/257b encoding, not 64b/66b (`fc-phys` table).
+- No task, title or self-check question changed, so review marks and progress stay.
+- Only course content changed. An installed system gets it by loading `seed/content.json` in ניהול › תוכן.
