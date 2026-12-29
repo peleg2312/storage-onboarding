@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-from . import config, db, importer, security, web
+from . import ai_check, config, db, importer, security, web
 from . import api  # noqa: F401  (registers the routes)
 
 
@@ -188,7 +188,10 @@ def main(argv=None):
         if len(argv) != 2:
             sys.exit("usage: python -m onboarding backup <target.db>")
         return backup(config.db_path(), argv[1])
+    if argv and argv[0] == "ai-test":
+        return ai_check.self_test()
     bootstrap()
+    ai_check.start()
     # python as PID 1 ignores SIGTERM by default; exit cleanly so rollouts don't wait for the grace period
     import signal
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))

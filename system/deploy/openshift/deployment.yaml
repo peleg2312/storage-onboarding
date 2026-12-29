@@ -33,10 +33,12 @@ spec:
             - configMapRef: {name: onboarding-config}
           env:
             - {name: ONB_ADMIN_PASSWORD_FILE, value: /etc/onboarding/admin/password}
+            - {name: ONB_AI_KEY_FILE, value: /etc/onboarding/ai/key}
             - {name: GAMEDAY_SECRETS_DIR, value: /var/run/secrets/gameday}
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: admin, mountPath: /etc/onboarding/admin, readOnly: true}
+            - {name: ai, mountPath: /etc/onboarding/ai, readOnly: true}
             - {name: gameday, mountPath: /var/run/secrets/gameday, readOnly: true}
             # Optional shared CA for all lab systems (see README, GAMEDAY_CA_BUNDLE):
             # - {name: lab-ca, mountPath: /etc/onboarding/ca, readOnly: true}
@@ -64,6 +66,9 @@ spec:
         # optional: without the secret the manager starts with user admin, password 123.
         - name: admin
           secret: {secretName: onboarding-admin, optional: true}
+        # Optional: the key of the AI server that checks answers (key "key").
+        - name: ai
+          secret: {secretName: onboarding-ai, optional: true}
         # Optional shared CA for the lab systems: oc create configmap onboarding-lab-ca --from-file=ca-bundle.crt=./lab-ca.pem
         # - name: lab-ca
         #   configMap: {name: onboarding-lab-ca}

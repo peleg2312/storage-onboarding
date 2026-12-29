@@ -9,7 +9,7 @@ import re
 import secrets
 import time
 
-from . import config, db, importer, sanitize, security
+from . import ai_check, config, db, importer, sanitize, security
 from .gameday import drivers as gd_drivers
 from .gameday import runner as gd_runner
 from .gameday import scenarios as gd_scenarios
@@ -941,6 +941,7 @@ def submit(req):
         _cleanup(written)
         raise
     mark_seen(u["id"], sid)
+    ai_check.wake.set()
     return {"id": sid}
 
 
@@ -995,6 +996,7 @@ def sub_full(sub, viewer=None):
                            (sub["user_id"], sub["task_id"]))
     # the mentor's own note stays with the mentor; on a new version he sees the one he left on the version before
     note = sub.pop("private_note", None)
+    sub.pop("ai_state", None)
     if viewer is not None and is_manager(viewer):
         sub["private_note"] = note or ""
         prev = db.q1("""SELECT private_note FROM submissions WHERE user_id=? AND task_id=? AND id<? AND COALESCE(private_note,'')<>''
@@ -1168,8 +1170,15 @@ def private_note(req, sid):
     return {"ok": True, "private_note": note}
 
 
-def _review_tx(req, sub, u, decision, text, score, files, latest, written):
+def _review_tx(req, sub, u, decision, text, score, files, latest, written, only_if_waiting=False):
     with db.tx() as c:
+        if only_if_waiting:  # the AI's decision never replaces one the mentor already made, and skips an old version
+            row = c.execute("""SELECT 1 FROM submissions WHERE id=? AND status='pending' AND id=(SELECT MAX(id) FROM submissions
+                               WHERE user_id=? AND task_id=?)""", (sub["id"], sub["user_id"], sub["task_id"])).fetchone()
+            if not row:
+                return
+            c.execute("UPDATE notifications SET read_at=? WHERE kind='submission' AND link=? AND read_at IS NULL",
+                      (time.time(), "#/review/%d" % sub["id"]))  # nothing waits for the mentor there any more
         c.execute("UPDATE submissions SET status=?, reviewed_by=?, reviewed_at=?, score=? WHERE id=?",
                   (decision, u["id"], time.time(), score, sub["id"]))
         label = "אושרה" if decision == "approved" else "הוחזרה לתיקון"
@@ -1451,7 +1460,10 @@ def reply_rows(viewer):
 
 @route("GET", "/api/manager/queue", roles=MANAGER)
 def manager_queue(req):
-    return {"items": queue_rows(), "replies": reply_rows(req.user)}
+    checked = db.q("""SELECT s.id, s.status, s.reviewed_at, s.task_id, tu.display_name trainee, t.title, t.kind FROM submissions s
+                      JOIN users a ON a.id=s.reviewed_by AND a.username=? JOIN users tu ON tu.id=s.user_id
+                      LEFT JOIN tasks t ON t.id=s.task_id ORDER BY s.reviewed_at DESC LIMIT 50""", (ai_check.AI_USERNAME,))
+    return {"items": queue_rows(), "replies": reply_rows(req.user), "ai_checked": checked}
 
 
 @route("GET", "/api/manager/answers", roles=MANAGER)

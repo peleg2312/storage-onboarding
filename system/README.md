@@ -376,6 +376,20 @@ oc exec deploy/onboarding -- python3 -m onboarding import /tmp/index.html
 
 כדי לחזור אחורה מעלים את `content.json` מסעיף 1. צריך Python 3.9 ומעלה במחשב שה-AI עובד בו. ה-AI לא מקבל גישה למערכת החיה.
 
+### בדיקת תשובות עם AI
+
+שרת AI שברשת שלכם יכול לבדוק את התשובות הכתובות של הנחפפים ולהחזיר להם תוצאה לבד: אושר, או מה לתקן. הנחפף רואה שהבדיקה היא של "בדיקת AI". צריך שרת עם ממשק מסוג chat completions (`/v1/chat/completions`), שקיים ברוב שרתי המודלים שמתקינים בארגון. בלי ההגדרות האלה הכול עובד כמו קודם, והחופף בודק.
+
+1. ב-`deploy/openshift/configmap.yaml` ממלאים `ONB_AI_URL` (כולל `/v1`) ו-`ONB_AI_MODEL`. רק כתובת פנימית: התשובות וההערות לחופף נשלחות לשם. אם התעודה פנימית, מחברים CA וממלאים `ONB_AI_CA`.
+2. אם השרת דורש מפתח: `oc create secret generic onboarding-ai --from-file=key=./ai-key.txt`
+3. מפעילים ובודקים. הבדיקה שולחת תשובה שגויה לדוגמה, ולא שומרת כלום:
+   ```bash
+   oc apply -k deploy/openshift/ && oc rollout restart deploy/onboarding && oc rollout status deploy/onboarding
+   oc exec deploy/onboarding -- python3 -m onboarding ai-test
+   ```
+
+**מה נשאר אצל החופף:** בחנים, תרגילי GameDay במעבדה, תשובות עם קובץ מצורף, משימות בלי תשובה כתובה לחופף, וכל תשובה שה-AI לא בטוח בה. הסיבה שלו מופיעה ב"הערה לעצמך". בדף "לבדיקה" יש רשימה סגורה של מה שה-AI בדק. פותחים תשובה ומשנים את ההחלטה כמו בכל הגשה. אם השרת לא זמין, התשובות מחכות לחופף והמערכת מנסה שוב כל דקה.
+
 ### בחנים
 
 אחרי כל נושא מרכזי (MDS, PowerMax, PowerFlex, NetApp, OpenShift) יכול לבוא בוחן שהחופף בודק. בוחן הוא משימה רגילה עם סימון:
@@ -527,6 +541,7 @@ app/onboarding/
   db.py           SQLite וסכמה
   security.py     סיסמאות (PBKDF2), sessions, הגבלת ניסיונות כניסה
   importer.py     המרת אתר החפיפה (HTML) לפרקים, משימות ושבועות
+  ai_check.py     בדיקת תשובות מול שרת AI פנימי
   sanitize.py     ניקוי HTML של התוכן
   course_files.py התוכן כקבצים קטנים לעריכה (tools/course.py)
   gameday/        תרחישים, דרייברים למערכות, ומנגנון ההרצה והחסימות

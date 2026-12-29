@@ -29,6 +29,14 @@ DEFAULT_ADMIN_PASSWORD = "123"
 ADMIN_NAME = os.environ.get("ONB_ADMIN_NAME", "החופף")
 APP_TITLE = os.environ.get("ONB_TITLE", "חפיפת צוות אחסון")
 
+# An AI server inside the network that checks written answers (ai_check.py). Off while the URL or the model is empty.
+AI_URL = os.environ.get("ONB_AI_URL", "").strip()      # up to and including /v1
+AI_MODEL = os.environ.get("ONB_AI_MODEL", "").strip()
+AI_KEY = os.environ.get("ONB_AI_KEY", "")
+AI_KEY_FILE = os.environ.get("ONB_AI_KEY_FILE", "")
+AI_CA = os.environ.get("ONB_AI_CA", "")                # a CA file, when the server's certificate is internal
+AI_TIMEOUT = _int("ONB_AI_TIMEOUT", 180)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(HERE, "static")
 SEED_FILE = os.environ.get("ONB_SEED_FILE", os.path.join(HERE, "seed", "content.json"))
