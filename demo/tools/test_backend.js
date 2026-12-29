@@ -920,6 +920,11 @@ function userId(name) { return JSON.parse(store.getItem("onb-demo-state-v1")).us
     r = await call("POST", "/api/admin/import", {content: exp});
     ok(r.status === 200 && r.json.stats, "import preview");
     eq([r.json.stats.chapters, r.json.stats.tasks, r.json.stats.exams], [78, sh.content.tasks.length, 10], "import preview counts exams");
+    eq(r.json.diff.changed, [], "import preview: the exported file changes nothing");
+    var edited = JSON.parse(JSON.stringify(exp));
+    edited.tasks[0].title = "כותרת אחרת";
+    r = await call("POST", "/api/admin/import", {content: edited});
+    eq([r.json.diff.changed.length, r.json.diff.changed[0].id, r.json.diff.changed[0].lines[1]], [1, edited.tasks[0].id, ["+", "title: כותרת אחרת"]], "import preview: shows the edited text");
     // the import path applies the exam rule: mode "exam" makes an exam part, an optional part stays a task
     var mini = {chapters: [{id: "c1", ord: 0, part: "p", title: "פרק", html: "<p>x</p>", week: 1}],
                 tasks: [{id: "c1-1", chapter_id: "c1", ord: 1, level: 1, title: "מעשי", body_html: "x", kind: "task", mode: "exam"},

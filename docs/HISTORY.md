@@ -791,3 +791,11 @@ Peleg sent a photo of two pages (improvements to the onboarding, and a BLOCK top
 - Corrected: the course said Host I/O limits are used in production (a36). Peleg now says there is no QoS in the SAN today, so pmax-lab-3 and ontap-lab-8 work with or without an existing limit.
 - Corrected: vSphere 8 removed "Limit - IOPs" from Edit Settings (Broadcom KB 414103). The course says so wherever the field appears, GameDay 09 included: on vSphere 8 the trainee can't see or fix it in the UI. The lab's vCenter version is not known.
 - Tests: the same counts as 1.16.0, all pass.
+
+## 2026-12-29: the AI inside the network can edit the course (1.18.0)
+Peleg 11:56: «I want the ai inside my network to be able to work with this and change things and text and add more data he knows». Which AI it is was not known, so nothing depends on one tool.
+- `system/AGENTS.md`: the guide for that AI (course work, code work, limits, merging a new version). A root `AGENTS.md` points to it.
+- `system/tools/course.py unpack | check | pack`: the exported course as one small file per chapter and task, pictures apart. `check` reports unclosed tags, HTML the system would drop, broken links, missing files and misplaced tasks, with the file name.
+- The import preview lists every new or edited chapter and task with the lines that go out and come in.
+- Fixed: the JSON export did not mark the optional exam parts. Their titles saved them; a retitled one would have become required after loading the file back, and locked the next topic.
+- The AI gets no access to the live system: a person downloads the content and approves the new file.
