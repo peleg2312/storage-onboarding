@@ -652,6 +652,16 @@ async function desktop(browser) {
     await page.waitForSelector("#capply", { timeout: 30000 });
     check("content: the import preview is shown", /אותם פרקים/.test(await page.textContent("#cprev")), (await page.textContent("#cprev")).slice(0, 200));
     await layoutOk(page, "content preview");
+    const ed = JSON.parse(JSON.stringify(exp)), et = ed.tasks.find((t) => t.id === "mds-1");
+    et.body_html = et.body_html.replace("<ol>", "<ol>\n<li>שורה חדשה מה-AI <code>show vsan</code></li>");
+    fs.writeFileSync(jf, JSON.stringify(ed));
+    await page.setInputFiles("#cfile", jf);
+    await page.waitForSelector("#cprev .cdiff", { timeout: 30000 });
+    check("content: only the edited task is listed as changed", await page.locator("#cprev .cdiff").count() === 1);
+    await page.click("#cprev .cdiff summary");
+    check("content: the new line is shown", (await page.textContent("#cprev .cdiff ins")).trim() === "שורה חדשה מה-AI show vsan");
+    await layoutOk(page, "content changes");
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await page.click("#ccancel");
     check("content: cancel clears the preview", (await page.textContent("#cprev")).trim() === "");
     await noErrors(w, "content");

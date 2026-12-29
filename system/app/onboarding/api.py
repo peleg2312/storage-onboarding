@@ -1,6 +1,7 @@
 """JSON API. Two roles: admin (the manager, who is also the one and only חופף: everything) and trainee (own work only)."""
 import base64
 import datetime
+import difflib
 import hashlib
 import json
 import os
@@ -8,7 +9,7 @@ import re
 import secrets
 import time
 
-from . import config, db, importer, security
+from . import config, db, importer, sanitize, security
 from .gameday import drivers as gd_drivers
 from .gameday import runner as gd_runner
 from .gameday import scenarios as gd_scenarios
@@ -1793,7 +1794,43 @@ def _diff(content):
         marks = ",".join("?" * len(gone_t))
         used = [r["task_id"] for r in db.q("SELECT DISTINCT task_id FROM task_status WHERE task_id IN (%s)" % marks, gone_t)]
     return {"chapters_added": sorted(new_ch - old_ch), "chapters_removed": sorted(old_ch - new_ch),
-            "tasks_added": sorted(new_t - old_t), "tasks_removed": gone_t, "removed_with_progress": used}
+            "tasks_added": sorted(new_t - old_t), "tasks_removed": gone_t, "removed_with_progress": used,
+            "changed": _changed(content)}
+
+
+def _changed(content):
+    """What the manager reads before replacing the content: every new or edited chapter and task, in course order,
+    with the lines that go out ("-") and come in ("+") as plain text. No lines: only the markup or a picture changed."""
+    def lines(x, meta, htmls):
+        out = ["%s: %s" % (k, x[k]) for k in meta if x.get(k) not in (None, "")]
+        for h in htmls:
+            out += [t for t in (sanitize.text(ln) for ln in h.split("\n")) if t]
+        return out
+
+    def chapter(c):
+        meta = ("title", "part", "week", "minutes")
+        return [c.get(k) for k in meta] + [c["html"]], lines(c, meta, [c["html"]])
+
+    def task(t):
+        meta = ("title", "chapter_id", "level", "kind", "mode", "scenario")
+        hints = t["hints"] if isinstance(t["hints"], list) else json.loads(t["hints"] or "[]")
+        htmls = [t["body_html"]] + [h["label"] + "\n" + h["html"] for h in hints] + [t["mentor_html"]]
+        return [t.get(k) for k in meta] + htmls, lines(t, meta, htmls)
+
+    out = []
+    for kind, new, view in (("chapter", content["chapters"], chapter), ("task", content["tasks"], task)):
+        old = {r["id"]: r for r in db.q("SELECT * FROM %ss" % kind)}
+        for x in new:
+            now, b = view(x)
+            was, a = view(old[x["id"]]) if x["id"] in old else (None, [])
+            if now == was:
+                continue
+            diff = []
+            for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+                if op != "equal":
+                    diff += [["-", ln] for ln in a[i1:i2]] + [["+", ln] for ln in b[j1:j2]]
+            out.append({"type": kind, "id": x["id"], "title": x["title"], "new": was is None, "lines": diff})
+    return out
 
 
 CONTENT_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
@@ -1814,7 +1851,6 @@ def _validate_content(content):
     need(isinstance(content, dict) and isinstance(content.get("chapters"), list) and isinstance(content.get("tasks"), list),
          "מבנה תוכן לא תקין: צריך chapters ו-tasks")
     need(content["chapters"], "לא נמצאו פרקים בקובץ")
-    from . import sanitize
     ids, tids = set(), set()
     for c in content["chapters"]:
         need(isinstance(c, dict) and all(k in c for k in ("id", "ord", "part", "title", "html")), "פרק חסר שדות חובה")
@@ -1905,6 +1941,8 @@ def admin_export(req):
     tasks = db.q("SELECT * FROM tasks ORDER BY chapter_id, ord")
     for t in tasks:
         t["hints"] = json.loads(t["hints"] or "[]")
+        if t["mode"] == "exam" and t["kind"] == "task":  # an optional exam part: without this, loading the file back
+            t["optional"] = True                         # would make it a required one and lock the next topic
     body = json.dumps({"format": "onboarding-content/1", "weeks": weeks, "chapters": chapters, "tasks": tasks},
                       ensure_ascii=False, indent=1).encode("utf-8")
     return Raw(body, "application/json; charset=utf-8", {"Content-Disposition": "attachment; filename=content.json"})

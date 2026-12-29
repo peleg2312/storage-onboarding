@@ -144,6 +144,17 @@
     });
   }, {nav: "admin", roles: ["admin"]});
 
+  /* every new or edited chapter and task, closed; inside, the lines that go out and come in */
+  function changes(items) {
+    if (!items.length) return "";
+    return '<div style="margin-top:14px"><b>מה השתנה בטקסט (' + items.length + ")</b>" + items.map(function (x) {
+      return '<details class="cdiff"><summary>' + (x.type === "chapter" ? "פרק: " : "משימה: ") + esc(x.title) + (x.new ? " (חדש)" : "") + "</summary>" +
+        (x.lines.length ? x.lines.map(function (l) {
+          return l[0] === "+" ? '<ins dir="auto">' + esc(l[1]) + "</ins>" : '<del dir="auto">' + esc(l[1]) + "</del>";
+        }).join("") : '<p class="small muted">רק עיצוב, קישור או תמונה השתנו.</p>') + "</details>";
+    }).join("") + "</div>";
+  }
+
   function preview(text, name) {
     var body;
     if (/\.json$/i.test(name) || /^\s*\{/.test(text)) {
@@ -158,13 +169,14 @@
         '<div class="grid g4">' + [["פרקים", st.chapters], ["משימות", st.tasks], ["בחנים", st.exams || null], ["רמזים", st.hints], ["תרחישי GameDay", st.gameday_scripted]].filter(function (x) { return x[1] != null; }).map(function (x) {
           return '<div class="stat flat"><span class="v">' + x[1] + '</span><span class="l">' + x[0] + "</span></div>";
         }).join("") + "</div>" +
-        (same ? '<p class="muted">אותם פרקים ואותן משימות. הטקסטים יתעדכנו לגרסה שבקובץ.</p>' :
+        (same ? '<p class="muted">אותם פרקים ואותן משימות.' + (df.changed.length ? "" : " הטקסטים זהים למה שכבר במערכת.") + "</p>" :
           '<div class="stack" style="margin-top:12px;gap:10px">' +
           (df.chapters_added.length ? "<div><b>פרקים חדשים (" + df.chapters_added.length + ")</b>" + list(df.chapters_added) + "</div>" : "") +
           (df.chapters_removed.length ? "<div><b>פרקים שיוסרו (" + df.chapters_removed.length + ")</b>" + list(df.chapters_removed) + "</div>" : "") +
           (df.tasks_added.length ? "<div><b>משימות חדשות (" + df.tasks_added.length + ")</b>" + list(df.tasks_added) + "</div>" : "") +
           (df.tasks_removed.length ? "<div><b>משימות שיוסרו (" + df.tasks_removed.length + ")</b>" + list(df.tasks_removed) + "</div>" : "") + "</div>") +
         (df.removed_with_progress.length ? '<div class="alert warn" style="margin-top:12px"><div class="grow"><b>' + df.removed_with_progress.length + " משימות שיוסרו כבר התחילו אצל נחפפים.</b> ההגשות עליהן יישמרו, אבל המשימות לא יופיעו יותר בתוכנית." + list(df.removed_with_progress) + "</div></div>" : "") +
+        changes(df.changed) +
         '<div class="row" style="margin-top:14px"><button type="button" class="btn pri" id="capply">החלפת התוכן</button><button type="button" class="btn ghost" id="ccancel">ביטול</button></div>';
       $("#ccancel").addEventListener("click", function () { out.innerHTML = ""; });
       $("#capply").addEventListener("click", function () {

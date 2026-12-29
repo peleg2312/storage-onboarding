@@ -366,6 +366,16 @@ oc exec deploy/onboarding -- python3 -m onboarding import /tmp/index.html
 
 אפשר לטעון גם קובץ `.json`. כדי להמיר HTML ל-JSON בלי לגעת בבסיס הנתונים, מתיקיית החבילה במחשב עם Python 3.9 ומעלה: `PYTHONPATH=app python3 -m onboarding convert index.html -o content.json`.
 
+### עדכון עם ה-AI שברשת שלכם
+
+הקובץ `AGENTS.md` שבחבילה הוא המדריך ל-AI. הוא מתאים לכל כלי, ולא צריך אינטרנט. ה-AI עורך קבצים קטנים, אחד לכל פרק ולכל משימה, ואתם מאשרים:
+
+1. בניהול › תוכן מורידים את התוכן כ-JSON, ושמים את `content.json` בתיקיית החבילה.
+2. פותחים את התיקייה בכלי ה-AI ומבקשים, למשל: "קרא את AGENTS.md. הוסף לפרק של MDS את מה שכתוב בקובץ הזה".
+3. ה-AI מחזיר `new-content.json`. מעלים אותו בניהול › תוכן, פותחים כל פריט ברשימה "מה השתנה בטקסט", ורק אז מחליפים.
+
+כדי לחזור אחורה מעלים את `content.json` מסעיף 1. צריך Python 3.9 ומעלה במחשב שה-AI עובד בו. ה-AI לא מקבל גישה למערכת החיה.
+
 ### בחנים
 
 אחרי כל נושא מרכזי (MDS, PowerMax, PowerFlex, NetApp, OpenShift) יכול לבוא בוחן שהחופף בודק. בוחן הוא משימה רגילה עם סימון:
@@ -518,9 +528,11 @@ app/onboarding/
   security.py     סיסמאות (PBKDF2), sessions, הגבלת ניסיונות כניסה
   importer.py     המרת אתר החפיפה (HTML) לפרקים, משימות ושבועות
   sanitize.py     ניקוי HTML של התוכן
+  course_files.py התוכן כקבצים קטנים לעריכה (tools/course.py)
   gameday/        תרחישים, דרייברים למערכות, ומנגנון ההרצה והחסימות
   static/         הממשק (JS ו-CSS, בלי ספריות חיצוניות)
   seed/           התוכן שנטען בהפעלה הראשונה
 deploy/openshift/ קבצי הפריסה
-tools/            make_bundle.sh: חבילת התקנה לרשת הסגורה
+tools/            make_bundle.sh: חבילת התקנה לרשת הסגורה, course.py: עריכת התוכן
+AGENTS.md         המדריך ל-AI שעובד על המערכת
 ```

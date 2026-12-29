@@ -927,3 +927,10 @@ label.drop.small{padding:10px 12px;font-size:14px}
 .gdconfirm{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:12px}
 .gdconfirm .f{flex:1 1 220px;max-width:360px;margin:0}
 .gdrill details.card summary{cursor:pointer;font-weight:600}
+
+/* content import: the text that goes out and comes in */
+.cdiff{border-top:1px solid var(--line2);padding:4px 0}
+.cdiff>summary{cursor:pointer;padding:6px 0;font-weight:600;overflow-wrap:anywhere}
+.cdiff ins,.cdiff del{display:block;padding:3px 10px;margin:2px 0;border-inline-start:3px solid var(--line3);overflow-wrap:anywhere;white-space:pre-wrap}
+.cdiff ins{text-decoration:none;border-inline-start-color:var(--ink);background:var(--bg2)}
+.cdiff del{color:var(--soft)}

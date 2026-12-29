@@ -1708,7 +1708,37 @@
     var goneT = minus(oldT, newT), used = {};
     S.status.forEach(function (r) { if (goneT.indexOf(r.task_id) >= 0) used[r.task_id] = 1; });
     return {chapters_added: minus(newCh, oldCh), chapters_removed: minus(oldCh, newCh), tasks_added: minus(newT, oldT),
-            tasks_removed: goneT, removed_with_progress: Object.keys(used).sort()};
+            tasks_removed: goneT, removed_with_progress: Object.keys(used).sort(), changed: contentChanged(c, cc)};
+  }
+  /* api._changed: new or edited chapters and tasks, with the lines that go out and come in (by set, not by position) */
+  function contentChanged(c, cc) {
+    function plain(h) {
+      return String(h || "").split("\n").map(function (l) {
+        return l.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+      }).filter(Boolean);
+    }
+    function view(x, meta, htmls) {
+      var head = meta.filter(function (k) { return x[k] !== null && x[k] !== undefined && x[k] !== ""; }).map(function (k) { return k + ": " + x[k]; });
+      return {raw: JSON.stringify([head, htmls]), lines: htmls.reduce(function (a, h) { return a.concat(plain(h)); }, head)};
+    }
+    function chapter(x) { return view(x, ["title", "part", "week", "minutes"], [x.html]); }
+    function task(t) {
+      return view({title: t.title, chapter_id: t.chapter_id, level: t.level, kind: t.kind || "task", mode: t.mode, scenario: t.scenario}, ["title", "chapter_id", "level", "kind", "mode", "scenario"],
+        [t.body_html].concat((t.hints || []).map(function (h) { return (h.label || "רמז") + "\n" + (h.html || ""); }), [t.mentor_html || ""]));
+    }
+    var out = [];
+    [["chapter", c.chapters, cc.chapters, chapter], ["task", c.tasks, cc.tasks, task]].forEach(function (g) {
+      var old = {};
+      g[2].forEach(function (x) { old[x.id] = x; });
+      g[1].forEach(function (x) {
+        var isNew = !has(old, x.id), b = g[3](x), a = isNew ? {raw: "", lines: []} : g[3](old[x.id]);
+        if (a.raw === b.raw) return;
+        out.push({type: g[0], id: x.id, title: x.title, "new": isNew,
+                  lines: a.lines.filter(function (l) { return b.lines.indexOf(l) < 0; }).map(function (l) { return ["-", l]; })
+                    .concat(b.lines.filter(function (l) { return a.lines.indexOf(l) < 0; }).map(function (l) { return ["+", l]; }))});
+      });
+    });
+    return out;
   }
 
   route("POST", "/api/admin/import", function (req) {
@@ -1734,8 +1764,10 @@
             weeks: cc.weeks.map(function (w) { return {ord: w.ord, label: w.label, descr: w.descr}; }),
             chapters: cc.chapters.map(chapterRow),
             tasks: tasks.map(function (t) {
-              return {id: t.id, chapter_id: t.chapter_id, ord: t.ord, level: t.level, title: t.title, kind: t.kind || "task", body_html: t.body_html,
-                      hints: t.hints || [], mentor_html: t.mentor_html || "", scenario: t.scenario === undefined ? null : t.scenario};
+              var row = {id: t.id, chapter_id: t.chapter_id, ord: t.ord, level: t.level, title: t.title, kind: t.kind || "task", body_html: t.body_html,
+                         hints: t.hints || [], mentor_html: t.mentor_html || "", scenario: t.scenario === undefined ? null : t.scenario, mode: t.mode || null};
+              if (row.mode === "exam" && row.kind === "task") row.optional = true;
+              return row;
             })};
   }, {roles: ["admin"]});
 
