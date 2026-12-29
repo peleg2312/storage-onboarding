@@ -28,7 +28,7 @@ const LABELS = [
   ['<h1 class="sd-title">', '<h1 class="sd-title" dir="rtl">'],
   ['<span>Tune</span>', '<span>כוונון</span>'],
   ['<span>Challenge</span>', '<span>אתגר</span>'],
-  ['title="Explore the model">Interactive</button>', 'title="לשחק עם המודל">אינטראקטיבי</button>'],
+  ['title="Explore the model">Interactive</button>', 'title="לשלוט במודל">אינטראקטיבי</button>'],
   ['title="Follow the guided steps">Studio</button>', 'title="לעבור על השלבים">מודרך</button>'],
   ['<span class="sd-challenge-kicker">Now you try</span>', '<span class="sd-challenge-kicker">עכשיו אתה</span>'],
   ['<span class="sd-challenge-badge">✓ Verified</span>', '<span class="sd-challenge-badge">✓ נבדק</span>'],

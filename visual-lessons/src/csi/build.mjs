@@ -126,7 +126,7 @@ const STEPS = [
     tab: "VolumeAttachment",
     title: "שלב 5: Kubernetes יוצר VolumeAttachment",
     narration:
-      "עכשיו הפוד משויך ל-worker07 ונמצא ב-ContainerCreating. ה-attach/detach controller, שרץ ב-kube-controller-manager ב-control plane, יוצר VolumeAttachment: ה-PV הזה ל-worker07, עם attacher csi-vxflexos.dellemc.com. בהתחלה attached=false. שימו לב: לא ה-attacher של ה-CSI יוצר את ה-VolumeAttachment. הוא רק מטפל בו, בשלב הבא.",
+      "עכשיו הפוד משויך ל-worker07 ונמצא ב-ContainerCreating. ה-attach/detach controller, שרץ ב-kube-controller-manager ב-control plane, יוצר VolumeAttachment: ה-PV הזה ל-worker07, עם attacher csi-vxflexos.dellemc.com. בהתחלה attached=false. ה-attacher של ה-CSI לא יוצר את ה-VolumeAttachment, הוא רק מטפל בו, בשלב הבא.",
     focus: ["va", "pod", "cp", "cmd"],
     reveal: ALL,
     camera: { preset: "overview", zoom: 1.0 },
@@ -139,7 +139,7 @@ const STEPS = [
     tab: "ControllerPublish",
     title: "שלב 6: ControllerPublishVolume ממפה ל-SDC",
     narration:
-      "ה-external-attacher, ה-container בשם attacher, רואה את ה-VolumeAttachment וקורא ל-ControllerPublishVolume. ה-driver ממפה ב-PowerFlex את ה-volume ל-SDC של worker07. איך הוא יודע איזה SDC? ב-CSINode של worker07 שמור ה-nodeID של ה-driver, וזה ה-GUID של ה-SDC. אחרי המיפוי ה-attacher מסמן attached=true.",
+      "ה-external-attacher, ה-container בשם attacher, רואה את ה-VolumeAttachment וקורא ל-ControllerPublishVolume. ה-driver ממפה ב-PowerFlex את ה-volume ל-SDC של worker07. ה-SDC מזוהה לפי ה-nodeID של ה-driver ששמור ב-CSINode של worker07, וזה ה-GUID של ה-SDC. אחרי המיפוי ה-attacher מסמן attached=true.",
     focus: ["va", "csinode", "amap", "asdc", "ctrl", "rest", "pfmp", "sdc", "cmd"],
     reveal: ALL,
     camera: { preset: "overview", zoom: 1.0 },

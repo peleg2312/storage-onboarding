@@ -120,6 +120,7 @@ Order inside a chapter: can, short opening, why, the explanation, recap, self ch
 ### How the text should read
 
 - Clear, plain Hebrew for an engineer of about 20 who is new to storage. Serious and direct. Product terms stay in English (zone, igroup, LUN, datastore). Explain a term the first time it appears.
+- Write like an engineer on the team, not like an AI. Say the fact and stop: no closing line that repeats the paragraph or makes it sound deep ("זה לב העניין"), no run-up ("חשוב להבין ש"), no "לא X, אלא Y" unless a newcomer really thinks X. In sentences write words, not "=" or "→". Bold only for a term where it is defined, a list label, a screen name or a real warning.
 - Short. One point per task, up to 7 or 8 steps, 2 or 3 questions about understanding. No questions that only ask a colleague something, no filling in tables.
 - Reuse the one datastore, volume or PVC the chapter already has. Don't make the trainee create a new one for each task.
 - No times, durations, hours or stage numbers in text the trainee reads. No exclamation marks, emojis, praise, points or jokes.
