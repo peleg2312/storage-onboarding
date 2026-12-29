@@ -284,6 +284,15 @@ SKIP_TABLE = """CREATE TABLE IF NOT EXISTS skips (
 );"""
 
 
+# Course changes an AI prepared, one row per edited file, until the manager approves them (drafts.py).
+DRAFT_TABLE = """CREATE TABLE IF NOT EXISTS course_draft (
+  path TEXT PRIMARY KEY,
+  text TEXT NOT NULL,
+  base TEXT NOT NULL,
+  at REAL NOT NULL
+);"""
+
+
 def _migrate(con):
     for table, col, decl in ADDED_COLUMNS:
         have = {r[1] for r in con.execute("PRAGMA table_info(%s)" % table)}
@@ -293,6 +302,7 @@ def _migrate(con):
     con.executescript(EXAM_TABLE)
     con.executescript(SELF_TABLE)
     con.executescript(SKIP_TABLE)
+    con.executescript(DRAFT_TABLE)
 
 
 def _connect():

@@ -1771,6 +1771,11 @@
             })};
   }, {roles: ["admin"]});
 
+  /* Claude Code connects to an installed system only */
+  route("GET", "/api/admin/draft", function () { return {count: 0}; }, {roles: ["admin"]});
+  route("GET", "/api/admin/mcp", function () { return {on: false, at: null}; }, {roles: ["admin"]});
+  route("POST", "/api/admin/mcp", function () { throw new HttpError(400, "בהדגמה אי אפשר לחבר את Claude Code. במערכת המותקנת זה עובד מהמסך הזה."); }, {roles: ["admin"]});
+
   route("GET", "/api/admin/audit", function (req) {
     var before = pyInt(req.query.before || 0) || Math.pow(2, 62), action = s(req.query.action, 60);
     var rows = S.audit.filter(function (r) { return r.id < before && (!action || asciiLower(r.action).indexOf(asciiLower(action)) === 0); });

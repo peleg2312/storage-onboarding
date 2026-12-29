@@ -9,7 +9,7 @@ import re
 import secrets
 import time
 
-from . import ai_check, config, db, importer, sanitize, security
+from . import ai_check, config, db, drafts, importer, mcp, sanitize, security
 from .gameday import drivers as gd_drivers
 from .gameday import runner as gd_runner
 from .gameday import scenarios as gd_scenarios
@@ -1176,7 +1176,7 @@ def _review_tx(req, sub, u, decision, text, score, files, latest, written, only_
             row = c.execute("""SELECT 1 FROM submissions WHERE id=? AND status='pending' AND id=(SELECT MAX(id) FROM submissions
                                WHERE user_id=? AND task_id=?)""", (sub["id"], sub["user_id"], sub["task_id"])).fetchone()
             if not row:
-                return
+                return False
             c.execute("UPDATE notifications SET read_at=? WHERE kind='submission' AND link=? AND read_at IS NULL",
                       (time.time(), "#/review/%d" % sub["id"]))  # nothing waits for the mentor there any more
         c.execute("UPDATE submissions SET status=?, reviewed_by=?, reviewed_at=?, score=? WHERE id=?",
@@ -1202,6 +1202,7 @@ def _review_tx(req, sub, u, decision, text, score, files, latest, written, only_
             text_n = "ההגשה %s: %s" % (label, t["title"] if t else sub["task_id"])
         db.notify(c, sub["user_id"], "review", text_n, "#/sub/%d" % sub["id"])
         db.audit(c, u, "submission.review", {"id": sub["id"], "decision": decision, "score": score, "files": len(files)}, req.ip)
+    return True
 
 
 @route("GET", "/api/files/:fid")
@@ -1931,33 +1932,96 @@ def admin_import(req):
         raw = json.dumps(content, ensure_ascii=False, sort_keys=True)
         source = "json"
     content = _validate_content(content)
-    stats = content.get("stats") if isinstance(content.get("stats"), dict) else {}
-    stats = dict(stats, chapters=len(content["chapters"]), tasks=len(content["tasks"]),
-                 exams=sum(1 for t in content["tasks"] if t["kind"] == "exam"))
-    out = {"stats": stats, "diff": _diff(content), "applied": False}
+    out = {"stats": _stats(content), "diff": _diff(content), "applied": False}
     if b.get("apply"):
-        info = {"at": time.time(), "by": req.user["display_name"], "source": source,
-                "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16], "stats": stats}
-        with db.tx() as c:
-            importer.store(c, content)
-            db.set_setting(c, "content_info", info)
-            db.audit(c, req.user, "content.import", info, req.ip)
+        _apply(req, content, source, raw)
         out["applied"] = True
     return out
 
 
+def _stats(content):
+    stats = content.get("stats") if isinstance(content.get("stats"), dict) else {}
+    return dict(stats, chapters=len(content["chapters"]), tasks=len(content["tasks"]),
+                exams=sum(1 for t in content["tasks"] if t["kind"] == "exam"))
+
+
+def _apply(req, content, source, raw, draft_rows=None):
+    info = {"at": time.time(), "by": req.user["display_name"], "source": source,
+            "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16], "stats": _stats(content)}
+    with db.tx() as c:
+        importer.store(c, content)
+        db.set_setting(c, "content_info", info)
+        db.audit(c, req.user, "content.import", info, req.ip)
+        if draft_rows is not None:
+            drafts.clear(c, draft_rows)
+
+
 @route("GET", "/api/admin/export", roles=("admin",))
 def admin_export(req):
-    weeks = db.q("SELECT * FROM weeks ORDER BY ord")
-    chapters = db.q("SELECT * FROM chapters ORDER BY ord")
-    tasks = db.q("SELECT * FROM tasks ORDER BY chapter_id, ord")
-    for t in tasks:
-        t["hints"] = json.loads(t["hints"] or "[]")
-        if t["mode"] == "exam" and t["kind"] == "task":  # an optional exam part: without this, loading the file back
-            t["optional"] = True                         # would make it a required one and lock the next topic
-    body = json.dumps({"format": "onboarding-content/1", "weeks": weeks, "chapters": chapters, "tasks": tasks},
-                      ensure_ascii=False, indent=1).encode("utf-8")
+    body = json.dumps(dict({"format": "onboarding-content/1"}, **drafts.live_content()), ensure_ascii=False, indent=1).encode("utf-8")
     return Raw(body, "application/json; charset=utf-8", {"Content-Disposition": "attachment; filename=content.json"})
+
+
+# ---------- Claude Code: its key, and the course changes it prepared ----------
+
+def _draft_view(co):
+    """(content, raw, view): the course as it would be with the draft, and what the manager sees of it."""
+    content, problems = co.load()
+    if problems:
+        return None, "", {"count": len(co.rows), "problems": problems}
+    raw = json.dumps(content, ensure_ascii=False, sort_keys=True)
+    return content, raw, {"count": len(co.rows), "problems": [], "diff": _diff(content),
+                          "digest": hashlib.sha256(raw.encode("utf-8")).hexdigest()}
+
+
+@route("GET", "/api/admin/draft", roles=("admin",))
+def admin_draft(req):
+    if not drafts.rows():
+        return {"count": 0}
+    with drafts.course() as co:
+        return _draft_view(co)[2]
+
+
+@route("POST", "/api/admin/draft", roles=("admin",))
+def admin_draft_apply(req):
+    """Approve exactly what was on the screen: `digest` is of the course with the draft, as it was shown."""
+    with drafts.course() as co:
+        content, raw, view = _draft_view(co)
+        need(co.rows and content, "אין שינויים שאפשר לאשר")
+        need(req.json().get("digest") == view["digest"], "השינויים התעדכנו אחרי שפתחת את הדף. עוברים עליהם שוב.", 409)
+        _apply(req, content, "draft", raw, co.rows)
+    return {"ok": True}
+
+
+@route("DELETE", "/api/admin/draft", roles=("admin",))
+def admin_draft_drop(req):
+    with drafts.lock, db.tx() as c:
+        drafts.clear(c)
+        db.audit(c, req.user, "content.draft_drop", {}, req.ip)
+    return {"ok": True}
+
+
+@route("GET", "/api/admin/mcp", roles=("admin",))
+def mcp_state(req):
+    saved = db.get_setting("mcp_key")
+    return {"on": bool(saved), "at": saved and saved["at"]}
+
+
+@route("POST", "/api/admin/mcp", roles=("admin",))
+def mcp_new_key(req):
+    """A new key replaces the old one. It is shown once; only its hash is kept."""
+    with db.tx() as c:
+        key = mcp.new_key(c)
+        db.audit(c, req.user, "mcp.key_new", {}, req.ip)
+    return {"key": key}
+
+
+@route("DELETE", "/api/admin/mcp", roles=("admin",))
+def mcp_off(req):
+    with db.tx() as c:
+        c.execute("DELETE FROM settings WHERE key='mcp_key'")
+        db.audit(c, req.user, "mcp.key_off", {}, req.ip)
+    return {"ok": True}
 
 
 @route("GET", "/api/admin/audit", roles=("admin",))

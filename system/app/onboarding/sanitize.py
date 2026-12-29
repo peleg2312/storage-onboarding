@@ -5,6 +5,7 @@ embedded data: images) and drops everything that can run code or load from elsew
 """
 from html import escape
 from html.parser import HTMLParser
+import functools
 import re
 
 TAGS = {
@@ -171,6 +172,7 @@ class _S(HTMLParser):
             self.out.append("</%s>" % self.stack.pop())
 
 
+@functools.lru_cache(maxsize=1024)  # a draft checks the whole course again after every edit
 def clean(html):
     p = _S()
     p.feed(html or "")

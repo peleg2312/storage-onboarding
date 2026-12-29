@@ -15,6 +15,7 @@ LABEL name="onboarding" \
 
 USER 0
 COPY app/ /opt/onboarding/app/
+COPY AGENTS.md /opt/onboarding/AGENTS.md
 # OpenShift runs the container with a random UID whose group is 0 (root group).
 # The app is read-only for everyone (owned by root); only /data is writable, by group 0.
 # On OpenShift /data is the PVC; this directory only matters when nothing is mounted.

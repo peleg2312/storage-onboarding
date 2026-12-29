@@ -14,6 +14,7 @@ Nothing here talks to a server or a database. Usage and rules: AGENTS.md.
 import argparse
 import base64
 import collections
+import functools
 import hashlib
 import json
 import os
@@ -147,6 +148,13 @@ class _Tags(HTMLParser):
         self.stack.pop()
 
 
+@functools.lru_cache(maxsize=1024)
+def _faults(html):
+    """(what is badly nested, what the sanitiser would drop) in one piece of HTML."""
+    tags = _Tags(html)
+    return tags.bad, () if tags.bad else tuple(sorted(tags.seen - _Tags(sanitize.clean(html)).seen))
+
+
 class _Loader:
     def __init__(self, root):
         self.root, self.problems = root, []
@@ -189,10 +197,6 @@ class _Loader:
 
     def html(self, path, html):
         """Check one piece of HTML and put its pictures back in."""
-        tags = _Tags(html)
-        if tags.bad:
-            self.bad(path, tags.bad)
-
         def one(m):
             name = m.group(1)
             p = os.path.join(self.root, "images", name)
@@ -204,10 +208,11 @@ class _Loader:
             kind = name.rsplit(".", 1)[1].replace("jpg", "jpeg")
             return 'src="data:image/%s;base64,%s"' % (kind, base64.b64encode(raw).decode("ascii"))
         full = IMG_REF.sub(one, html)
-        if not tags.bad:
-            lost = _Tags(full).seen - _Tags(sanitize.clean(full)).seen
-            if lost:
-                self.bad(path, "the system does not allow, and would drop: %s" % ", ".join(sorted(lost)))
+        broken, lost = _faults(full)
+        if broken:
+            self.bad(path, broken)
+        if lost:
+            self.bad(path, "the system does not allow, and would drop: %s" % ", ".join(lost))
         return full
 
     def load(self):

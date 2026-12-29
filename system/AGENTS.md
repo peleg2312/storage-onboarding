@@ -15,11 +15,13 @@ People in the course: **חופף** is the mentor, one person, login `admin`. **�
 
 - Never invent a fact about the team's environment (names, sizes, versions, procedures). Write what you were given or can read in a source you were pointed to. If something is missing, leave it out and list it at the end of your answer under "לבדיקה".
 - Never put passwords, tokens, keys or personal details in the course.
-- Never run commands against a real switch, array, vCenter or cluster. Never deploy, and never load content into the live system yourself. You prepare, a person approves.
+- Never run commands against a real switch, array, vCenter or cluster. Never deploy, and never put content in the live system except as a draft through the `onboarding` MCP tools. You prepare, a person approves.
 - What you add here may be internal. Commit it only to a git server inside the network. The original repository on github.com is public: never push to it.
 - Never delete or rename a chapter or task unless you were asked to. Trainee progress is stored by task id, so a renamed task loses its answers.
 
 ## Part 1: the course
+
+If you have tools named `mcp__onboarding__…` (or an MCP server called `onboarding`), use them for the course instead of the steps below. They work on the live course and save your changes as a draft that a person approves in ניהול › תוכן. "The files", "HTML you can use", "How the text should read" and "Facts" below still apply. Pictures can only be added through the steps below.
 
 ### The steps
 
@@ -149,7 +151,9 @@ Python standard library only, SQLite, plain JavaScript, no build step. Keep it t
 | `app/onboarding/api.py` | every `/api/` route |
 | `app/onboarding/db.py` | tables. A new column goes in `ADDED_COLUMNS`, so existing databases get it on start |
 | `app/onboarding/sanitize.py` | which HTML the course may contain. Don't loosen it |
-| `app/onboarding/ai_check.py` | sends written answers to an internal AI server and returns the result. The prompt is `RULES` |
+| `app/onboarding/ai_check.py` | sends written answers to an internal AI server and returns the result. The prompt is `RULES`; the judging part, `JUDGE`, is shared with `mcp.py` |
+| `app/onboarding/mcp.py` | the MCP server at `/mcp`: tools and protocol |
+| `app/onboarding/drafts.py` | course changes that wait for approval |
 | `app/onboarding/course_files.py` | the `course.py` tool |
 | `app/onboarding/static/` | screens: `trainee.js`, `mentor.js`, `gameday.js`, `admin.js`, shared `core.js`, styles `app.css` |
 | `app/onboarding/gameday/` | runners that break and restore one lab object. Safety code: change only when asked, never weaken a check |

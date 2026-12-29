@@ -37,6 +37,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 - The trainee never sees times: the plan is shown by topic (a chapter's `part`, topics in chapter order; `/api/my`, `/api/outline` and `/api/manager/overview` carry `parts` / `current_part`), no stages, hours, reading minutes or "behind schedule". Weeks stay internal (exam gating) and manager-only. The home's next step (`api.next_step`) follows the order the trainee sees: topics in chapter order, then chapters (all reading of a topic, then its tasks), skipping exam-locked chapters; the plan page's `current_part` follows it.
 
 - Editing by the AI inside Peleg's network (his ask, 2026-12-29): `system/AGENTS.md` is its guide and ships in the package. `system/tools/course.py` (code in `course_files.py`) unpacks the exported content.json into one small file per chapter and task, checks them and packs them back; the round trip is exact. A person loads the result in ניהול › תוכן, where the preview (`diff.changed`) lists every edited item with its text. Keep `AGENTS.md` true when the content format, the allowed HTML or the course rules change. This repo is public: internal changes stay on their internal git.
+- MCP for Claude Code (his ask, 2026-12-29; Claude Code is the AI inside his network): `mcp.py` serves `/mcp` (2026-07-28 and the earlier `initialize` protocol, plain JSON, no sessions) behind one key made in ניהול › תוכן (only its hash is stored). Course edits go to `course_draft` (`drafts.py`) and reach nobody until the manager approves exactly what the screen showed (`digest`); a live change made meanwhile blocks the draft item instead of being overwritten. Answers: `answers_to_check` / `return_answer` use the same limits and judging text as `ai_check.py`. No tool may publish a draft or reach accounts, exam requests or GameDay.
 - AI check of answers (his ask, 2026-12-29): `ai_check.py`, off unless `ONB_AI_URL` and `ONB_AI_MODEL` are set. A thread sends each waiting written answer with the task's mentor notes to an internal chat-completions server; "approve" and "fix" go straight to the trainee as "בדיקת AI" (inactive user `#ai`), "mentor" and bad replies stay in the queue with the reason in `private_note` (`submissions.ai_state`). Never exams, lab drills, answers with files or tasks without mentor notes. The mentor can overrule on the review page; "לבדיקה" lists what the AI checked.
 
 ## Commands
@@ -45,7 +46,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 # run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
 cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
 
-# unit and API tests (244)
+# unit and API tests (260)
 cd system && python3 -m unittest discover -s tests
 
 # UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server
@@ -54,7 +55,7 @@ node tests/ui/ui_smoke.js http://127.0.0.1:8080 /tmp/e2e.json     # 254 checks; 
 
 # real-browser flows (playwright-core + Chrome; CHROME_PATH, default /usr/bin/google-chrome). Reseed a fresh server before each
 node tests/browser/trainee_flows.js http://127.0.0.1:8080 /tmp/e2e.json   # 348 checks
-node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 336 checks
+node tests/browser/mentor_flows.js  http://127.0.0.1:8080 /tmp/e2e.json   # 342 checks
 # course site clicks (serve site/ on :8103 first): node ../site/tests/site_clicks.js http://127.0.0.1:8103/   # 102 checks
 
 # site HTML → seed (the seed must equal this)
