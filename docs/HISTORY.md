@@ -800,6 +800,12 @@ Peleg 11:56: «I want the ai inside my network to be able to work with this and 
 - Fixed: the JSON export did not mark the optional exam parts. Their titles saved them; a retitled one would have become required after loading the file back, and locked the next topic.
 - The AI gets no access to the live system: a person downloads the content and approves the new file.
 
+## 2026-12-29: the internal AI checks trainees' answers (1.19.0)
+Peleg 12:12: «And check theנחפפים answers and return them result?» Read as: the result goes straight to the trainee, with no step for the mentor.
+- `ai_check.py`: any internal server with a chat-completions API, set in the ConfigMap. `python3 -m onboarding ai-test` checks the connection.
+- Left for the mentor: exams, lab drills, answers with files, tasks without mentor notes, and anything the AI is not sure about. The mentor can change every AI decision.
+- Not tried with a real model: which AI they have is not known.
+
 ## 2026-12-29: the course text humanized (1.20.0)
 Peleg 12:12: «And use humizier skill on the text». Read as the public humanizer skill (github.com/blader/humanizer, 5.0.2) on the Hebrew text. The skill is for English, so it was applied by intent. 1.19.0 is the AI check of trainees' answers.
 - All 78 chapters and 159 tasks were read; about 850 passages changed, plus 31 strings in 14 of the 19 interactive lessons. The system's own screens were scanned and left as they are.
@@ -807,5 +813,5 @@ Peleg 12:12: «And use humizier skill on the text». Read as the public humanize
 - Not changed: facts, numbers, commands, code, links, ids, box titles, task titles and self-check questions (review marks are keyed by their text).
 - Rules for next time: `docs/questions/task-style-2026-12-20.md` items 21 to 26, and `system/AGENTS.md`.
 - Upgrading does not replace the course in an installed system: load `seed/content.json` in ניהול › תוכן.
-- Tests: the same counts as 1.18.0, all pass.
+- Tests: the same counts as 1.19.0, all pass.
 - Possible content errors found while reading, left as they were: `docs/questions/content-check-2026-12-29.md`.

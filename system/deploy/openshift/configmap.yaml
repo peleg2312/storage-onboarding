@@ -15,6 +15,11 @@ data:
   # one of them (case-insensitive). An entry with * ? or [...] is instead a pattern that must
   # match the WHOLE value ("*.prod.example.local"). Plain words block more; prefer them.
   GAMEDAY_DENY: "prod,prd"
+  # An AI server inside your network that checks written answers and returns the result to the trainee.
+  # Any server with a "chat completions" API. Off while these are missing. See "בדיקת תשובות עם AI" in the README.
+  # ONB_AI_URL: "https://llm.example.local/v1"
+  # ONB_AI_MODEL: "the-model-name"
+  # ONB_AI_CA: "/etc/onboarding/ca/ca-bundle.crt"
   # A CA bundle shared by all lab systems (a file you mount yourself). Per-system CAs go in the
   # system's secret as ca.crt.
   # GAMEDAY_CA_BUNDLE: "/etc/onboarding/ca/ca-bundle.crt"

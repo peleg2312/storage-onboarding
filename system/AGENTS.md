@@ -85,7 +85,7 @@ mode: readonly
 <p>Optional. The trainee opens it by choice.</p>
 <!-- mentor -->
 <h4>נקודות לחופף</h4>
-<ul><li>The answer. Only the mentor sees this part. Every task has one.</li></ul>
+<ul><li>The answer. Only the mentor sees this part, and the AI that checks answers judges by it. Every task has one.</li></ul>
 ```
 
 - `level`: 1 (easy) to 5. `mode`: `readonly` (looking at production, changing nothing), `lab` (hands on, in the lab), `paper` (thinking and research). Leave `exam`, `gameday`, `sanset`, `scenario` and `optional` as they are on tasks that have them, and don't create new ones unless asked: a new exam locks every chapter after it.
@@ -149,6 +149,7 @@ Python standard library only, SQLite, plain JavaScript, no build step. Keep it t
 | `app/onboarding/api.py` | every `/api/` route |
 | `app/onboarding/db.py` | tables. A new column goes in `ADDED_COLUMNS`, so existing databases get it on start |
 | `app/onboarding/sanitize.py` | which HTML the course may contain. Don't loosen it |
+| `app/onboarding/ai_check.py` | sends written answers to an internal AI server and returns the result. The prompt is `RULES` |
 | `app/onboarding/course_files.py` | the `course.py` tool |
 | `app/onboarding/static/` | screens: `trainee.js`, `mentor.js`, `gameday.js`, `admin.js`, shared `core.js`, styles `app.css` |
 | `app/onboarding/gameday/` | runners that break and restore one lab object. Safety code: change only when asked, never weaken a check |
