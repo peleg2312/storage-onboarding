@@ -21,3 +21,6 @@ All fixed in 1.22.0. Each line says what the course says now.
 - `performance`, mentor answer 1: 400MB/s with 16KB, about 410MB/s (391MiB/s) with 16KiB.
 - `protection`: erasure coding survives two failures and has more usable space than mirroring in wide layouts; 2+2 is 50%.
 - `ocp-storage`: a clone needs the same namespace and CSI driver; the StorageClass may differ. Source: Kubernetes docs, "CSI Volume Cloning".
+
+## Answered by Peleg
+- `paas` and `sanset`: Claude in PaaS is connected to SANset, and both diagrams show it (1.22.1).
