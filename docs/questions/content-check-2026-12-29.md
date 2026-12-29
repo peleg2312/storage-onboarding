@@ -1,23 +1,23 @@
-# Possible content errors found while humanizing the text (2026-12-29)
+# Content errors found while humanizing the text (2026-12-29)
 
-Found while reading, not checked against vendor documents, and not changed.
+All fixed in 1.22.0. Each line says what the course says now.
 
 ## Contradictions inside the course
-- `mds-concepts`, recap and self-check 1: activate builds the active zoneset from "כל ה-full". The chapter body says from the chosen zoneset.
-- `mds-intro`, recap: a supervisor failure does not stop traffic, with no condition. The body limits it to directors with two supervisors.
-- `powerflex-ops`, self-check 2: a second SDS failure during IMM is "אובדן דאטה". `pflex-internals` and the mentor answer of powerflex-ops-2 say the data is unavailable until an SDS returns.
-- `pmax-lab`: the decoded masking view shows 2 volumes (40GB), but task 1 builds one 20GB volume. It says the Host LUN Address is the same in every row. The opening box promises a second device and a second SG that the tasks don't create.
-- `pmax-vmware`, path math: a director that falls takes "את כל הנתיבים של ה-fabric". If the whole PG is on one director, both fabrics fall, as `pmax-perf` says.
-- `ontap-ops`: a 6TB volume with a 4TB LUN, then "add lun2 to lun4 the same way", which does not fit. The mentor answer of ex-ontap-1 allows a volume smaller than its LUNs.
-- `ocp-trouble`: the opening says the decision tree is at the end. It is at the start.
-- `trident`: places the task "מה ה-MCO כתב לנודים שלנו" in OpenShift 1. It is in this chapter.
-- `databases`, self-check 2: mark Oracle RDMs perennially reserved. The chapter says Oracle does not need it. The recap says "raw כפול" where the Mongo example is 6x.
-- `connect`: "כל חמש המערכות" in the exercise, four in the task.
-- `journey` and `connect` place the cost of a non-optimized path differently (fabric or array).
-- `ocp-exam`: "לא הושלם בזמן" as a fail criterion, with no time given.
+- `mds-concepts` (analogy, recap, self-check 1): activate builds the active zoneset from the zoneset you chose, including other people's edits in it. A zone that is not in the zoneset does not take effect.
+- `mds-intro`, recap: losing a supervisor does not stop traffic on a director with two supervisors.
+- `powerflex-ops`, self-check 2: a second SDS failure during IMM makes the data that lives on both unavailable until one returns. It is lost only if the disks are lost too. Source: Dell, "PowerFlex maintenance modes" (Info Hub).
+- `pmax-lab`: the masking view example has the one 20GB volume of task 1. The Host LUN Address is the same per volume, on all paths and hosts. The opening box lists what the tasks really do.
+- `pmax-vmware`: a PG on one director loses all paths, in both fabrics, when it falls.
+- `ontap-ops`: the volume in the example is 18TB, for 4 LUNs of 4TB. Mentor answer of ontap-1: `used` can be smaller than the sum of the LUNs; the volume itself is larger than the sum.
+- `ocp-trouble`: the decision tree is at the start of the chapter.
+- `trident`: the MCO task is at the end of this chapter.
+- `databases`: marking Oracle RDMs perennially reserved depends on the local procedure. The recap says copies multiply (3 x 2 = 6).
+- `connect`: four systems, named.
+- `journey`: a non-optimized path adds time inside the array, as `connect` says.
+- `ocp-exam`: the time criterion is removed, because no time is defined.
 
-## Worth checking against a source
-- `fc-phys`: 32G gives 3,200MB/s mainly because the line rate is about 28Gb/s, not only because of encoding and headers.
-- `performance`, mentor answer 1: "400MB/s (≈391MiB/s)" mixes units.
-- `protection`: erasure coding is not always better than mirroring in capacity (2+2 is 50%).
-- `ocp-storage`: newer Kubernetes may allow a clone into another StorageClass.
+## Checked against a source
+- `fc-phys`: 32G runs at about 28Gb/s (28.05 GBaud); encoding, FEC, headers and control come off that. 32GFC encoding is 256b/257b. Source: Wikipedia, "Fibre Channel".
+- `performance`, mentor answer 1: 400MB/s with 16KB, about 410MB/s (391MiB/s) with 16KiB.
+- `protection`: erasure coding survives two failures and has more usable space than mirroring in wide layouts; 2+2 is 50%.
+- `ocp-storage`: a clone needs the same namespace and CSI driver; the StorageClass may differ. Source: Kubernetes docs, "CSI Volume Cloning".
