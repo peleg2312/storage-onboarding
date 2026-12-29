@@ -815,3 +815,11 @@ Peleg 12:12: «And use humizier skill on the text». Read as the public humanize
 - Upgrading does not replace the course in an installed system: load `seed/content.json` in ניהול › תוכן.
 - Tests: the same counts as 1.19.0, all pass.
 - Possible content errors found while reading, left as they were: `docs/questions/content-check-2026-12-29.md`.
+
+## 2026-12-29: Claude Code connects over MCP (1.21.0)
+Peleg 12:24: «And can't I use this as mcp for Claude code?», and 12:25 «Yes»: Claude Code is the AI inside their network.
+- `/mcp` on the system itself, nothing to install: read and search the course, edit it, write new tasks and chapters, check waiting answers. One key, made and cancelled in ניהול › תוכן.
+- Course changes are a draft. The manager sees the changed text on the same screen and approves or deletes it.
+- Answers go back to the trainee at once, with the limits of 1.19.0. The chat-completions server is not needed with Claude Code.
+- Tested with the real Claude Code client (2.1.358) in its current and earlier protocol, with a scripted model. Not tried with a real model's judgement.
+- Tests: 260 unit/API, 254 UI smoke, 342 mentor and 348 trainee browser checks, 661 demo backend, 105 demo walk, all pass.

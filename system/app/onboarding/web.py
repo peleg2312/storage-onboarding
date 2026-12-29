@@ -222,6 +222,8 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self, method):
         try:
             path = urlparse(self.path).path
+            if path == "/mcp":
+                return self._mcp(method)
             if not path.startswith("/api/"):
                 # these never read a body: close the connection rather than parse it as the next request
                 if self.headers.get("Transfer-Encoding") or body_length(self) != 0:
@@ -251,6 +253,15 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         finally:
             db.close_local()
+
+    def _mcp(self, method):
+        from . import mcp
+        req = Request(self, method)  # reads the body in every case
+        if method != "POST":
+            return self._send(405, b"", "text/plain", {"Allow": "POST"})
+        status, reply = mcp.http(self.headers, req.json)
+        body = b"" if reply is None else json.dumps(reply, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, "application/json", {"WWW-Authenticate": "Bearer"} if status == 401 else None)
 
     def _static(self, path):
         if path in ("/", "/index.html"):

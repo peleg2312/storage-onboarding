@@ -116,10 +116,10 @@
   App.route("/admin/content", function (v) {
     return App.refreshMe().then(function (me) {
       var ci = me.content || me.content_info || {};
-      var SRC = {html: "קובץ HTML", json: "קובץ JSON", "built-in": "התוכן המובנה"};
+      var SRC = {html: "קובץ HTML", json: "קובץ JSON", draft: "שינויים של Claude Code", "built-in": "התוכן המובנה"};
       var st = ci.stats || {};
       v.innerHTML = head("content", "התוכן של החפיפה: פרקים, משימות, רמזים, הערות לחופף ותרחישי GameDay.") +
-        '<div class="grid side"><div class="stack"><div class="card stack"><h2 style="margin:0">טעינת גרסה חדשה</h2>' +
+        '<div class="grid side"><div class="stack"><div id="draft" aria-live="polite"></div><div class="card stack"><h2 style="margin:0">טעינת גרסה חדשה</h2>' +
         '<p class="muted" style="margin:0">מעלים את קובץ ה-HTML של אתר החפיפה (שמירה של הדף כ-HTML), או קובץ JSON שיוצא מכאן. קודם רואים מה ישתנה, ורק אז מחליפים.</p>' +
         '<label class="drop" id="cdrop"><input type="file" accept=".html,.htm,.json,text/html,application/json" id="cfile"><b>בחירת קובץ</b><span class="small muted">או גרירה לכאן (HTML או JSON, עד 20 MB)</span></label>' +
         '<div id="cprev" aria-live="polite"></div></div></div><aside class="stack"><div class="card"><h2 style="margin-top:0">הגרסה הנוכחית</h2><dl class="kv">' +
@@ -127,7 +127,9 @@
           "<dt>מקור</dt><dd>" + (SRC[ci.source] ? esc(SRC[ci.source]) : H.ltr(ci.source || "")) + "</dd>" + (ci.sha256 ? '<dt>טביעה</dt><dd class="mono">' + esc(ci.sha256) + "</dd>" : "") : "<dt>מקור</dt><dd>התוכן שהגיע עם המערכת</dd>") +
         (st.chapters ? "<dt>פרקים</dt><dd>" + st.chapters + "</dd><dt>משימות</dt><dd>" + st.tasks + "</dd>" + (st.exams ? "<dt>בחנים</dt><dd>" + st.exams + "</dd>" : "") : "") + "</dl>" +
         '<a class="btn" href="/api/admin/export" download style="margin-top:12px">הורדת התוכן כ-JSON</a></div>' +
+        '<div class="card stack" id="mcp"></div>' +
         '<div class="card small muted">התקדמות, הגשות והערות נשמרות לפי מזהה המשימה. משימה שהוסרה מהתוכן נעלמת מהתוכנית, וההגשות עליה נשארות בבסיס הנתונים.</div></aside></div></div>';
+      draftCard(); mcpCard();
       var inp = $("#cfile"), drop = $("#cdrop");
       function take(file) {
         if (!file) return;
@@ -155,20 +157,14 @@
     }).join("") + "</div>";
   }
 
-  function preview(text, name) {
-    var body;
-    if (/\.json$/i.test(name) || /^\s*\{/.test(text)) {
-      try { body = {content: JSON.parse(text)}; } catch (e) { return H.toast("ה-JSON לא תקין: " + e.message, true); }
-    } else body = {html: text};
-    var out = $("#cprev"); out.innerHTML = '<p class="small muted" style="margin:8px 0">בודקים את הקובץ…</p><div class="skeleton"></div>';
-    App.post("/api/admin/import", body).then(function (r) {
+  /* what a new version changes: counts, added and removed items, and the text */
+  function diffHtml(r) {
       var df = r.diff, st = r.stats;
       function list(arr, cls) { return arr.length ? '<div class="row" style="gap:6px;margin-top:6px">' + arr.slice(0, 40).map(function (x) { return '<span class="chip mono ' + (cls || "") + '">' + esc(x) + "</span>"; }).join("") + (arr.length > 40 ? '<span class="small muted">ועוד ' + (arr.length - 40) + "</span>" : "") + "</div>" : ""; }
       var same = !df.chapters_added.length && !df.chapters_removed.length && !df.tasks_added.length && !df.tasks_removed.length;
-      out.innerHTML = '<h3 style="margin:8px 0">' + esc(name) + "</h3>" +
-        '<div class="grid g4">' + [["פרקים", st.chapters], ["משימות", st.tasks], ["בחנים", st.exams || null], ["רמזים", st.hints], ["תרחישי GameDay", st.gameday_scripted]].filter(function (x) { return x[1] != null; }).map(function (x) {
+      return (!st ? "" : '<div class="grid g4">' + [["פרקים", st.chapters], ["משימות", st.tasks], ["בחנים", st.exams || null], ["רמזים", st.hints], ["תרחישי GameDay", st.gameday_scripted]].filter(function (x) { return x[1] != null; }).map(function (x) {
           return '<div class="stat flat"><span class="v">' + x[1] + '</span><span class="l">' + x[0] + "</span></div>";
-        }).join("") + "</div>" +
+        }).join("") + "</div>") +
         (same ? '<p class="muted">אותם פרקים ואותן משימות.' + (df.changed.length ? "" : " הטקסטים זהים למה שכבר במערכת.") + "</p>" :
           '<div class="stack" style="margin-top:12px;gap:10px">' +
           (df.chapters_added.length ? "<div><b>פרקים חדשים (" + df.chapters_added.length + ")</b>" + list(df.chapters_added) + "</div>" : "") +
@@ -176,7 +172,63 @@
           (df.tasks_added.length ? "<div><b>משימות חדשות (" + df.tasks_added.length + ")</b>" + list(df.tasks_added) + "</div>" : "") +
           (df.tasks_removed.length ? "<div><b>משימות שיוסרו (" + df.tasks_removed.length + ")</b>" + list(df.tasks_removed) + "</div>" : "") + "</div>") +
         (df.removed_with_progress.length ? '<div class="alert warn" style="margin-top:12px"><div class="grow"><b>' + df.removed_with_progress.length + " משימות שיוסרו כבר התחילו אצל נחפפים.</b> ההגשות עליהן יישמרו, אבל המשימות לא יופיעו יותר בתוכנית." + list(df.removed_with_progress) + "</div></div>" : "") +
-        changes(df.changed) +
+        changes(df.changed);
+  }
+
+  /* course changes Claude Code prepared: read them, then approve or delete */
+  function draftCard() {
+    App.get("/api/admin/draft").then(function (d) {
+      var el = $("#draft"); if (!el || !d.count) return;
+      el.innerHTML = '<div class="card stack"><h2 style="margin:0">שינויים של <bdi>Claude Code</bdi> מחכים לאישור</h2>' +
+        (d.problems.length ? '<div class="alert warn"><div class="grow"><b>עוד אי אפשר לאשר.</b> מבקשים מ-<bdi>Claude Code</bdi> לתקן את הבעיות בטיוטה.<ul dir="ltr">' +
+          d.problems.slice(0, 20).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>" : "<div>" + diffHtml(d) + "</div>") +
+        '<div class="row">' + (d.problems.length ? "" : '<button type="button" class="btn pri" id="dok">אישור והעלאה לנחפפים</button>') +
+        '<button type="button" class="btn ghost" id="ddrop">מחיקת הטיוטה</button></div></div>';
+      if ($("#dok")) $("#dok").addEventListener("click", function () {
+        var b = this; H.busy(b, true);
+        App.post("/api/admin/draft", {digest: d.digest}).then(function () { if (App.dropOutline) App.dropOutline(); H.toast("השינויים עלו"); App.render(); },
+          function (x) { H.busy(b, false); H.fail(x); if (x.status === 409) draftCard(); });
+      });
+      $("#ddrop").addEventListener("click", function () {
+        H.confirmBox("למחוק את הטיוטה?", "התוכן שהנחפפים רואים לא ישתנה.", "מחיקה", true).then(function (ok) {
+          if (ok) App.del("/api/admin/draft").then(function () { H.toast("הטיוטה נמחקה"); App.render(); }, H.fail);
+        });
+      });
+    }, H.fail);
+  }
+
+  /* the key that lets Claude Code in: shown once, with the command to run */
+  function mcpCard() {
+    App.get("/api/admin/mcp").then(function (m) {
+      var el = $("#mcp"); if (!el) return;
+      el.innerHTML = '<h2 style="margin:0">חיבור <bdi>Claude Code</bdi></h2><p class="small muted" style="margin:0">' +
+        (m.on ? "מחובר עם מפתח מ-" + H.fmtDate(m.at) + ". מפתח חדש מבטל את הקודם." : "עורך את התוכן כטיוטה לאישור שלך, ובודק תשובות של נחפפים.") + "</p>" +
+        '<div class="row"><button type="button" class="btn" id="mkey">' + (m.on ? "מפתח חדש" : "יצירת מפתח") + "</button>" +
+        (m.on ? '<button type="button" class="btn ghost" id="moff">ניתוק</button>' : "") + '</div><div id="mcmd"></div>';
+      $("#mkey").addEventListener("click", function () {
+        var b = this; H.busy(b, true);
+        App.post("/api/admin/mcp").then(function (r) {
+          H.busy(b, false);
+          $("#mcmd").innerHTML = '<p class="small" style="margin:0 0 6px">מריצים פעם אחת במחשב עם <bdi>Claude Code</bdi>. המפתח לא יוצג שוב:</p><textarea class="in mono ltr" rows="6" readonly aria-label="הפקודה לחיבור"></textarea>';
+          var t = $("#mcmd textarea");
+          t.value = "claude mcp add --transport http --scope user onboarding " + location.origin + '/mcp --header "Authorization: Bearer ' + r.key + '"';
+          t.focus(); t.select();
+        }, function (x) { H.busy(b, false); H.fail(x); });
+      });
+      if ($("#moff")) $("#moff").addEventListener("click", function () {
+        App.del("/api/admin/mcp").then(function () { H.toast("המפתח בוטל"); mcpCard(); }, H.fail);
+      });
+    }, H.fail);
+  }
+
+  function preview(text, name) {
+    var body;
+    if (/\.json$/i.test(name) || /^\s*\{/.test(text)) {
+      try { body = {content: JSON.parse(text)}; } catch (e) { return H.toast("ה-JSON לא תקין: " + e.message, true); }
+    } else body = {html: text};
+    var out = $("#cprev"); out.innerHTML = '<p class="small muted" style="margin:8px 0">בודקים את הקובץ…</p><div class="skeleton"></div>';
+    App.post("/api/admin/import", body).then(function (r) {
+      out.innerHTML = '<h3 style="margin:8px 0">' + esc(name) + "</h3>" + diffHtml(r) +
         '<div class="row" style="margin-top:14px"><button type="button" class="btn pri" id="capply">החלפת התוכן</button><button type="button" class="btn ghost" id="ccancel">ביטול</button></div>';
       $("#ccancel").addEventListener("click", function () { out.innerHTML = ""; });
       $("#capply").addEventListener("click", function () {

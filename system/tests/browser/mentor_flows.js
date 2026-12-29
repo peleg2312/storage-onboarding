@@ -664,6 +664,28 @@ async function desktop(browser) {
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await page.click("#ccancel");
     check("content: cancel clears the preview", (await page.textContent("#cprev")).trim() === "");
+    // Claude Code: the key, a change it drafts over /mcp, and the approval
+    await page.locator("#mkey").click();
+    await page.waitForFunction(() => /Bearer onb_/.test((document.querySelector("#mcmd textarea") || {}).value || ""));
+    const cmd = await page.inputValue("#mcmd textarea");
+    check("mcp: the command has this address", cmd.includes(BASE + "/mcp "), cmd.slice(0, 120));
+    await layoutOk(page, "mcp key");
+    const chap = exp.chapters[0], fresh = chap.title + " עודכן";
+    const rpc = async (tool, args) => (await (await fetch(BASE + "/mcp", {method: "POST", headers: {"Content-Type": "application/json", Authorization: cmd.match(/Bearer [^"]+/)[0]},
+      body: JSON.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: tool, arguments: args}})})).json()).result.content[0].text;
+    await rpc("edit_item", {id: chap.id, old_text: "title: " + chap.title, new_text: "title: " + fresh});
+    await go(page, "#/admin/audit"); await go(page, "#/admin/content", "מחכים לאישור");
+    check("draft: the changed text is shown", (await page.textContent("#draft")).includes(fresh) && await page.locator("#draft .cdiff").count() === 1);
+    await layoutOk(page, "draft");
+    await page.locator("#dok").click();
+    await page.waitForFunction(() => { const d = document.querySelector("#draft"); return d && !d.textContent.trim(); });
+    check("draft: approving puts it live", (await api(page, "GET", "/api/admin/export")).data.chapters[0].title === fresh);
+    await rpc("edit_item", {id: chap.id, old_text: "title: " + fresh, new_text: "title: " + chap.title});
+    await go(page, "#/admin/audit"); await go(page, "#/admin/content", "מחכים לאישור");
+    await page.locator("#ddrop").click();
+    await page.getByRole("dialog").getByRole("button", { name: "מחיקה" }).click();
+    await page.waitForFunction(() => { const d = document.querySelector("#draft"); return d && !d.textContent.trim(); });
+    check("draft: deleting it leaves the live course", (await api(page, "GET", "/api/admin/export")).data.chapters[0].title === fresh);
     await noErrors(w, "content");
   });
 
