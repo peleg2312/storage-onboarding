@@ -830,3 +830,8 @@ Peleg 12:48: «Yes fix what needed and merge», on the list in `docs/questions/c
 - One more, found on the way: 32GFC uses 256b/257b encoding, not 64b/66b (`fc-phys` table).
 - No task, title or self-check question changed, so review marks and progress stay.
 - Only course content changed. An installed system gets it by loading `seed/content.json` in ניהול › תוכן.
+
+## 2026-12-29: SANset in the PaaS chapter (1.22.1)
+The SANset chapter said PaaS connects Claude to SANset, and the PaaS chapter did not list it. Peleg 13:21: «Connected».
+- `paas`: SANset is in the diagram of MCP servers. `sanset`: Claude in PaaS is in the diagram's list of users.
+- Course content only: load `seed/content.json` in ניהול › תוכן.
