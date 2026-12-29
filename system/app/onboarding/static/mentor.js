@@ -258,12 +258,20 @@
   };
 
   /* ---------- review queue ---------- */
+  /* what the AI already answered: closed, one click to read an answer and change the decision */
+  function aiChecked(rows) {
+    if (!rows.length) return "";
+    return '<details class="card" id="aidone" style="margin-top:16px"><summary>נבדקו על ידי ה-<bdi>AI</bdi> <bdi>(' + rows.length + ')</bdi></summary><div class="list">' + rows.map(function (s) {
+      return '<a class="li" href="#/review/' + s.id + '"><span class="grow"><span class="t">' + esc(s.title || s.task_id) + '</span><span class="s">' + esc(s.trainee) + " · " + H.fmtDate(s.reviewed_at) + "</span></span>" + H.subPillFor(s.status, false) + "</a>";
+    }).join("") + "</div></details>";
+  }
+
   App.route("/reviews", function (v) {
     return App.get("/api/manager/queue").then(function (d) {
       var all = d.items, rep = d.replies || [];
       /* the same rows as the home's list, oldest first, then the replies */
       v.innerHTML = '<div class="wrap mreviews"><div class="ph"><div><h1>לבדיקה</h1></div></div>' +
-        '<div class="card mwait" id="ql">' + (all.length + rep.length ? '<div class="list">' + all.map(queueItem).join("") + rep.map(replyItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "")) + "</div></div>";
+        '<div class="card mwait" id="ql">' + (all.length + rep.length ? '<div class="list">' + all.map(queueItem).join("") + rep.map(replyItem).join("") + "</div>" : H.emptyState("אין מה לבדוק", "")) + "</div>" + aiChecked(d.ai_checked || []) + "</div>";
     });
   }, {nav: "reviews", roles: STAFF});
 

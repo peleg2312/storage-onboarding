@@ -799,3 +799,9 @@ Peleg 11:56: «I want the ai inside my network to be able to work with this and 
 - The import preview lists every new or edited chapter and task with the lines that go out and come in.
 - Fixed: the JSON export did not mark the optional exam parts. Their titles saved them; a retitled one would have become required after loading the file back, and locked the next topic.
 - The AI gets no access to the live system: a person downloads the content and approves the new file.
+
+## 2026-12-29: the internal AI checks trainees' answers (1.19.0)
+Peleg 12:12: «And check theנחפפים answers and return them result?» Read as: the result goes straight to the trainee, with no step for the mentor.
+- `ai_check.py`: any internal server with a chat-completions API, set in the ConfigMap. `python3 -m onboarding ai-test` checks the connection.
+- Left for the mentor: exams, lab drills, answers with files, tasks without mentor notes, and anything the AI is not sure about. The mentor can change every AI decision.
+- Not tried with a real model: which AI they have is not known.

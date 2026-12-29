@@ -37,6 +37,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 - The trainee never sees times: the plan is shown by topic (a chapter's `part`, topics in chapter order; `/api/my`, `/api/outline` and `/api/manager/overview` carry `parts` / `current_part`), no stages, hours, reading minutes or "behind schedule". Weeks stay internal (exam gating) and manager-only. The home's next step (`api.next_step`) follows the order the trainee sees: topics in chapter order, then chapters (all reading of a topic, then its tasks), skipping exam-locked chapters; the plan page's `current_part` follows it.
 
 - Editing by the AI inside Peleg's network (his ask, 2026-12-29): `system/AGENTS.md` is its guide and ships in the package. `system/tools/course.py` (code in `course_files.py`) unpacks the exported content.json into one small file per chapter and task, checks them and packs them back; the round trip is exact. A person loads the result in ניהול › תוכן, where the preview (`diff.changed`) lists every edited item with its text. Keep `AGENTS.md` true when the content format, the allowed HTML or the course rules change. This repo is public: internal changes stay on their internal git.
+- AI check of answers (his ask, 2026-12-29): `ai_check.py`, off unless `ONB_AI_URL` and `ONB_AI_MODEL` are set. A thread sends each waiting written answer with the task's mentor notes to an internal chat-completions server; "approve" and "fix" go straight to the trainee as "בדיקת AI" (inactive user `#ai`), "mentor" and bad replies stay in the queue with the reason in `private_note` (`submissions.ai_state`). Never exams, lab drills, answers with files or tasks without mentor notes. The mentor can overrule on the review page; "לבדיקה" lists what the AI checked.
 
 ## Commands
 
@@ -44,7 +45,7 @@ Keep it simple: Peleg asked for "a little bit simpler, more stupid".
 # run locally (data in /tmp/onb, admin password from ONB_ADMIN_PASSWORD or 123)
 cd system && ONB_DATA_DIR=/tmp/onb ONB_PORT=8080 ONB_SECURE_COOKIES=false PYTHONPATH=app python3 -m onboarding
 
-# unit and API tests (236)
+# unit and API tests (244)
 cd system && python3 -m unittest discover -s tests
 
 # UI smoke test (jsdom): needs `npm i jsdom` somewhere on NODE_PATH and a fresh server
