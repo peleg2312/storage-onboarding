@@ -73,7 +73,7 @@ const STEPS = [
     tab: "LIF ו-zoning",
     title: "ה-target הוא FC LIF",
     narration:
-      "ה-SVM svm_san01 הוא המערך הלוגי שה-host רואה, ולו יש LIFs, volumes ו-igroups משלו. ב-FC ה-target הוא LIF, לא הפורט הפיזי. לכל FC LIF יש WWPN משלו שמתחיל ב-20, ואילו WWPN של פורט פיזי מתחיל ב-50. לכן ה-zoning ב-MDS נעשה עם ה-WWPN של ה-LIF, וה-MDS שמחובר ל-NetApp חייב NPIV. ה-FI במצב NPV רק מעביר את ה-login של ה-vHBA ל-MDS. ה-zoning הוא הצעד הראשון, לפני החשיפה עצמה.",
+      "ה-SVM svm_san01 הוא המערך הלוגי שה-host רואה, ויש לו LIFs, volumes ו-igroups משלו. ב-FC ה-target הוא LIF, לא הפורט הפיזי. לכל FC LIF יש WWPN משלו שמתחיל ב-20, ו-WWPN של פורט פיזי מתחיל ב-50. לכן ה-zoning ב-MDS נעשה עם ה-WWPN של ה-LIF, וה-MDS שמחובר ל-NetApp חייב NPIV. ה-FI במצב NPV רק מעביר את ה-login של ה-vHBA ל-MDS. ה-zoning הוא הצעד הראשון, לפני החשיפה עצמה.",
     focus: ["fabric", "lif", "paths", "cmd"],
     reveal: ["host", "fabric", "cluster", "aggr", "lif", "paths", "cmd"],
     camera: { preset: "overview", zoom: 1.0 },

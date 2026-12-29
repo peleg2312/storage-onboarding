@@ -805,3 +805,13 @@ Peleg 12:12: «And check theנחפפים answers and return them result?» Read 
 - `ai_check.py`: any internal server with a chat-completions API, set in the ConfigMap. `python3 -m onboarding ai-test` checks the connection.
 - Left for the mentor: exams, lab drills, answers with files, tasks without mentor notes, and anything the AI is not sure about. The mentor can change every AI decision.
 - Not tried with a real model: which AI they have is not known.
+
+## 2026-12-29: the course text humanized (1.20.0)
+Peleg 12:12: «And use humizier skill on the text». Read as the public humanizer skill (github.com/blader/humanizer, 5.0.2) on the Hebrew text. The skill is for English, so it was applied by intent. 1.19.0 is the AI check of trainees' answers.
+- All 78 chapters and 159 tasks were read; about 850 passages changed, plus 31 strings in 14 of the 19 interactive lessons. The system's own screens were scanned and left as they are.
+- Changed: closing lines and run-ups, "=" and "→" used as words, clipped fragments, decorative bold and heading taglines, translated-sounding Hebrew. Fourteen h2/h3 headings are shorter.
+- Not changed: facts, numbers, commands, code, links, ids, box titles, task titles and self-check questions (review marks are keyed by their text).
+- Rules for next time: `docs/questions/task-style-2026-12-20.md` items 21 to 26, and `system/AGENTS.md`.
+- Upgrading does not replace the course in an installed system: load `seed/content.json` in ניהול › תוכן.
+- Tests: the same counts as 1.19.0, all pass.
+- Possible content errors found while reading, left as they were: `docs/questions/content-check-2026-12-29.md`.

@@ -315,7 +315,7 @@ function newState() { return { mode: "san", cap: 8, speed: { 1: 1, 2: 1 }, limit
 const LINK = [["A ו-B התחברו. ל-B יש 3 buffers, ולכן המונה של A הוא 3.", 3, 0], ["A שולח frame 1. המונה יורד.", 2, 1], ["A שולח frame 2.", 1, 2], ["A שולח frame 3. המונה 0.", 0, 3], ["ל-A יש עוד frames, אבל אסור לו לשלוח. הוא מחכה.", 0, 3], ["B פינה buffer ושלח R_RDY. המונה עולה ל-1.", 1, 2], ["A שולח frame 4, והמונה שוב 0.", 0, 3]];
 Sim({
   title: "credits ו-slow drain: איך שרת אחד עוצר אחר",
-  note: "הקצב ומספר ה-buffers להמחשה. בסוויץ' אמיתי יש עשרות credits לפורט, והעיקרון אותו עיקרון.",
+  note: "הקצב ומספר ה-buffers להמחשה. בסוויץ' אמיתי יש עשרות credits לפורט, והעיקרון זהה.",
   box: [-10, -4, 0, 10.6, 4, 2.6], yaw: -.3, pitch: .66,
   init: newState,
   steps: [

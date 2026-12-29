@@ -87,7 +87,7 @@ const STEPS = [
     tab: "logins",
     title: "לפני שיוצרים: zoning ו-logins",
     narration:
-      "החשיפה מתחילה בבדיקה. את ה-WWPNs של ה-vHBAs לוקחים ב-vCenter, במסך Storage Adapters של כל host. ה-zoning ב-MDS כבר קיים: כל vHBA ב-zone עם שני הפורטים שב-fabric שלו, אחד מכל director, ולכן הוא עשה login לשניהם. בודקים ב-symaccess list logins שכל WWPN מחובר לשני הפורטים. login יש, אבל device אין: עוד אין IG, PG, SG או masking view.",
+      "החשיפה מתחילה בבדיקה. את ה-WWPNs של ה-vHBAs לוקחים ב-vCenter, במסך Storage Adapters של כל host. ה-zoning ב-MDS כבר קיים: כל vHBA ב-zone עם שני הפורטים שב-fabric שלו, אחד מכל director, ולכן הוא עשה login לשניהם. בודקים ב-symaccess list logins שכל WWPN מחובר לשני הפורטים. יש login, אבל אין device: עוד אין IG, PG, SG או masking view.",
     focus: ["hosts", "fabric", "ports", "paths", "cmd"],
     reveal: [...HW, "srp", "ig", "pg", "sg", "mv", "dev", "cmd"],
     camera: { preset: "overview", zoom: 1.0 },
@@ -100,7 +100,7 @@ const STEPS = [
     tab: "IG",
     title: "חשיפה, צעד 1: IG (ב-Unisphere: Host)",
     narration:
-      "הקבוצה הראשונה היא Initiator Group (IG), והיא עונה על השאלה \"מי\": רשימת WWPNs שמורשים לראות devices. לכל ESXi יוצרים IG עם שני ה-WWPNs שלו. ב-Unisphere זה Create Host, כי Unisphere קורא ל-IG בשם Host. אחר כך יוצרים Host Group, שהוא cascaded IG של הקלאסטר: IG_CL01 מכיל את IG_esx01 ואת IG_esx02. כלל חשוב: WWPN יכול להיות רק ב-IG אחד.",
+      "הקבוצה הראשונה היא Initiator Group (IG), והיא עונה על השאלה \"מי\": רשימת WWPNs שמורשים לראות devices. לכל ESXi יוצרים IG עם שני ה-WWPNs שלו. ב-Unisphere זה Create Host, כי Unisphere קורא ל-IG בשם Host. אחר כך יוצרים Host Group, שהוא cascaded IG של הקלאסטר: IG_CL01 מכיל את IG_esx01 ואת IG_esx02. WWPN יכול להיות רק ב-IG אחד.",
     focus: ["ig", "hosts", "cmd"],
     reveal: ALL,
     camera: { preset: "expose", zoom: 1.0 },
@@ -152,7 +152,7 @@ const STEPS = [
     tab: "masking view",
     title: "חשיפה, צעד 5: masking view",
     narration:
-      "עכשיו יוצרים Masking View (MV), שמחבר את שלושתם: MV_CL01 הוא IG_CL01 ועוד PG_CL01 ועוד SG_ESX_CL01. הכלל: כל initiator ב-IG רואה כל device ב-SG דרך כל פורט ב-PG. גם ה-HLU, ה-LUN ID שה-host רואה, נקבע ב-masking view. מעכשיו device חדש שנכנס ל-SG מוצג לכל ה-hosts בלי לגעת ב-IG, ב-PG או ב-MDS. ה-hosts עוד לא יודעים עליו, כי עוד לא עשו rescan.",
+      "עכשיו יוצרים Masking View (MV), שמחבר את שלושתם: MV_CL01 הוא IG_CL01 ועוד PG_CL01 ועוד SG_ESX_CL01. כל initiator ב-IG רואה כל device ב-SG דרך כל פורט ב-PG. גם ה-HLU, ה-LUN ID שה-host רואה, נקבע ב-masking view. מעכשיו device חדש שנכנס ל-SG מוצג לכל ה-hosts בלי לגעת ב-IG, ב-PG או ב-MDS. ה-hosts עוד לא יודעים עליו, כי עוד לא עשו rescan.",
     focus: ["mv", "ig", "pg", "sg", "ports", "cmd"],
     reveal: ALL,
     camera: { preset: "expose", zoom: 1.0 },

@@ -179,7 +179,7 @@ const STEPS = [
     tab: "לינק נופל",
     title: "פורט נופל ב-fabric A",
     narration:
-      "מה קורה כשהלינק של port 1 נופל, למשל בגלל כבל או SFP? אין לינק, ולכן אין FLOGI: השורה של port 1 נעלמת מטבלת ה-FLOGI ב-MDS-A, ושני הנתיבים של fabric A מתים. fabric B לא יודע על זה כלום וממשיך לעבוד, וה-multipath ממשיך ב-2 נתיבים. בחקירה מתחילים מלמטה: אין טעם לבדוק zoning או masking כשאין FLOGI.",
+      "הלינק של port 1 נפל, למשל בגלל כבל או SFP. אין לינק, ולכן אין FLOGI: השורה של port 1 נעלמת מטבלת ה-FLOGI ב-MDS-A, ושני הנתיבים של fabric A מתים. fabric B לא יודע על זה כלום וממשיך לעבוד, וה-multipath ממשיך ב-2 נתיבים. בחקירה מתחילים מלמטה: אין טעם לבדוק zoning או masking כשאין FLOGI.",
     focus: null,
     reveal: ALL,
     camera: { preset: "overview", zoom: 1.0 },
@@ -197,7 +197,7 @@ const STEPS = [
     tab: "zone חסר",
     title: "חסר zone ב-fabric A",
     narration:
-      "כאן הלינק למעלה, FLOGI עבר ו-port 1 רשום ב-name server. אבל אין zone שבו port 1 נמצא יחד עם פורטי המערך, ולכן השאילתה מחזירה 0 targets. אין PLOGI ואין PRLI, ובמערך port 1 לא מופיע כמחובר. זה המצב הנפוץ ביותר של רשום אבל לא רואה target, וה-LUN גלוי רק דרך fabric B.",
+      "כאן הלינק למעלה, FLOGI עבר ו-port 1 רשום ב-name server. אבל אין zone שבו port 1 נמצא יחד עם פורטי המערך, ולכן השאילתה מחזירה 0 targets. אין PLOGI ואין PRLI, ובמערך port 1 לא מופיע כמחובר. לרוב זו הסיבה שפורט רשום לא רואה target. ה-LUN גלוי רק דרך fabric B.",
     focus: [...A_LOGIN, "r_flogi", "r_ns", "r_query", "r_plogi", "tports_a", "tA1", "tB1", "lun"],
     reveal: ALL,
     camera: { preset: "overview", zoom: 1.0 },

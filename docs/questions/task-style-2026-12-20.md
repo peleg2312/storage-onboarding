@@ -36,3 +36,12 @@ Quotes and answers: `decisions-2026-12-27.md`.
 18. Create as little as possible: one datastore, volume or PVC per chapter, and the following tasks work on it. A second object only when the task cannot be done without it.
 19. A task that needs Linux says so before the steps, and uses the Linux VM that already exists in the lab. No new VM.
 20. No load of any kind on the PowerMax.
+
+## Sounding like a person (Peleg, 2026-12-29)
+Peleg: «And use humizier skill on the text». Method: the public humanizer skill (github.com/blader/humanizer, 5.0.2), by its intent, since it is written for English.
+21. State the fact and stop. No closing line that repeats the paragraph or makes it sound deep ("זה כל הסיפור", "לב העניין"), no run-up ("חשוב להבין ש", "הנקודה היא").
+22. "לא X, אלא Y" only when it corrects a mistake a newcomer really makes.
+23. No "=", "+" or "→" as words inside a sentence. They stay in formulas, tables, diagrams and UI paths.
+24. Bold only for a term where it is defined, a list label, a UI name or a real warning.
+25. Headings name the subject ("Cache"), without a tagline ("Cache: הלב של המערך").
+26. Don't change the text of a self-check question (`summary` in `details.sc`) without a reason: trainees' review marks are keyed by it.

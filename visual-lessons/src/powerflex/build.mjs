@@ -116,7 +116,7 @@ const STEPS = [
     tab: "mapping",
     title: "חשיפה 3: ממפים את ה-volume ל-SDC",
     narration:
-      "המיפוי אומר ל-MDM איזה SDC רשאי לראות את ה-volume. ב-ESXi cluster ממפים לכל ה-SDCים של ה-cluster, ולשם צריך לאפשר multi-map. אין כאן zoning ואין igroup: המיפוי ל-SDC הוא מה שקובע מי רואה את ה-volume.",
+      "המיפוי אומר ל-MDM איזה SDC רשאי לראות את ה-volume. ב-ESXi cluster ממפים לכל ה-SDCים של ה-cluster, ולשם צריך לאפשר multi-map. אין כאן zoning ואין igroup: המיפוי ל-SDC קובע מי רואה את ה-volume.",
     focus: ["vol", "hosts", "mdm", "cmd"],
     reveal: ALL,
     camera: { preset: "expose", zoom: 1.0 },
